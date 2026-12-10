@@ -16,6 +16,8 @@ mod cram;
 mod known_diffs;
 mod normalize;
 mod pairs;
+#[cfg(test)]
+mod posix;
 mod roundtrip;
 mod runner;
 mod shim;
