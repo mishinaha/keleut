@@ -271,17 +271,17 @@ dune の cram も同じである。
 - `printf` の書式では、バイトを 3 桁の 8 進表記(`\101`)で書く。`\xHH`、`\u`、`\e`、`\c` は使わない。
 - `echo -e`、`echo -n`、`[[`、`$'...'` は使わない。
 
-`cargo test -p kconform` の試験(`crates/kconform/src/posix.rs`)が、`diktor/test/*.t` とこのディレクトリの `.t` を読み、上の書き方を拒否する。
+`cargo test -p kconform` のテスト(`crates/kconform/src/posix.rs`)が、`diktor/test/*.t` とこのディレクトリの `.t` を読み、上の書き方を拒否する。
 ヒアドキュメントの本体は調べない。
 
 シェルの言語の外では、次のものを前提にする。
 
 - `sh` の `ulimit -v`(`gc/gc.t`、`oom/shape.t`)。POSIX の外だが、bash にも dash にもある。
 - `bash`。`diktor/test/verify_fixes.t` の 1 つのコマンドが、`PIPESTATUS` を使うために `bash -c` を呼ぶ。
-- GNU の coreutils、sed、grep と、python3。
+- GNU の coreutils、diffutils(`cmp`、`diff`)、sed、grep、awk と、python3。
 
-`sh` が bash の場合と、dash 0.5.13.5 の場合の両方で、試験が通ることを確かめた。
-シェル自身のエラーメッセージ(存在しないコマンド、リダイレクトの失敗、`cd` の失敗)の文言と終了コードは `sh` の実装ごとに違うので、期待出力に入れない。
+`sh` が bash の場合と、dash 0.5.13.5 の場合の両方で、テストが通ることを確かめた。
+シェル自身のエラーメッセージ(存在しないコマンド、リダイレクトの失敗、`cd` の失敗)と終了コードは `sh` の実装ごとに違うので、期待出力に入れない。
 `#!/bin/sh` で始まるスクリプト(kconform の shim など)は、PATH ではなく `/bin/sh` で動く。
 
 ## 出力の後処理
