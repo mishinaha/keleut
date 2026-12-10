@@ -126,13 +126,17 @@ pub fn strip_ansi(hay: &[u8]) -> Vec<u8> {
     out
 }
 
-/// シェルのエラーメッセージの先頭に付く、スクリプトの位置を取り除く(dune 3.21.1 の cram と同じ)。
+/// シェルのエラーメッセージの先頭に付く、スクリプトの位置を取り除く。
 ///
 /// 行の先頭にある次の 2 つの形式を、行ごとに 1 度だけ取り除く。
 /// `N` は 0 で始まらない 10 進数である。
 ///
 /// - `<parent>: N: <command>: `(dash の形式)
 /// - `<command>: line N: `(bash の形式)
+///
+/// bash の形式は、dune 3.21.1 の cram と同じ結果になる。
+/// dash の形式は、dash 0.5.13.5 で測ると、dune 3.21.1 の cram は取り除かず、kconform だけが取り除く。
+/// dash が組み込みコマンド(`cd` など)の誤りに付ける `<parent>: N: cd: ` の形式は、どちらも取り除かない。
 pub fn strip_script_prefixes(hay: &[u8], parent: &[u8], command: &[u8]) -> Vec<u8> {
     fn line_number(s: &[u8]) -> Option<&[u8]> {
         let n = s.iter().take_while(|b| b.is_ascii_digit()).count();
