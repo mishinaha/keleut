@@ -1235,7 +1235,7 @@ pub const PRIM_KNOWN_SIGNATURES: &[(&str, &[&str], Option<&str>)] = &[
     ("__show_int32", &["Int32"], Some("String")),
 ];
 
-/// 診断に書く、シグネチャの綴りを返す(Diktor の `show_prim_known_signature` に対応する)。
+/// 診断に書く、シグネチャの表記を返す(Diktor の `show_prim_known_signature` に対応する)。
 pub fn show_prim_known_signature(sig: PrimSignature) -> String {
     let params = format!("({}) => ", sig.0.join(", "));
     match sig.1 {
