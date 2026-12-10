@@ -1,0 +1,7 @@
+let rec f(): Unit = ()
+and h(r: {k: () => Unit}): Unit = {
+  let b = Cons(f, Cons(r.k, Nil))
+  let a = f()
+  echoln("x")
+}
+h({k = fn() => ()})

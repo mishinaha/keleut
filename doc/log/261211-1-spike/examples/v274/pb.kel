@@ -1,0 +1,4 @@
+from "./pa" import use1
+pub type class C2[A] { val mm: (A) => String }
+type instance C2[Int32] { let mm(x) = "c2" }
+pub let use2(x: Int32): String = mm(x)

@@ -1,0 +1,3 @@
+pub type class C1[A] { val mm: (A) => String }
+type instance C1[Int32] { let mm(x) = "c1" }
+pub let use1(x: Int32): String = mm(x)

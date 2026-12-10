@@ -1,0 +1,5 @@
+type class Pr[A] { val echoln: (A) => String }
+type instance Pr[Int32] { let echoln(x) = "method" }
+let s: String = Pr.echoln(1)
+echoln(s)
+let t = echoln(1)
