@@ -201,14 +201,23 @@ fn プレリュードの型と網羅性の警告() {
 }
 
 #[test]
-fn 循環したカインドは処理系の限度で止まる() {
+fn 循環したカインドは型エラーになる() {
+    // 定義域の側の循環である。X のカインド k が [k] Type になる。
     let src = "newtype Callback[E] = Callback(() => {} @ E)\nnewtype N2[X] = MkN2(Callback[X[X]])\nlet f2(n: N2[{}]): Int32 = 0\n";
-    // 循環をたどる再帰はスタックを使い切るまで続くので、既定のサイズ(8 GiB)ではなく小さいスタックで検査する。
+    // 検査に漏れがあると、再帰はスタックを使い切るまで続く。既定のサイズ(8 GiB)ではなく小さいスタックで検査する。
     let (out, code) = check_on(&[("k.kel", src)], true, Some(16 << 20));
     assert_eq!(code, 1);
     assert_eq!(
         out,
-        "! 処理系の限度: 型検査で再帰が深すぎます(スタックオーバーフロー)\n"
+        "! k.kel:2:31: 型エラー: カインドの occurs check に失敗しました(無限カインドが発生します)\n"
+    );
+    // 値域の側の循環である。適用の結果のカインドが、適用した型構成子のカインド自身になる。
+    let src = "newtype Q[F, G] = MkQ(Q[F[G], G])\n";
+    let (out, code) = check_on(&[("q.kel", src)], true, Some(16 << 20));
+    assert_eq!(code, 1);
+    assert_eq!(
+        out,
+        "! q.kel:1:23: 型エラー: カインドの occurs check に失敗しました(無限カインドが発生します)\n"
     );
 }
 
