@@ -148,15 +148,66 @@ const SHELL_MESSAGES: &str = "シェルの誤りと色。
   ok
 ";
 
+/// PATH の `sh` が bash なら真を返す。
+/// kconform は `.t` のコマンドを PATH の `sh` で実行する。
+fn sh_is_bash() -> bool {
+    let out = Command::new("sh")
+        .arg("-c")
+        .arg("echo \"${BASH_VERSION:+bash}\"")
+        .output()
+        .unwrap();
+    out.stdout.starts_with(b"bash")
+}
+
+/// シェルの誤りの文言と終了コードは、`sh` の実装ごとに違う。
+/// `sh` が bash のときは、[`SHELL_MESSAGES`] と 1 字まで比べる。
+/// ほかの `sh` のときは、実際の出力を `--promote` で書き出させ、シェルに依らない性質だけを確かめる。
+/// 確かめるのは、コマンドごとのスクリプトのパスがどの行にも残らないこと、色の指定が除かれること、
+/// 失敗する 3 つのコマンドが 0 でない終了コードの行を持つことである。
 #[test]
 fn シェルの誤りの位置と色の指定を_dune_と同じに除く() {
     let d = Dir::new("shellmsg");
     let fake = setup(&d.0);
     let t = d.0.join("shellmsg.t");
     std::fs::write(&t, SHELL_MESSAGES).unwrap();
-    let (code, out) = kconform(&d.0, &fake, &["expect", t.to_str().unwrap()]);
-    assert_eq!(code, 0, "{out}");
-    assert!(out.contains("差分 0 件"), "{out}");
+    if sh_is_bash() {
+        let (code, out) = kconform(&d.0, &fake, &["expect", t.to_str().unwrap()]);
+        assert_eq!(code, 0, "{out}");
+        assert!(out.contains("差分 0 件"), "{out}");
+        return;
+    }
+    let (_, out) = kconform(&d.0, &fake, &["expect", "--promote", t.to_str().unwrap()]);
+    let got = std::fs::read_to_string(&t).unwrap();
+    // コマンドごとの出力の行を集める。
+    let mut blocks: Vec<(&str, Vec<&str>)> = Vec::new();
+    for l in got.lines() {
+        if let Some(c) = l.strip_prefix("  $ ") {
+            blocks.push((c, Vec::new()));
+        } else if let (Some(o), Some(b)) = (l.strip_prefix("  "), blocks.last_mut()) {
+            b.1.push(o);
+        }
+    }
+    assert_eq!(blocks.len(), 5, "{out}\n{got}");
+    for (c, lines) in &blocks {
+        for l in lines {
+            // コマンドごとのスクリプトは、`meta/` の下の `K.sh`(K は 10 進数)である。
+            let per_command = l.split("/meta/").skip(1).any(|r| {
+                let n = r.bytes().take_while(u8::is_ascii_digit).count();
+                n > 0 && r[n..].starts_with(".sh")
+            });
+            assert!(!per_command, "{c}: {l}\n{got}");
+            assert!(!l.contains('\x1b'), "{c}: {l}\n{got}");
+        }
+    }
+    for i in [0, 1, 3] {
+        let (c, lines) = &blocks[i];
+        let status = lines
+            .last()
+            .and_then(|l| l.strip_prefix('[')?.strip_suffix(']')?.parse::<u32>().ok());
+        assert!(status.is_some_and(|n| n != 0), "{c}: {lines:?}\n{got}");
+    }
+    assert_eq!(blocks[2].1, ["red bold"], "{got}");
+    assert_eq!(blocks[4].1, ["ok"], "{got}");
 }
 
 #[test]
