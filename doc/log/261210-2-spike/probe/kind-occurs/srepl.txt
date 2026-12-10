@@ -1,0 +1,3 @@
+let y = 1
+newtype Q[F, G] = MkQ(Q[F[G], G])
+y

@@ -1,0 +1,3 @@
+echoln("before")
+newtype N[X] = MkN(X[X])
+echoln("after")

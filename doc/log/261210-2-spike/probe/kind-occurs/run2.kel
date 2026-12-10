@@ -1,0 +1,6 @@
+echoln("before")
+let g(u: Int32): Int32 = {
+  let f[X](x: X[X]): Int32 = 0
+  1
+}
+echoln("after")

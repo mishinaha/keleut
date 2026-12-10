@@ -1,0 +1,5 @@
+module M {
+  pub newtype Abs
+  pub let f(x: Abs): Int32 = 1
+}
+let g(x: M.Abs): Int32 = M.f(x)

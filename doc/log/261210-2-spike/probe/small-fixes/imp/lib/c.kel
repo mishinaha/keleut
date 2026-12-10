@@ -1,0 +1,4 @@
+newtype Priv = P(Int32)
+pub type Counter = Priv
+pub let make(): Counter = P(42)
+pub let get(x: Counter): Int32 = x match { case P(n) => n }

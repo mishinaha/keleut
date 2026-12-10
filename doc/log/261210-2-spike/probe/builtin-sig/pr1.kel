@@ -1,0 +1,2 @@
+effect Console = { write: (String) => {} }
+effect Print = { print: (Int32) => {} }

@@ -1,0 +1,2 @@
+newtype P[F, G] = MkP(F[G])
+type T[F, G] = P[F[G], F]

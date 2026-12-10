@@ -1,0 +1,2 @@
+extern "prim" let __string_length(x: Int32): String
+extern "prim" let __string_concat(x: String, y: String): String

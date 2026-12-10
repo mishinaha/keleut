@@ -1,0 +1,2 @@
+let x: Int32 = perform write("a")
+let y = x + 1

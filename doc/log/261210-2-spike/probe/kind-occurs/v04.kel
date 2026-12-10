@@ -1,0 +1,1 @@
+newtype M[F, G] = MkM(F[G], G[F])

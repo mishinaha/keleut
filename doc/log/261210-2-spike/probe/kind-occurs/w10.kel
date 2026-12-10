@@ -1,0 +1,1 @@
+newtype N[X, Y] = MkN(X[Y[X]])

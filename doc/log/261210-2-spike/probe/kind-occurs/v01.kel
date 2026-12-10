@@ -1,0 +1,1 @@
+newtype N2[X] = MkN2(X[X])

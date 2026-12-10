@@ -1,0 +1,2 @@
+newtype H[F[_]] = MkH(F[F])
+let y: Int32 = "a"

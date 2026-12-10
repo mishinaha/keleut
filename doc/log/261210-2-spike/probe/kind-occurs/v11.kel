@@ -1,0 +1,1 @@
+newtype H[F[_]] = MkH(F[F])

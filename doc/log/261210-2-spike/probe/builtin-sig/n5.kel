@@ -1,0 +1,3 @@
+let x = 1 + 2
+let y = Show.show(x)
+let z = "a" + "b"

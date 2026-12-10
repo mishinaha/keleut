@@ -1,0 +1,2 @@
+type T[F, G] = T2[F[G], G]
+type T2[F, G] = (F[G], Int32)

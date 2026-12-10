@@ -1,0 +1,2 @@
+let x = __int32_add("a", "b")
+let y = __int32_add(1, 2)

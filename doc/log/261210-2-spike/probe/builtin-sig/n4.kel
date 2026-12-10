@@ -1,0 +1,4 @@
+module M {
+  effect Console = { write: (String) => Float64 }
+  pub let f() = perform write("a")
+}

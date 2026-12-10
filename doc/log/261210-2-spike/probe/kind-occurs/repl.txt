@@ -1,0 +1,3 @@
+let y = 1
+newtype N[X] = MkN(X[X])
+echoln(show(y))

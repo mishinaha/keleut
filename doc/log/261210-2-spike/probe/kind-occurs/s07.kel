@@ -1,0 +1,2 @@
+newtype P[F, G] = MkP(F[G])
+let f[F, G](x: P[F[G], G]): Int32 = 0

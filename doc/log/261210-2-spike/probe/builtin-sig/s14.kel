@@ -1,0 +1,4 @@
+let x = Cons(1)
+let y = None(2)
+let z = x == x
+let u: Unit = 3

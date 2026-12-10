@@ -1,0 +1,2 @@
+let x: Float64 = F(1)
+let y = x + x

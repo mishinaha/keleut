@@ -1,0 +1,2 @@
+newtype Q[F, G] = MkQ(Int32)
+newtype W[F, G] = MkW(Q[F[G], F])

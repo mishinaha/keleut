@@ -1,0 +1,3 @@
+effect Console = { write: (String) => {} }
+effect Print = { print: (String) => Int32 }
+extern "prim" let __int32_add(x: Int32, y: Int32): Int32

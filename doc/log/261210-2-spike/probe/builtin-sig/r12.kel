@@ -1,0 +1,2 @@
+newtype Float64 = F(Int32)
+newtype Int64 = I(Int32)

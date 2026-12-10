@@ -1,0 +1,1 @@
+newtype N[X] = MkN({a: X[X]})

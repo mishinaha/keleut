@@ -1,0 +1,1 @@
+newtype Ref = R(Int32)

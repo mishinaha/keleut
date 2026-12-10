@@ -1,0 +1,3 @@
+let x: Int32 = "a"
+let y = 1 + 2
+let z: Int32 = 3

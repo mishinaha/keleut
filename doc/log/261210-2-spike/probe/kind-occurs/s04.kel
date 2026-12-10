@@ -1,0 +1,1 @@
+let f[F, G](x: F[G], y: F[G][G]): Int32 = 0

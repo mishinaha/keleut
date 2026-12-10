@@ -1,0 +1,7 @@
+effect Res = { use: () => Unit }
+newtype T = Leaf | Node({k: T})
+type instance Eq[T] { let eq(a, b) = a match { case Leaf => b match { case Leaf => true case Node(_) => false } case Node(r) => b match { case Leaf => false case Node(s) => r == s } } }
+let rec mk(n: Int32, acc: T): T = if n == 0 then acc else mk(n - 1, Node({k = acc}))
+let main(): Boolean = run h { mk(200000, Leaf) == mk(200000, Leaf) } handle { case use() => resume(()) case cancel => echoln("cancel") }
+echoln("before")
+echoln(show(main()))

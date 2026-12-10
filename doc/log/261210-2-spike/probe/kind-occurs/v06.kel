@@ -1,0 +1,2 @@
+type A[X] = X[X]
+let g(a: A[Option]): Int32 = 0

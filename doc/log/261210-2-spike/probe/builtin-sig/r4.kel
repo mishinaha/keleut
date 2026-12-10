@@ -1,0 +1,1 @@
+newtype String = S(Int32)

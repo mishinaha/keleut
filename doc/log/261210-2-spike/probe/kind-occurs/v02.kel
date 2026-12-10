@@ -1,0 +1,2 @@
+newtype Callback[E] = Callback(() => {} @ E)
+newtype N2[X] = MkN2(Callback[X[X]])

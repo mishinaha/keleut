@@ -1,0 +1,3 @@
+from "./lib/c" import { Counter, make, get }
+let f(x: Counter): Int32 = get(x)
+echoln(show(f(make())))

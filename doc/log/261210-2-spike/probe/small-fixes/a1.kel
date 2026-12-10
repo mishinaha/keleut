@@ -1,0 +1,8 @@
+module M {
+  newtype Priv = P(Int32)
+  pub type Pub = Priv
+  pub let make(): Pub = P(42)
+  pub let get(x: Pub): Int32 = x match { case P(n) => n }
+}
+let f(x: M.Pub): Int32 = M.get(x)
+echoln(show(f(M.make())))

@@ -1,0 +1,3 @@
+effect Console = { write: (String) => Float64 }
+extern "prim" let __float64_add(x: Float64, y: Float64): Float64
+let x = __float64_add(perform write("a"), 1.0)

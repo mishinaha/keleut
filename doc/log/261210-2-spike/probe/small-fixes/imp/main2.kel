@@ -1,0 +1,2 @@
+from "./lib/c" import { Counter, make, get }
+let y = P(0)
