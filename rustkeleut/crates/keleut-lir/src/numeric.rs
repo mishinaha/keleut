@@ -346,3 +346,34 @@ fn f64_to_int_checks(b: &mut Builder, op: ConvOp, x: Reg) {
     b.emit(Inst::BoolNot { dst: bad, a: both });
     b.fail_if(bad, RtError::F64ToIntRange(op), Some(x));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// フロントエンドが `extern "prim"` の宣言と照合するシグネチャの表が、ここの実装の前提と合うことを確かめる。
+    /// 表の各名前を [`by_name`] で引き、[`sig`] の引数と結果の Rep が、表の型名を Rep に写したものと一致することを見る。
+    #[test]
+    fn フロントエンドの既知名の表は実装のシグネチャと合う() {
+        fn rep(name: &str) -> Rep {
+            match name {
+                "Boolean" => Rep::Bool,
+                "Int32" => Rep::I32,
+                "Int64" => Rep::I64,
+                "Float64" => Rep::F64,
+                "String" => Rep::Str,
+                _ => panic!("表にない型名: {name}"),
+            }
+        }
+        let table = keleut_front::types::PRIM_KNOWN_SIGNATURES;
+        assert_eq!(table.len(), kir::builtins::PRIMS.len());
+        for (name, args, ret) in table {
+            let p = by_name(Abi::Prim, name).unwrap_or_else(|| panic!("実装がない: {name}"));
+            let (arg_reps, ret_rep) = sig(p);
+            let want_args: Vec<Rep> = args.iter().map(|a| rep(a)).collect();
+            // 返り値が型パラメータのシグネチャ(`__panic`)は、結果の Rep が Any である。
+            let want_ret = ret.map_or(Rep::Any, rep);
+            assert_eq!((arg_reps, ret_rep), (want_args, want_ret), "{name}");
+        }
+    }
+}

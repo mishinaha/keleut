@@ -8,3 +8,6 @@ publish.workspace = true
 
 [dependencies]
 kir = { path = "../kir" }
+
+[dev-dependencies]
+keleut-front = { path = "../keleut-front" }

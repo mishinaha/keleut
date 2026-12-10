@@ -542,6 +542,55 @@ pub fn render_line(l: &OutLine) -> String {
 mod tests {
     use super::*;
 
+    /// 既知名のシグネチャの表が、KIR の組み込みの表 `kir::builtins::PRIMS` と同じ名前の集合を持つことを確かめる。
+    #[test]
+    fn プリミティブの既知名の表は_kir_の表と同じ名前を持つ() {
+        let names: Vec<&str> = crate::types::PRIM_KNOWN_SIGNATURES
+            .iter()
+            .map(|(n, _, _)| *n)
+            .collect();
+        assert_eq!(names.len(), 48);
+        // 表は同梱のプレリュードの宣言の順、KIR の表は IRSpec の付録の順なので、並べ替えてから比べる。
+        let mut names = names;
+        names.sort_unstable();
+        let mut prims = kir::builtins::PRIMS.to_vec();
+        prims.sort_unstable();
+        assert_eq!(names, prims);
+    }
+
+    /// 埋め込んだプレリュードの `extern "prim"` の宣言が、既知名のシグネチャの表と 1 対 1 に対応することを確かめる。
+    #[test]
+    fn プレリュードの_extern_は既知名の表のとおりに宣言する() {
+        let mut decls = Vec::new();
+        for l in PRELUDE.lines() {
+            let Some(r) = l.strip_prefix("extern \"prim\" let ") else {
+                continue;
+            };
+            let (head, ret) = r.rsplit_once("): ").unwrap();
+            let (name, params) = head.split_once('(').unwrap();
+            let (name, generic) = match name.strip_suffix("[A]") {
+                Some(n) => (n, true),
+                None => (name, false),
+            };
+            let args: Vec<&str> = params
+                .split(", ")
+                .map(|p| p.split_once(": ").unwrap().1)
+                .collect();
+            let ret = if generic {
+                assert_eq!(ret, "A");
+                None
+            } else {
+                Some(ret)
+            };
+            decls.push((name, args, ret));
+        }
+        let table: Vec<(&str, Vec<&str>, Option<&str>)> = crate::types::PRIM_KNOWN_SIGNATURES
+            .iter()
+            .map(|(n, a, r)| (*n, a.to_vec(), *r))
+            .collect();
+        assert_eq!(decls, table);
+    }
+
     /// 埋め込んだプレリュードが Diktor のものと同じであることを確かめる。
     /// diktor のサブモジュールがなければ調べない。
     #[test]
