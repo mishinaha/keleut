@@ -118,7 +118,7 @@ fn 仮想メモリの上限の下で既定と段の設定のどれでも完走�
         "--tier mixed=1",
         "--backend interp",
     ] {
-        let r = Command::new("bash")
+        let r = Command::new("sh")
             .current_dir(&dir)
             .arg("-c")
             .arg(format!(
