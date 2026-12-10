@@ -10,6 +10,16 @@
 //! - `$'...'` の引用。
 //!
 //! ヒアドキュメントの本体は、シェルが解釈しないので調べない。
+//!
+//! 検査は、シェルの文法を完全には読まない。次の点は、厳しい側か緩い側に倒してある。
+//!
+//! - `printf` のエスケープは、`printf` という語を含む論理的な 1 行の全体で探す。
+//!   書式でない引数や、同じ行の別のコマンド(sed のパターンなど)、コメントの中のものも拒否する。
+//!   そういうデータは、ヒアドキュメントで書く。
+//! - 二重引用符の中は、`[[` と `$'` を探さない。`"$(...)"` の中のコマンドも探さない。
+//!   `"$(...)"` の中に引用符を入れ子に書いた行は、`閉じていない引用` として拒否する。
+//!   そういう行は、先に変数に入れるなどして書き直す。
+//!
 //! 外部のコマンド(GNU の coreutils、sed、grep、python3、`bash -c`)と `ulimit -v` は、この検査の対象ではない。
 
 /// コマンドの行の並び `text` から、POSIX の外の書き方を探す。
@@ -84,7 +94,7 @@ pub fn violations(text: &[Vec<u8>]) -> Vec<&'static str> {
                 }
                 Q::No => {
                     let at_word =
-                        i == 0 || l[i - 1].is_ascii_whitespace() || b";&|()".contains(&l[i - 1]);
+                        i == 0 || l[i - 1].is_ascii_whitespace() || b";&|()`".contains(&l[i - 1]);
                     if c == b'\\' {
                         if i + 1 == l.len() {
                             continued = true;
@@ -225,24 +235,58 @@ fn contains_word(l: &[u8], w: &[u8]) -> bool {
     })
 }
 
-/// `printf` を含む行から、POSIX の外のエスケープを探す。
-/// `\\` は 1 組として読み飛ばすので、`\\u` は当たらない。
+/// `printf` を含む行から、`printf` に届く POSIX の外のエスケープを探す。
+///
+/// シェルの引用を追って、`printf` が受け取る文字列で判定する。
+/// 単一引用符の中では、`\\` は 2 文字のまま届くので 1 組として読み飛ばす。`'\\u00e9'` は当たらない。
+/// 二重引用符の中と引用の外では、シェルが `\\` を `\` 1 文字にするので、`"\\x41"` は `\x41` として届く。
+/// 引用の外の `\x` は、シェルが `\` を取り除くので当たらない。
 fn printf_escapes(l: &[u8]) -> Vec<&'static str> {
-    let mut found = Vec::new();
-    let mut i = 0;
-    while i + 1 < l.len() {
-        if l[i] == b'\\' {
-            match l[i + 1] {
-                b'x' => found.push("printf \\x"),
-                b'u' | b'U' => found.push("printf \\u"),
-                b'e' | b'E' => found.push("printf \\e"),
-                b'c' => found.push("printf \\c"),
-                _ => {}
-            }
-            i += 2;
-        } else {
-            i += 1;
+    fn name(c: u8) -> Option<&'static str> {
+        match c {
+            b'x' => Some("printf \\x"),
+            b'u' | b'U' => Some("printf \\u"),
+            b'e' | b'E' => Some("printf \\e"),
+            b'c' => Some("printf \\c"),
+            _ => None,
         }
+    }
+    let mut found = Vec::new();
+    // 0 は引用の外、1 は単一引用符の中、2 は二重引用符の中である。
+    let mut q = 0;
+    let mut i = 0;
+    while i < l.len() {
+        let c = l[i];
+        let next = l.get(i + 1).copied();
+        match (q, c) {
+            (1, b'\'') | (2, b'"') => q = 0,
+            (0, b'\'') => q = 1,
+            (0, b'"') => q = 2,
+            (1, b'\\') => {
+                if let Some(n) = next.and_then(name) {
+                    found.push(n);
+                }
+                i += 1;
+            }
+            (0 | 2, b'\\') => {
+                if next == Some(b'\\') {
+                    // `\\` は `\` 1 文字になり、次の文字とエスケープを作る。
+                    if let Some(n) = l.get(i + 2).copied().and_then(name) {
+                        found.push(n);
+                        i += 1;
+                    }
+                } else if q == 2
+                    && !matches!(next, Some(b'$' | b'`' | b'"' | b'\n'))
+                    && let Some(n) = next.and_then(name)
+                {
+                    // 二重引用符の中では、この `\` はそのまま届く。
+                    found.push(n);
+                }
+                i += 1;
+            }
+            _ => {}
+        }
+        i += 1;
     }
     found
 }
@@ -274,6 +318,10 @@ mod tests {
             v(&["echo a # it's", "if [[ -f x ]]; then echo b; fi"]),
             ["[["]
         );
+        assert_eq!(v(&[r#"printf "\\x41\n""#]), ["printf \\x"]);
+        assert_eq!(v(&[r#"printf "\x41\n""#]), ["printf \\x"]);
+        assert_eq!(v(&[r"printf \\x41\\n"]), ["printf \\x"]);
+        assert_eq!(v(&["x=`[[ -f a ]] && echo b`"]), ["[["]);
         assert_eq!(v(&["echo 'a"]), ["閉じていない引用"]);
         assert_eq!(v(&["cat <<EOF", "a"]), ["閉じていないヒアドキュメント"]);
         assert_eq!(v(&["if [[ -f x ]]; then echo a; fi"]), ["[["]);
@@ -298,6 +346,7 @@ mod tests {
         assert!(v(&["echo -- -e", "echo x-e -e2", "echo -x", "my-echo -n"]).is_empty());
         assert!(v(&["echo a # don't", "grep 'x$' f"]).is_empty());
         assert!(v(&["echo a#b 'x$' $#"]).is_empty());
+        assert!(v(&[r#"printf '%s\n' "a\$x" \x41 "\\n""#]).is_empty());
         assert!(v(&["cat <<-E; cat <<\\F", "\tE", "echo -n", "F"]).is_empty());
         assert!(
             v(&[
