@@ -1,0 +1,1 @@
+extern "prim" let foo[X](x: X[X]): Int32

@@ -1,0 +1,1 @@
+let f[X, Y, Z](p: Z[X], q: Z[X[Y]]): Int32 = 0

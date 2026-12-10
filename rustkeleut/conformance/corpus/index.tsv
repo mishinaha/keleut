@@ -519,6 +519,27 @@ ir_run/0004-vrules.kel	ir_run.t:205	--no-prelude
 ir_run/0005-hw.kel	ir_run.t:319	--prelude pconsole.kel
 ir_run/0006-two.kel	ir_run.t:334	--no-prelude
 ir_run/0007-cyc.kel	ir_run.t:402	--no-prelude
+kind_cycle/0001-kc1.kel	kind_cycle.t:12	
+kind_cycle/0002-kc2.kel	kind_cycle.t:21	
+kind_cycle/0003-kc3.kel	kind_cycle.t:30	
+kind_cycle/0004-kc4.kel	kind_cycle.t:39	
+kind_cycle/0005-kc5.kel	kind_cycle.t:49	
+kind_cycle/0006-kc6.kel	kind_cycle.t:59	
+kind_cycle/0007-kc7.kel	kind_cycle.t:68	
+kind_cycle/0008-kc8.kel	kind_cycle.t:79	
+kind_cycle/0009-kc9.kel	kind_cycle.t:91	
+kind_cycle/0010-kc10.kel	kind_cycle.t:100	
+kind_cycle/0011-kc11.kel	kind_cycle.t:114	
+kind_cycle/0012-kc12.kel	kind_cycle.t:127	
+kind_cycle/0013-kc13.kel	kind_cycle.t:136	
+kind_cycle/0014-kc14.kel	kind_cycle.t:146	
+kind_cycle/0015-kc15.kel	kind_cycle.t:155	
+kind_cycle/0016-kc16.kel	kind_cycle.t:164	
+kind_cycle/0017-kc18.kel	kind_cycle.t:190	
+kind_cycle/0018-kc19.kel	kind_cycle.t:201	
+kind_cycle/0019-kc20.kel	kind_cycle.t:211	
+kind_cycle/0020-kc21.kel	kind_cycle.t:225	
+kind_cycle/0021-kc22.kel	kind_cycle.t:233	
 kinds/0001-cb.kel	kinds.t:15	--no-prelude
 kinds/0002-cbext.kel	kinds.t:34	
 kinds/0003-cbrun.kel	kinds.t:47	

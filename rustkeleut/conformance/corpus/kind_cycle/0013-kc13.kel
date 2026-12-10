@@ -1,0 +1,2 @@
+newtype Q[F, G] = MkQ(R[F[G], G])
+newtype R[F, G] = MkR(Q[F, G], F[G])

@@ -1,0 +1,3 @@
+newtype A[X] = MkA(B[X, X])
+type U[Y] = B[Y, Int32]
+newtype B[F, G] = MkB(F[G])
