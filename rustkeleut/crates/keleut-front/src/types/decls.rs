@@ -559,7 +559,7 @@ impl Tc {
     #[allow(clippy::map_entry)]
     pub(crate) fn add_alias(&mut self, info: AliasInfo) -> R<()> {
         let name = info.al_name;
-        if self.d.reserved_type_names.contains(&name) && !self.d.in_prelude {
+        if self.d.reserved_type_names.contains(&name) {
             return terr(format!(
                 "組み込み型 {} は型エイリアスで再宣言できません",
                 self.display_of(name)
@@ -590,7 +590,7 @@ impl Tc {
     /// データ型を登録する(Diktor の `add_data` に対応する)。
     pub(crate) fn add_data(&mut self, info: DataInfo) -> R<()> {
         let name = info.dd_name;
-        if self.d.reserved_type_names.contains(&name) && !self.d.in_prelude {
+        if self.d.reserved_type_names.contains(&name) {
             return terr(format!(
                 "組み込み型 {} は newtype で再宣言できません",
                 self.display_of(name)
@@ -631,7 +631,7 @@ impl Tc {
     /// エフェクトの名前を登録する(Diktor の `declare_effect` に対応する)。
     #[allow(clippy::map_entry)]
     pub(crate) fn declare_effect(&mut self, name: Oid) -> R<()> {
-        if self.d.reserved_type_names.contains(&name) && !self.d.in_prelude {
+        if self.d.reserved_type_names.contains(&name) {
             return terr(format!(
                 "組み込み型 {} は effect で再宣言できません",
                 self.display_of(name)
