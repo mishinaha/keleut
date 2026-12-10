@@ -185,29 +185,25 @@ builtin_sig/0009-bs9.kel	builtin_sig.t:85	--no-prelude
 builtin_sig/0010-bs10.kel	builtin_sig.t:95	--no-prelude
 builtin_sig/0011-bs11.kel	builtin_sig.t:108	--no-prelude
 builtin_sig/0012-bspre1.kel	builtin_sig.t:141	?
-builtin_sig/0013-bsuse.kel	builtin_sig.t:144	--prelude bspre1.kel
-builtin_sig/0014-bspre2.kel	builtin_sig.t:156	?
-builtin_sig/0015-bsuse2.kel	builtin_sig.t:160	--prelude bspre2.kel
-builtin_sig/0016-bspre3.kel	builtin_sig.t:173	?
-builtin_sig/0017-bspre4.kel	builtin_sig.t:182	?
-builtin_sig/0018-bspre5.kel	builtin_sig.t:191	?
-builtin_sig/0019-bspre6.kel	builtin_sig.t:200	?
-builtin_sig/0020-bscon1.kel	builtin_sig.t:217	?
-builtin_sig/0021-bsuse3.kel	builtin_sig.t:220	--prelude bscon1.kel
-builtin_sig/0022-bscon2.kel	builtin_sig.t:233	?
-builtin_sig/0023-bscon3.kel	builtin_sig.t:242	?
-builtin_sig/0024-bscon4.kel	builtin_sig.t:251	?
-builtin_sig/0025-bscon5.kel	builtin_sig.t:260	?
-builtin_sig/0026-bscon6.kel	builtin_sig.t:271	?
-builtin_sig/0027-bscon7.kel	builtin_sig.t:276	?
-builtin_sig/0028-bsuse4.kel	builtin_sig.t:279	--prelude bscon6.kel
-builtin_sig/0029-bscon8.kel	builtin_sig.t:291	?
-builtin_sig/0030-bscon9.kel	builtin_sig.t:294	?
-builtin_sig/0031-bscon10.kel	builtin_sig.t:306	--no-prelude
-builtin_sig/0032-bsprint1.kel	builtin_sig.t:316	?
-builtin_sig/0033-bsprint2.kel	builtin_sig.t:319	?
-builtin_sig/0034-bsprint3.kel	builtin_sig.t:334	?
-builtin_sig/0035-bsprint4.kel	builtin_sig.t:337	?
+builtin_sig/0013-bspre2.kel	builtin_sig.t:174	?
+builtin_sig/0014-bspre3.kel	builtin_sig.t:189	?
+builtin_sig/0015-bspre4.kel	builtin_sig.t:198	?
+builtin_sig/0016-bspre5.kel	builtin_sig.t:207	?
+builtin_sig/0017-bspre6.kel	builtin_sig.t:216	?
+builtin_sig/0018-bscon1.kel	builtin_sig.t:233	?
+builtin_sig/0019-bscon2.kel	builtin_sig.t:246	?
+builtin_sig/0020-bscon3.kel	builtin_sig.t:255	?
+builtin_sig/0021-bscon4.kel	builtin_sig.t:264	?
+builtin_sig/0022-bscon5.kel	builtin_sig.t:273	?
+builtin_sig/0023-bscon6.kel	builtin_sig.t:284	?
+builtin_sig/0024-bscon7.kel	builtin_sig.t:289	?
+builtin_sig/0025-bscon8.kel	builtin_sig.t:302	?
+builtin_sig/0026-bscon9.kel	builtin_sig.t:305	?
+builtin_sig/0027-bscon10.kel	builtin_sig.t:317	--no-prelude
+builtin_sig/0028-bsprint1.kel	builtin_sig.t:327	?
+builtin_sig/0029-bsprint2.kel	builtin_sig.t:330	?
+builtin_sig/0030-bsprint3.kel	builtin_sig.t:345	?
+builtin_sig/0031-bsprint4.kel	builtin_sig.t:348	?
 classes/0001-ml9b.kel	classes.t:10	--no-prelude
 classes/0002-ml9c.kel	classes.t:21	--no-prelude
 classes/0003-ml9d.kel	classes.t:33	--no-prelude
