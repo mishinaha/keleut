@@ -818,8 +818,10 @@ impl Tc {
 
     /// 2 つのカインドを単一化し、一致させられれば真を返す(Diktor の `same_kind`)。
     ///
-    /// Diktor と同じく occurs check をしないので、カインドは循環することがある。
-    /// 循環したカインドどうしを比べると再帰が終わらず、スタック不足([`Fail::Limit`])で失敗する。
+    /// カインド変数をリンクする前に、相手のカインドの中にその変数が現れないことを確かめる(occurs check)。
+    /// 現れるときにリンクすると、カインドが循環する。
+    /// そのときは、偽を返さずに型エラーを返す。
+    /// [`guard`] は、検査に漏れがあって循環ができたときに、再帰を限度の診断([`Fail::Limit`])で止めるために残す。
     pub(crate) fn same_kind(&mut self, a: Kind, b: Kind) -> R<bool> {
         guard()?;
         let ra = self.kind_repr(a);
@@ -832,16 +834,38 @@ impl Tc {
                 }
                 (KNode::Var(..), KNode::Var(..)) if ra == rb => true,
                 (KNode::Var(..), _) => {
+                    self.kind_occurs_check(ra, rb)?;
                     self.set_klink(ra, rb);
                     true
                 }
                 (_, KNode::Var(..)) => {
+                    self.kind_occurs_check(rb, ra)?;
                     self.set_klink(rb, ra);
                     true
                 }
                 _ => false,
             },
         )
+    }
+
+    /// カインド `k` の中に、決まっていないカインド変数 `r` が現れれば真を返す(Diktor の `kind_occurs`)。
+    /// `r` は [`Tc::kind_repr`] の結果でなければならない。
+    fn kind_occurs(&mut self, r: Kind, k: Kind) -> R<bool> {
+        guard()?;
+        let k = self.kind_repr(k);
+        Ok(match self.kinds[k.0 as usize] {
+            KNode::Var(..) => k == r,
+            KNode::Arrow(a, b) => self.kind_occurs(r, a)? || self.kind_occurs(r, b)?,
+            KNode::Star | KNode::Row => false,
+        })
+    }
+
+    /// カインド変数 `r` が `k` の中に現れれば、型エラーを返す。
+    fn kind_occurs_check(&mut self, r: Kind, k: Kind) -> R<()> {
+        if self.kind_occurs(r, k)? {
+            return terr("カインドの occurs check に失敗しました(無限カインドが発生します)");
+        }
+        Ok(())
     }
 
     /// 決まらずに残ったカインド変数を `Type` に決める(Diktor の `default_kind`)。
