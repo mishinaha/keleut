@@ -1,0 +1,3 @@
+type Unit = {}
+type Text = String
+pub effect Console = { write: (Text) => Unit @ {}, flush: () => Unit }

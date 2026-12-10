@@ -1,0 +1,2 @@
+type Unit = Int32
+pub effect Console = { write: (String) => Unit }

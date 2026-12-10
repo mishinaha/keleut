@@ -1,0 +1,2 @@
+let x: Float64 = perform write("a")
+let y = x + 1.0

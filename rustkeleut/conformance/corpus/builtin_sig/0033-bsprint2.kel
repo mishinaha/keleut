@@ -1,0 +1,1 @@
+pub effect Print = { print: (String) => Int32 }
