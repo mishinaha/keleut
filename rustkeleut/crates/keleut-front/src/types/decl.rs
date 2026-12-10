@@ -1472,6 +1472,50 @@ impl Tc {
                         ));
                     }
                 }
+                // プリミティブの既知名も、引数と返り値の型をシグネチャの表と照合する。
+                // 実装は引数の値を宣言の型のとおりに読むので、型の合わない宣言を受理できない。
+                if ex.abi == "prim"
+                    && let Some(sig) = Tc::prim_known_signature(&ex.prim)
+                {
+                    let (arg_names, ret_name) = sig;
+                    let mut ok = param_tys.len() == arg_names.len();
+                    if ok {
+                        for (t, n) in param_tys.iter().zip(arg_names.iter()) {
+                            let c = self.intern(n);
+                            if !self.is_con0(*t, c) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                    ok = ok
+                        && match ret_name {
+                            Some(n) => {
+                                let c = self.intern(n);
+                                self.is_con0(ret_ty, c)
+                            }
+                            // 返り値は、この宣言の制約のない型パラメータでなければならない。
+                            None => {
+                                let r = self.repr(ret_ty);
+                                match self.node_ref(r) {
+                                    TyNode::Var(cell) => {
+                                        let cell = *cell;
+                                        ex.tparams.iter().zip(rigids.iter()).any(
+                                            |(tp, (_, _, c))| *c == cell && tp.classes.is_empty(),
+                                        )
+                                    }
+                                    _ => false,
+                                }
+                            }
+                        };
+                    if !ok {
+                        return terr(format!(
+                            "extern \"prim\" の既知名 {} の型は {} でなければなりません",
+                            ex.prim,
+                            super::show_prim_known_signature(sig)
+                        ));
+                    }
+                }
                 let row = self.closed_item_row(&param_tys);
                 let p = self.record(row);
                 let ty = self.arrow(p, ret_ty, fn_eff);

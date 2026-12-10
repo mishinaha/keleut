@@ -299,6 +299,14 @@ impl Tc {
         }
     }
 
+    /// `extern "prim"` で宣言できる既知の実装名 `name` のシグネチャを返す(Diktor の `prim_known_signature` に対応する)。
+    pub(crate) fn prim_known_signature(name: &str) -> Option<PrimSignature> {
+        PRIM_KNOWN_SIGNATURES
+            .iter()
+            .find(|(n, _, _)| *n == name)
+            .map(|(_, args, ret)| (*args, *ret))
+    }
+
     /// 型構成子 `c` のカインドを返す(Diktor の `con_kind` に対応する)。
     /// カインドの登録がなければ、引数が `nargs` 個の型構成子のカインドを返す。
     pub(crate) fn con_kind(&mut self, c: Oid, nargs: usize) -> Kind {
@@ -1158,4 +1166,80 @@ impl Tc {
 pub enum UnitTable {
     Synonyms,
     Classes,
+}
+
+/// プリミティブの既知名のシグネチャである。
+/// 引数の型の名前の並びと、返り値の型の名前の組で表す。
+/// 返り値が `None` のシグネチャは、返り値が宣言の型パラメータのうち制約のないものであることを表す。
+pub type PrimSignature = (&'static [&'static str], Option<&'static str>);
+
+/// `extern "prim"` の既知の実装名と、そのシグネチャの表である(Diktor の `prim_known_signatures` に対応する)。
+///
+/// 実装(keleut-lir の `numeric`)は、引数が宣言の型の値であることを前提にする。
+/// そこで、この表にある実装名を束縛する `extern "prim"` の宣言は、引数と返り値の型をこの表と照合する。
+/// 型はどれも引数のない型構成子である。
+/// 表の名前の集合は `kir::builtins::PRIMS` と同じである。
+/// 並びは同梱のプレリュードの宣言の順で、同梱のプレリュードは、すべての名前をこの表のとおりの型で宣言する。
+pub const PRIM_KNOWN_SIGNATURES: &[(&str, &[&str], Option<&str>)] = &[
+    ("__int32_add", &["Int32", "Int32"], Some("Int32")),
+    ("__int32_sub", &["Int32", "Int32"], Some("Int32")),
+    ("__int32_mul", &["Int32", "Int32"], Some("Int32")),
+    ("__int32_div", &["Int32", "Int32"], Some("Int32")),
+    ("__int32_rem", &["Int32", "Int32"], Some("Int32")),
+    ("__int32_neg", &["Int32"], Some("Int32")),
+    ("__int32_eq", &["Int32", "Int32"], Some("Boolean")),
+    ("__int32_lt", &["Int32", "Int32"], Some("Boolean")),
+    ("__int32_le", &["Int32", "Int32"], Some("Boolean")),
+    ("__int32_gt", &["Int32", "Int32"], Some("Boolean")),
+    ("__int32_ge", &["Int32", "Int32"], Some("Boolean")),
+    ("__int64_add", &["Int64", "Int64"], Some("Int64")),
+    ("__int64_sub", &["Int64", "Int64"], Some("Int64")),
+    ("__int64_mul", &["Int64", "Int64"], Some("Int64")),
+    ("__int64_div", &["Int64", "Int64"], Some("Int64")),
+    ("__int64_rem", &["Int64", "Int64"], Some("Int64")),
+    ("__int64_neg", &["Int64"], Some("Int64")),
+    ("__int64_eq", &["Int64", "Int64"], Some("Boolean")),
+    ("__int64_lt", &["Int64", "Int64"], Some("Boolean")),
+    ("__float64_add", &["Float64", "Float64"], Some("Float64")),
+    ("__float64_sub", &["Float64", "Float64"], Some("Float64")),
+    ("__float64_mul", &["Float64", "Float64"], Some("Float64")),
+    ("__float64_div", &["Float64", "Float64"], Some("Float64")),
+    ("__float64_neg", &["Float64"], Some("Float64")),
+    ("__float64_eq", &["Float64", "Float64"], Some("Boolean")),
+    ("__float64_lt", &["Float64", "Float64"], Some("Boolean")),
+    ("__string_concat", &["String", "String"], Some("String")),
+    ("__string_eq", &["String", "String"], Some("Boolean")),
+    ("__string_lt", &["String", "String"], Some("Boolean")),
+    ("__string_length", &["String"], Some("Int32")),
+    (
+        "__string_sub",
+        &["String", "Int32", "Int32"],
+        Some("String"),
+    ),
+    ("__i32_to_i64", &["Int32"], Some("Int64")),
+    ("__i32_to_f64", &["Int32"], Some("Float64")),
+    ("__i64_to_i32", &["Int64"], Some("Int32")),
+    ("__i64_to_f64", &["Int64"], Some("Float64")),
+    ("__f64_to_i32", &["Float64"], Some("Int32")),
+    ("__f64_to_i64", &["Float64"], Some("Int64")),
+    ("__panic", &["String"], None),
+    ("__int64_le", &["Int64", "Int64"], Some("Boolean")),
+    ("__int64_gt", &["Int64", "Int64"], Some("Boolean")),
+    ("__int64_ge", &["Int64", "Int64"], Some("Boolean")),
+    ("__float64_le", &["Float64", "Float64"], Some("Boolean")),
+    ("__float64_gt", &["Float64", "Float64"], Some("Boolean")),
+    ("__float64_ge", &["Float64", "Float64"], Some("Boolean")),
+    ("__string_le", &["String", "String"], Some("Boolean")),
+    ("__string_gt", &["String", "String"], Some("Boolean")),
+    ("__string_ge", &["String", "String"], Some("Boolean")),
+    ("__show_int32", &["Int32"], Some("String")),
+];
+
+/// 診断に書く、シグネチャの綴りを返す(Diktor の `show_prim_known_signature` に対応する)。
+pub fn show_prim_known_signature(sig: PrimSignature) -> String {
+    let params = format!("({}) => ", sig.0.join(", "));
+    match sig.1 {
+        Some(r) => format!("{params}{r}"),
+        None => format!("[A] {params}A"),
+    }
 }

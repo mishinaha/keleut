@@ -45,6 +45,7 @@ use pmap::PMap;
 use std::rc::Rc;
 
 pub use decls::{AliasInfo, ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo, InstanceInfo};
+pub use decls::{PRIM_KNOWN_SIGNATURES, PrimSignature, show_prim_known_signature};
 
 /// 名前と型変数に振る通し番号である(Diktor の `oid`)。
 pub type Oid = u32;
