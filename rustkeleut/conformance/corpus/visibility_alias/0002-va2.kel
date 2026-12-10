@@ -1,0 +1,6 @@
+module M {
+  newtype Priv = P(Int32)
+  pub type Pub = Priv
+  pub let make(): Pub = P(42)
+}
+let y = P(0)

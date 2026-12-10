@@ -1090,3 +1090,6 @@ visibility/0024-visk.kel	visibility.t:550
 visibility/0025-visp.kel	visibility.t:583	
 visibility/0026-vispub.kel	visibility.t:598	
 visibility/0027-visbi.kel	visibility.t:617	
+visibility_alias/0001-va1.kel	visibility_alias.t:9	
+visibility_alias/0002-va2.kel	visibility_alias.t:24	
+visibility_alias/0003-va3.kel	visibility_alias.t:38	
