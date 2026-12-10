@@ -555,10 +555,11 @@ kind_cycle/0014-kc14.kel	kind_cycle.t:146
 kind_cycle/0015-kc15.kel	kind_cycle.t:155	
 kind_cycle/0016-kc16.kel	kind_cycle.t:164	
 kind_cycle/0017-kc18.kel	kind_cycle.t:190	
-kind_cycle/0018-kc19.kel	kind_cycle.t:201	
-kind_cycle/0019-kc20.kel	kind_cycle.t:211	
-kind_cycle/0020-kc21.kel	kind_cycle.t:225	
-kind_cycle/0021-kc22.kel	kind_cycle.t:233	
+kind_cycle/0018-kc23.kel	kind_cycle.t:203	
+kind_cycle/0019-kc19.kel	kind_cycle.t:214	
+kind_cycle/0020-kc20.kel	kind_cycle.t:224	
+kind_cycle/0021-kc21.kel	kind_cycle.t:238	
+kind_cycle/0022-kc22.kel	kind_cycle.t:246	
 kinds/0001-cb.kel	kinds.t:15	--no-prelude
 kinds/0002-cbext.kel	kinds.t:34	
 kinds/0003-cbrun.kel	kinds.t:47	
