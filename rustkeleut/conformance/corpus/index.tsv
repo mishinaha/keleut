@@ -173,6 +173,25 @@ builtin_rows/0006-bopdisp.kel	builtin_rows.t:111
 builtin_rows/0007-stdprim.kel	builtin_rows.t:121	
 builtin_rows/0008-stdop.kel	builtin_rows.t:137	
 builtin_rows/0009-stdinst.kel	builtin_rows.t:152	
+builtin_sig/0001-bs1.kel	builtin_sig.t:13	--no-prelude
+builtin_sig/0002-bs2.kel	builtin_sig.t:22	--no-prelude
+builtin_sig/0003-bs3.kel	builtin_sig.t:31	--no-prelude
+builtin_sig/0004-bs4.kel	builtin_sig.t:40	--no-prelude
+builtin_sig/0005-bs5.kel	builtin_sig.t:49	--no-prelude
+builtin_sig/0006-bs6.kel	builtin_sig.t:58	--no-prelude
+builtin_sig/0007-bs7.kel	builtin_sig.t:67	--no-prelude
+builtin_sig/0008-bs8.kel	builtin_sig.t:76	--no-prelude
+builtin_sig/0009-bs9.kel	builtin_sig.t:85	--no-prelude
+builtin_sig/0010-bs10.kel	builtin_sig.t:95	--no-prelude
+builtin_sig/0011-bs11.kel	builtin_sig.t:108	--no-prelude
+builtin_sig/0012-bspre1.kel	builtin_sig.t:141	?
+builtin_sig/0013-bsuse.kel	builtin_sig.t:144	--prelude bspre1.kel
+builtin_sig/0014-bspre2.kel	builtin_sig.t:156	?
+builtin_sig/0015-bsuse2.kel	builtin_sig.t:160	--prelude bspre2.kel
+builtin_sig/0016-bspre3.kel	builtin_sig.t:173	?
+builtin_sig/0017-bspre4.kel	builtin_sig.t:182	?
+builtin_sig/0018-bspre5.kel	builtin_sig.t:191	?
+builtin_sig/0019-bspre6.kel	builtin_sig.t:200	?
 classes/0001-ml9b.kel	classes.t:10	--no-prelude
 classes/0002-ml9c.kel	classes.t:21	--no-prelude
 classes/0003-ml9d.kel	classes.t:33	--no-prelude

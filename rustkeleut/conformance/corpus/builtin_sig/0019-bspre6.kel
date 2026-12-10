@@ -1,0 +1,2 @@
+newtype Float64 = F({})
+extern "C" let sin(x: Float64): Float64

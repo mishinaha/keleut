@@ -1,0 +1,14 @@
+extern "prim" let __int32_add(x: Int32, y: Int32): Int32
+extern "prim" let __int32_sub(x: Int32, y: Int32): Int32 @ {}
+extern "prim" let __int32_mul[E](x: Int32, y: Int32): Int32 @ E
+extern "prim" let __int32_div[A](x: Int32, y: Int32): Int32
+type I = Int32
+extern "prim" let __int32_rem(x: I, y: I): I
+extern "prim" let __int32_neg(value: Int32): Int32
+extern "prim" let __panic[A, E](message: String): A @ E
+extern "prim" let __not_a_primitive(x: String): Int32
+module M {
+  pub extern "prim" let __int64_add(x: Int64, y: Int64): Int64
+}
+let r: Int32 = __int32_mul(__int32_neg(3), __int32_rem(__int32_div(__int32_sub(__int32_add(20, 1), 0), 2), 4))
+let s: Int64 = M.__int64_add(1i64, 2i64)

@@ -1,0 +1,2 @@
+type I = String
+extern "prim" let __int32_add(x: I, y: I): I

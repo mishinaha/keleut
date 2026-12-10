@@ -1,0 +1,1 @@
+extern "prim" let __panic[A: Show](message: String): A

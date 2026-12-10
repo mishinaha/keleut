@@ -1,0 +1,3 @@
+module M {
+  pub extern "prim" let __int32_add(x: String, y: String): String
+}

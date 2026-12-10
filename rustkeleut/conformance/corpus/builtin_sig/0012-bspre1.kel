@@ -1,0 +1,1 @@
+extern "prim" let __show_int32(x: String): String

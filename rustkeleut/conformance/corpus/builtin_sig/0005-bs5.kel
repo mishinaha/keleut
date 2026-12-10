@@ -1,0 +1,1 @@
+extern "prim" let __string_length(x): Int32

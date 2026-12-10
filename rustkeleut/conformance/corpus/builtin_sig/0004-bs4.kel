@@ -1,0 +1,1 @@
+extern "prim" let __int32_neg[A](x: Int32): A
