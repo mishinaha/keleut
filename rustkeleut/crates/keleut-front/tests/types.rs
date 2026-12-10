@@ -77,12 +77,22 @@ impl SourceFs for DirFs {
 
 /// `files` を型検査し、その結果を Diktor の `--type-check` と同じ形式の出力と終了コードにして返す。
 fn run(fs: &mut dyn SourceFs, files: Vec<String>, no_prelude: bool) -> (String, u8) {
+    run_nest(fs, files, no_prelude, keleut_front::DEFAULT_MAX_NEST)
+}
+
+/// [`run`] と同じだが、構文解析の上限 `max_nest` を指定する。
+fn run_nest(
+    fs: &mut dyn SourceFs,
+    files: Vec<String>,
+    no_prelude: bool,
+    max_nest: usize,
+) -> (String, u8) {
     let opts = CheckOptions {
         no_prelude,
         prelude: None,
         files,
         import_path: Vec::new(),
-        max_nest: keleut_front::DEFAULT_MAX_NEST,
+        max_nest,
     };
     match check_files(&opts, fs) {
         Ok(out) => {
@@ -109,11 +119,19 @@ fn run(fs: &mut dyn SourceFs, files: Vec<String>, no_prelude: bool) -> (String, 
 
 /// (ファイル名, ソース)の並びをメモリ上のファイルとして型検査し、[`run`] と同じ形式の出力と終了コードを返す。
 fn check(files: &[(&str, &str)], no_prelude: bool) -> (String, u8) {
+    check_on(files, no_prelude, None)
+}
+
+/// [`check`] と同じだが、型検査のスレッドのスタックサイズ `native_stack` を指定する。
+/// `None` は既定のサイズである。
+/// サイズを指定すると、構文解析の上限はそのスタックに収まる値に下がる。
+fn check_on(files: &[(&str, &str)], no_prelude: bool, native_stack: Option<usize>) -> (String, u8) {
     let files: Vec<(String, String)> = files
         .iter()
         .map(|(a, b)| (a.to_string(), b.to_string()))
         .collect();
-    let limits = check_limits(keleut_front::DEFAULT_MAX_NEST, None).unwrap();
+    let limits = check_limits(keleut_front::DEFAULT_MAX_NEST, native_stack).unwrap();
+    let max_nest = limits.max_nest;
     on_check_stack(limits, move || {
         let map: HashMap<String, Vec<u8>> = files
             .iter()
@@ -122,7 +140,7 @@ fn check(files: &[(&str, &str)], no_prelude: bool) -> (String, u8) {
         let mut fs = MemFs(map);
         // 最初のファイルだけをコマンド行のファイルとして渡す。
         // 残りのファイルは import 先として読まれる。
-        run(&mut fs, vec![files[0].0.clone()], no_prelude)
+        run_nest(&mut fs, vec![files[0].0.clone()], no_prelude, max_nest)
     })
     .unwrap()
 }
@@ -185,7 +203,8 @@ fn プレリュードの型と網羅性の警告() {
 #[test]
 fn 循環したカインドは処理系の限度で止まる() {
     let src = "newtype Callback[E] = Callback(() => {} @ E)\nnewtype N2[X] = MkN2(Callback[X[X]])\nlet f2(n: N2[{}]): Int32 = 0\n";
-    let (out, code) = check(&[("k.kel", src)], true);
+    // 循環をたどる再帰はスタックを使い切るまで続くので、既定のサイズ(8 GiB)ではなく小さいスタックで検査する。
+    let (out, code) = check_on(&[("k.kel", src)], true, Some(16 << 20));
     assert_eq!(code, 1);
     assert_eq!(
         out,
