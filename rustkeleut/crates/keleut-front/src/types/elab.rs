@@ -75,6 +75,10 @@ pub(crate) fn bin_op_sem(op: BinOp) -> Option<(&'static str, &'static str)> {
 /// ランタイムが実装を持つエフェクトの名前(Diktor の `Prims.runtime_effects` に対応する)。
 const RUNTIME_EFFECTS: &[&str] = &["Console"];
 
+/// プレリュードが宣言するエフェクトのうち、処理系が実装を持つ操作である(Diktor の `Prims.prelude_string_ops` に対応する)。
+/// エフェクトの名前と操作の名前の組で、どの操作も型は `(String) => {}` でなければならない。
+pub(crate) const PRELUDE_STRING_OPS: &[(&str, &str)] = &[("Console", "write"), ("Print", "print")];
+
 /// Keleut にない数値型の名前(Diktor の `absent_numeric` に対応する)。
 /// 未知の型の診断に、使える数値型の一覧を添えるために使う。
 const ABSENT_NUMERIC: &[&str] = &[

@@ -158,6 +158,36 @@ impl Tc {
         })
     }
 
+    /// 型 `ty` が、`String` の引数を 1 つ取り、空の閉じたレコード(Unit)を返す矢印型なら真を返す。
+    /// 矢印の行は見ない。
+    fn is_string_to_unit(&mut self, ty: Ty) -> bool {
+        let t = self.repr(ty);
+        let TyNode::Arrow(p, r, _) = *self.node_ref(t) else {
+            return false;
+        };
+        let r = self.repr(r);
+        let TyNode::Record(rr) = *self.node_ref(r) else {
+            return false;
+        };
+        let rr = self.repr(rr);
+        if !matches!(self.node_ref(rr), TyNode::RowEmpty) {
+            return false;
+        }
+        let p = self.repr(p);
+        let TyNode::Record(row) = *self.node_ref(p) else {
+            return false;
+        };
+        let row = self.repr(row);
+        let TyNode::RowExtend(l, f, rest) = *self.node_ref(row) else {
+            return false;
+        };
+        let rest = self.repr(rest);
+        let string = self.o_string;
+        l == self.l_item
+            && self.is_con0(f, string)
+            && matches!(self.node_ref(rest), TyNode::RowEmpty)
+    }
+
     fn register_effect(&mut self, env: &Env, e: &Effect) -> R<()> {
         if !e.params.is_empty() {
             return terr("effect 宣言に型パラメータは書けません(sample.kel §9)");
@@ -204,6 +234,28 @@ impl Tc {
                 return Err(Fail::TypeAt(
                     te2.meta.span,
                     format!("操作 {op} が二重に宣言されています"),
+                ));
+            }
+        }
+        // 処理系が実装を持つ操作(Console の write、Print の print)は、プレリュードが宣言する型を `(String) => {}` と照合する。
+        // エイリアスを展開した後の型で比べ、操作の行は比べない。診断は、その操作の型を指す。
+        if self.d.in_prelude
+            && let Some((_, op)) = super::elab::PRELUDE_STRING_OPS
+                .iter()
+                .find(|(ef, _)| *ef == e.name)
+        {
+            let o = self.intern(op);
+            if let (Some((_, ty)), Some((_, te))) = (
+                ops.iter().find(|(n, _)| *n == o).copied(),
+                e.ops.iter().find(|(n, _)| n == op),
+            ) && !self.is_string_to_unit(ty)
+            {
+                return Err(Fail::TypeAt(
+                    te.meta.span,
+                    format!(
+                        "プレリュードの effect {} の操作 {op} の型は (String) => {{}} でなければなりません",
+                        e.name
+                    ),
                 ));
             }
         }
