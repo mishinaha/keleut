@@ -5,7 +5,7 @@
 //! ここでは、過去に紛れ込んだ書き方と、紛れ込みやすい書き方を拒否する。
 //!
 //! - `printf` の書式の `\x`、`\u`、`\e`、`\c`。バイトは 3 桁の 8 進表記 `\ooo` で書く。
-//! - `echo -e` と `echo -n`。`printf` を使う。
+//! - `echo -e` と `echo -n`(`-ne` のように重ねた形を含む)。`printf` を使う。
 //! - `[[`。`[` を使う。
 //! - `$'...'` の引用。
 //!
@@ -14,49 +14,58 @@
 
 /// コマンドの行の並び `text` から、POSIX の外の書き方を探す。
 /// 見つけた書き方の名前を返す。
+///
+/// 引用とヒアドキュメントの状態を、行をまたいで追う。
+/// コマンドの終わりで引用かヒアドキュメントが閉じていなければ、それも報告する。
+/// この検査の読み方が実際のシェルとずれたときに、後ろの行を黙って読み飛ばさないためである。
 pub fn violations(text: &[Vec<u8>]) -> Vec<&'static str> {
+    #[derive(PartialEq, Clone, Copy)]
+    enum Q {
+        No,
+        Single,
+        Double,
+    }
     let mut found = Vec::new();
     let mut add = |s: &'static str| {
         if !found.contains(&s) {
             found.push(s);
         }
     };
-    // ヒアドキュメントの本体を除いた行を集める。
-    let mut lines: Vec<&[u8]> = Vec::new();
-    let mut until: Option<Vec<u8>> = None;
-    for l in text {
-        if let Some(w) = &until {
-            if l == w {
-                until = None;
-            }
-            continue;
-        }
-        lines.push(l);
-        until = heredoc_word(l);
-    }
-    for l in &lines {
+    let mut q = Q::No;
+    // 読んでいる途中のヒアドキュメントの、終端の語と、行頭のタブを除くかどうかである。
+    let mut pending: Vec<(Vec<u8>, bool)> = Vec::new();
+    // 引用か行末の `\` で次の行へ続く行をつないだ、論理的な 1 行である。
+    let mut logical: Vec<u8> = Vec::new();
+    let check_logical = |l: &mut Vec<u8>, add: &mut dyn FnMut(&'static str)| {
         if contains_word(l, b"printf") {
             for e in printf_escapes(l) {
                 add(e);
             }
         }
-        if contains_seq(l, b"echo", b"-e") {
-            add("echo -e");
+        for e in echo_flags(l) {
+            add(e);
         }
-        if contains_seq(l, b"echo", b"-n") {
-            add("echo -n");
+        l.clear();
+    };
+    for l in text {
+        if q == Q::No
+            && let Some((w, strip)) = pending.first()
+        {
+            let body = if *strip {
+                let n = l.iter().take_while(|b| **b == b'\t').count();
+                &l[n..]
+            } else {
+                &l[..]
+            };
+            if body == &w[..] {
+                pending.remove(0);
+            }
+            continue;
         }
-    }
-    // 引用の外にある `$'` と、語としての `[[` を探す。
-    // 引用の状態は行をまたいで続く。
-    #[derive(PartialEq)]
-    enum Q {
-        No,
-        Single,
-        Double,
-    }
-    let mut q = Q::No;
-    for l in &lines {
+        let mut heredocs = Vec::new();
+        let mut continued = false;
+        // 算術展開 `$((...))` の中では、`<<` はシフトの演算子である。
+        let mut arith = false;
         let mut i = 0;
         while i < l.len() {
             let c = l[i];
@@ -74,8 +83,22 @@ pub fn violations(text: &[Vec<u8>]) -> Vec<&'static str> {
                     }
                 }
                 Q::No => {
+                    let at_word =
+                        i == 0 || l[i - 1].is_ascii_whitespace() || b";&|()".contains(&l[i - 1]);
                     if c == b'\\' {
+                        if i + 1 == l.len() {
+                            continued = true;
+                        }
                         i += 1;
+                    } else if c == b'$' && l[i + 1..].starts_with(b"((") {
+                        arith = true;
+                        i += 2;
+                    } else if arith && c == b')' && l.get(i + 1) == Some(&b')') {
+                        arith = false;
+                        i += 1;
+                    } else if c == b'#' && at_word {
+                        // コメントである。行の残りは読まない。
+                        break;
                     } else if c == b'$' && l.get(i + 1) == Some(&b'\'') {
                         add("$'");
                         q = Q::Single;
@@ -84,9 +107,20 @@ pub fn violations(text: &[Vec<u8>]) -> Vec<&'static str> {
                         q = Q::Single;
                     } else if c == b'"' {
                         q = Q::Double;
+                    } else if !arith
+                        && c == b'<'
+                        && l.get(i + 1) == Some(&b'<')
+                        && l.get(i + 2) != Some(&b'<')
+                    {
+                        if let Some((w, strip, n)) = heredoc_word(&l[i + 2..]) {
+                            heredocs.push((w, strip));
+                            i += 1 + n;
+                        } else {
+                            i += 1;
+                        }
                     } else if c == b'['
                         && l.get(i + 1) == Some(&b'[')
-                        && (i == 0 || l[i - 1].is_ascii_whitespace() || b";&|(".contains(&l[i - 1]))
+                        && at_word
                         && l.get(i + 2).is_none_or(|b| b.is_ascii_whitespace())
                     {
                         add("[[");
@@ -96,35 +130,89 @@ pub fn violations(text: &[Vec<u8>]) -> Vec<&'static str> {
             }
             i += 1;
         }
+        logical.extend_from_slice(l);
+        logical.push(b'\n');
+        if q == Q::No && !continued {
+            check_logical(&mut logical, &mut add);
+        }
+        pending.extend(heredocs);
+    }
+    check_logical(&mut logical, &mut add);
+    if q != Q::No {
+        add("閉じていない引用");
+    }
+    if !pending.is_empty() {
+        add("閉じていないヒアドキュメント");
     }
     found
 }
 
-/// 行がヒアドキュメントを始めるなら、その終端の語を返す。
-/// `<<WORD`、`<<'WORD'`、`<<"WORD"`、`<<-WORD` の形を読む。
-fn heredoc_word(l: &[u8]) -> Option<Vec<u8>> {
-    let p = l.windows(2).position(|w| w == b"<<")?;
-    let mut r = &l[p + 2..];
-    if r.first() == Some(&b'<') {
-        return None;
+/// `<<` の直後の `r` から、ヒアドキュメントの終端の語を読む。
+/// `<<WORD`、`<<'WORD'`、`<<"WORD"`、`<<\WORD`、`<<-WORD` の形を読む。
+/// 終端の語、行頭のタブを除くかどうか(`<<-`)、読んだバイト数を返す。
+fn heredoc_word(r: &[u8]) -> Option<(Vec<u8>, bool, usize)> {
+    let mut n = 0;
+    let strip = r.first() == Some(&b'-');
+    if strip {
+        n += 1;
     }
-    if r.first() == Some(&b'-') {
-        r = &r[1..];
+    while r.get(n) == Some(&b' ') {
+        n += 1;
     }
-    while r.first().is_some_and(|b| *b == b' ') {
-        r = &r[1..];
-    }
-    let w: Vec<u8> = match r.first() {
+    let w: Vec<u8> = match r.get(n) {
         Some(&c) if c == b'\'' || c == b'"' => {
-            r[1..].iter().copied().take_while(|b| *b != c).collect()
+            let w: Vec<u8> = r[n + 1..].iter().copied().take_while(|b| *b != c).collect();
+            n += w.len() + 2;
+            w
         }
-        _ => r
-            .iter()
-            .copied()
-            .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
-            .collect(),
+        _ => {
+            if r.get(n) == Some(&b'\\') {
+                n += 1;
+            }
+            let w: Vec<u8> = r[n..]
+                .iter()
+                .copied()
+                .take_while(|b| !b.is_ascii_whitespace() && !b";&|()<>".contains(b))
+                .collect();
+            n += w.len();
+            w
+        }
     };
-    (!w.is_empty()).then_some(w)
+    (!w.is_empty()).then_some((w, strip, n))
+}
+
+/// `echo` の直後のオプションの語から、`-n` と `-e`(`-ne` のように重ねた形を含む)を探す。
+fn echo_flags(l: &[u8]) -> Vec<&'static str> {
+    let is_id = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+    let mut found = Vec::new();
+    for i in 0..l.len() {
+        if !(l[i..].starts_with(b"echo") && (i == 0 || !is_id(l[i - 1]) && l[i - 1] != b'-')) {
+            continue;
+        }
+        let mut r = &l[i + 4..];
+        loop {
+            let n = r.iter().take_while(|c| **c == b' ').count();
+            if n == 0 {
+                break;
+            }
+            r = &r[n..];
+            let w: &[u8] = &r[..r
+                .iter()
+                .take_while(|c| !c.is_ascii_whitespace() && !b";&|()".contains(c))
+                .count()];
+            if w.len() < 2 || w[0] != b'-' || !w[1..].iter().all(|c| b"neE".contains(c)) {
+                break;
+            }
+            if w.contains(&b'n') && !found.contains(&"echo -n") {
+                found.push("echo -n");
+            }
+            if (w.contains(&b'e') || w.contains(&b'E')) && !found.contains(&"echo -e") {
+                found.push("echo -e");
+            }
+            r = &r[w.len()..];
+        }
+    }
+    found
 }
 
 /// `l` が、前後を英数字と `_` 以外で区切った語 `w` を含むなら真を返す。
@@ -134,18 +222,6 @@ fn contains_word(l: &[u8], w: &[u8]) -> bool {
         &l[i..i + w.len()] == w
             && (i == 0 || !is_id(l[i - 1]))
             && l.get(i + w.len()).is_none_or(|b| !is_id(*b))
-    })
-}
-
-/// `l` が、語 `a`、空白、語 `b` の並びを含むなら真を返す。
-fn contains_seq(l: &[u8], a: &[u8], b: &[u8]) -> bool {
-    let is_id = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
-    (0..l.len()).any(|i| {
-        l[i..].starts_with(a) && (i == 0 || !is_id(l[i - 1])) && {
-            let r = &l[i + a.len()..];
-            let n = r.iter().take_while(|c| **c == b' ').count();
-            n > 0 && r[n..].starts_with(b) && r.get(n + b.len()).is_none_or(|c| !is_id(*c))
-        }
     })
 }
 
@@ -190,6 +266,16 @@ mod tests {
             ["printf \\u", "printf \\e", "printf \\c"]
         );
         assert_eq!(v(&["echo -e 'a'; echo  -n b"]), ["echo -e", "echo -n"]);
+        assert_eq!(v(&["echo -ne x"]), ["echo -n", "echo -e"]);
+        assert_eq!(v(&["echo -n -E x"]), ["echo -n", "echo -e"]);
+        assert_eq!(v(&["printf 'a\\", "\\x41'"]), ["printf \\x"]);
+        assert_eq!(v(&["printf \\", "  '\\x41'"]), ["printf \\x"]);
+        assert_eq!(
+            v(&["echo a # it's", "if [[ -f x ]]; then echo b; fi"]),
+            ["[["]
+        );
+        assert_eq!(v(&["echo 'a"]), ["閉じていない引用"]);
+        assert_eq!(v(&["cat <<EOF", "a"]), ["閉じていないヒアドキュメント"]);
         assert_eq!(v(&["if [[ -f x ]]; then echo a; fi"]), ["[["]);
         assert_eq!(v(&[r"printf $'a\n'"]), ["$'"]);
     }
@@ -209,7 +295,21 @@ mod tests {
             .is_empty()
         );
         assert!(v(&["cat <<-E | tr a b", "echo -n", "E"]).is_empty());
-        assert!(v(&["echo -- -e", "echo x-e -e2"]).is_empty());
+        assert!(v(&["echo -- -e", "echo x-e -e2", "echo -x", "my-echo -n"]).is_empty());
+        assert!(v(&["echo a # don't", "grep 'x$' f"]).is_empty());
+        assert!(v(&["echo a#b 'x$' $#"]).is_empty());
+        assert!(v(&["cat <<-E; cat <<\\F", "\tE", "echo -n", "F"]).is_empty());
+        assert!(
+            v(&[
+                "cat > a <<'A' && cat > b <<'B'",
+                "[[",
+                "A",
+                "$'",
+                "B",
+                "echo $((1 << 2))"
+            ])
+            .is_empty()
+        );
     }
 
     fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
