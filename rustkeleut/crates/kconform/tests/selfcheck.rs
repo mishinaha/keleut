@@ -159,25 +159,41 @@ fn sh_is_bash() -> bool {
     out.stdout.starts_with(b"bash")
 }
 
-/// シェルの誤りの文言と終了コードは、`sh` の実装ごとに違う。
+/// シェルのエラーメッセージと終了コードは、`sh` の実装ごとに違う。
 /// `sh` が bash のときは、[`SHELL_MESSAGES`] と 1 字まで比べる。
-/// ほかの `sh` のときは、実際の出力を `--promote` で書き出させ、シェルに依らない性質だけを確かめる。
-/// 確かめるのは、コマンドごとのスクリプトのパスがどの行にも残らないこと、色の指定が除かれること、
-/// 失敗する 3 つのコマンドが 0 でない終了コードの行を持つことである。
+/// ほかの `sh` のときは、期待出力を目印の行にした `.t` を `--promote` で書き直させ、シェルに依らない性質だけを確かめる。
+/// 確かめるのは、目印の行が実際の出力に置き換わったこと、コマンドごとのスクリプトのパスがどの行にも残らないこと、
+/// 色の指定が除かれること、失敗する 3 つのコマンドが 0 でない終了コードの行を持つことである。
+/// 書き直した `.t` をもう一度の実行と比べることはしない。
+/// dash は、組み込みコマンド `cd` の誤りの行に実行ごとに変わるスクリプトのパスを付け、kconform も dune もそれを除かないからである。
 #[test]
 fn シェルの誤りの位置と色の指定を_dune_と同じに除く() {
     let d = Dir::new("shellmsg");
     let fake = setup(&d.0);
     let t = d.0.join("shellmsg.t");
-    std::fs::write(&t, SHELL_MESSAGES).unwrap();
     if sh_is_bash() {
+        std::fs::write(&t, SHELL_MESSAGES).unwrap();
         let (code, out) = kconform(&d.0, &fake, &["expect", t.to_str().unwrap()]);
         assert_eq!(code, 0, "{out}");
         assert!(out.contains("差分 0 件"), "{out}");
         return;
     }
+    // 各コマンドの期待出力を、どのシェルも出さない目印の 1 行にする。
+    const MARK: &str = "KCONFORM_SELFCHECK_MARK";
+    let mut src = String::new();
+    for l in SHELL_MESSAGES.lines() {
+        if l.starts_with("  $ ") {
+            src.push_str(&format!("{l}\n  {MARK}\n"));
+        } else if !l.starts_with("  ") {
+            src.push_str(&format!("{l}\n"));
+        }
+    }
+    std::fs::write(&t, src).unwrap();
+    // 書き直す前の期待出力と比べた結果が終了コードになるので、この実行の終了コードは見ない。
     let (_, out) = kconform(&d.0, &fake, &["expect", "--promote", t.to_str().unwrap()]);
+    assert!(out.contains("書き直した: "), "{out}");
     let got = std::fs::read_to_string(&t).unwrap();
+    assert!(!got.contains(MARK), "{out}\n{got}");
     // コマンドごとの出力の行を集める。
     let mut blocks: Vec<(&str, Vec<&str>)> = Vec::new();
     for l in got.lines() {
