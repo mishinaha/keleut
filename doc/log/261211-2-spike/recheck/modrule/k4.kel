@@ -1,0 +1,11 @@
+module M {
+  pub let h(): Int32 = 1
+  pub let a(): Int32 = h()
+  pub let h(): Int32 = 2
+  pub let b(): Int32 = h()
+}
+module M {
+  pub let c(): Int32 = h()
+  pub let h(): Int32 = 3
+}
+echoln(show(M.a()) + show(M.b()) + show(M.c()) + show(M.h()))

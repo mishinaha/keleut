@@ -1,0 +1,5 @@
+newtype K1(Int32)
+newtype K2(Int32)
+type instance Eq[K1] { let eq(x, y) = { 1 / 0; true } }
+type instance Eq[K2] { let eq(x, y) = ??? }
+echoln(show({a = K1(1), b = K2(1)} == {a = K1(1), b = K2(1)}))

@@ -1,0 +1,10 @@
+effect P2 = { print: (String) => Unit }
+let same[T](a: T, b: T): T = a
+let mkp(): () => Unit @ {P2} = fn() => perform P2.print("w")
+let f(q) = {
+  let y = same(q, mkp())
+  let x = (fn() => { q(); perform P2.print("z") }, fn() => { q(); println("e") })
+  x
+}
+let (l2, l3) = f(fn() => ())
+with_stdout(fn() => (l3() handle { case P2.print(s) => resume(echo("p2:" + s)) }))

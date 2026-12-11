@@ -1,0 +1,7 @@
+let go() = {
+  let rec p(x) = x
+  and q(n: Int32) = p(2147483647) + p(1)
+  let z: Int64 = p(1i64)
+  show(q(0))
+}
+echoln(go())

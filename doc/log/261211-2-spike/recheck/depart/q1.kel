@@ -1,0 +1,4 @@
+module M {
+  pub let f(n: Int32): Int32 @ {} = if n == 0 then 7 else M.f(n - 1)
+}
+echoln(show(M.f(2)))

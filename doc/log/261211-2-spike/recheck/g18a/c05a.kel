@@ -1,0 +1,4 @@
+newtype K = Foo(Int32)
+module Foo { pub let x: String = "m" }
+let v = Foo(1)
+echoln(Foo.x)

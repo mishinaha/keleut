@@ -1,0 +1,6 @@
+let f(): String = {
+  let p = (???, 1)
+  let q = {a = ???, b = fn(x) => x + x}
+  "x"
+}
+echoln(f())

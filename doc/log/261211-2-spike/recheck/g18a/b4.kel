@@ -1,0 +1,4 @@
+effect MyOut = { write: (String) => Unit }
+let g(): Unit @ MyOut = perform MyOut.write("m")
+echoln("pre")
+(g() handle { case MyOut.write(s) => resume(echoln("got " + s)) })

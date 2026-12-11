@@ -1,0 +1,10 @@
+type class Nm[T] { val nm: (T) => String }
+type instance Nm[Int32] { let nm(x) = "Int32" }
+type instance Nm[Int64] { let nm(x) = "Int64" }
+type class Tg[T] { val tg: (T) => String }
+type instance Tg[Int32] { let tg(x) = "t32" }
+type instance Tg[Int64] { let tg(x) = "t64" }
+let rec a(x) = nm(x) + b(x)
+and b(x) = tg(x) + c(x)
+and c(x) = if true then "." else a(x)
+echoln(a(1i64) + a(1))

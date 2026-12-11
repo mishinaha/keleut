@@ -1,0 +1,5 @@
+module M {
+  pub let t(): Float64 = M.sqrt(4.0)
+  extern "C" let sqrt(x: Float64): Float64
+}
+echoln(show(M.t()))

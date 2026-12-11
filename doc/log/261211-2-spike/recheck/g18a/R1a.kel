@@ -1,0 +1,4 @@
+let rec fx(u: {a: Int32}): Int32 @ {} = u.a
+and fy(v: {b: Int32}): Int32 @ {} = v.b
+let chk(r: {a: Int32, b: Int32}): Unit = r match { case {a = 9, b = 9} => {} }
+chk({a = 1, b = 2})

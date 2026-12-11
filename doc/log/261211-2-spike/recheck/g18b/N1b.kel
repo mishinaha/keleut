@@ -1,0 +1,3 @@
+let rec show(x: Int32): String @ {} = "mine"
+and f(n: Int32): String @ {} = show(n)
+echoln(f(1))

@@ -1,0 +1,4 @@
+let op(): String @ {} = "val"
+effect A = { op: () => String }
+let g(): String @ {A} = perform op() + op()
+echoln(g() handle { case op() => resume("eff") })

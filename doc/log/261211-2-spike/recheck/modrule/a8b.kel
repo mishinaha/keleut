@@ -1,0 +1,5 @@
+module M {
+  let show(n: Int32): String @ {} = if n == 0 then "z" else M.show(n - 1)
+  pub let go(): String = M.show(2)
+}
+echoln(M.go())

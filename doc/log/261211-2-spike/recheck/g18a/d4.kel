@@ -1,0 +1,6 @@
+module N { pub newtype T1 = A(Int32) | B1 }
+module M { pub newtype T2 = A(Int32) | B2 }
+let x: M.T2 = A(1)
+let y: N.T1 = A(1)
+let s = x match { case A(_) => "A" case B2 => "B2" }
+echoln(s)

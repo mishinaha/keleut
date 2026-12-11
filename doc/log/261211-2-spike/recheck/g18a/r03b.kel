@@ -1,0 +1,14 @@
+effect A = { op: () => String }
+effect B = { op: () => String, extra: () => String }
+let same[T](a: T, b: T): T = a
+let mk(): () => String @ {A} = fn() => perform A.op()
+let mkB(): () => String @ {B} = fn() => perform B.op()
+let run2(l: () => String @ {A, B}): String = (l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") case B.extra() => resume("X") }
+let twice(g: () => String @ {A, A}): String @ {} = (g() handle { case A.op() => resume("i") }) handle { case A.op() => resume("o") }
+let f(q) = {
+  let y = same(q, mk())
+  let x = fn() => (q() handle { case A.op() => resume("in") }) + perform A.op()
+  x
+}
+let l3 = f(fn() => perform A.op())
+echoln(twice(l3))

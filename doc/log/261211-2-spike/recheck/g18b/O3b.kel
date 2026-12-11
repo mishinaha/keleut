@@ -1,0 +1,10 @@
+type class Nm[T] { val nm: (T) => String }
+type instance Nm[Int32] { let nm(x) = "Int32" }
+type instance Nm[Int64] { let nm(x) = "Int64" }
+let pick[T](a: T, b: T): T = b
+let mk(s) = {
+  let rec f2(n: Int32) = pick(s, 1i64)
+  and f1(n: Int32) = { let v = {h = ???, m = fn(z) => nm(pick(s, z))}; "ok" }
+  f1(0)
+}
+echoln(mk(2i64))

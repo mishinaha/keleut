@@ -1,0 +1,7 @@
+module M {
+  pub let a(show: Int32): Int32 = show
+  pub let b(): String = { let neg = "loc"; neg }
+  pub let neg(n: Int32): Int32 = n
+  pub let show(n: Int32): String = "mine"
+}
+echoln(show(M.a(7)) + M.b())

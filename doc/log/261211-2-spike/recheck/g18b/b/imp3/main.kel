@@ -1,0 +1,4 @@
+from "./m" import { A, B, hf }
+let z() = fn() => { hf(fn() => "d")(); perform op() }
+let l = z()
+echoln((l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

@@ -1,0 +1,6 @@
+module M {
+  pub newtype W = W(Int32)
+  type instance Show[W] { let show(w) = helper() }
+  let helper(): String @ {} = "h"
+}
+echoln(show(M.W(1)))

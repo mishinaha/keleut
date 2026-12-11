@@ -1,0 +1,7 @@
+effect A = { a: () => Unit }
+effect Fail = { fail: () => Unit }
+let y = {q = 8}
+let x = {p = 7}
+let chk(r: {p: Int32, q: Int32}): Unit = r match { case {p = 9, q = 9} => {} }
+let c = (perform fail() handle { case a() => resume() case cancel => chk({p = 1, q = 2}) }) handle { case fail() => {} }
+echoln("after")

@@ -1,0 +1,4 @@
+effect M = { f: (Int32) => String }
+module M { pub let f(x: Int32): String = "mod" }
+let h(): String @ {M} = perform M.f(1)
+echoln((h() + M.f(1)) handle { case M.f(n) => resume("op") })

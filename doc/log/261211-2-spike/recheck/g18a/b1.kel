@@ -1,0 +1,7 @@
+let add(x: Int32, y: Int32): Int32 @ {} = 99
+let eq(x: Int32, y: Int32): Boolean @ {} = true
+let neg(x: Int32): Int32 @ {} = 77
+let k = 5
+echoln(show(1 + 2))
+echoln(show(1 == 2))
+echoln(show(-k))

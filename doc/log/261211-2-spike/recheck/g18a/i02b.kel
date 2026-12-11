@@ -1,0 +1,9 @@
+from "./lib2" import { A, B, mk, pb, un, app, run2 }
+let same[T](a: T, b: T): T = a
+let f(q) = {
+  let y = same(q, mk())
+  let x = (fn() => { q(); pb() }, fn() => { q(); app(fn() => un() + q()) })
+  x
+}
+let (l2, l3) = f(fn() => "q")
+echoln(run2(l3))

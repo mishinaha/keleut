@@ -1,0 +1,7 @@
+module M {
+  pub let t(): String = show(1)
+  let show(n) = "mine"
+  pub let u(): String = show(1)
+}
+echoln(M.t())
+echoln(M.u())

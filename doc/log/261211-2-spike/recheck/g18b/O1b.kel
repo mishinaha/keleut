@@ -1,0 +1,11 @@
+type class Nm[T] { val nm: (T) => String }
+type instance Nm[Int32] { let nm(x) = "Int32" }
+type instance Nm[Int64] { let nm(x) = "Int64" }
+let idf[A](x: A): A = x
+let pick[T](a: T, b: T): T = b
+let cell = idf(None)
+let put[T](c: Option[T], v: T): Unit = ()
+let get[T](c: Option[T], d: T): T = d
+let rec f2(n: Int32): Unit @ {} = put(cell, 1i64)
+and f1(n: Int32): String @ {} = nm(get(cell, 1))
+echoln(f1(0))

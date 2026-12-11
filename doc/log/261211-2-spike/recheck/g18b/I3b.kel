@@ -1,0 +1,7 @@
+type class P[A] { val ev: (A, Int32) => String
+  val od: (A, Int32) => String }
+type instance P[Int32] {
+  let rec od(a, n) = if n == 0 then "o" + show(a + 2147483647) else ev(a, n - 1)
+  and ev(a, n) = if n == 0 then "e" + show(a) else od(a, n - 1)
+}
+echoln(ev(1, 3))

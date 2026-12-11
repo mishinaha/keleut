@@ -1,0 +1,15 @@
+effect Finally = { finally_mark: () => Unit }
+let finally_[A, E](cleanup: () => Unit @ E, body: () => A @ {Finally extends E}): A @ E = {
+  let r = body() handle {
+    case finally_mark() => resume()
+    case cancel => cleanup()
+  }
+  cleanup()
+  r
+}
+let go(): Int32 @ Console = {
+  with _ = finally_(fn() => echoln("close"))
+  echoln("body")
+  3
+}
+echoln(show(go()))

@@ -1,0 +1,14 @@
+type class Nm[T] { val nm: (T) => String }
+type instance Nm[Int32] { let nm(x) = "i32:" + show(x) }
+type instance Nm[Int64] { let nm(x) = "i64:" + show(x) }
+type class Df[T] { val df: () => T }
+type instance Df[Int32] { let df() = 32 }
+type instance Df[Int64] { let df() = 64i64 }
+let same[T](a: T, b: T): T = a
+let idf[T](x: T): T = x
+let mkl[T](): List[T] = Nil
+let hd[T](l: List[T], d: T): T = l match { case Cons(h, _) => h case Nil => d }
+let r = idf(fn(y) => y)
+let a = fn(v) => r(v) match { case #P(n) => nm(n) case _ => "o" }
+let b = fn() => r(#P(0xffffffff))
+echoln(a(#P(1)) + " " + a(b()))

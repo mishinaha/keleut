@@ -1,0 +1,3 @@
+let eq(x: Int32, y: Int32): Boolean @ {} = true
+let s = 1 == 2
+echoln(show(s))

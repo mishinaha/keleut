@@ -1,0 +1,4 @@
+let rec f1(n: Int32): String @ {} = show(g(2147483647))
+and g(x) = x + 1
+and f2(n: Int32): Int64 @ {} = g(1i64)
+echoln(f1(0))

@@ -1,0 +1,6 @@
+effect A = { a: () => String }
+effect B = { b: () => String }
+let rec f(p, q) = { g(p); g(q); p() + q() }
+and g[F](k: () => String @ F): String = "g"
+let go(): String @ {A, B} = f(fn() => perform A.a(), fn() => perform B.b())
+echoln((go() handle { case A.a() => resume("A") }) handle { case B.b() => resume("B") })

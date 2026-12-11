@@ -1,0 +1,4 @@
+let z() = fn() => { hf(fn() => "d")(); perform op() }
+let l = z()
+let r = (l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") }
+echoln(r)

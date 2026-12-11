@@ -1,0 +1,3 @@
+let rec f = fn(w, v) => { g(w); g(v) }
+and g[T]: (T) => T @ {} = fn(x) => x
+echoln(show(f(1i64, 2147483647) + 1))

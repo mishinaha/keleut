@@ -1,0 +1,6 @@
+module M {
+  let rec f(w, v) = { g(w); g(v) }
+  and g[T](x: T): T = x
+  pub let go(): String = show(f(1i64, 2147483647) + 1)
+}
+echoln(M.go())

@@ -1,0 +1,9 @@
+effect Log = { write: (String) => Unit }
+let idf[T](x: T): T = x
+let r = idf(fn(k) => k)
+let rec f1(n: Int32): Unit @ {} = { let u = r(fn() => perform Console.write("c")); () }
+and f2(n: Int32): (() => Unit @ {Console, Log}) @ {} = { let u = r(fn() => perform write("x")); u }
+and f3(n: Int32): Unit @ {} = { let u = r(fn() => perform Log.write("l")); () }
+let go(): Unit @ {Console, Log} = f2(1)()
+go() handle { case Log.write(s) => { echo("L:" + s); resume(()) } }
+echoln("")

@@ -1,0 +1,4 @@
+newtype T1 = A(Int32) | B1
+newtype T2 = A(Int32) | B2
+let x: T2 = A(1)
+echoln("ok")

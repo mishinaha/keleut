@@ -1,0 +1,10 @@
+type class Nm[T] { val nm: (T) => String }
+type instance Nm[Int32] { let nm(x) = "Int32" }
+type instance Nm[Int64] { let nm(x) = "Int64" }
+type class C[A] { val idm[U: Nm]: (A, U) => U
+  val two: (A) => String }
+type instance C[Int32] {
+  let rec two(t) = { let v = {h = ???, m = fn(z) => idm(t, z)}; "ok" }
+  and idm(t, u) = u
+}
+echoln(two(1))

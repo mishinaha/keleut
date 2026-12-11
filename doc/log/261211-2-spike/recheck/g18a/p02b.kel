@@ -1,0 +1,7 @@
+newtype P = MkP(Int32)
+type instance Eq[P] { let eq(x, y) = 1 / 0 == 1 }
+newtype Q = MkQ(Int32)
+type instance Eq[Q] { let eq(x, y) = false }
+let y = {b = 8}
+let x = {a = 7}
+echoln(show({a = MkP(1), b = MkQ(1)} == {a = MkP(1), b = MkQ(1)}))

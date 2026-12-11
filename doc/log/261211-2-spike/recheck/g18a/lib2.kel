@@ -1,0 +1,7 @@
+pub effect A = { op: () => String }
+pub effect B = { op: () => String }
+pub let mk(): () => String @ {A} = fn() => "m"
+pub let pb(): String @ {B} = perform B.op()
+pub let un(): String @ {A} = perform op()
+pub let app[E](g: () => String @ {A, B extends E}): String @ {A, B extends E} = g() + perform A.op()
+pub let run2(l: () => String @ {A, B}): String = (l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") }

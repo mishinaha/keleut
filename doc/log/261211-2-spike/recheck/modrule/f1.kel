@@ -1,0 +1,5 @@
+module M {
+  pub let even(n: Int32): Boolean = if n == 0 then true else odd(n - 1)
+  pub let odd(n: Int32): Boolean = if n == 0 then false else even(n - 1)
+}
+echoln(show(M.even(4)))

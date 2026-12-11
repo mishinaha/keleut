@@ -1,0 +1,6 @@
+type class Nm[T] { val nm: (T) => String }
+type instance Nm[Int32] { let nm(x) = "Int32" }
+type instance Nm[Int64] { let nm(x) = "Int64" }
+let rec f(w, v) = { g(w); nm(g(v)) }
+and g[T](x: T): T = x
+echoln(f(1i64, 1))

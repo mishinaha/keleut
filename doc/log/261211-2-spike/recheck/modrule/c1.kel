@@ -1,0 +1,5 @@
+module M {
+  type class P[T] { val pp: (T) => String }
+  pub let pp(n: Int32): String = "mod"
+}
+echoln(M.pp(1))

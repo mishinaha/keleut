@@ -1,0 +1,6 @@
+module M {
+  pub newtype W = W(Int32)
+  type instance Show[W] { let show(w) = w match { case W(n) => show(n) } }
+  let show(n: Int32): String @ {} = "mine"
+}
+echoln(show(M.W(1)))

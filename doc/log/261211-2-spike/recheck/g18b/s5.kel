@@ -1,0 +1,2 @@
+let f(r) = r match { case {a = 5, b = 6} => "x" }
+echoln(f({b = 2, a = 1}))

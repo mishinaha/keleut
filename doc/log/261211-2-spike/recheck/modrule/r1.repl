@@ -1,0 +1,12 @@
+module M { pub let t(): Int32 = M.h(); pub let h(): Int32 = 2 }
+M.t()
+module M { pub let u(): Int32 = h() + 10; pub let h(): Int32 = 5 }
+M.u()
+M.t()
+module K { pub let fact(n: Int32): Int32 = if n == 0 then 1 else n * fact(n - 1) }
+let fact = 0
+K.fact(3)
+let show = "top"
+module P { pub let a(): String = show; pub let show: String = "mod"; pub let b(): String = show }
+P.a()
+P.b()

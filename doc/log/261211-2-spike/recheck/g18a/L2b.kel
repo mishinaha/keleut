@@ -1,0 +1,4 @@
+type TB = {b: Int32}
+type TA = {a: Int32}
+let chk(r: {a: Int32, b: Int32}): Unit = r match { case {a = 9, b = 9} => {} }
+chk({a = 1, b = 2})

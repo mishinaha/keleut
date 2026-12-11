@@ -1,0 +1,6 @@
+let go() = {
+  let rec f(n) = show(n)
+  and show(x) = "mine"
+  f(1)
+}
+echoln(go())

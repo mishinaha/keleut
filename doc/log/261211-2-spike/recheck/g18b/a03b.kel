@@ -1,0 +1,3 @@
+let rec f1(w) = { g(w); show(g(2147483647) + g(1)) }
+and g[T](x: T): T = x
+echoln(f1(1i64))

@@ -1,0 +1,13 @@
+type class Nm[T] { val nm: (T) => String }
+type instance Nm[Int32] { let nm(x) = "Int32" }
+type instance Nm[Int64] { let nm(x) = "Int64" }
+type class Tg[T] { val tg: (T) => String }
+type instance Tg[Int32] { let tg(x) = "t32" }
+type instance Tg[Int64] { let tg(x) = "t64" }
+let go() = {
+  let rec h[T: Nm, U: Tg](x: T, y: U): String @ {} = tg(y) + nm(x) + m(y, x)
+  and m[U: Tg, T: Nm](y: U, x: T): String @ {} = "/" + nm(x) + tg(y)
+  and k(a, b) = h(a, b) + m(b, a)
+  k(1, 1i64)
+}
+echoln(go())

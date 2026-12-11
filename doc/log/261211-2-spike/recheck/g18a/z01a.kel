@@ -1,0 +1,13 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let idf[T](x: T): T = x
+let same[T](a: T, b: T): T = a
+let mk(): () => String @ {A} = fn() => "m"
+let run2(l: () => String @ {A, B}): String = (l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") }
+let put[T](c: Option[T], v: T): Unit = ()
+let get[T](c: Option[T], d: T): T = c match { case Some(v) => v case None => d }
+let cell = idf(None)
+let x = fn() => { get(cell, fn() => "q")(); perform B.op() }
+let y = put(cell, mk())
+let z = fn() => { get(cell, fn() => "q")(); perform op() }
+echoln(run2(z))

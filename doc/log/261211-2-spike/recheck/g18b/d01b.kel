@@ -1,0 +1,5 @@
+let idf[A](x: A): A = x
+let r = idf(fn(y) => y)
+let rec f2(n: Int32): Int64 @ {} = r(1i64)
+and f1(n: Int32): String @ {} = show(r(2147483647) + r(1))
+echoln(f1(0))

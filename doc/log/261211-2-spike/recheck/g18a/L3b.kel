@@ -1,0 +1,6 @@
+let chk(r) = {
+  let y = fn(u) => u.b
+  let x = fn(u) => u.a
+  r match { case {a = 9, b = 9} => "ok" }
+}
+echoln(chk({a = 1, b = 2}))

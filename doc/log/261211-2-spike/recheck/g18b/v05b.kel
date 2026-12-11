@@ -1,0 +1,3 @@
+let rec f = fn(w) => g(w) + g(2147483647)
+and g: (Int64) => Int64 @ {} = fn(x) => x
+echoln(show(f(1)))

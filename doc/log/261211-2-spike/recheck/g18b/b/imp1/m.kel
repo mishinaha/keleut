@@ -1,0 +1,7 @@
+pub effect A = { op: () => String }
+pub effect B = { op: () => String }
+pub let same[T](a: T, b: T): T = a
+pub let mkA(): () => String @ {A} = fn() => "a"
+pub let mkB(): () => String @ {B} = fn() => "b"
+let idf[T](x: T): T = x
+pub let hf = idf(fn(d) => d)

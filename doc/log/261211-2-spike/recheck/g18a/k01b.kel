@@ -1,0 +1,11 @@
+effect W = { write: (String) => Unit }
+let same[T](a: T, b: T): T = a
+let mkw(): () => Unit @ {W} = fn() => perform W.write("w")
+let f(q) = {
+  let y = same(q, mkw())
+  let x = (fn() => { q(); echo("c") }, fn() => { q(); echo("e") })
+  x
+}
+let (l2, l3) = f(fn() => ())
+(l3() handle { case W.write(s) => resume(()) })
+echoln("")

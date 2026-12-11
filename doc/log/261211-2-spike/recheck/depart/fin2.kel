@@ -1,0 +1,13 @@
+effect Dummy = { dummy: () => Unit }
+let finally_[A, E](body: () => A @ {Dummy extends E}, cleanup: () => Unit @ E): A @ E =
+  body() handle {
+    case dummy() => resume()
+    case return(x) => { cleanup(); x }
+    case cancel => cleanup()
+  }
+let go(): Int32 @ Console = {
+  with _ = finally_(fn() => echoln("close"))
+  echoln("body")
+  3
+}
+echoln(show(go()))

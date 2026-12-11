@@ -1,0 +1,3 @@
+module m { pub let f = "mod" }
+let m = {f = "rec"}
+echoln(m.f)

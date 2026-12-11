@@ -1,0 +1,6 @@
+let go() = {
+  let rec f[A](w: A, v: A): A @ {} = { g(w); g(v) }
+  and g[T](x: T): T @ {} = x
+  show(f(1i64, 2147483647) + 1)
+}
+echoln(go())

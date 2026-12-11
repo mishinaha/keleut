@@ -1,0 +1,7 @@
+type class C[A] { val idm[U]: (A, U) => U
+  val two: (A) => String }
+type instance C[Int32] {
+  let rec two(t) = { let k = fn(a, b) => { idm(t, a); idm(t, b) }; show(k(1i64, 2147483647)) }
+  and idm(t, u) = u
+}
+echoln(two(1))

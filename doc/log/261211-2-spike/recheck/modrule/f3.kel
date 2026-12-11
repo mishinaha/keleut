@@ -1,0 +1,5 @@
+module M {
+  pub let t(): Int32 = neg(3)
+  pub let rec neg(n: Int32): Int32 = if n == 0 then 0 else neg(n - 1)
+}
+echoln(show(M.t()))

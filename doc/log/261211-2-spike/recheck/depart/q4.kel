@@ -1,0 +1,5 @@
+module M {
+  pub let f(n: Int32): Int32 @ {} = M.g(n)
+  pub let g(n: Int32): Int32 @ {} = n + 1
+}
+echoln(show(M.f(2)))

@@ -1,0 +1,4 @@
+let rec f(w, v) = { h(w); h(v) }
+and h[U](x: U): U = g(x)
+and g[T](x: T): T @ {} = x
+echoln(show(f(1i64, 2147483647) + 1))

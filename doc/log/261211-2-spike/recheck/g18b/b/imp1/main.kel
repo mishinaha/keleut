@@ -1,0 +1,2 @@
+from "./m" import { A, B, hf }
+echoln("x")

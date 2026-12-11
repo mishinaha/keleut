@@ -1,0 +1,6 @@
+module M {
+  let rec f(n: Int32): String @ {} = show(n)
+  and show(x: Int32): String @ {} = "mine"
+  pub let go(): String = f(1)
+}
+echoln(M.go())

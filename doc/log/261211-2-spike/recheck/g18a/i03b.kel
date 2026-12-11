@@ -1,0 +1,9 @@
+from "./lib2" import { A, B, mk, pb, un, app, run2 }
+let idf[T](x: T): T = x
+let put[T](c: Option[T], v: T): Unit = ()
+let get[T](c: Option[T], d: T): T = c match { case Some(v) => v case None => d }
+let cell = idf(None)
+let y = put(cell, mk())
+let x = (fn() => { get(cell, fn() => "q")(); pb() }, fn() => { get(cell, fn() => "q")(); un() })
+let (l2, l3) = x
+echoln(run2(l3))

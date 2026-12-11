@@ -1,0 +1,6 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let pick[T](a: T, b: T): T = b
+let fb(): String @ B = perform B.op()
+let f[E](q: () => String @ {A extends E}): String @ {A extends E} = perform op()
+echoln((f(fn() => "q") handle { case A.op() => resume("A") }))

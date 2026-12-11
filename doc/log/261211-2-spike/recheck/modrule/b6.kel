@@ -1,0 +1,5 @@
+module M {
+  let fact(n: Int32): Int32 = if n == 0 then 1 else n * fact(n - 1)
+  pub let go(): Int32 = fact(4)
+}
+echoln(show(M.go()))
