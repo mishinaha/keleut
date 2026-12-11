@@ -3,6 +3,7 @@
 `tests/run_cmd.rs` が使う。
 各 `NAME.kel` を Diktor(diktor ecb7cc0)で `diktor --emit-ir NAME.kir NAME.kel` として KIR にし、`diktor --run-ir NAME.kir` の標準出力、標準エラー、終了状態を `NAME.stdout`、`NAME.stderr`、`NAME.code` に書いた。
 `deep` だけは両方に `--max-depth 100` を足す。
+`lit.kel` は範囲外の数値リテラルを含むので、いまの Diktor と keleut は型エラーにする。`lit.kir` は、範囲外のリテラルを受理していた版の Diktor が書いた KIR であり、`lit.kel` からは書き出し直せない。
 
 `effect` はハンドラを使う。
 M87 の記録は keleut の結果(`before` の後に未実装で 4)だったが、M89 でエフェクトを入れたので、ほかと同じく Diktor の結果に書き直した。

@@ -18,6 +18,7 @@ KIR の各バージョンのフィクスチャである(IRSpec 14 節)。
 | `loop-noncanonical.kir` | `loop.kir` | セクションのサイズをすべて 5 バイトの LEB128 で書き、スキップできるセクション 0x80、0x81、0x82 を追加した、正準でないバイナリ。対になる `.kirt` はない |
 
 `ops.kir` と `ops.kirt` は、KIR 1.0 を書き出す Diktor が、`1.0/` の中で `ops.kel` から書き出したものである(`--emit-ir` と `--emit-ir-text`)。
+`ops.kel` は範囲外の数値リテラルを含むので、いまの Diktor と keleut は型エラーにする。`ops.kir` と `ops.kirt` は、`ops.kel` からは書き出し直せない。
 `ops` は、ほかのフィクスチャに現れない構文を補う。
 
 `loop-noncanonical.kir` と `ops` 以外の `.kir` と `.kirt` は、`crates/kir/tests/fixtures/` にある同じプログラムのファイル(Diktor 2f9300a の `--emit-ir` と `--emit-ir-text` の出力)の、ヘッダのバージョンを 1.0 に書き換えたものである。
