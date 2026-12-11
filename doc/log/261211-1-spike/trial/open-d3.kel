@@ -1,0 +1,3 @@
+let mk(): () => Unit = fn() => ()
+let pr(): Unit @ Print = println("p")
+let pick(c: Boolean) = if c then mk() else pr

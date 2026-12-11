@@ -1,0 +1,10 @@
+let idf[A](x: A): A = x
+let g(): Unit @ {} = ()
+let pr(): Unit @ Print = println("p")
+let co(): Unit @ Console = echoln("c")
+let mk(): () => Unit = g
+type Handler = {act: () => Unit, name: String}
+let h0: Handler = {act = g, name = "h"}
+let verbose = true
+let hooks = if verbose then Cons(g, Nil) else Nil
+let all = Cons(pr, hooks)

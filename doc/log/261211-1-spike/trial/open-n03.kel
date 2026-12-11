@@ -1,0 +1,9 @@
+let nop(): Unit @ {} = ()
+let mk(): () => Unit = nop
+let t(): Unit @ {Console} = run h {
+  let cb = Ref.new(mk())
+  Ref.get(cb)()
+  Ref.set(cb, fn() => echoln("callback"))
+  Ref.get(cb)()
+}
+t()

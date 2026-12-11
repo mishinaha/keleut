@@ -1,0 +1,46 @@
+--- lib/elab.ml
++++ lib/elab.ml
+@@ -467,18 +467,22 @@
+    行の末尾が、この束縛より外側のレベルの行変数と単一化されているときは戻さない。
+    戻すと、外側の束縛の行を空に決めてしまうからである *)
+ let reclose_opened_tail lvl ty =
+-  match repr ty with
+-  | TArrow (_, _, e) -> (
+-      let _, tail = row_fields e in
+-      match repr tail with
+-      | TVar r -> (
+-          match !r with
+-          | Unbound i
+-            when i.vlevel >= lvl && List.exists (fun rv -> match repr (TVar rv) with TVar r' -> r' == r | _ -> false) !opened_rows ->
+-              Unify.unify (TVar r) TRowEmpty
+-          | _ -> ())
+-      | _ -> ())
+-  | _ -> ()
++  let rec go t =
++    match repr t with
++    | TVar r -> (
++        match !r with
++        | Unbound i
++          when i.vlevel >= lvl && List.exists (fun rv -> match repr (TVar rv) with TVar r' -> r' == r | _ -> false) !opened_rows ->
++            Unify.unify (TVar r) TRowEmpty
++        | _ -> ())
++    | TCon (_, args) -> List.iter go args
++    | TApp (f, x) -> go f; go x
++    | TArrow (p, r, e) -> go p; go r; go e
++    | TRecord row | TVariant row -> go row
++    | TRowEmpty -> ()
++    | TRowExtend (_, f, rest) -> go f; go rest
++  in
++  go ty
+ 
+ (* 期待型が矢印のときだけ、推論した型の閉じた行を開く。
+    関数を値として渡す位置で行を開く規則(§11.26)の実装である。
+@@ -2015,7 +2019,7 @@
+   let t = at_node node (fun () -> elab_exp' env level eff node e) in
+   (* 名前で参照した関数の最も外側の行が閉じていれば、参照の位置で行の末尾を開く
+      (使用時に行を開く規則。§11.11) *)
+-  let t = match e with T.Ident _ -> open_closed_arrow level t | _ -> t in
++  let t = match e with T.Lambda _ -> t | _ -> open_closed_arrow level t in
+   Tree.set_ty node t;
+   t
+ 

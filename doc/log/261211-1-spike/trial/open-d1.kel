@@ -1,0 +1,3 @@
+let mk(): () => Unit = fn() => ()
+let pr(): Unit @ Print = println("p")
+let l = Cons(mk(), Cons(pr, Nil))

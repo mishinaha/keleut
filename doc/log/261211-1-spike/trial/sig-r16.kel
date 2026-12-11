@@ -1,0 +1,2 @@
+let rec f[A: Eq](x: Option[A], n: Int32): Boolean @ {} = if n == 0i32 then x == x else { let e: Option[A] = None; f(e, n - 1i32) && f(x, n - 1i32) }
+echoln(show(f(Some(1i32), 2i32)))

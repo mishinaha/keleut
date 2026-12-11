@@ -1,0 +1,11 @@
+effect Ask = { ask: () => Int32 }
+let using[A, B, E](x: A, body: (A) => B @ E): B @ E = body(x)
+let g(): Unit @ {} = ()
+let mk(): () => Unit = g
+let t2(): Int32 @ Console = using(mk(), fn(k) => {
+  let n = { k(); perform ask() } handle {
+    case ask() => resume(1)
+  }
+  k()
+  n
+})

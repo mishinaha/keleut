@@ -1,0 +1,11 @@
+--- lib/elab.ml
++++ lib/elab.ml
+@@ -2015,7 +2015,7 @@
+   let t = at_node node (fun () -> elab_exp' env level eff node e) in
+   (* 名前で参照した関数の最も外側の行が閉じていれば、参照の位置で行の末尾を開く
+      (使用時に行を開く規則。§11.11) *)
+-  let t = match e with T.Ident _ -> open_closed_arrow level t | _ -> t in
++  let t = match e with T.Lambda _ -> t | _ -> open_closed_arrow level t in
+   Tree.set_ty node t;
+   t
+ 

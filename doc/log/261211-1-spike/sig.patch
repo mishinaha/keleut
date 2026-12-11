@@ -1,0 +1,33 @@
+--- lib/elab.ml
++++ lib/elab.ml
+@@ -2011,6 +2011,8 @@
+   | TRowEmpty -> false
+   | TRowExtend (_, f, rest) -> has_constrained_unbound f || has_constrained_unbound rest
+ 
++let signature_of_binding_fwd : (env -> T.let_binding' -> ty option) ref = ref (fun _ _ -> None)
++
+ let rec elab_exp env level eff ((_, e) as node : T.exp) : ty =
+   let t = at_node node (fun () -> elab_exp' env level eff node e) in
+   (* 名前で参照した関数の最も外側の行が閉じていれば、参照の位置で行の末尾を開く
+@@ -4177,7 +4179,11 @@
+       (fun env bn (x, t) -> if top then add_top env x t (Tree.GDecl (Tree.oid_of bn, x)) else add_local env x t)
+       env bs names
+   in
+-  let env_rec = bind_names env names in
++  (* 試作: 完全なシグネチャを持つ束縛は、群の中から一般化したシグネチャで参照する *)
++  let env_rec =
++    bind_names env
++      (List.map2 (fun ((_, b) : T.let_binding) (x, pre) -> match !signature_of_binding_fwd env b with Some s -> (x, s) | None -> (x, pre)) bs names)
++  in
+   (* 型パラメータのスコーレム定数のうち、再帰群のほかの束縛の pre に現れたものは再帰群の終わりに、
+      それ以外は束縛ごとに解放する(§11.29) *)
+   let group_rigids = ref [] in
+@@ -5517,6 +5523,8 @@
+       Some ty
+     with Type_error _ | Type_error_at _ | NotImplemented _ | NotImplemented_at _ -> None
+ 
++let () = signature_of_binding_fwd := signature_of_binding
++
+ (* ## 11.38 インスタンス本体の検査
+ 
+    ### 実装の行

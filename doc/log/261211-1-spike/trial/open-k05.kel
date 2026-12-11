@@ -1,0 +1,8 @@
+let g(): Unit @ {} = ()
+let mk(): () => Unit = g
+let (k1, k2) = (mk(), mk())
+let b(): Unit @ Console = { k1(); echoln("b") }
+let a(): Unit @ {} = { k1(); k2() }
+let c(): Unit @ Print = k1()
+a()
+b()
