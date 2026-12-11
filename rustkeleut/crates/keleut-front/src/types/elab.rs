@@ -2000,7 +2000,7 @@ impl Tc {
                 let row = self.extend(lo, tf, rest);
                 let want = self.record(row);
                 let tr = self.elab_exp(env, level, eff, r)?;
-                self.unify(tr, want)?;
+                self.unify_selection(l, tr, want)?;
                 Ok(tf)
             }
             ExpKind::RecordRestriction(r, l) => {
@@ -2010,7 +2010,7 @@ impl Tc {
                 let row = self.extend(lo, tf, rest);
                 let want = self.record(row);
                 let tr = self.elab_exp(env, level, eff, r)?;
-                self.unify(tr, want)?;
+                self.unify_selection(l, tr, want)?;
                 Ok(self.record(rest))
             }
             ExpKind::RecordUpdate(r, l, v) => {
@@ -2353,6 +2353,40 @@ impl Tc {
                 }
             }
             _ => self.elab_check_fallback(row_note, env, level, eff, node, expected),
+        }
+    }
+
+    /// レコードの選択と除去の、受け手の型 `tr` と求める型 `want` の単一化を行う(Diktor の `with_tuple_index_note`)。
+    ///
+    /// タプルの要素の選択 `t._N` は、ラベル `_item` の除去を N 回重ねた後の選択に脱糖されている。
+    /// 受け手が、`_0` のように `_` と数字だけの表記のラベルを持つ閉じたレコードと、単一化の前に分かっているときは、ラベル `_item` がないという診断に、選択の意味の補足を足す。
+    /// 受け手の型がまだ決まっていない位置では足さない。
+    fn unify_selection(&mut self, l: &str, tr: Ty, want: Ty) -> R<()> {
+        let noted = l == "_item" && {
+            let t = self.repr(tr);
+            match self.node(t) {
+                TyNode::Record(row) => {
+                    let (fs, tail) = self.row_fields(row);
+                    self.is_row_empty(tail)
+                        && fs.iter().any(|&(fl, _)| {
+                            let s = self.display_of(fl);
+                            s.len() >= 2
+                                && s.starts_with('_')
+                                && s[1..].bytes().all(|b| b.is_ascii_digit())
+                        })
+                }
+                _ => false,
+            }
+        };
+        match self.unify(tr, want) {
+            Err(Fail::Type(msg))
+                if noted && msg == "ラベル _item がありません(行は閉じています)" =>
+            {
+                terr(format!(
+                    "{msg}(._N はタプルの要素を選びます。ラベル _0 のフィールドは選択では取り出せません。§8)"
+                ))
+            }
+            r => r,
         }
     }
 
