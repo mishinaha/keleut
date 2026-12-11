@@ -561,6 +561,45 @@ impl Tc {
         }
     }
 
+    /// コンストラクタに付けた修飾子を検査する(Diktor の `check_ctor_qualifier` に対応する)。
+    ///
+    /// `Q.C` と書けるのは、`Q` が、コンストラクタ `C` を持つ newtype を宣言した module の名前のときだけである。
+    /// 所有する型 `owner` が module の宣言であることと、その module の内部名は、可視性の表から分かる。
+    /// トップレベルの型と標準環境の型は可視性の表に項目を持たないので、それらのコンストラクタは修飾できない。
+    /// 修飾子は、[`Self::qualify`] と同じく、現在の単位の修飾子の表で内部名に置き換えてから比較する。
+    /// 成分が 3 つ以上の名前は、module を入れ子にできないので、つねに拒否する。
+    /// 可視性の検査の後に呼ぶ。
+    pub(crate) fn check_ctor_qualifier(&self, comps: &[String], owner: Oid) -> R<()> {
+        let Some((cname, quals)) = comps.split_last() else {
+            return Ok(());
+        };
+        if quals.is_empty() {
+            return Ok(());
+        }
+        let ok = match quals {
+            [q] => match self.d.con_visibility.get(&owner) {
+                Some(v) => {
+                    let h = self
+                        .d
+                        .unit_qualifiers
+                        .get(&(self.d.current_unit, q.clone()))
+                        .unwrap_or(q);
+                    *h == v.vis_module
+                }
+                None => false,
+            },
+            _ => false,
+        };
+        if ok {
+            Ok(())
+        } else {
+            let q = quals.join(".");
+            terr(format!(
+                "未知のコンストラクタ: {q}.{cname}(コンストラクタ {cname} は {q} の宣言ではありません)"
+            ))
+        }
+    }
+
     // ---- 型エイリアス、データ型、エフェクト ----
 
     /// 型エイリアスを登録する(Diktor の `add_alias` に対応する)。

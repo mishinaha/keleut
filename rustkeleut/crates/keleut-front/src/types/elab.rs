@@ -1654,6 +1654,7 @@ impl Tc {
             return terr(format!("未知のコンストラクタ: {}", show_long_id(li)));
         };
         self.check_ctor_visible(ctor, dname)?;
+        self.check_ctor_qualifier(&li.0, dname)?;
         let dd = self.d.datas[&dname].clone();
         if dd.dd_opaque {
             return terr(format!(
@@ -1899,8 +1900,7 @@ impl Tc {
                             None => match li.0.last() {
                                 Some(last) if !last.is_empty() => {
                                     if upper_initial(last) {
-                                        let last = last.clone();
-                                        self.elab_construct(env, level, node, &last, None, &[])
+                                        self.elab_construct(env, level, node, li, None, &[])
                                     } else {
                                         self.unbound_value(&show_long_id(li), scoped)
                                     }
@@ -2072,10 +2072,9 @@ impl Tc {
                 Ok(tres)
             }
             ExpKind::Construct(li, args) => {
-                let last = li.0.last().cloned().unwrap_or_default();
                 let args: Vec<(Option<String>, &Exp)> =
                     args.iter().map(|a| (a.label.clone(), &a.exp)).collect();
-                self.elab_construct(env, level, node, &last, Some(eff), &args)
+                self.elab_construct(env, level, node, li, Some(eff), &args)
             }
             ExpKind::Perform(li, arg) => {
                 let (eff_name, op, scheme) = self.resolve_perform(eff, li)?;
@@ -2172,16 +2171,18 @@ impl Tc {
         env: &Env,
         level: i32,
         node: &Exp,
-        cname: &str,
+        li: &LongId,
         eff: Option<Ty>,
         args: &[(Option<String>, &Exp)],
     ) -> R<Ty> {
+        let cname = li.0.last().map(String::as_str).unwrap_or_default();
         let co = self.intern(cname);
         let ctor = self.resolve_ctor(co);
         let Some(&dname) = self.d.ctor_owner.get(&ctor) else {
-            return terr(format!("未知のコンストラクタ: {cname}"));
+            return terr(format!("未知のコンストラクタ: {}", show_long_id(li)));
         };
         self.check_ctor_visible(ctor, dname)?;
+        self.check_ctor_qualifier(&li.0, dname)?;
         let dd = self.d.datas[&dname].clone();
         if dd.dd_opaque {
             return terr(format!(
