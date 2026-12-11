@@ -154,23 +154,7 @@ impl Tc {
                         }
                     }
                 };
-                let body_ty = match (&expected_params, &b.ret, &b.body.kind) {
-                    (Some(ets), None, ExpKind::Lambda(l))
-                        if ets.len() == l.params.len()
-                            && l.params
-                                .iter()
-                                .all(|p| matches!(p.kind, PatKind::Var(_) | PatKind::Wildcard)) =>
-                    {
-                        let rv = self.new_row_var(lvl);
-                        let ret = self.new_var(lvl);
-                        let row = self.closed_item_row(ets);
-                        let p = self.record(row);
-                        let t = self.arrow(p, ret, rv);
-                        self.elab_check(None, &env_ty, lvl, eff, &b.body, t)?;
-                        t
-                    }
-                    _ => self.elab_exp(&env_ty, lvl, eff, &b.body)?,
-                };
+                let body_ty = self.elab_exp(&env_ty, lvl, eff, &b.body)?;
                 let body_ty = self.subsume_closed(lvl, body_ty, vty)?;
                 if b.is_pub && !outer_eff_written(b) {
                     self.unify_pub_value_annot(vty, body_ty, &|msg| {

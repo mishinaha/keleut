@@ -535,6 +535,16 @@ impl Tc {
             let mut name_of_b = |tc: &mut Tc, b: &LetBinding| -> R<()> {
                 match binding_name(b) {
                     Some(x) => {
+                        // メソッドは関数束縛で書く。値束縛で書いたメソッドは、初期化式が無名関数であっても拒否する。
+                        // 位置はメソッドの名前にする。
+                        if b.params.is_none() {
+                            return Err(Fail::TypeAt(
+                                b.name.meta.span,
+                                format!(
+                                    "インスタンスのメソッド {x} は関数束縛で書かなければなりません(let {x}(x) = ... の形)"
+                                ),
+                            ));
+                        }
                         methods.push(tc.intern(&x));
                         Ok(())
                     }
@@ -788,12 +798,7 @@ impl Tc {
                     let culprit = if super::elab::outer_eff_written(b) {
                         " の注釈に @ {} 以外の行を書いています。元の報告: "
                     } else {
-                        match b.params {
-                            Some(_) => " の本体がエフェクトを起こしています。元の報告: ",
-                            None => {
-                                " の初期化式の値の型の最も外側の行が空ではありません。元の報告: "
-                            }
-                        }
+                        " の本体がエフェクトを起こしています。元の報告: "
                     };
                     match self.unify(ie, se) {
                         Err(Fail::Type(msg)) => {
@@ -827,46 +832,10 @@ impl Tc {
         Ok(())
     }
 
-    fn check_init_row(
-        &mut self,
-        b: &LetBinding,
-        pk: &[(super::Oid, super::Oid)],
-        eff0: Ty,
-        mname: &str,
-        rho: Ty,
-    ) -> R<()> {
-        let mk = match self.dict.get(&b.meta.id) {
-            Some(DictInfo::Method(_, mk, _)) => mk.clone(),
-            _ => Vec::new(),
-        };
-        let per_use = !pk.is_empty() || !mk.is_empty();
-        let allowed = if per_use { self.row_empty } else { eff0 };
-        let top: Vec<super::Oid> = self
-            .row_fields(allowed)
-            .0
-            .into_iter()
-            .map(|(l, _)| l)
-            .collect();
-        let extra: Vec<super::Oid> = self
-            .row_fields(rho)
-            .0
-            .into_iter()
-            .map(|(l, _)| l)
-            .filter(|l| !top.contains(l))
-            .collect();
-        if !extra.is_empty() {
-            let names: Vec<String> = extra.iter().map(|l| self.display_of(*l)).collect();
-            let names = names.join("、");
-            return if per_use {
-                terr(format!(
-                    "エフェクト {names} をインスタンスメソッド {mname} の初期化式では実行できません(メソッドを使うたびに評価する初期化式は、エフェクトを起こせません)"
-                ))
-            } else {
-                terr(format!(
-                    "エフェクト {names} をインスタンスメソッド {mname} の初期化式では実行できません(初期化式が起こせるのはトップレベルの評価と同じエフェクトです)"
-                ))
-            };
-        }
+    /// インスタンスの本体の束縛の推論に渡した行 `rho` を、空の行に決めて閉じる(Diktor の `close_row`)。
+    ///
+    /// メソッドはどれも関数束縛なので、本体の束縛の評価はエフェクトを起こさない。
+    fn close_init_row(&mut self, rho: Ty) -> R<()> {
         let (_, tail) = self.row_fields(rho);
         let tail = self.repr(tail);
         if self.var_cell(tail).is_some() {
@@ -876,13 +845,7 @@ impl Tc {
         Ok(())
     }
 
-    fn check_instance_bodies(
-        &mut self,
-        env: &Env,
-        eff0: Ty,
-        inode: &Decl,
-        i: &InstanceDecl,
-    ) -> R<()> {
+    fn check_instance_bodies(&mut self, env: &Env, inode: &Decl, i: &InstanceDecl) -> R<()> {
         let (cls, con, _) = self.instance_head(i)?;
         let Some(ci) = self.find_class(cls) else {
             return bug("instance: class 未登録");
@@ -913,8 +876,7 @@ impl Tc {
                     let inferred = *env2.values.get(mname.as_str()).expect("メソッド");
                     let r = self.instance_subsume(&ci, head_ty, &pk, b, &mname, inferred);
                     at(b.meta.span, r)?;
-                    let r = self.check_init_row(b, &pk, eff0, &mname, rho);
-                    at(b.meta.span, r)?;
+                    self.close_init_row(rho)?;
                 }
                 DeclKind::LetRec(bs) => {
                     let rho = self.new_row_var(0);
@@ -929,13 +891,7 @@ impl Tc {
                         let r = self.instance_subsume(&ci, head_ty, &pk, b, &mname, inferred);
                         at(b.meta.span, r)?;
                     }
-                    for b in bs {
-                        let Some(mname) = binding_name(b) else {
-                            return bug("instance: 名前なし");
-                        };
-                        let r = self.check_init_row(b, &pk, eff0, &mname, rho);
-                        at(b.meta.span, r)?;
-                    }
+                    self.close_init_row(rho)?;
                 }
                 _ => return terr("インスタンス本体には let だけが書けます"),
             }
@@ -1589,7 +1545,7 @@ impl Tc {
             }
             DeclKind::Newtype(_) | DeclKind::Effect(_) | DeclKind::Class(_) => Ok(env.clone()),
             DeclKind::Instance(i) => {
-                self.check_instance_bodies(env, eff0, node, i)?;
+                self.check_instance_bodies(env, node, i)?;
                 let mut tys = Vec::new();
                 for d in &i.body {
                     match &d.kind {
