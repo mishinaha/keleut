@@ -1,0 +1,4 @@
+let t = (1, "a", true)
+echoln(show(t._0))
+echoln(t._1)
+echoln(show(t._2))

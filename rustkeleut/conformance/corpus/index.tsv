@@ -972,6 +972,15 @@ trailing_block/0013-run2.kel	trailing_block.t:378
 trailing_comma/0001-tc.kel	trailing_comma.t:6	
 trailing_comma/0002-tc2.kel	trailing_comma.t:18	
 trailing_comma/0003-tc3.kel	trailing_comma.t:43	
+tuple_index_note/0001-tin1.kel	tuple_index_note.t:5	
+tuple_index_note/0002-tin2.kel	tuple_index_note.t:15	
+tuple_index_note/0003-tin3.kel	tuple_index_note.t:25	
+tuple_index_note/0004-tin4.kel	tuple_index_note.t:35	
+tuple_index_note/0005-tin5.kel	tuple_index_note.t:52	
+tuple_index_note/0006-tin6.kel	tuple_index_note.t:62	
+tuple_index_note/0007-tin7.kel	tuple_index_note.t:72	
+tuple_index_note/0008-tin8.kel	tuple_index_note.t:82	
+tuple_index_note/0009-tin9.kel	tuple_index_note.t:92	
 type_parens/0001-group.kel	type_parens.t:4	
 type_parens/0002-outer.kel	type_parens.t:31	
 typecheck/0001-basics.kel	typecheck.t:6	--no-prelude
