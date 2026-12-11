@@ -2066,10 +2066,12 @@ __panic         : [A] (String) => A
 
 ### 16.5. 後始末
 
-```keleut
+```text
 effect Finally = { finally_mark: () => Unit }
-let finally_[A, E](cleanup: () => Unit @ E, body: () => A @ {Finally extends E}): A @ E
+finally_ : [A, E] (() => Unit @ E, () => A @ {Finally extends E}) => A @ E
 ```
+
+引数は、順に `cleanup` と `body` である。
 
 `finally_(cleanup, body)` は `body()` を評価し、`body()` がどの形で終わっても `cleanup()` を 1 回実行する。
 
@@ -2079,7 +2081,7 @@ let finally_[A, E](cleanup: () => Unit @ E, body: () => A @ {Finally extends E})
 - `body()` が、実行時エラーや外側のハンドラによる破棄（再開しない操作によるものを含む）で巻き戻されるときは、`cleanup()` を `cancel` 節として実行する。
   このときの `cleanup()` からの脱出は、§13.6 のとおり抑制して記録する。
 - `body()` が起こした操作を外側のハンドラが再開したときは、`body()` の評価が続き、`cleanup()` はまだ実行しない。
-- 処理系が `cancel` 節を実行せずに終了する場合（§15.5）は、`cleanup()` も実行しない。
+- 巻き戻しのときの `cleanup()` は `cancel` 節として実行するので、処理系が `cancel` 節を実行できずに終了する場合（本書が定めない、処理系の異常な終了など）は、`cleanup()` も実行しない。
 
 `finally_` を入れ子にすると、内側の `cleanup` が先に実行される。
 本体を最後の引数に取るので、`with` で書ける（§6.5）。
