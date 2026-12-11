@@ -743,6 +743,24 @@ literal_default/0006-weaklit.kel	literal_default.t:69
 literal_default/0007-orderlit.kel	literal_default.t:90	
 literal_default/0008-genlit.kel	literal_default.t:107	
 literal_default/0009-instlit.kel	literal_default.t:124	
+module_value_scope/0001-mvs1.kel	module_value_scope.t:8	
+module_value_scope/0002-mvs2.kel	module_value_scope.t:25	
+module_value_scope/0003-mvs3.kel	module_value_scope.t:39	
+module_value_scope/0004-mvs4.kel	module_value_scope.t:55	
+module_value_scope/0005-mvs5.kel	module_value_scope.t:69	
+module_value_scope/0006-mvs6.kel	module_value_scope.t:79	
+module_value_scope/0007-mvs7.kel	module_value_scope.t:92	
+module_value_scope/0008-mvs_m.kel	module_value_scope.t:108	?
+module_value_scope/0009-mvs8.kel	module_value_scope.t:121	
+module_value_scope/0010-mvs9.kel	module_value_scope.t:137	
+module_value_scope/0011-mvs10.kel	module_value_scope.t:152	
+module_value_scope/0012-mvs11.kel	module_value_scope.t:163	
+module_value_scope/0013-mvs12.kel	module_value_scope.t:179	
+module_value_scope/0014-mvs13.kel	module_value_scope.t:192	
+module_value_scope/0015-mvs14.kel	module_value_scope.t:214	
+module_value_scope/0016-mvs15.kel	module_value_scope.t:227	
+module_value_scope/0017-mvs16.kel	module_value_scope.t:239	
+module_value_scope/0018-mvs17.kel	module_value_scope.t:254	
 neg_rem/0001-neg.kel	neg_rem.t:7	
 neg_rem/0002-rem.kel	neg_rem.t:36	
 neg_rem/0003-minlit.kel	neg_rem.t:60	
@@ -1134,23 +1152,23 @@ typecheck_m7/0008-c6.kel	typecheck_m7.t:105	--no-prelude
 typecheck_m7/0009-c11.kel	typecheck_m7.t:140	--no-prelude
 typecheck_m7/0010-c15.kel	typecheck_m7.t:176	--no-prelude
 typecheck_m7/0011-modref.kel	typecheck_m7.t:187	
-typecheck_m7/0012-modshadow.kel	typecheck_m7.t:205	
-typecheck_m7/0013-modclash.kel	typecheck_m7.t:219	
-typecheck_m7/0014-modclash2.kel	typecheck_m7.t:228	
-typecheck_m7/0015-modclash3.kel	typecheck_m7.t:238	
-typecheck_m7/0016-vamb.kel	typecheck_m7.t:256	
-typecheck_m7/0017-sigc.kel	typecheck_m7.t:270	--no-prelude
-typecheck_m7/0018-warnorder.kel	typecheck_m7.t:281	--no-prelude
-typecheck_m7/0019-rebuild.kel	typecheck_m7.t:300	--no-prelude
-typecheck_m7/0020-v10.kel	typecheck_m7.t:316	--no-prelude
-typecheck_m7/0021-v10b.kel	typecheck_m7.t:326	--no-prelude
-typecheck_m7/0022-v10c.kel	typecheck_m7.t:334	
-typecheck_m7/0023-v10d.kel	typecheck_m7.t:349	
-typecheck_m7/0024-v10e.kel	typecheck_m7.t:362	--no-prelude
-typecheck_m7/0025-v10f.kel	typecheck_m7.t:373	--no-prelude
-typecheck_m7/0026-v10g.kel	typecheck_m7.t:388	--no-prelude
-typecheck_m7/0027-v10h.kel	typecheck_m7.t:405	--no-prelude
-typecheck_m7/0028-v10hp.kel	typecheck_m7.t:414	--no-prelude
+typecheck_m7/0012-modshadow.kel	typecheck_m7.t:204	
+typecheck_m7/0013-modclash.kel	typecheck_m7.t:217	
+typecheck_m7/0014-modclash2.kel	typecheck_m7.t:226	
+typecheck_m7/0015-modclash3.kel	typecheck_m7.t:236	
+typecheck_m7/0016-vamb.kel	typecheck_m7.t:254	
+typecheck_m7/0017-sigc.kel	typecheck_m7.t:268	--no-prelude
+typecheck_m7/0018-warnorder.kel	typecheck_m7.t:279	--no-prelude
+typecheck_m7/0019-rebuild.kel	typecheck_m7.t:298	--no-prelude
+typecheck_m7/0020-v10.kel	typecheck_m7.t:314	--no-prelude
+typecheck_m7/0021-v10b.kel	typecheck_m7.t:324	--no-prelude
+typecheck_m7/0022-v10c.kel	typecheck_m7.t:332	
+typecheck_m7/0023-v10d.kel	typecheck_m7.t:347	
+typecheck_m7/0024-v10e.kel	typecheck_m7.t:360	--no-prelude
+typecheck_m7/0025-v10f.kel	typecheck_m7.t:371	--no-prelude
+typecheck_m7/0026-v10g.kel	typecheck_m7.t:386	--no-prelude
+typecheck_m7/0027-v10h.kel	typecheck_m7.t:403	--no-prelude
+typecheck_m7/0028-v10hp.kel	typecheck_m7.t:412	--no-prelude
 uninhabited_pattern/0001-params.kel	uninhabited_pattern.t:13	--no-prelude
 uninhabited_pattern/0002-single.kel	uninhabited_pattern.t:37	--no-prelude
 uninhabited_pattern/0003-elim.kel	uninhabited_pattern.t:58	
@@ -1222,7 +1240,7 @@ visibility/0021-visc.kel	visibility.t:509
 visibility/0022-visi.kel	visibility.t:526	
 visibility/0023-visq.kel	visibility.t:535	
 visibility/0024-visk.kel	visibility.t:550	
-visibility/0025-visp.kel	visibility.t:583	
+visibility/0025-visp.kel	visibility.t:582	
 visibility/0026-vispub.kel	visibility.t:598	
 visibility/0027-visbi.kel	visibility.t:617	
 visibility_alias/0001-va1.kel	visibility_alias.t:9	

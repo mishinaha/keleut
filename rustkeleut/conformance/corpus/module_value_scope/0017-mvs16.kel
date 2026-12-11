@@ -1,0 +1,7 @@
+type class Nm[A] { val nm: (A) => String }
+module M {
+  pub newtype T = T(Int32)
+  pub let show(t: T): String = "T"
+  type instance Nm[T] { let nm(x) = show(x) }
+}
+echoln(nm(M.T(1)))

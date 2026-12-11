@@ -1,0 +1,7 @@
+module M {
+  pub let t(): Int32 = h() + k()
+  pub let h(): Int32 = 2
+  pub let k(): Int32 @ {} = 3
+  pub let down(n: Int32): Int32 = if n == 0 then 0 else down(n - 1)
+}
+echoln(show(M.t()) + show(M.down(3)))

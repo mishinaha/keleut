@@ -1,0 +1,14 @@
+let x(): Int32 @ {} = 100
+effect Ask = { ask: (Int32) => Int32 }
+let wrapf(f: (Int32) => Int32): Int32 = f(7)
+module M {
+  pub let x(): Int32 = 1
+  pub let a(x: Int32): Int32 = x + 1
+  pub let b(p: (Int32, Int32)): Int32 = p match { case (x, y) => x + y }
+  pub let c(): Int32 = { let x = 5; x }
+  pub let d(): Int32 = { with x = wrapf(); x * 2 }
+  pub let e(): Int32 = (perform Ask.ask(3)) handle { case ask(x) => resume(x + 1) }
+  pub let f(): Int32 = wrapf(fn(x) => x + 10)
+  pub let g(): Int32 = x()
+}
+echoln(show(M.a(1)) + " " + show(M.b((1, 2))) + " " + show(M.c()) + " " + show(M.d()) + " " + show(M.e()) + " " + show(M.f()) + " " + show(M.g()))

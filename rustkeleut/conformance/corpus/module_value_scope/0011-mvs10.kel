@@ -1,0 +1,6 @@
+module M {
+  pub let wrap(s: String): String = "[" + s + "]"
+  pub let show(n: Int32): String = wrap(show(n))
+  pub let echoln(s: String): Unit @ Console = echoln(wrap(s))
+}
+M.echoln(M.show(3))

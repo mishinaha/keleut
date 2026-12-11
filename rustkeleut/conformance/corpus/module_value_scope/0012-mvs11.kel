@@ -1,0 +1,8 @@
+type class Nm[A] { val nm: (A) => String }
+type instance Nm[Int32] { let nm(x) = "method" }
+module M {
+  pub let t(): String = nm(1)
+  pub let nm(x: Int32): String = "module"
+  pub let u(): String = nm(1)
+}
+echoln(M.t() + " " + M.u())

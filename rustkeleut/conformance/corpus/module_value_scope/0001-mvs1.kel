@@ -1,0 +1,8 @@
+module M {
+  pub let show(b: Boolean): String = "b"
+  pub let eq(a: Int32, b: Int32): Boolean = true
+  pub let t(): String = show(true)
+  pub let u(): Boolean = eq(1, 2)
+  pub let rec negate(n: Int32): Int32 = if n > 0 then negate(n - 1) else 7
+}
+echoln(M.t() + show(M.u()) + show(M.negate(3)))

@@ -1,0 +1,4 @@
+module M { pub let a(): Int32 = 1 }
+let a(): Int32 @ {} = 50
+module M { pub let b(): Int32 = a() + 1 }
+echoln(show(M.b()) + " " + show(a()))
