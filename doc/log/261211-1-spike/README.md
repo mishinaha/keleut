@@ -23,6 +23,7 @@
 写しの作り方は `doc/log/261009-3-spike/README.md` と同じである。
 `diktor` の作業ツリーを `.git` と `_build` を除いて作業用の場所へ写し、patch を 1 つ `patch -p0` で当てて `dune build` する。
 リポジトリの中では `dune` を走らせない。
+測ったのは `dune runtest` とコーパスの実行だけで、`@runtest-via-ir` は走らせていない。
 
 写しで `dune runtest` を走らせたときに変わる期待値は、次のとおりである。
 
