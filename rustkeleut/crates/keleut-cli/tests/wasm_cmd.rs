@@ -953,6 +953,43 @@ fn wasm_stats_stderr(d: &Path, kel: &Path) -> String {
     String::from_utf8_lossy(&o.stderr).into_owned()
 }
 
+/// 既定のプレリュードだけを使うプログラムは、スタックの見積もりが `k = 0`、`r = 0` で、直接の経路を通る。
+///
+/// keleut-wasm は、プレリュードを含むプログラム全体の節を数える。
+/// プレリュードの関数の書き方ひとつで、すべてのプログラムが `Worker` の経路に移るので、ここで確かめる。
+#[test]
+fn 既定のプレリュードの_hello_は直接の経路を通る() {
+    if !have_node() {
+        return;
+    }
+    let d = scratch("prelude-direct");
+    let kel = d.join("hello.kel");
+    std::fs::write(&kel, "echoln(\"hello\")\n").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_keleut"))
+        .args(["run", "--backend", "wasm", kel.to_str().unwrap()])
+        .current_dir(&d)
+        .env("KELEUT_WASM_STATS", "1")
+        .env_remove("KELEUT_WASM_DIRECT")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let stats = String::from_utf8_lossy(&o.stderr).into_owned();
+    assert_eq!(
+        (&o.stdout[..], o.status.code()),
+        (&b"hello\n"[..], Some(0)),
+        "{stats}"
+    );
+    assert!(
+        stats.contains("k = 0、B_prog = 1536 バイト、r = 0"),
+        "プレリュードがスタックの見積もりを増やした: {stats}"
+    );
+    assert!(
+        stats.contains("keleut-host: path=direct\n"),
+        "直接の経路を通らなかった(RLIMIT_AS が有限か、RLIMIT_STACK の上限が低い): {stats}"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[cfg(feature = "llvm")]
 #[test]
 fn cancel_節の中のハンドラ式を重ねても_jit_only_と同じ() {
