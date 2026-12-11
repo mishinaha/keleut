@@ -898,6 +898,7 @@ impl Tc {
             self.collect_vars(t, &mut reach)?;
         }
         let entries = self.class_vars.clone();
+        let mut found: Vec<(Option<Span>, String)> = Vec::new();
         let mut kept_rev = Vec::new();
         for (n, v) in entries.iter().rev() {
             if let TVar::Unbound(i) = self.cell(*v).clone() {
@@ -916,7 +917,8 @@ impl Tc {
                     );
                     // 診断の位置は、この型変数に制約を付けた参照にする。
                     // 現在の宣言で作った未解決の穴のうち、クラスがこの変数の制約に含まれ、
-                    // 型がこの変数を含むものの中で、最も古いものの位置で報告する。
+                    // 型がこの変数を含むものの中で、最も古いものの位置を使う。
+                    let mut loc = None;
                     let holes = self.holes.clone();
                     for (_, h) in holes {
                         let hd = self.hole(h).clone();
@@ -927,16 +929,31 @@ impl Tc {
                             let mut vs = HashSet::default();
                             self.collect_vars(hd.h_ty, &mut vs)?;
                             if vs.contains(&i.vid) {
-                                return match hd.h_loc {
-                                    Some(loc) => Err(Fail::TypeAt(loc, msg)),
-                                    None => Err(Fail::Type(msg)),
-                                };
+                                loc = hd.h_loc;
+                                break;
                             }
                         }
                     }
-                    return Err(Fail::Type(msg));
+                    found.push((loc, msg));
                 }
             }
+        }
+        // 曖昧な変数が複数あるときは、位置が最も前のものを報告する。位置が同じならメッセージの小さいものを、
+        // 位置のないものは最後に選ぶ。具体化が型変数を作る順序に、報告する変数が依存しないようにするためである。
+        found.sort_by(|a, b| {
+            let key = |x: &(Option<Span>, String)| match x.0 {
+                Some(l) => (0u8, l.start.cnum),
+                None => (1u8, 0),
+            };
+            key(a)
+                .cmp(&key(b))
+                .then_with(|| a.1.as_bytes().cmp(b.1.as_bytes()))
+        });
+        if let Some((loc, msg)) = found.into_iter().next() {
+            return match loc {
+                Some(loc) => Err(Fail::TypeAt(loc, msg)),
+                None => Err(Fail::Type(msg)),
+            };
         }
         kept_rev.reverse();
         self.class_vars = kept_rev;
