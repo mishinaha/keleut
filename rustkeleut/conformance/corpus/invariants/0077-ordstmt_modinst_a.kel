@@ -1,0 +1,10 @@
+newtype V = MkV
+type class K2[A] { val mkk: () => A
+  val nmk: (A) => String }
+type instance K2[Int32] { let mkk() = 32
+  let nmk(x) = "i32" }
+let pick[A](x: A, y: A): A = x
+module M { type instance K2[V] { let mkk() = MkV
+   let nmk(v) = "V" } }
+let q = nmk(MkV)
+echoln(q)

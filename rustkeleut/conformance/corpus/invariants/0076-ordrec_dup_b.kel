@@ -1,0 +1,3 @@
+let rec f(x) = 2
+and f(x) = 1
+echoln(show(f(1)))

@@ -529,6 +529,38 @@ invariants/0043-aliaspubhead_a.kel	invariants.t:399	?
 invariants/0044-aliaspubhead_b.kel	invariants.t:403	?
 invariants/0045-aliaspubhead_c.kel	invariants.t:408	?
 invariants/0046-aliasinst.kel	invariants.t:421	
+invariants/0047-ordfield_op_a.kel	invariants.t:472	?
+invariants/0048-ordfield_op_b.kel	invariants.t:480	?
+invariants/0049-ordfield_tp_a.kel	invariants.t:493	?
+invariants/0050-ordfield_tp_b.kel	invariants.t:499	?
+invariants/0051-ordfield_res_a.kel	invariants.t:510	?
+invariants/0052-ordfield_res_b.kel	invariants.t:520	?
+invariants/0053-ordstmt_row_a.kel	invariants.t:535	?
+invariants/0054-ordstmt_row_b.kel	invariants.t:544	?
+invariants/0055-ordstmt_arg_a.kel	invariants.t:558	?
+invariants/0056-ordstmt_arg_b.kel	invariants.t:568	?
+invariants/0057-ordstmt_op_a.kel	invariants.t:583	?
+invariants/0058-ordstmt_op_b.kel	invariants.t:593	?
+invariants/0059-ordstmt_lam_a.kel	invariants.t:608	?
+invariants/0060-ordstmt_lam_b.kel	invariants.t:621	?
+invariants/0061-ordstmt_resume_a.kel	invariants.t:639	?
+invariants/0062-ordstmt_resume_b.kel	invariants.t:650	?
+invariants/0063-ordstmt_patvar_a.kel	invariants.t:666	?
+invariants/0064-ordstmt_patvar_b.kel	invariants.t:676	?
+invariants/0065-ordstmt_res_a.kel	invariants.t:693	?
+invariants/0066-ordstmt_res_b.kel	invariants.t:706	?
+invariants/0067-ordstmt_res2_a.kel	invariants.t:724	?
+invariants/0068-ordstmt_res2_b.kel	invariants.t:738	?
+invariants/0069-ordrec_row_a.kel	invariants.t:757	?
+invariants/0070-ordrec_row_b.kel	invariants.t:763	?
+invariants/0071-ordrec_res_a.kel	invariants.t:774	?
+invariants/0072-ordrec_res_b.kel	invariants.t:785	?
+invariants/0073-ordrec_tp_a.kel	invariants.t:802	?
+invariants/0074-ordrec_tp_b.kel	invariants.t:807	?
+invariants/0075-ordrec_dup_a.kel	invariants.t:817	?
+invariants/0076-ordrec_dup_b.kel	invariants.t:822	?
+invariants/0077-ordstmt_modinst_a.kel	invariants.t:832	?
+invariants/0078-ordstmt_modinst_b.kel	invariants.t:844	?
 ir_depth/0001-nontail.kel	ir_depth.t:13	
 ir_depth/0002-each.kel	ir_depth.t:51	
 ir_depth/0003-pinned.kel	ir_depth.t:61	
