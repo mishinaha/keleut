@@ -13,6 +13,7 @@
 // - プリミティブの `extern` シグネチャ(§15.5)
 // - `echo` / `echoln` / `println` / `with_stdout`(§15.6、§15.7)
 // - `List` と `Option` の `Show` と `Eq` のインスタンス(§15.8、§15.9)
+// - 後始末の補助関数 `finally_` と、そのためのエフェクト `Finally`(§15.10)
 //
 // このファイルは文芸的プログラミングの形式で書いてある。
 // 行頭が `//` の行が説明文で、それ以外の行がコードである。
@@ -524,4 +525,33 @@ type instance[A: Eq] Eq[Option[_]] {
       case Some(y) => Eq.eq(x, y)
     }
   }
+}
+
+// ## 15.10 後始末の補助関数
+//
+// `finally_(cleanup, body)` は、`body()` がどの形で終わっても `cleanup()` を 1 回実行する。
+// `body()` が値を返したときは、ハンドラ式を抜けてから `cleanup()` を呼び、その値を返す。
+// 実行時エラーや外側の破棄で `body()` が巻き戻されるときは、`cancel` 節が `cleanup()` を呼ぶ。
+// 2 つの経路は排他的なので、`cleanup()` が 2 回実行されることはない。
+//
+// `cancel` 節は、操作の節を 1 つ以上持つハンドラ式にしか書けない。
+// `Finally` は、そのハンドラ式に操作の節を持たせるためだけのエフェクトである。
+// `finally_mark` を起こす必要はなく、起こしても何も起きずに再開する。
+// `body` の行は `{Finally extends E}` なので、`Finally` は `finally_` を呼んだ式の行に残らない。
+//
+// 引数は `(cleanup, body)` の順に取る。
+// 本体を最後の引数にしてあるので、`with _ = finally_(fn() => close())` と書ける。
+//
+// 値を返した後の `cleanup()` は、`return` 節ではなく、ハンドラ式の後ろに書く。
+// どちらに書いても結果は同じである。
+// ハンドラ式の後ろに書けば、プレリュードは `return` 節を 1 つも持たない。
+
+effect Finally = { finally_mark: () => Unit }
+let finally_[A, E](cleanup: () => Unit @ E, body: () => A @ {Finally extends E}): A @ E = {
+  let r = body() handle {
+    case finally_mark() => resume()
+    case cancel => cleanup()
+  }
+  cleanup()
+  r
 }
