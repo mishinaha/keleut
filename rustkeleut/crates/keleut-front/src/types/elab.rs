@@ -264,11 +264,13 @@ impl Tc {
         }
     }
 
-    /// 型が `Int32` か `Int64` に決まった数値リテラルのパターンが、その型の範囲に収まることを調べる(Diktor の `check_pattern_numbers` に対応する)。
-    pub(crate) fn check_pattern_numbers(&mut self) -> R<()> {
-        let pats = std::mem::take(&mut self.pattern_numbers);
-        for (id, span, n) in pats {
-            let t = self.get_ty(id)?;
+    /// 型が `Int32` か `Int64` に決まった式とパターンの数値リテラルが、その型の範囲に収まることを調べる(Diktor の `check_number_ranges` に対応する)。
+    ///
+    /// 式のリテラルとパターンのリテラルは 1 つの一覧に入っていて、推論した順で最初のものを報告する。
+    /// 診断の文言は、式とパターンで分ける。
+    pub(crate) fn check_number_ranges(&mut self) -> R<()> {
+        let nums = std::mem::take(&mut self.ranged_numbers);
+        for (in_pat, span, t, n) in nums {
             let t = self.repr(t);
             let i32o = self.intern("Int32");
             let i64o = self.intern("Int64");
@@ -282,13 +284,15 @@ impl Tc {
                 _ => None,
             };
             if let Some((tyname, false)) = fits {
-                return Err(Fail::TypeAt(
-                    span,
+                let msg = if in_pat {
                     format!(
                         "数値リテラルのパターン {} は {tyname} の範囲を超えるので、どの値にも一致しません",
                         n.show()
-                    ),
-                ));
+                    )
+                } else {
+                    format!("数値リテラル {} は {tyname} の範囲を超えます", n.show())
+                };
+                return Err(Fail::TypeAt(span, msg));
             }
         }
         Ok(())
@@ -1588,8 +1592,7 @@ impl Tc {
             PatKind::Number(n) => {
                 let t = self.number_ty(p.meta.span, level, n)?;
                 self.unify(expected, t)?;
-                self.pattern_numbers
-                    .push((p.meta.id, p.meta.span, n.clone()));
+                self.ranged_numbers.push((true, p.meta.span, t, n.clone()));
                 Ok(env.clone())
             }
             PatKind::Record(fields, rest) => {
@@ -1861,7 +1864,12 @@ impl Tc {
         match &node.kind {
             ExpKind::Bool(_) => Ok(self.t_boolean),
             ExpKind::Text(_) => Ok(self.t_string),
-            ExpKind::Number(n) => self.number_ty(node.meta.span, level, n),
+            ExpKind::Number(n) => {
+                let t = self.number_ty(node.meta.span, level, n)?;
+                self.ranged_numbers
+                    .push((false, node.meta.span, t, n.clone()));
+                Ok(t)
+            }
             ExpKind::Ident(li) => {
                 let name = self.qualify(&show_long_id(li));
                 match env.values.get(name.as_str()).copied() {

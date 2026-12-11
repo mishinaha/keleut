@@ -1332,7 +1332,7 @@ impl Tc {
         let r = self.with_decl_scope(node.meta.id, |tc| -> R<Env> {
             let env2 = tc.step_inner(env, eff0, node, emit)?;
             tc.default_numerics()?;
-            tc.check_pattern_numbers()?;
+            tc.check_number_ranges()?;
             tc.solve_holes_at(0, &[])?;
             tc.opened_rows.clear();
             Ok(env2)
@@ -1616,7 +1616,7 @@ impl Tc {
         self.warnings.clear();
         self.unify_reset();
         self.pending.clear();
-        self.pattern_numbers.clear();
+        self.ranged_numbers.clear();
         self.group_stack.clear();
         self.opened_rows.clear();
         self.pub_pure_cells.clear();

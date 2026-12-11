@@ -896,26 +896,30 @@ impl<'t> W<'t> {
         }
     }
 
-    fn number_lit(&mut self, id: NodeId, n: &Number) -> R<kir::Exp> {
-        let h = self.number_head(id);
-        let err = || kir::Exp::LitError(n.show());
-        Ok(match h.as_str() {
-            "Int32" => ocaml_int32_opt(&n.text).map_or_else(err, |v| kir::Exp::Lit(Lit::I32(v))),
-            "Int64" => ocaml_int64_opt(&n.text).map_or_else(err, |v| kir::Exp::Lit(Lit::I64(v))),
-            "Float64" => ocaml_float_of_string(&n.text)
-                .map_or_else(err, |v| kir::Exp::Lit(Lit::F64(v.to_bits()))),
-            _ => return bug(format!("KIR の書き出し: 数値リテラルの型が不正です: {h}")),
-        })
-    }
-
+    /// 数値リテラルを、ノードの型の数値として読む(Diktor の `number_literal`)。
+    ///
+    /// 型検査が式とパターンの整数リテラルの範囲を検査しているので、読めないことはない。
+    /// 読めなければ内部エラーにする。
+    /// 範囲外のリテラルの式 `lit_error` は、KIR の読み手のために残っているが、ここからは書き出さない。
     fn pattern_number(&mut self, id: NodeId, n: &Number) -> R<Lit> {
-        match self.number_lit(id, n)? {
-            kir::Exp::Lit(l) => Ok(l),
-            _ => bug(format!(
-                "KIR の書き出し: パターンの数値が範囲外です: {}",
+        let h = self.number_head(id);
+        let lit = match h.as_str() {
+            "Int32" => ocaml_int32_opt(&n.text).map(Lit::I32),
+            "Int64" => ocaml_int64_opt(&n.text).map(Lit::I64),
+            "Float64" => ocaml_float_of_string(&n.text).map(|v| Lit::F64(v.to_bits())),
+            _ => return bug(format!("KIR の書き出し: 数値リテラルの型が不正です: {h}")),
+        };
+        match lit {
+            Some(l) => Ok(l),
+            None => bug(format!(
+                "KIR の書き出し: 数値リテラルが範囲外です: {}",
                 n.show()
             )),
         }
+    }
+
+    fn number_lit(&mut self, id: NodeId, n: &Number) -> R<kir::Exp> {
+        Ok(kir::Exp::Lit(self.pattern_number(id, n)?))
     }
 
     // ---- パターン(§18.7) ----

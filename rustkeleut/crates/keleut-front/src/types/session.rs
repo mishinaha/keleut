@@ -766,7 +766,7 @@ impl Tc {
         self.top_types.clear();
         self.unify_reset();
         self.pending.clear();
-        self.pattern_numbers.clear();
+        self.ranged_numbers.clear();
         self.group_stack.clear();
         self.opened_rows.clear();
     }
@@ -848,7 +848,7 @@ impl Tc {
             self.check_ambiguity(true, 0, &[t])?;
             self.default_numerics()?;
         }
-        self.check_pattern_numbers()?;
+        self.check_number_ranges()?;
         Ok(t)
     }
 }
