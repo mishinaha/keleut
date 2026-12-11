@@ -103,36 +103,37 @@ annot_rows/0101-recfwdheap.kel	annot_rows.t:1243
 annot_rows/0102-recfwdval.kel	annot_rows.t:1250	
 annot_rows/0103-recrejmutual.kel	annot_rows.t:1261	
 annot_rows/0104-recrejmutualtp.kel	annot_rows.t:1268	
-annot_rows/0105-recrejtpflow.kel	annot_rows.t:1281	
-annot_rows/0106-rectpflowrev.kel	annot_rows.t:1289	
-annot_rows/0107-recrowfwd.kel	annot_rows.t:1308	
-annot_rows/0108-recrowclosed.kel	annot_rows.t:1315	
-annot_rows/0109-recrowrev.kel	annot_rows.t:1322	
-annot_rows/0110-recrowmutual.kel	annot_rows.t:1329	
-annot_rows/0111-recrowmutualrev.kel	annot_rows.t:1336	
-annot_rows/0112-recrowclosedmut.kel	annot_rows.t:1353	
-annot_rows/0113-recrowclosedmutrev.kel	annot_rows.t:1360	
-annot_rows/0114-recrowone.kel	annot_rows.t:1367	
-annot_rows/0115-recrowonerev.kel	annot_rows.t:1376	
-annot_rows/0116-recrowoneprint.kel	annot_rows.t:1385	
-annot_rows/0117-recrowonews.kel	annot_rows.t:1392	
-annot_rows/0118-recrowonewsnocall.kel	annot_rows.t:1399	
-annot_rows/0119-recrowargpure.kel	annot_rows.t:1418	
-annot_rows/0120-recrowargeff.kel	annot_rows.t:1425	
-annot_rows/0121-recrowargext.kel	annot_rows.t:1432	
-annot_rows/0122-recrowargown.kel	annot_rows.t:1439	
-annot_rows/0123-recrowlam.kel	annot_rows.t:1446	
-annot_rows/0124-recrowlamcall.kel	annot_rows.t:1453	
-annot_rows/0125-recrowlamkeep.kel	annot_rows.t:1460	
-annot_rows/0126-recrowlamkeepopen.kel	annot_rows.t:1469	
-annot_rows/0127-pubrecvalimpure.kel	annot_rows.t:1482	
-annot_rows/0128-instmonorow.kel	annot_rows.t:1496	
-annot_rows/0129-recloseann.kel	annot_rows.t:1513	
-annot_rows/0130-recloseplain.kel	annot_rows.t:1525	
-annot_rows/0131-reclosefn.kel	annot_rows.t:1541	
-annot_rows/0132-reclosepat.kel	annot_rows.t:1552	
-annot_rows/0133-instrowsub.kel	annot_rows.t:1567	
-annot_rows/0134-ophead.kel	annot_rows.t:1585	
+annot_rows/0105-recrejtpflow.kel	annot_rows.t:1282	
+annot_rows/0106-recrejtpflowinc.kel	annot_rows.t:1291	
+annot_rows/0107-rectpflowrev.kel	annot_rows.t:1299	
+annot_rows/0108-recrowfwd.kel	annot_rows.t:1316	
+annot_rows/0109-recrowclosed.kel	annot_rows.t:1323	
+annot_rows/0110-recrowrev.kel	annot_rows.t:1330	
+annot_rows/0111-recrowmutual.kel	annot_rows.t:1337	
+annot_rows/0112-recrowmutualrev.kel	annot_rows.t:1344	
+annot_rows/0113-recrowclosedmut.kel	annot_rows.t:1362	
+annot_rows/0114-recrowclosedmutrev.kel	annot_rows.t:1369	
+annot_rows/0115-recrowone.kel	annot_rows.t:1376	
+annot_rows/0116-recrowonerev.kel	annot_rows.t:1385	
+annot_rows/0117-recrowoneprint.kel	annot_rows.t:1394	
+annot_rows/0118-recrowonews.kel	annot_rows.t:1401	
+annot_rows/0119-recrowonewsnocall.kel	annot_rows.t:1408	
+annot_rows/0120-recrowargpure.kel	annot_rows.t:1426	
+annot_rows/0121-recrowargeff.kel	annot_rows.t:1433	
+annot_rows/0122-recrowargext.kel	annot_rows.t:1440	
+annot_rows/0123-recrowargown.kel	annot_rows.t:1447	
+annot_rows/0124-recrowlam.kel	annot_rows.t:1454	
+annot_rows/0125-recrowlamcall.kel	annot_rows.t:1461	
+annot_rows/0126-recrowlamkeep.kel	annot_rows.t:1468	
+annot_rows/0127-recrowlamkeepopen.kel	annot_rows.t:1477	
+annot_rows/0128-pubrecvalimpure.kel	annot_rows.t:1490	
+annot_rows/0129-instmonorow.kel	annot_rows.t:1504	
+annot_rows/0130-recloseann.kel	annot_rows.t:1521	
+annot_rows/0131-recloseplain.kel	annot_rows.t:1533	
+annot_rows/0132-reclosefn.kel	annot_rows.t:1549	
+annot_rows/0133-reclosepat.kel	annot_rows.t:1560	
+annot_rows/0134-instrowsub.kel	annot_rows.t:1575	
+annot_rows/0135-ophead.kel	annot_rows.t:1593	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	
@@ -203,31 +204,31 @@ builtin_sig/0028-bsprint1.kel	builtin_sig.t:327	?
 builtin_sig/0029-bsprint2.kel	builtin_sig.t:330	?
 builtin_sig/0030-bsprint3.kel	builtin_sig.t:345	?
 builtin_sig/0031-bsprint4.kel	builtin_sig.t:348	?
-classes/0001-ml9b.kel	classes.t:10	--no-prelude
-classes/0002-ml9c.kel	classes.t:21	--no-prelude
-classes/0003-ml9d.kel	classes.t:33	--no-prelude
-classes/0004-ml9e.kel	classes.t:45	--no-prelude
-classes/0005-ml9e2.kel	classes.t:58	--no-prelude
-classes/0006-ml9f.kel	classes.t:70	--no-prelude
-classes/0007-inam2.kel	classes.t:104	--no-prelude
-classes/0008-super.kel	classes.t:119	--no-prelude
-classes/0009-clsrow.kel	classes.t:140	--no-prelude
-classes/0010-clsrow2.kel	classes.t:154	--no-prelude
-classes/0011-clsimpure.kel	classes.t:168	
-classes/0012-clsrow3.kel	classes.t:181	
-classes/0013-clsrow4.kel	classes.t:198	
-classes/0014-clsmismatch.kel	classes.t:211	
-classes/0015-clsbarerow.kel	classes.t:224	
-classes/0016-clsannotrow.kel	classes.t:237	
-classes/0017-clsargpure.kel	classes.t:250	
-classes/0018-clsargcall.kel	classes.t:258	
-classes/0019-pshow.kel	classes.t:271	
-classes/0020-pshowsplit.kel	classes.t:295	
-classes/0021-pshowop.kel	classes.t:330	
-classes/0022-pshowdup.kel	classes.t:341	
-classes/0023-pshow2.kel	classes.t:353	--no-prelude
-classes/0024-pshow2b.kel	classes.t:365	--no-prelude
-classes/0025-pshowpre.kel	classes.t:377	?
+classes/0001-ml9b.kel	classes.t:11	--no-prelude
+classes/0002-ml9c.kel	classes.t:22	--no-prelude
+classes/0003-ml9d.kel	classes.t:34	--no-prelude
+classes/0004-ml9e.kel	classes.t:46	--no-prelude
+classes/0005-ml9e2.kel	classes.t:59	--no-prelude
+classes/0006-ml9f.kel	classes.t:71	--no-prelude
+classes/0007-inam2.kel	classes.t:105	--no-prelude
+classes/0008-super.kel	classes.t:120	--no-prelude
+classes/0009-clsrow.kel	classes.t:141	--no-prelude
+classes/0010-clsrow2.kel	classes.t:155	--no-prelude
+classes/0011-clsimpure.kel	classes.t:169	
+classes/0012-clsrow3.kel	classes.t:182	
+classes/0013-clsrow4.kel	classes.t:199	
+classes/0014-clsmismatch.kel	classes.t:212	
+classes/0015-clsbarerow.kel	classes.t:225	
+classes/0016-clsannotrow.kel	classes.t:238	
+classes/0017-clsargpure.kel	classes.t:251	
+classes/0018-clsargcall.kel	classes.t:259	
+classes/0019-pshow.kel	classes.t:272	
+classes/0020-pshowsplit.kel	classes.t:296	
+classes/0021-pshowop.kel	classes.t:331	
+classes/0022-pshowdup.kel	classes.t:342	
+classes/0023-pshow2.kel	classes.t:354	--no-prelude
+classes/0024-pshow2b.kel	classes.t:366	--no-prelude
+classes/0025-pshowpre.kel	classes.t:378	?
 ctor_field_row/0001-ctorbox.kel	ctor_field_row.t:11	
 ctor_field_row/0002-ctoralias.kel	ctor_field_row.t:20	
 ctor_field_row/0003-ctornested.kel	ctor_field_row.t:30	
@@ -902,6 +903,20 @@ pub_effect_note/0009-pubrunleak.kel	pub_effect_note.t:98
 pub_effect_note/0010-pubruneff.kel	pub_effect_note.t:119	
 pub_effect_note/0011-pubrigidcall.kel	pub_effect_note.t:132	
 pub_effect_note/0012-purerigidcall.kel	pub_effect_note.t:140	
+rec_sig/0001-rs1.kel	rec_sig.t:7	
+rec_sig/0002-rs2.kel	rec_sig.t:17	
+rec_sig/0003-rs3.kel	rec_sig.t:25	
+rec_sig/0004-rs4.kel	rec_sig.t:36	
+rec_sig/0005-rs5.kel	rec_sig.t:60	
+rec_sig/0006-rs6.kel	rec_sig.t:72	
+rec_sig/0007-rs7.kel	rec_sig.t:83	
+rec_sig/0008-rs8.kel	rec_sig.t:96	
+rec_sig/0009-rs9.kel	rec_sig.t:106	
+rec_sig/0010-rs10.kel	rec_sig.t:117	
+rec_sig/0011-rs11.kel	rec_sig.t:130	
+rec_sig/0012-rs12.kel	rec_sig.t:141	
+rec_sig/0013-rs13a.kel	rec_sig.t:152	
+rec_sig/0014-rs13b.kel	rec_sig.t:158	
 rec_tparam_note/0001-twotp.kel	rec_tparam_note.t:13	
 rec_tparam_note/0002-twotprev.kel	rec_tparam_note.t:25	
 rec_tparam_note/0003-twotpinfer.kel	rec_tparam_note.t:37	

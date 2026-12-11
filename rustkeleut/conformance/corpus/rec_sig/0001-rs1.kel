@@ -1,0 +1,2 @@
+let rec depth[A](x: A, n: Int32): Int32 @ {} = if n == 0 then 0 else 1 + depth(Some(x), n - 1)
+echoln(show(depth(1, 3)))

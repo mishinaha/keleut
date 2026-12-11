@@ -1,0 +1,3 @@
+let rec g[T: Show](x: T): String @ {} = show(x)
+and f(n: Int32): String @ {} = g(n) + g("s") + g(true)
+echoln(f(1))

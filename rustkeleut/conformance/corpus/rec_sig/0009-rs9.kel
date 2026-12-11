@@ -1,0 +1,2 @@
+let rec f[A: Show](xs: List[A], n: Int32): Int32 @ {} = if n == 0 then 0 else { let e: List[A] = Nil; f(e, n - 1) }
+echoln(show(f(Cons(1, Nil), 2)))

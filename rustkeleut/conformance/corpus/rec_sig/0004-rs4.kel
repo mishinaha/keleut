@@ -1,0 +1,16 @@
+let blk(): String @ {} = {
+  let rec f(n: Int32): String @ {} = g(n) + g("s")
+  and g[T: Show](x: T): String @ {} = show(x)
+  f(1)
+}
+module M {
+  pub let rec f(n: Int32): String = g(n) + g("s")
+  and g[T: Show](x: T): String @ {} = show(x)
+}
+type class Two[A] { val one: (A) => String; val two: (A) => String }
+type instance Two[Int32] {
+  let rec one(n: Int32): String @ {} = two(n) + show(pick(n, "x")) + pick("y", n)
+  and two(n: Int32): String @ {} = "2"
+}
+let pick[A, B](a: A, b: B): A @ {} = a
+echoln(blk() + " " + M.f(2) + " " + one(3))

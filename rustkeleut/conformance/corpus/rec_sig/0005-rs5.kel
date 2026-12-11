@@ -1,0 +1,3 @@
+let rec f: (Int32) => String @ {} = fn(n) => g(n) + g(n + 1)
+and g: (Int32) => String @ {} = fn(n) => show(n)
+echoln(f(1))
