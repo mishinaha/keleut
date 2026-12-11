@@ -1,0 +1,5 @@
+module M { pub newtype T = A(Int32) | B }
+let v = M.B
+let w = Zzz.B
+let r = v match { case M.B => 0 case Zzz.A(n) => n }
+echoln(show(r))

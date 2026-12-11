@@ -1,0 +1,8 @@
+type class Sz[A] {
+  val sz: (A) => Int32
+}
+newtype B(Int32)
+type instance Sz[B] {
+  let sz = fn(b) => 4294967295
+}
+echoln("ok")

@@ -1,0 +1,2 @@
+let w = fn(b) => finally_(b, fn() => {})
+let v(b: () => Int32 @ Console): Int32 @ Console = finally_(b, fn() => echoln("c"))

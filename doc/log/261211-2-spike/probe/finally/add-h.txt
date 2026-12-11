@@ -1,0 +1,9 @@
+effect Finally = { __finally: () => Unit }
+let finally_[A, E](body: () => A @ {Finally extends E}, cleanup: () => Unit @ E): A @ E = {
+  let r = body() handle {
+    case __finally() => resume()
+    case cancel => cleanup()
+  }
+  cleanup()
+  r
+}

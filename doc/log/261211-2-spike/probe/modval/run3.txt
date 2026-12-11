@@ -1,0 +1,46 @@
+=== r01 diktor
+M.v : Int32 = 1
+M.g : () => Int32 @ {} = <fn>
+M.w : Int32 = 2
+M.h : () => Int32 @ {} = <fn>
+_ : Int32 = 1
+S.show : (Int32) => String @ {} = <fn>
+S.t : () => String @ {} = <fn>
+_ : String = "1"
+! <stdin>:6:1: 型エラー: トップレベルの show は、前の入力の module S の show と同名です(module 内の名前とトップレベル名は同名にできません)
+_ : [A: Show] (A) => String = <fn>
+_ : String = "1"
+k : Int32 = 1
+! <stdin>:10:12: 型エラー: module N の k はトップレベルの k と同名です(module 内の名前とトップレベル名は同名にできません)
+rc=0
+=== r01 keleut
+M.v : Int32 = 1
+M.g : () => Int32 @ {} = <fn>
+M.w : Int32 = 2
+M.h : () => Int32 @ {} = <fn>
+_ : Int32 = 1
+S.show : (Int32) => String @ {} = <fn>
+S.t : () => String @ {} = <fn>
+_ : String = "1"
+! <stdin>:6:1: 型エラー: トップレベルの show は、前の入力の module S の show と同名です(module 内の名前とトップレベル名は同名にできません)
+_ : [A: Show] (A) => String = <fn>
+_ : String = "1"
+k : Int32 = 1
+! <stdin>:10:12: 型エラー: module N の k はトップレベルの k と同名です(module 内の名前とトップレベル名は同名にできません)
+rc=0
+=== r02 diktor
+show : (Int32) => String = <fn>
+S.t : () => String @ {} = <fn>
+_ : String = "top"
+T.qq : (Int32) => String @ {} = <fn>
+T.t : () => String @ {} = <fn>
+_ : String = "method"
+rc=0
+=== r02 keleut
+show : (Int32) => String = <fn>
+S.t : () => String @ {} = <fn>
+_ : String = "top"
+T.qq : (Int32) => String @ {} = <fn>
+T.t : () => String @ {} = <fn>
+_ : String = "method"
+rc=0

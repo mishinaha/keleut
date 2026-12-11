@@ -1,0 +1,4 @@
+extern "prim" let __int32_add(x: Int32, y: Int32): Int32 @ {}
+let id[T](x: T): T = x
+let g = id(__int32_add)
+let h = __int32_add

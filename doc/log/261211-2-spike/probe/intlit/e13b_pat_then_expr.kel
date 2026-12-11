@@ -1,0 +1,1 @@
+let f(x: Int32) = { let r = x match { case 4294967296 => 1 case _ => 2 }; let a: Int32 = 4294967295; r }

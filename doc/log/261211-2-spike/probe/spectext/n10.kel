@@ -1,0 +1,2 @@
+effect Exc = { throw: (String) => Never }
+{ let v: Int32 = perform throw("x") match {}; echoln(show(v)) } handle { case throw(m) => echoln(m) }

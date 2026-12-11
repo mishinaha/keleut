@@ -1,0 +1,10 @@
+let f(n: Int32): Int32 @ Console = {
+  echoln("open")
+  with _ = finally_(fn() => echoln("close"))
+  echoln("work")
+  10 / n
+}
+echoln(show(f(2)))
+let g(): Int32 @ Console = finally_(fn() => echoln("close2")) { echoln("work2"); 3 }
+echoln(show(g()))
+echoln(show(f(0)))

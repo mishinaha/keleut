@@ -1,0 +1,4 @@
+type class Pz[A] { val zz: (A) => String }
+type instance Pz[Int32] { let zz(x) = "umeth" }
+let zz(n: Int32): String @ {} = if n == 0 then "uval" else zz(n - 1)
+echoln(zz(2))

@@ -1,0 +1,27 @@
+rustkeleut/conformance/corpus/import/0025-kind_main.kel:7:let mm: M = M.Mk(4)
+rustkeleut/conformance/corpus/ast/0004-path.kel:4:let d = Parser.Parser(g)
+rustkeleut/conformance/corpus/ast/0004-path.kel:5:let e = Db.Conn.exec(q)
+rustkeleut/conformance/corpus/std_names/0002-s8.kel:2:let v: M.Option = Opt(1)
+rustkeleut/conformance/corpus/visibility/0003-vis3.kel:2:let u(x: M.Priv): Int32 = 0
+rustkeleut/conformance/corpus/ir_emit/0009-ext.kel:11:let w = show(M.N(1))
+rustkeleut/conformance/corpus/visibility/0011-vis11.kel:2:let f(x: M.Pair[Int32]): Int32 = x._0 + x._1
+rustkeleut/conformance/corpus/visibility/0012-vis10.kel:5:let f(x: M.Pub): Int32 = 1
+rustkeleut/conformance/corpus/visibility/0010-vis9.kel:2:let f(x: M.A): Int32 = x
+rustkeleut/conformance/corpus/visibility_alias/0003-va3.kel:6:let g(x: M.Pub): Int32 = x match { case P(n) => n }
+rustkeleut/conformance/corpus/visibility/0014-visrow2.kel:3:  let f(x: Int32): Int32 @ {M.W, Console} = x
+rustkeleut/conformance/corpus/visibility/0014-visrow2.kel:5:let g(x: Int32): Int32 @ {M.W, Console} = x
+rustkeleut/conformance/corpus/typecheck_m7/0014-modclash2.kel:3:let x: A.T = TA(1)
+rustkeleut/conformance/corpus/typecheck_m7/0014-modclash2.kel:4:let y: B.T = TB(2)
+rustkeleut/conformance/corpus/visibility/0026-vispub.kel:4:let x = M.Q(1)
+rustkeleut/conformance/corpus/visibility/0026-vispub.kel:5:let y(v: M.Pub): Int32 = v match { case M.Q(n) => n }
+rustkeleut/conformance/corpus/visibility_alias/0001-va1.kel:7:let f(x: M.Pub): Int32 = M.get(x)
+rustkeleut/conformance/corpus/visibility/0023-visq.kel:6:type instance C[M.T] { let m(x) = 42 }
+rustkeleut/conformance/corpus/kinds/0086-effok.kel:4:let f[E](x: Int32): Int32 @ M.W[E] = x
+rustkeleut/conformance/corpus/kinds/0039-modcb.kel:5:let g(c: Cb.Callback[{Print}]): Int32 = 0
+rustkeleut/conformance/corpus/premise/0019-pr16.kel:4:type instance[A: Eq] Eq[M.L[_]] {
+rustkeleut/conformance/corpus/premise/0019-pr16.kel:6:    case (M.N, M.N)                 => true
+rustkeleut/conformance/corpus/premise/0019-pr16.kel:7:    case (M.C(x, xt), M.C(y, yt)) => x == y && eq(xt, yt)
+rustkeleut/conformance/corpus/premise/0019-pr16.kel:11:let b = M.C(1i32, M.N) == M.C(1i32, M.N)
+rustkeleut/conformance/corpus/kinds/0026-specmod.kel:7:let f(x: M.A): M.A = x
+rustkeleut/conformance/corpus/kinds/0015-fwdrowmod2.kel:6:let f[E](x: M.A9[E]): M.A9[E] = x
+rustkeleut/conformance/corpus/kinds/0014-fwdrowmod.kel:5:let f[E](x: M.A6[E]): M.A6[E] = x

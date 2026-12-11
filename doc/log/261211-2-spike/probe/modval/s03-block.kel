@@ -1,0 +1,6 @@
+let f(): String @ {} = {
+  let a = show(1)
+  let show = fn(n: Int32) => "blk"
+  a + show(1)
+}
+echoln(f())

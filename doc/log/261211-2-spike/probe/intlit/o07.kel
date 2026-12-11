@@ -1,0 +1,1 @@
+let r = 1 match { case 2u16 => 3u32 }

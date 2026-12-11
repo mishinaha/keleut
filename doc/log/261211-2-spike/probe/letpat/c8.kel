@@ -1,0 +1,5 @@
+let (-1) = 0 - 1
+let (true) = true
+let (#A) = #A
+let (#A(y)) = #A(4)
+echoln(show(y))

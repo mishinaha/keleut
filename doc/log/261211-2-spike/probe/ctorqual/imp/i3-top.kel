@@ -1,0 +1,5 @@
+from "./lib/k" import { Top, M }
+let x = TopC(1)
+let y = M.TopC(2)
+let z = Top.TopC(3)
+echoln("ok")

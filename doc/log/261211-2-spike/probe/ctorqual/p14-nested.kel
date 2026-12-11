@@ -1,0 +1,2 @@
+module M { module N { pub newtype T = C(Int32) } }
+let x = M.N.C(1)

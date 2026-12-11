@@ -1,0 +1,8 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+newtype P[T] = P(a: T, b: T, c: T)
+let go(): String @ {A, B} = {
+  let k = P(a = fn() => perform A.op(), b = fn() => perform op(), c = fn() => perform B.op()) match { case P(_, b, _) => b }
+  k()
+}
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

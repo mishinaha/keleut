@@ -1,0 +1,4 @@
+from "./lc_zz" import Pz
+type class Q[A] { val zz: (A) => String }
+type instance Q[Int32] { let zz(x) = "umeth" }
+echoln(zz(1))

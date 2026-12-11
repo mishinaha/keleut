@@ -1,0 +1,2 @@
+let r = {_0 = 1, _item = "s"}
+echoln(r._item)

@@ -1,0 +1,17 @@
+=== i1
+! i1.kel:2:12: 型エラー: module M の helper はトップレベルの helper と同名です(module 内の名前とトップレベル名は同名にできません)
+rc=1
+! i1.kel:2:12: 型エラー: module M の helper はトップレベルの helper と同名です(module 内の名前とトップレベル名は同名にできません)
+rc=1
+=== i2
+method
+rc=0
+method
+rc=0
+=== i3
+2
+1
+rc=0
+2
+1
+rc=0

@@ -1,0 +1,7 @@
+type class Run[A] {
+  val run1[E]: (A, () => Int32 @ E) => Int32 @ E
+}
+type instance Run[Int32] {
+  let run1(a, g) = g()
+}
+echoln(show(run1(1i32, fn() => 2i32)))

@@ -1,0 +1,3 @@
+let before(): String @ {} = zz(1)
+let zz(x: Int32): String @ {} = "uval"
+echoln(before())

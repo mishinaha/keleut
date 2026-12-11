@@ -1,0 +1,6 @@
+let a(): String @ {} = g()
+let g(): String @ {} = "first"
+let g(): String @ {} = "second"
+let b(): String @ {} = g()
+echoln(a())
+echoln(b())

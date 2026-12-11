@@ -1,0 +1,6 @@
+module Log {
+  pub let echoln(s: String): Unit @ Console = echo("[log] " + s + "\n")
+  pub let info(s: String): Unit @ Console = echoln(s)
+}
+Log.info("x")
+Log.echoln("y")

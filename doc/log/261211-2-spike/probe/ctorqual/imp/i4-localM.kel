@@ -1,0 +1,4 @@
+from "./lib/k" import M.T
+module M { pub let z: Int32 = 1 }
+let y = M.A(2)
+echoln("ok")

@@ -1,0 +1,4 @@
+effect Ask = { ask: () => Int32 }
+let ask_body(): Int32 @ Ask = perform ask()
+let go(): Int32 @ {Ask, Console} = finally_(ask_body, fn() => echoln("c"))
+echoln(show(go() handle { case ask() => resume(3) }))

@@ -1,0 +1,5 @@
+let rec f[A: Show](xs: List[A], n: Int32): String @ {} =
+  if n == 0i32 then show(xs) else g(xs, n)
+and g[B: Show](ys: List[B], n: Int32): String @ {} =
+  f(Nil, n - 1i32)
+echoln(f(Cons(1i32, Nil), 1i32))

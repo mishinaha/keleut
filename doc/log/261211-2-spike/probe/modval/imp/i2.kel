@@ -1,0 +1,4 @@
+from "./lib/a" import Pc
+module M { pub let pc(n: Int32): String = "mod"
+ pub let t(): String = pc(1) }
+echoln(M.t())

@@ -1,0 +1,3 @@
+let n: Option[Int32] = None
+let Some(x) = n
+echoln(show(x))

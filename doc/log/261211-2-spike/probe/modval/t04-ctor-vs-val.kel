@@ -1,0 +1,7 @@
+module M {
+  pub let k: Int32 = 1
+  pub let t(): Int32 = { let g = fn(k: Int32) => k + 1; g(10) + k }
+  pub let u(): Int32 = (1, 2) match { case (k, _) => k + 100 }
+}
+echoln(show(M.t()))
+echoln(show(M.u()))

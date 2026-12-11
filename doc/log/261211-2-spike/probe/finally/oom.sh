@@ -1,0 +1,5 @@
+K=REPO/rustkeleut/target/release/keleut
+for pre in "" "--prelude p-sw.kel" "--prelude p-end.kel"; do echo "== [$pre]"; for skip in 0 1; do KELEUT_TEST_ALLOC_FAIL=exec:shape:hard:$skip timeout 20 $K repl $pre < r1.in > o.out 2> o.err; echo "r1 skip=$skip exit=$? out=$(tr '\n' '|' < o.out) err=$(tr '\n' '|' < o.err)"; done; for skip in 0 1 2 3 4 5 6 7 8; do KELEUT_TEST_ALLOC_FAIL=exec:shape:soft:$skip timeout 20 $K repl $pre < r2.in > o.out 2> o.err; e=$?; if head -1 o.out | grep -q '^x : Int32 = 3'; then echo "r2 first-accepting skip=$skip exit=$e out=$(tr '\n' '|' < o.out)"; break; fi; done
+for spec in conv:check:soft:0 conv:check:hard:0 conv:kir:soft:0; do KELEUT_TEST_ALLOC_FAIL=$spec timeout 20 $K run --backend interp $pre hello.kel > o.out 2> o.err; echo "$spec exit=$? out=$(tr '\n' '|' < o.out) err=$(tr '\n' '|' < o.err)"; done
+for skip in 0 1 2 3; do KELEUT_TEST_ALLOC_FAIL=exec:shape:hard:$skip timeout 20 $K run --backend interp $pre hello.kel > o.out 2> o.err; echo "run shape hard $skip exit=$? out=$(tr '\n' '|' < o.out)"; done
+done

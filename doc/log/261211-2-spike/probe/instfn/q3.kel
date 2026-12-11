@@ -1,0 +1,5 @@
+newtype Box[A] = Box(A)
+type instance[A: Show] Show[Box[_]] { let show(b) = ??? }
+newtype Bx = Bx(Int32)
+type instance Show[Bx] { let show(b) = ??? }
+echoln("after")

@@ -1,0 +1,4 @@
+from "./lib/k" import M
+let x = M.A(1)
+let y = x match { case M.A(n) => n case M.B => 0 }
+echoln(show(y))

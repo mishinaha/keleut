@@ -1,0 +1,5 @@
+module M {
+  let length(n: Int32): Int32 = 99
+  pub let t(): Int32 = length(1)
+}
+echoln(show(M.t()))

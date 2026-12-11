@@ -1,0 +1,4 @@
+let _0 = 5
+echoln(show(_0))
+let g(_1: Int32): Int32 = _1
+echoln(show(g(2)))

@@ -1,0 +1,3 @@
+from "./lv_zz" import zz
+from "./lc_zz" import Pz
+echoln(zz(1))

@@ -1,0 +1,5 @@
+let f[A, E](body: () => A @ E, cleanup: () => Unit @ E): A @ E =
+  body() handle {
+    case return(x) => { cleanup(); x }
+    case cancel => cleanup()
+  }

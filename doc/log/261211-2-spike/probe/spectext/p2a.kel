@@ -1,0 +1,2 @@
+let g(r: {a: Option[Int32], b: Option[Int32]}): Int32 = { let {a = Some(x), b = Some(y)} = r; x + y }
+echoln(show(g({a = None, b = None})))

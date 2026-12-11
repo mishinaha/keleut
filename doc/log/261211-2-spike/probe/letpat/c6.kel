@@ -1,0 +1,6 @@
+let f(v: #A(Int32) | #B): Int32 = {
+  let (#A(x)) = v
+  x
+}
+echoln(show(f(#A(3))))
+echoln(show(f(#B)))

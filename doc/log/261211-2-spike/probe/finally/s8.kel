@@ -1,0 +1,3 @@
+let rec deep(n: Int32): Int32 = if n == 0 then 0 else 1 + deep(n - 1)
+let a = finally_(fn() => deep(100000), fn() => echoln("cleanup"))
+echoln(show(a))

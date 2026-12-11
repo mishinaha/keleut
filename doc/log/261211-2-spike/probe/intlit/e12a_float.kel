@@ -1,0 +1,4 @@
+echoln(show(1e400))
+echoln(show(-1e400))
+echoln(show(99999999999999999999f64))
+echoln(show(99999999999999999999.0))

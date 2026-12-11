@@ -1,0 +1,4 @@
+let show(n: Int32): String @ {} = if n == 0 then "z" else show(n - 1)
+let f(n: Int32): String @ {} = if n == 0 then "fz" else f(n - 1)
+echoln(show(2))
+echoln(f(2))

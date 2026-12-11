@@ -1,0 +1,1 @@
+let f(x: Int32) = x match { case 0xffffffff => 1 case 0x1_0000_0000i32 => 3 case _ => 2 }

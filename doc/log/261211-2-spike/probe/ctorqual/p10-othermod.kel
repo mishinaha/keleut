@@ -1,0 +1,4 @@
+module M { pub let z: Int32 = 1 }
+newtype T = A(Int32) | B
+let x = M.A(1)
+let y = M.B

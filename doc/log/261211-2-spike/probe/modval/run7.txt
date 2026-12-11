@@ -1,0 +1,15 @@
+=== u01-modshadow-notop.kel
+! u01-modshadow-notop.kel:5:13: 型エラー: M.use は module M の外からは参照できません(pub を付けてください)
+rc=1
+! u01-modshadow-notop.kel:5:13: 型エラー: M.use は module M の外からは参照できません(pub を付けてください)
+rc=1
+=== u02-two-extern.kel
+2.0
+rc=0
+2.0
+rc=0
+=== u03-visp-notop.kel
+1
+rc=0
+1
+rc=0

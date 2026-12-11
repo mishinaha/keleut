@@ -1,0 +1,6 @@
+echoln(show(0xffffffff))
+echoln(show(-0x80000000))
+echoln(show(-0xffffffff))
+echoln(show(0o37777777777))
+echoln(show(0b11111111111111111111111111111111))
+echoln(show(0xffffffffffffffffi64))

@@ -1,0 +1,8 @@
+newtype Foo = Foo
+let memo[A, B, E](f: (A) => B @ E): (A) => B @ E = f
+let cache = memo(fn(x: Foo) => 7i32)
+type class Sz[A] { val sz: (A) => Int32 }
+type instance Sz[Foo] {
+  let sz(x) = cache(x)
+}
+echoln(show(sz(Foo)))

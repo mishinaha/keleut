@@ -1,0 +1,6 @@
+module M {
+  pub newtype T = A(Int32) | B
+  pub let mk(): T = M.A(1)
+  pub let un(t: T): Int32 = t match { case M.A(n) => n case M.B => 0 }
+}
+echoln(show(M.un(M.mk())))

@@ -1,0 +1,7 @@
+module M {
+  pub let __string_concat(a: String, b: String): String = "mine"
+  pub let t(): String = __string_concat("a", "b")
+  pub let u(): String = "a" + "b"
+}
+echoln(M.t())
+echoln(M.u())

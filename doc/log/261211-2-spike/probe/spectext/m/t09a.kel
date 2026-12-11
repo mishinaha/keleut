@@ -1,0 +1,4 @@
+type class Pz[A] { val zz: (A) => String }
+type instance Pz[Int32] { let zz(x) = "umeth" }
+let zz(x: Int32): String = "uval"
+echoln(zz(1)); echoln(Pz.zz(1))

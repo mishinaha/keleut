@@ -1,0 +1,28 @@
+rustkeleut/conformance/corpus/ir_emit/0013-inst0.kel:5: [let] let k = { let n = sz(B(1)); fn(b) => n }
+rustkeleut/conformance/corpus/rigid_empty_row/0008-clsrecrigid.kel:5: [let rec] let rec run1: (Int32, () => Int32) => Int32 = fn(a, g) => g()
+rustkeleut/conformance/corpus/rigid_empty_row/0011-clsvalomit.kel:5: [let] let run1 = fn(a, g) => g()
+rustkeleut/conformance/corpus/rigid_empty_row/0007-clsrigid.kel:5: [let] let run1: (Int32, () => Int32) => Int32 = fn(a, g) => g()
+rustkeleut/conformance/corpus/rigid_empty_row/0012-clsrecomit.kel:5: [let rec] let rec run1 = fn(a, g) => g()
+rustkeleut/conformance/corpus/instance_param_types/0002-insrecval.kel:2: [let rec] let rec d3 = fn(n) => n match {} }
+rustkeleut/conformance/corpus/instance_param_types/0001-insnever.kel:5: [let] let d2 = fn(n) => n match {} }
+rustkeleut/conformance/corpus/verify_fixes/0011-instnv.kel:5: [let] let sz: (Box[A]) => Int32 @ {} = idf(fn(b) => 1)
+rustkeleut/conformance/corpus/annot_rows/0129-instmonorowval.kel:3: [let] let show: (N) => String = mk(0) }
+rustkeleut/conformance/corpus/dictionary_passing/0030-insthole.kel:2: [let] let show = ??? }
+rustkeleut/conformance/corpus/dictionary_passing/0031-insthole2.kel:2: [let] let show = ??? }
+rustkeleut/conformance/corpus/classes/0018-clsannotalias.kel:4: [let] let size: Fn = fn(b) => 1 }
+rustkeleut/conformance/corpus/classes/0007-inam.kel:4: [let] let cm = { show(read_("z")); idf(fn(x: Int32) => x) } }
+rustkeleut/conformance/corpus/classes/0019-clsvalrow.kel:4: [let] let size = sizeP }
+rustkeleut/conformance/corpus/instance_init/0001-instinitcon.kel:3: [let] let show: (Foo) => String = { echoln("init"); fn(x) => "foo" }
+rustkeleut/conformance/corpus/instance_init/0008-instinitheap.kel:4: [let] let sz: (Foo) => Int32 = { let r = Ref.new(0i32); fn(x) => 1i32 }
+rustkeleut/conformance/corpus/instance_init/0002-instweakrow.kel:4: [let] let show: (Foo) => String = idf(fn(x) => "foo")
+rustkeleut/conformance/corpus/instance_init/0006-instinitpolylocal.kel:6: [let] let sz = { let m = memo(fn(x) => 3i32); fn(x: Bar) => m(Foo) }
+rustkeleut/conformance/corpus/instance_init/0004-instinithandled.kel:4: [let] let show = { let n = perform ask(); fn(x: Foo) => "foo" } handle { case ask() => resume(1i32) }
+rustkeleut/conformance/corpus/instance_init/0005-instinitpoly.kel:5: [let] let sz = memo(fn(x) => 7i32)
+rustkeleut/conformance/corpus/instance_init/0009-instinitperuse.kel:5: [let] let sz = { echoln("init"); fn(b: Box[A]) => b match { case Box(x) => sz(x) } }
+rustkeleut/conformance/corpus/instance_init/0011-inipremdiv.kel:5: [let] let show: (Box[A]) => String = { let q = 1 / z; fn(b) => "box" }
+rustkeleut/conformance/corpus/instance_init/0003-instweakrowuser.kel:5: [let] let sz = idf(fn(x: Foo) => 1i32)
+rustkeleut/conformance/corpus/instance_init/0012-inipure.kel:3: [let] let show: (N) => String = { let k = 1 + 2; fn(v) => pre + Show.show(k) } }
+rustkeleut/conformance/corpus/instance_init/0007-instinitask.kel:5: [let] let sz: (Foo) => Int32 = { let n = perform ask(); fn(x) => n }
+rustkeleut/conformance/corpus/instance_init/0010-inidiv.kel:4: [let] let show: (N) => String = { let q = 1 / z; fn(x) => "n" } }
+rustkeleut/conformance/corpus/invariants/0022-reorderinsthole_b.kel:2: [let] let show: (N) => String = ??? }
+rustkeleut/conformance/corpus/invariants/0021-reorderinsthole_a.kel:3: [let] let show: (N) => String = ??? }

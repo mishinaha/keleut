@@ -1,0 +1,11 @@
+effect Tx = { get: () => Int32, abort: (String) => Never }
+let run_tx(body: () => Int32 @ {Tx, Console}): Int32 @ Console = {
+  echoln("open")
+  finally_(fn() => body() handle {
+    case get() => resume(1)
+    case abort(m) => 0 - 1
+  }, fn() => echoln("close"))
+}
+echoln(show(run_tx(fn() => perform get() + 1)))
+echoln(show(run_tx(fn() => perform abort("x"))))
+echoln(show(run_tx(fn() => perform get() / 0)))

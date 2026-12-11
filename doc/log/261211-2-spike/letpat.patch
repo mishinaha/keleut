@@ -1,0 +1,15 @@
+--- lib/parser.mly
++++ lib/parser.mly
+@@ -1315,6 +1315,12 @@
+ (* let 束縛のパターン。小文字で始まる呼び出しの形は受理しない(§3.16) *)
+ bind_pat:
+   | LOWLINE                            { mk $sloc PWildcard }
++  | NUMBER                             { mk $sloc (PNumber $1) }
++  | HYPHEN NUMBER                      { mk $sloc (PNumber { $2 with n_text = "-" ^ $2.n_text }) }
++  | TEXT                               { mk $sloc (PText $1) }
++  | BOOL                               { mk $sloc (PBool $1) }
++  | HASH_IDENT                         { mk $sloc (PVariant ($1, mk $sloc (PRecord ([], None)))) }
++  | HASH_IDENT LPAREN pat_args RPAREN  { mk $sloc (PVariant ($1, variant_pat_payload $sloc $3)) }
+   | lower_id                           { mk $sloc (PVar $1) }
+   | upper_path                         { mk $sloc (PCtor (LongId $1, [])) }
+   | upper_path LPAREN pat_args RPAREN  { mk $sloc (PCtor (LongId $1, $3)) }

@@ -1,0 +1,8 @@
+module M {
+  pub let rec f[A: Show](x: A, n: Int32): String =
+    if n == 0i32 then show(x) else g(Cons(x, Nil), n - 1i32)
+  and g[B: Show](y: B, n: Int32): String @ {} = f(Some(y), n)
+}
+echoln(M.f(1i32, 2i32))
+pub let rec h[A: Show](x: A, n: Int32): String = if n == 0i32 then show(x) else h(Cons(x, Nil), n - 1i32)
+echoln(h("a", 2i32))

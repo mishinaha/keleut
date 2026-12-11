@@ -1,0 +1,3 @@
+let rec h(y: Int64): Unit @ {} = { let a = g(1); let b = g(y); () }
+and g[B](x: B): Unit @ {} = ()
+h(2); echoln("ok")

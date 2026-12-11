@@ -1,0 +1,3 @@
+let rec a(n: Int32): Int32 @ {} = if n == 0i32 then 0i32 else b(n)
+and b(n: Int32): String @ {} = a(n)
+echoln(show(a(3i32)))

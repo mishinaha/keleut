@@ -1,0 +1,10 @@
+let f(x) = {
+  let y = x
+  -1
+}
+let g(x) = {
+  let y = x
+  #A(1)
+}
+let
+1 = 1

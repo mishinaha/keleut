@@ -1,0 +1,9 @@
+type class C[A] {
+  val cm: (A, Int32) => String @ {}
+  val dm[B: Show]: (A, B, Int32) => String @ {}
+}
+type instance C[Int32] {
+  let rec cm(x: Int32, n: Int32): String @ {} = dm(x, n, n) + dm(x, "s", 1i32)
+  and dm[B: Show](x: Int32, y: B, n: Int32): String @ {} = if n == 0i32 then show(y) else dm(x, Some(y), n - 1i32)
+}
+echoln(cm(5i32, 2i32))

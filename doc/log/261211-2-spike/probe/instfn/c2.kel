@@ -1,0 +1,7 @@
+type class Zero[A] {
+  val zero: A
+}
+type instance Zero[Int32] {
+  let zero() = 0
+}
+echoln("ok")

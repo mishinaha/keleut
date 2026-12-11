@@ -1,0 +1,3 @@
+from "./lib/k" import { mk }
+let y = mk() match { case M.A(n) => n case B => 0 }
+let z = A(1)

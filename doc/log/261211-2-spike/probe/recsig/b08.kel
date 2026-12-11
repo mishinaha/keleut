@@ -1,0 +1,3 @@
+let rec f[A: Show + Eq, B: Eq + Show](x: A, y: B, n: Int32): String @ {} =
+  if n == 0i32 then (if x == x then show(x) else "") + show(y) else f(y, Some(x), n - 1i32)
+echoln(f(1i32, "a", 3i32))

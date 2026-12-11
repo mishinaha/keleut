@@ -1,0 +1,4 @@
+module M {
+  pub let helper(): Int32 = 2
+}
+echoln(show(helper()))

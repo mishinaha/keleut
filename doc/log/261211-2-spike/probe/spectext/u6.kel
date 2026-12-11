@@ -1,0 +1,2 @@
+let f(r) = r._1
+echoln(show(f({_0 = 1, _1 = 2})))

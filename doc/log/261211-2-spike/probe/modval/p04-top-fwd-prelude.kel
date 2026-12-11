@@ -1,0 +1,5 @@
+let a(): String @ {} = show(1)
+let show(n: Int32): String @ {} = "mine"
+let c(): String @ {} = show(1)
+echoln(a())
+echoln(c())

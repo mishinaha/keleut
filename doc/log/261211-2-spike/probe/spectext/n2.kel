@@ -1,0 +1,2 @@
+effect Exc = { throw: (String) => Never }
+{ perform throw("x") match {} } handle { case throw(m) => echoln(m) }

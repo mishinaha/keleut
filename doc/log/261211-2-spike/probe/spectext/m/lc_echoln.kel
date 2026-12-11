@@ -1,0 +1,2 @@
+pub type class Pe[A] { val echoln: (A) => String }
+type instance Pe[Int32] { let echoln(x) = "imeth" }

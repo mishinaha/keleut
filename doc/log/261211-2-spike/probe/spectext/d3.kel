@@ -1,0 +1,4 @@
+let rec f1(n): Int32 @ {} = g(n)
+and g(n: Int32): Int32 = n
+and f2(n): Int32 @ Console = { echoln("x"); g(n) }
+echoln(show(f1(1) + f2(2)))

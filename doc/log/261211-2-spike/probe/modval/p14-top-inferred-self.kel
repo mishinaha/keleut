@@ -1,0 +1,4 @@
+module M {
+  pub let length(n: Int32): Int32 = if n == 0 then 0 else length(n - 1)
+}
+echoln(show(M.length(3)))

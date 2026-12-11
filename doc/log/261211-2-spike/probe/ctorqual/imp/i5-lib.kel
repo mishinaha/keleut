@@ -1,0 +1,2 @@
+from "./lib/k" import { fromlib }
+echoln(show(fromlib()))

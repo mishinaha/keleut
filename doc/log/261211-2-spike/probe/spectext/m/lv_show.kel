@@ -1,0 +1,1 @@
+pub let show(x: Int32): String = "ival"

@@ -1,0 +1,2 @@
+pub type class Ps[A] { val show: (A) => String }
+type instance Ps[Int32] { let show(x) = "imeth" }

@@ -1,0 +1,1 @@
+let r = fn(x) => { let y = 1u8; x match { case 2u16 => y } }

@@ -1,0 +1,2 @@
+let r = finally_(fn() => { echoln("body"); __panic("boom") }, fn() => { echoln("cleanup"); echoln(show(1 / 0)); echoln("after") })
+echoln(show(r + 1))

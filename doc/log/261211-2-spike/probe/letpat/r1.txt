@@ -1,0 +1,8 @@
+let (1) = 2
+let (#A(q)) = #A(3)
+q
+let Some(z) = Some(1)
+let 1 = 1
+let #A(w) = #A(1)
+let true = true
+1

@@ -1,0 +1,4 @@
+newtype Q[T] = Q(a: T, b: T)
+let mkp(): () => Int32 = fn() => 1
+let b(): Int32 @ Console = { echo("b"); 2 }
+let q = Q(b = mkp(), a = b)

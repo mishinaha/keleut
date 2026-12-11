@@ -1,0 +1,4 @@
+let rec f[A: Show](x: A, n: Int32): String @ {} = if n == 0i32 then show(x) else f(Some(x), n - 1i32)
+f(1i32, 2i32)
+let rec g[A: Show](xs: List[A], n: Int32): String @ {} = if n == 0i32 then show(xs) else g(Nil, n - 1i32)
+g(Cons(1i32, Nil), 1i32)

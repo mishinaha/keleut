@@ -1,0 +1,4 @@
+module Counter { pub newtype Counter(Int32) }
+let c = Counter.Counter(3)
+let n = c match { case Counter.Counter(k) => k }
+echoln(show(n))

@@ -1,0 +1,8 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let three[T](r: {c: T, b: T, a: T}): T = r.b
+let go(): String @ {A, B} = {
+  let k = three({a = fn() => perform A.op(), b = fn() => perform op(), c = fn() => perform B.op()})
+  k()
+}
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

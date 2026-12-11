@@ -1,0 +1,1 @@
+extern "prim" let true(x: Int32): Int32

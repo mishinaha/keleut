@@ -1,0 +1,2 @@
+effect Exc = { throw: (String) => Never }
+let u: Unit = (perform throw("x") match {}) handle { case throw(m) => echoln(m) }

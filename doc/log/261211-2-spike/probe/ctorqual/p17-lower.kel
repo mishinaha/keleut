@@ -1,0 +1,6 @@
+module M { pub newtype T = A(Int32) | B }
+let u = M.T.A(2)
+let f(t: M.T): Int32 = t match { case M.A(n) => n case M.B => 0 }
+let g = fn(Zzz.A(n)) => n
+let Q.A(k) = u
+echoln(show(f(u) + g(u) + k))

@@ -1,0 +1,3 @@
+let a = Show.Some(1)
+let b = Console.Some(2)
+let c = Int32.Some(3)

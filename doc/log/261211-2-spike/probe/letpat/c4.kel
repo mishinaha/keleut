@@ -1,0 +1,5 @@
+module M {
+  let n: Option[Int32] = None
+  pub let Some(x) = n
+}
+echoln(show(M.x))

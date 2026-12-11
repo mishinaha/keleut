@@ -1,0 +1,2 @@
+let g = finally_
+let h(): Int32 @ Console = finally_(fn() => 1, fn() => 2)

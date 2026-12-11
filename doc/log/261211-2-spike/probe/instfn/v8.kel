@@ -1,0 +1,7 @@
+newtype Foo = Foo
+type F = (Foo) => Int32
+type class Sz[A] { val sz: F }
+type instance Sz[Foo] {
+  let sz(x) = 1i32
+}
+echoln(show(sz(Foo)))

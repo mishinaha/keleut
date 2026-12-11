@@ -1,0 +1,1 @@
+let f(x: Int32) = x match { case -2147483648 => 1 case - 2147483649 => 3 case _ => 2 }

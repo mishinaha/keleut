@@ -1,0 +1,2 @@
+module M { pub let f(n: Int32): Int32 @ {} = if n == 0 then 0 else f(n - 1) + 1 }
+echoln(show(M.f(3)))

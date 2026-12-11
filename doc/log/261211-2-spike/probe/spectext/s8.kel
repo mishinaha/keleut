@@ -1,0 +1,5 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let y = if false then perform op() else "t"
+let x = if false then perform A.op() else "s"
+echoln(x + y)

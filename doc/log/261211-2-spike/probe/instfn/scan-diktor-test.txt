@@ -1,0 +1,30 @@
+diktor/test/annot_rows.t:1510: [let] let show: (N) => String = mk(0) }
+diktor/test/classes.t:109: [let] let cm = { show(read_("z")); idf(fn(x: Int32) => x) } }
+diktor/test/classes.t:265: [let] let size: Fn = fn(b) => 1 }
+diktor/test/classes.t:279: [let] let size = sizeP }
+diktor/test/dictionary_passing.t:409: [let] let show = ??? }
+diktor/test/dictionary_passing.t:416: [let] let show = ??? }
+diktor/test/instance_init.t:16: [let] let show: (Foo) => String = { echoln("init"); fn(x) => "foo" }
+diktor/test/instance_init.t:37: [let] let show: (Foo) => String = idf(fn(x) => "foo")
+diktor/test/instance_init.t:48: [let] let sz = idf(fn(x: Foo) => 1i32)
+diktor/test/instance_init.t:61: [let] let show = { let n = perform ask(); fn(x: Foo) => "foo" } handle { case ask() => resume(1i32) }
+diktor/test/instance_init.t:78: [let] let sz = memo(fn(x) => 7i32)
+diktor/test/instance_init.t:90: [let] let sz = { let m = memo(fn(x) => 3i32); fn(x: Bar) => m(Foo) }
+diktor/test/instance_init.t:106: [let] let sz: (Foo) => Int32 = { let n = perform ask(); fn(x) => n }
+diktor/test/instance_init.t:117: [let] let sz: (Foo) => Int32 = { let r = Ref.new(0i32); fn(x) => 1i32 }
+diktor/test/instance_init.t:133: [let] let sz = { echoln("init"); fn(b: Box[A]) => b match { case Box(x) => sz(x) } }
+diktor/test/instance_init.t:151: [let] let show: (N) => String = { let q = 1 / z; fn(x) => "n" } }
+diktor/test/instance_init.t:167: [let] let show: (Box[A]) => String = { let q = 1 / z; fn(b) => "box" }
+diktor/test/instance_init.t:184: [let] let show: (N) => String = { let k = 1 + 2; fn(v) => pre + Show.show(k) } }
+diktor/test/instance_init.t:197: [let] let sz = { perform print("init"); fn(x: Foo) => 1i32 } }
+diktor/test/instance_init.t:202: [let] let sz = { let m = memo(fn(x) => 3i32); fn(x: Bar) => m(Foo) } }
+diktor/test/instance_param_types.t:18: [let] let d2 = fn(n) => n match {} }
+diktor/test/instance_param_types.t:28: [let rec] let rec d3 = fn(n) => n match {} }
+diktor/test/invariants.t:209: [let] let show: (N) => String = ??? }
+diktor/test/invariants.t:213: [let] let show: (N) => String = ??? }
+diktor/test/ir_emit.t:900: [let] let k = { let n = sz(B(1)); fn(b) => n }
+diktor/test/rigid_empty_row.t:81: [let] let run1: (Int32, () => Int32) => Int32 = fn(a, g) => g()
+diktor/test/rigid_empty_row.t:92: [let rec] let rec run1: (Int32, () => Int32) => Int32 = fn(a, g) => g()
+diktor/test/rigid_empty_row.t:123: [let] let run1 = fn(a, g) => g()
+diktor/test/rigid_empty_row.t:132: [let rec] let rec run1 = fn(a, g) => g()
+diktor/test/verify_fixes.t:208: [let] let sz: (Box[A]) => Int32 @ {} = idf(fn(b) => 1)

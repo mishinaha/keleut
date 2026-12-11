@@ -1,0 +1,6 @@
+let f(n: Option[Int32]): Int32 = {
+  let Some(x) = n
+  x
+}
+echoln(show(f(Some(1))))
+echoln(show(f(None)))

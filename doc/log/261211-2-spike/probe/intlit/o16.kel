@@ -1,0 +1,1 @@
+let r = 1 match { case x if x == 1u8 => 2u16 case _ => 3 }

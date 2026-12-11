@@ -1,0 +1,3 @@
+module A {
+  module B { pub let x: Int32 = 1 }
+}

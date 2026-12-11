@@ -1,0 +1,7 @@
+module M { pub newtype T = A(Int32) | B }
+M.A(1)
+Zzz.A(2)
+M.B
+Option.Some(1)
+let f(t: M.T): Int32 = t match { case Q.A(n) => n case M.B => 0 }
+f(M.A(7))

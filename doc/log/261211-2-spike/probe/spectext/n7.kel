@@ -1,0 +1,6 @@
+effect Exc = { throw: (String) => Never }
+type class Mk[A] { val mk: (String) => A @ Exc }
+type instance Mk[Int32] { let mk(m) = perform throw(m) match {} }
+module M { pub let f(m: String): Int32 @ Exc = perform throw(m) match {} }
+let r = fn(m: String) => perform throw(m) match {}
+echoln("ok")

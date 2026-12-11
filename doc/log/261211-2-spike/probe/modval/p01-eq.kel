@@ -1,0 +1,9 @@
+module M {
+  pub newtype T(Int32)
+  pub let eq(a: T, b: T): Boolean = true
+  type instance Eq[T] { let eq(a, b) = false }
+  pub let test(a: T, b: T): Boolean = eq(a, b)
+}
+echoln(show(M.test(M.T(1), M.T(2))))
+echoln(show(M.eq(M.T(1), M.T(2))))
+echoln(show(M.T(1) == M.T(2)))

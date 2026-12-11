@@ -1,0 +1,3 @@
+from "./lc_zz" import Pz
+let zz(x: Int32): String = "uval"
+echoln(zz(1)); echoln(Pz.zz(1))

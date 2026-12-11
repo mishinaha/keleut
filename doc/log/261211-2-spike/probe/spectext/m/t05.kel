@@ -1,0 +1,2 @@
+from "./lv_echoln" import echoln
+echo(echoln(1)); echo("\n")

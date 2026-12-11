@@ -1,0 +1,3 @@
+from "./lc_echoln" import Pe
+let t: String = Pe.echoln(1)
+echo(t); echo("\n")

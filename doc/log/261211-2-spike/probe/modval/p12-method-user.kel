@@ -1,0 +1,7 @@
+type class Pr[A] { val pp: (A) => String }
+type instance Pr[Int32] { let pp(x) = "method" }
+module M {
+  pub let pp(n: Int32): String = "mod"
+  pub let t(): String = pp(1)
+}
+echoln(M.t())

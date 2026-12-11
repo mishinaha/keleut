@@ -1,0 +1,1 @@
+pub type class M[A] { val m: (A) => Int32 }

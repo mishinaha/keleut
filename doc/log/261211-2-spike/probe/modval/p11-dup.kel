@@ -1,0 +1,9 @@
+module M {
+  pub let x: Int32 = 1
+  pub let y(): Int32 = x
+  pub let x: Int32 = 2
+  pub let z(): Int32 = x
+}
+echoln(show(M.y()))
+echoln(show(M.z()))
+echoln(show(M.x))

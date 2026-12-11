@@ -1,0 +1,2 @@
+pub let rec h[A: Show](xs: List[A], n: Int32): String = if n == 0i32 then show(xs) else h(Nil, n - 1i32)
+echoln(h(Cons(1i32, Nil), 0i32))

@@ -1,0 +1,2 @@
+from "./lv_show" import show
+echoln(show(1))

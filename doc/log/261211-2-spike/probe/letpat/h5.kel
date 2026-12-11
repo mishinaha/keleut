@@ -1,0 +1,8 @@
+let f() = {
+  let (1) = 1
+  let (#A(x)) = #A(2)
+  let ("s") = "s"
+  let (true) = true
+  x
+}
+echoln(show(f()))

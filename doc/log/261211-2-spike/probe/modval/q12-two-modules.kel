@@ -1,0 +1,10 @@
+module A { pub let f(): Int32 = 1 }
+module B {
+  pub let f(): Int32 = 2
+  pub let t(): Int32 = f()
+}
+module C {
+  pub let t(): Int32 = A.f()
+}
+echoln(show(B.t()))
+echoln(show(C.t()))

@@ -1,0 +1,4 @@
+module M { pub newtype T = A(Int32) | B }
+let u = M.T.A(2)
+let v = M.T.B
+let r = u match { case M.T.A(n) => n case X.Y.Z.B => 0 }

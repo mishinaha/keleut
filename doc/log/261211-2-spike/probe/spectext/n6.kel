@@ -1,0 +1,4 @@
+effect Exc = { throw: (String) => Never }
+let g(m: String): Int32 @ Exc = { let k = fn() => perform throw(m) match {}; k() }
+let w(m: String): Int32 @ Exc = if m == "" then 0 else perform throw(m) match {}
+echoln(show(g("a") handle { case throw(m) => 7 }))

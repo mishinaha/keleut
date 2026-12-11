@@ -1,0 +1,14 @@
+effect Ask = { ask: () => Int32 }
+effect Fail = { fail: (String) => Never }
+let a = finally_(fn() => perform ask() + 1, fn() => echoln("cleanup a")) handle {
+  case ask() => 100
+}
+echoln(show(a))
+let b = finally_(fn() => perform ask() + 1, fn() => echoln("cleanup b")) handle {
+  case ask() => resume(1)
+}
+echoln(show(b))
+let c = finally_(fn() => perform fail("z") + 1, fn() => echoln("cleanup c")) handle {
+  case fail(m) => 7
+}
+echoln(show(c))

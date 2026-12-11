@@ -1,0 +1,1 @@
+let rec (#A(f)) = #A(fn(x) => x) and g(x) = x

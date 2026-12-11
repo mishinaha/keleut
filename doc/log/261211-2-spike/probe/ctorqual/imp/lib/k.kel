@@ -1,0 +1,8 @@
+pub module M {
+  pub newtype T = A(Int32) | B
+  pub let un(t: T): Int32 = t match { case M.A(n) => n case M.B => 0 }
+}
+pub newtype Top = TopC(Int32)
+pub let mk(): M.T = M.A(5)
+module Hid { pub newtype H = HC(Int32) }
+pub let fromlib(): Int32 = M.un(mk())

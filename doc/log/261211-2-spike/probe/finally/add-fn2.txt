@@ -1,0 +1,8 @@
+let finally_[A, E](body: () => A @ {Dummy extends E}, cleanup: () => Unit @ E): A @ E = {
+  let r = body() handle {
+    case dummy() => resume()
+    case cancel => cleanup()
+  }
+  cleanup()
+  r
+}

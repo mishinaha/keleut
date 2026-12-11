@@ -1,0 +1,1 @@
+let f(a, b) = a; let r = f(1u8, 2u16)

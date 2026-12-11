@@ -1,0 +1,106 @@
+diktor/test/premise.t:272:module の中の型に対しても、前提付きインスタンスを書ける(対象の型は修飾名 M.L[_] で書く):
+diktor/test/premise.t:278:  > type instance[A: Eq] Eq[M.L[_]] {
+diktor/test/premise.t:280:  >     case (M.N, M.N)                 => true
+diktor/test/premise.t:281:  >     case (M.C(x, xt), M.C(y, yt)) => x == y && eq(xt, yt)
+diktor/test/premise.t:285:  > let b = M.C(1i32, M.N) == M.C(1i32, M.N)
+diktor/test/pub.t:173:pubaliasmod では、module M の中の pub let h の注釈の F は M.F を指す。
+diktor/test/pub.t:174:M.F の本体の矢印には @ があるので、型検査に通る:
+diktor/test/pub.t:188:次の 2 つでは、module M の中の pub type G = F の F が M.F を指し、
+diktor/test/pub.t:189:module の外の pub let h が M.G を使う。
+diktor/test/pub.t:190:pubaliasmod2 は M.F の矢印に @ があるので、型検査に通る。
+diktor/test/pub.t:191:pubaliasmod3 は M.F の矢印に @ がないので、外の F に @ があっても拒否する:
+diktor/test/pub.t:193:  $ printf 'type F = (Int32) => Int32\nmodule M {\n  type F = (Int32) => Int32 @ {}\n  pub type G = F\n}\npub let h(g: M.G): Int32 = g(1)\n' > pubaliasmod2.kel
+diktor/test/pub.t:196:  $ printf 'type F = (Int32) => Int32 @ {}\nmodule M {\n  type F = (Int32) => Int32\n  pub type G = F\n}\npub let h(g: M.G): Int32 = g(1)\n' > pubaliasmod3.kel
+diktor/test/pub.t:198:  ! pubaliasmod3.kel:6:9: 型エラー: pub な宣言には完全な型注釈が必要です(型エイリアス M.F の本体の矢印に @ がありません)
+diktor/test/pub.t:212:  $ printf 'module M {\n  type F = (Int32) => Int32\n}\npub let h(f: M.F): Int32 = f(1)\n' > pubaliasvis.kel
+diktor/test/pub.t:214:  ! pubaliasvis.kel:4:14: 型エラー: 型 M.F は module M の外からは参照できません(pub を付けてください)
+diktor/test/import.t:41:import する名前に書ける . は 1 個までで、D.E.f のように 2 個以上書くと構文エラーになる。
+diktor/test/import.t:44:  $ printf 'from "./lib/leaf" import D.E.f\n' > deep.kel
+diktor/test/import.t:512:  > let mm: M = M.Mk(4)
+diktor/test/import.t:527:  mm : M.M
+diktor/test/import.t:539:  $ printf 'from "./lib/k" import { M, M.get }\nlet g: Int32 = get(M.Mk(1))\n' > kind/mem2.kel
+diktor/test/std_names.t:52:  > let v: M.Option = Opt(1)
+diktor/test/visibility.t:34:  > let u(x: M.Priv): Int32 = 0
+diktor/test/visibility.t:37:  ! vis3.kel:2:10: 型エラー: 型 M.Priv は module M の外からは参照できません(pub を付けてください)
+diktor/test/visibility.t:58:  ! vis4b.kel:2:10: 型エラー: 未知の型: Pub(M.Pub と修飾してください)
+diktor/test/visibility.t:67:  ! vis4c.kel:2:10: 型エラー: 未知の型: V(M.V と修飾してください)
+diktor/test/visibility.t:75:  ! vis4e.kel:2:10: 型エラー: 未知の型: T(M.T と修飾してください)
+diktor/test/visibility.t:89:  M.mk : (Int32) => M.Priv @ {}
+diktor/test/visibility.t:90:  ! vis5.kel:5:9: 型エラー: コンストラクタ P は module M の外からは参照できません(newtype M.Priv に pub を付けてください)
+diktor/test/visibility.t:105:  Big.mk : (Int32) => Big.Big @ {}
+diktor/test/visibility.t:106:  v : () => Big.Big
+diktor/test/visibility.t:133:M.A の形の修飾名で参照できる:
+diktor/test/visibility.t:137:  > let f(x: M.A): Int32 = x
+diktor/test/visibility.t:140:  ! vis9.kel:2:10: 型エラー: 型 M.A は module M の外からは参照できません(pub を付けてください)
+diktor/test/visibility.t:145:  > let f(x: M.Pair[Int32]): Int32 = x._0 + x._1
+diktor/test/visibility.t:159:  > let f(x: M.Pub): Int32 = 1
+diktor/test/visibility.t:162:  f : (M.Priv) => Int32
+diktor/test/visibility.t:194:行の要素の位置には、修飾名 M.W も書ける。module の外からは pub のエイリアスだけを
+diktor/test/visibility.t:200:  >   let f(x: Int32): Int32 @ {M.W, Console} = x
+diktor/test/visibility.t:202:  > let g(x: Int32): Int32 @ {M.W, Console} = x
+diktor/test/visibility.t:207:  $ printf 'module M { type W: EffectRow = {Print} }\nlet g(x: Int32): Int32 @ {M.W, Console} = x\n' > visrow3.kel
+diktor/test/visibility.t:209:  ! visrow3.kel:2:26: 型エラー: 型 M.W は module M の外からは参照できません(pub を付けてください)
+diktor/test/visibility.t:217:  ! visrow4.kel:2:26: 型エラー: 未知のエフェクト: W(M.W と修飾してください)
+diktor/test/visibility.t:228:M.W[Console] と修飾した形で、型検査に通る:
+diktor/test/visibility.t:232:  ! visrow4b.kel:2:26: 型エラー: 未知のエフェクト: W(M.W と修飾してください)
+diktor/test/visibility.t:240:  ! visrow4c.kel:2:43: 型エラー: 未知のエフェクト: W(M.W と修飾してください)
+diktor/test/visibility.t:244:  ! visrow4d.kel:3:13: 型エラー: 未知のエフェクト: W(M.W と修飾してください)
+diktor/test/visibility.t:246:  $ printf 'module M { pub type W[E]: EffectRow = {Print extends E} }\nlet g(x: Int32): Int32 @ M.W[Console] = x\n' > visrow4e.kel
+diktor/test/visibility.t:303:  ! visrow8.kel:1:42: 型エラー: 型エイリアス M.Console が再帰しています(エイリアスは非再帰)
+diktor/test/visibility.t:307:  ! visrow9.kel:2:26: 型エラー: 型エイリアス N.T が再帰しています(エイリアスは非再帰)
+diktor/test/visibility.t:406:  ! visrow15.kel:2:26: 型エラー: 型 W.W は module W の外からは参照できません(pub を付けてください)
+diktor/test/visibility.t:435:波括弧の外の修飾名 @ M.T は型の通常の検査を受けるので、pub でなければ可視性のエラーになる:
+diktor/test/visibility.t:437:  $ printf 'module M { type T = Int32 }\nlet f(x: Int32): Int32 @ {M.T} = x\n' > visrow20.kel
+diktor/test/visibility.t:439:  ! visrow20.kel:2:26: 型エラー: エフェクト行に Type エイリアス M.T は置けません(: EffectRow を付けてください)
+diktor/test/visibility.t:441:  $ printf 'module M { type T = Int32 }\nlet f(x: Int32): Int32 @ M.T = x\n' > visrow21.kel
+diktor/test/visibility.t:443:  ! visrow21.kel:2:26: 型エラー: 型 M.T は module M の外からは参照できません(pub を付けてください)
+diktor/test/visibility.t:522:instance の対象の型にも可視性の検査を適用し、修飾名 M.T も書ける。検査しないと、
+diktor/test/visibility.t:532:  ! visi.kel:3:1: 型エラー: 型 M.M は module M の外からは参照できません(pub を付けてください)
+diktor/test/visibility.t:541:  > type instance C[M.T] { let m(x) = 42 }
+diktor/test/visibility.t:602:  > let x = M.Q(1)
+diktor/test/visibility.t:603:  > let y(v: M.Pub): Int32 = v match { case M.Q(n) => n }
+diktor/test/visibility.t:606:  x : M.Pub
+diktor/test/visibility.t:607:  y : (M.Pub) => Int32
+diktor/test/visibility.t:609:  $ printf 'module M { newtype Priv = P(Int32) }\nlet f(v: M.Priv): Int32 = 1\n' > vispriv.kel
+diktor/test/visibility.t:611:  ! vispriv.kel:2:10: 型エラー: 型 M.Priv は module M の外からは参照できません(pub を付けてください)
+diktor/test/visibility_alias.t:16:  > let f(x: M.Pub): Int32 = M.get(x)
+diktor/test/visibility_alias.t:33:  ! va2.kel:6:9: 型エラー: コンストラクタ P は module M の外からは参照できません(newtype M.Priv に pub を付けてください)
+diktor/test/visibility_alias.t:44:  > let g(x: M.Pub): Int32 = x match { case P(n) => n }
+diktor/test/visibility_alias.t:47:  ! va3.kel:6:41: 型エラー: コンストラクタ P は module M の外からは参照できません(newtype M.Priv に pub を付けてください)
+diktor/test/typecheck_sample.t:51:  Parser.bind : (Parser.Parser[A], (A) => Parser.Parser[B]) => Parser.Parser[B]
+diktor/test/typecheck_sample.t:52:  Parser.pure : (A) => Parser.Parser[A] @ {}
+diktor/test/typecheck_sample.t:53:  Parser.token : (String) => Parser.Parser[String] @ {}
+diktor/test/typecheck_sample.t:54:  parens : () => Parser.Parser[(String, String)]
+diktor/test/typecheck_sample.t:72:  BigInt.parse : (String) => BigInt.BigInt @ {}
+diktor/test/typecheck_sample.t:73:  BigInt.normalize : (BigInt.BigInt) => BigInt.BigInt
+diktor/test/typecheck_sample.t:74:  big_sum : () => BigInt.BigInt
+diktor/test/trailing_block.t:232:  $ echo 'let a = M.Foo { k }' > mctor0.kel
+diktor/test/typecheck_m7.t:225:  ! modclash.kel:3:8: 型エラー: 未知の型: T(A.T か B.T と修飾してください)
+diktor/test/typecheck_m7.t:231:  > let x: A.T = TA(1)
+diktor/test/typecheck_m7.t:232:  > let y: B.T = TB(2)
+diktor/test/typecheck_m7.t:254:型の診断「A.T か B.T と修飾してください」と同じ形式である:
+diktor/test/ir_emit.t:708:  > let w = show(M.N(1))
+diktor/test/ir_emit.t:712:  (type "main/M.N" (ctor N 1))
+diktor/test/ir_emit.t:713:  (instance "main/instance:Show[M.N]" "builtin/Show" "main/M.N" (premises 0) (method show 0 "main/instance:Show[M.N].show"))
+diktor/test/ir_emit.t:719:  (fn "main/instance:Show[M.N].show" dictabs yield (params) (locals) (dicts 0) (caps) (result any) (closure "main/instance:Show[M.N].show$0"))
+diktor/test/ir_emit.t:720:  (fn "main/instance:Show[M.N].show$0" lambda yield
+diktor/test/ir_emit.t:729:        (ctor "main/M.N" N
+diktor/test/ir_emit.t:748:      (method "builtin/Show" show (dinst "main/instance:Show[M.N]"))
+diktor/test/ir_emit.t:749:      (construct "main/M.N" N
+diktor/test/ir_emit.t:751:  (init "main" (def_fns "main/__int32_add") (def_fns "main/sin") (def_fns "main/M.__no_such") (def_instance "main/instance:Show[M.N]") (def_value "main/v" "main/v") (def_value "main/w" "main/w"))
+diktor/test/kinds.t:202:  > let f[E](x: M.A6[E]): M.A6[E] = x
+diktor/test/kinds.t:205:  f : (M.A6[R1]) => M.A6[R1]
+diktor/test/kinds.t:217:  > let f[E](x: M.A9[E]): M.A9[E] = x
+diktor/test/kinds.t:220:  f : (M.A9[R1]) => M.A9[R1]
+diktor/test/kinds.t:344:  > let f(x: M.A): M.A = x
+diktor/test/kinds.t:347:  f : (M.A) => M.A
+diktor/test/kinds.t:525:  > let g(c: Cb.Callback[{Print}]): Int32 = 0
+diktor/test/kinds.t:528:  Cb.mk : (() => {}) => Cb.Callback[R1] @ {}
+diktor/test/kinds.t:529:  g : (Cb.Callback[{Print}]) => Int32
+diktor/test/kinds.t:980:  $ printf 'module M { pub type T = Int32 }\nlet f(x: Int32): Int32 @ M.T = x\n' > effkind3.kel
+diktor/test/kinds.t:1123:  > let f[E](x: Int32): Int32 @ M.W[E] = x
+diktor/test/ast.t:67:  > let d = Parser.Parser(g)
+diktor/test/ast.t:68:  > let e = Db.Conn.exec(q)
+diktor/test/ast.t:74:  (dlet (binding d = (construct Parser.Parser g)))
+diktor/test/ast.t:75:  (dlet (binding e = (apply Db.Conn.exec (extend _item q {}))))
+diktor/test/sample/sample.kel:635:let parens(): Parser.Parser[(String, String)] = {

@@ -1,0 +1,2 @@
+let echoln(n: Int32): String @ {} = if n == 0 then "uval" else echoln(n - 1)
+echo(echoln(2)); echo("\n")

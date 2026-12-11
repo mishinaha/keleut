@@ -1,0 +1,2 @@
+let #A(x) = #A(3)
+println(show(x))

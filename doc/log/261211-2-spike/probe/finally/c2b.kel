@@ -1,0 +1,2 @@
+let echoln(x: Int32): Int32 = x + 1
+echo(show(echoln(1)))

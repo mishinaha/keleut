@@ -1,0 +1,7 @@
+let outer[T: Show](t: T, k: Int32): String @ {} = {
+  let rec f[A: Show](x: A, y: T, n: Int32): String @ {} =
+    if n == 0i32 then show(x) + ":" + show(y) else f(Some(x), y, n - 1i32);
+  f(k, t, 2i32) + "/" + f(t, t, 1i32)
+}
+echoln(outer("s", 7i32))
+echoln(outer(true, 1i32))

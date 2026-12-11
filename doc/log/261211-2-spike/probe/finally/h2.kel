@@ -1,0 +1,2 @@
+let r = finally_(fn() => { perform __finally(); 1 }, fn() => echoln("c"))
+echoln(show(r))

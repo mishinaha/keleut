@@ -1,0 +1,4 @@
+module M { pub newtype T = A(Int32) | B }
+effect Ask = { ask: (M.T) => Int32 }
+let r = { perform ask(M.A(4)) } handle { case ask(Zzz.A(n)) => resume(n) case ask(_) => resume(0) }
+echoln(show(r))

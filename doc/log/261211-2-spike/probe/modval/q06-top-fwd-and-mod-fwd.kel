@@ -1,0 +1,5 @@
+module M {
+  pub let t(): Int32 = h()
+}
+let h(): Int32 @ {} = 1
+echoln(show(M.t()))

@@ -1,0 +1,2 @@
+pub type class Pz2[A] { val zz: (A) => String }
+type instance Pz2[Int32] { let zz(x) = "imeth2" }

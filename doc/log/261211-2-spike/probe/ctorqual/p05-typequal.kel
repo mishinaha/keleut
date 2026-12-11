@@ -1,0 +1,4 @@
+newtype T = A(Int32) | B
+let x = T.A(1)
+let y = x match { case T.A(n) => n case T.B => 0 }
+echoln(show(y))

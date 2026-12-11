@@ -1,0 +1,5 @@
+module M {
+  pub let show(b: Boolean, c: Boolean): String = "two"
+  pub let t(): String = show(true, false)
+}
+echoln(M.t())

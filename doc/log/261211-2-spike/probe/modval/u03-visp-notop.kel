@@ -1,0 +1,5 @@
+module M {
+  let a(): Int32 = 1
+  pub let go(): Int32 = a()
+}
+echoln(show(M.go()))

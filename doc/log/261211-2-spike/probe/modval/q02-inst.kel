@@ -1,0 +1,7 @@
+module M {
+  pub newtype T = T(Int32)
+  let show(n: Int32): String = "mine"
+  let helper(n: Int32): String = "helper"
+  type instance Show[T] { let show(t) = t match { case T(n) => show(n) + helper(n) } }
+}
+echoln(show(M.T(5)))

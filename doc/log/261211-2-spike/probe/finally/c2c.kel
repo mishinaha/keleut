@@ -1,0 +1,2 @@
+let finally_[A](x: A): A = x
+echoln(show(finally_(3)))

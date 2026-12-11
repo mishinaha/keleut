@@ -1,0 +1,2 @@
+let rec nest(n: Int32): Int32 @ Console = if n == 0 then 0 else finally_(fn() => nest(n - 1), fn() => {}) + 1
+echoln(show(nest(340000)))

@@ -1,0 +1,742 @@
+=== e01_annot.kel
+[dk tc]
+_ : {}
+x : Int32
+_ : {}
+[0]
+[kf check]
+_ : {}
+x : Int32
+_ : {}
+[0]
+[dk run]
+before
+実行時エラー: 数値リテラルが範囲外です: 4294967295
+[3]
+[k run]
+before
+実行時エラー: 数値リテラルが範囲外です: 4294967295
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "4294967295")
+[kf lit_error]
+      1 (lit_error lit_range "4294967295")
+=== e02_default.kel
+[dk tc]
+_ : {}
+x : Int32
+_ : {}
+[0]
+[kf check]
+_ : {}
+x : Int32
+_ : {}
+[0]
+[dk run]
+before
+実行時エラー: 数値リテラルが範囲外です: 4294967295
+[3]
+[k run]
+before
+実行時エラー: 数値リテラルが範囲外です: 4294967295
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "4294967295")
+[kf lit_error]
+      1 (lit_error lit_range "4294967295")
+=== e03_locallet.kel
+[dk tc]
+f : () => Int32
+_ : {}
+[0]
+[kf check]
+f : () => Int32
+_ : {}
+[0]
+[dk run]
+ok
+[0]
+[k run]
+ok
+[0]
+[dk lit_error]
+      1 (lit_error lit_range "4294967295")
+[kf lit_error]
+      1 (lit_error lit_range "4294967295")
+=== e04_uncalled.kel
+[dk tc]
+f : () => Int32
+_ : {}
+[0]
+[kf check]
+f : () => Int32
+_ : {}
+[0]
+[dk run]
+ok
+[0]
+[k run]
+ok
+[0]
+[dk lit_error]
+      1 (lit_error lit_range "2147483648")
+[kf lit_error]
+      1 (lit_error lit_range "2147483648")
+=== e05_ifbranch.kel
+[dk tc]
+x : Int32
+_ : {}
+[0]
+[kf check]
+x : Int32
+_ : {}
+[0]
+[dk run]
+1
+[0]
+[k run]
+1
+[0]
+[dk lit_error]
+      1 (lit_error lit_range "2147483648")
+[kf lit_error]
+      1 (lit_error lit_range "2147483648")
+=== e06_instance.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+ok
+[0]
+[k run]
+ok
+[0]
+[dk lit_error]
+      1 (lit_error lit_range "4294967295")
+[kf lit_error]
+      1 (lit_error lit_range "4294967295")
+=== e07_integral.kel
+[dk tc]
+! e07_integral.kel:1:5: 型エラー: Integral は予約されたリテラル述語です(制約には書けません、D8)
+[1]
+[kf check]
+! e07_integral.kel:1:5: 型エラー: Integral は予約されたリテラル述語です(制約には書けません、D8)
+[1]
+[dk run]
+! e07_integral.kel:1:5: 型エラー: Integral は予約されたリテラル述語です(制約には書けません、D8)
+[1]
+[k run]
+! e07_integral.kel:1:5: 型エラー: Integral は予約されたリテラル述語です(制約には書けません、D8)
+[1]
+[dk lit_error]
+[kf lit_error]
+=== e08b_later64_top.kel
+[dk tc]
+id : (A) => A
+r : Int64
+_ : {}
+[0]
+[kf check]
+id : (A) => A
+r : Int64
+_ : {}
+[0]
+[dk run]
+4294967295
+[0]
+[k run]
+4294967295
+[0]
+[dk lit_error]
+[kf lit_error]
+=== e08c_gen_then64.kel
+[dk tc]
+! e08c_gen_then64.kel:1:37: 型エラー: 注釈された型を満たしません(型が一致しません: Int64 と Int32)
+[1]
+[kf check]
+! e08c_gen_then64.kel:1:37: 型エラー: 注釈された型を満たしません(型が一致しません: Int64 と Int32)
+[1]
+[dk run]
+! e08c_gen_then64.kel:1:37: 型エラー: 注釈された型を満たしません(型が一致しません: Int64 と Int32)
+[1]
+[k run]
+! e08c_gen_then64.kel:1:37: 型エラー: 注釈された型を満たしません(型が一致しません: Int64 と Int32)
+[1]
+[dk lit_error]
+[kf lit_error]
+=== e08_later64.kel
+[dk tc]
+g : () => Int64
+_ : {}
+[0]
+[kf check]
+g : () => Int64
+_ : {}
+[0]
+[dk run]
+4294967295
+[0]
+[k run]
+4294967295
+[0]
+[dk lit_error]
+[kf lit_error]
+=== e09a_min.kel
+[dk tc]
+_ : {}
+_ : {}
+_ : {}
+[0]
+[kf check]
+_ : {}
+_ : {}
+_ : {}
+[0]
+[dk run]
+-2147483648
+-2147483648
+-9223372036854775808
+[0]
+[k run]
+-2147483648
+-2147483648
+-9223372036854775808
+[0]
+[dk lit_error]
+[kf lit_error]
+=== e09b_minm1.kel
+[dk tc]
+_ : {}
+_ : {}
+[0]
+[kf check]
+_ : {}
+_ : {}
+[0]
+[dk run]
+before
+実行時エラー: 数値リテラルが範囲外です: -2147483649
+[3]
+[k run]
+before
+実行時エラー: 数値リテラルが範囲外です: -2147483649
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "-2147483649")
+[kf lit_error]
+      1 (lit_error lit_range "-2147483649")
+=== e09c_paren.kel
+[dk tc]
+_ : {}
+_ : {}
+[0]
+[kf check]
+_ : {}
+_ : {}
+[0]
+[dk run]
+before
+実行時エラー: 数値リテラルが範囲外です: 2147483648
+[3]
+[k run]
+before
+実行時エラー: 数値リテラルが範囲外です: 2147483648
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "2147483648")
+[kf lit_error]
+      1 (lit_error lit_range "2147483648")
+=== e09d_i64m1.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: -9223372036854775809i64
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: -9223372036854775809i64
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "-9223372036854775809i64")
+[kf lit_error]
+      1 (lit_error lit_range "-9223372036854775809i64")
+=== e09e_dblneg.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+-2147483648
+[0]
+[k run]
+-2147483648
+[0]
+[dk lit_error]
+[kf lit_error]
+=== e10a_hexok.kel
+[dk tc]
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+[0]
+[kf check]
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+[0]
+[dk run]
+-1
+-2147483648
+1
+-1
+-1
+-1
+[0]
+[k run]
+-1
+-2147483648
+1
+-1
+-1
+-1
+[0]
+[dk lit_error]
+[kf lit_error]
+=== e10b_hexbad.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 0x100000000
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 0x100000000
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "0x100000000")
+[kf lit_error]
+      1 (lit_error lit_range "0x100000000")
+=== e10c_octbad.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 0o40000000000
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 0o40000000000
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "0o40000000000")
+[kf lit_error]
+      1 (lit_error lit_range "0o40000000000")
+=== e10d_binbad.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 0b111111111111111111111111111111111
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 0b111111111111111111111111111111111
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "0b111111111111111111111111111111111")
+[kf lit_error]
+      1 (lit_error lit_range "0b111111111111111111111111111111111")
+=== e10e_neghexbad.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: -0x1ffffffff
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: -0x1ffffffff
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "-0x1ffffffff")
+[kf lit_error]
+      1 (lit_error lit_range "-0x1ffffffff")
+=== e10f_sep_suffix.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 0x1_0000_0000i32
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 0x1_0000_0000i32
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "0x1_0000_0000i32")
+[kf lit_error]
+      1 (lit_error lit_range "0x1_0000_0000i32")
+=== e11a_i64suffix.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 9223372036854775808i64
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 9223372036854775808i64
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "9223372036854775808i64")
+[kf lit_error]
+      1 (lit_error lit_range "9223372036854775808i64")
+=== e11b_i64annot.kel
+[dk tc]
+x : Int64
+_ : {}
+[0]
+[kf check]
+x : Int64
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 9223372036854775808
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 9223372036854775808
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "9223372036854775808")
+[kf lit_error]
+      1 (lit_error lit_range "9223372036854775808")
+=== e11c_i64hexbad.kel
+[dk tc]
+_ : {}
+[0]
+[kf check]
+_ : {}
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 0x10000000000000000i64
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 0x10000000000000000i64
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "0x10000000000000000i64")
+[kf lit_error]
+      1 (lit_error lit_range "0x10000000000000000i64")
+=== e12a_float.kel
+[dk tc]
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+[0]
+[kf check]
+_ : {}
+_ : {}
+_ : {}
+_ : {}
+[0]
+[dk run]
+inf
+-inf
+1e20
+1e20
+[0]
+[k run]
+inf
+-inf
+1e20
+1e20
+[0]
+[dk lit_error]
+[kf lit_error]
+=== e12b_floatannot.kel
+[dk tc]
+! e12b_floatannot.kel:1:5: 型エラー: 注釈された型を満たしません(Float64 は Integral のインスタンスではありません)
+[1]
+[kf check]
+! e12b_floatannot.kel:1:5: 型エラー: 注釈された型を満たしません(Float64 は Integral のインスタンスではありません)
+[1]
+[dk run]
+! e12b_floatannot.kel:1:5: 型エラー: 注釈された型を満たしません(Float64 は Integral のインスタンスではありません)
+[1]
+[k run]
+! e12b_floatannot.kel:1:5: 型エラー: 注釈された型を満たしません(Float64 は Integral のインスタンスではありません)
+[1]
+[dk lit_error]
+[kf lit_error]
+=== e12c_hexf64.kel
+[dk tc]
+_ : {}
+_ : {}
+[0]
+[kf check]
+_ : {}
+_ : {}
+[0]
+[dk run]
+before
+実行時エラー: 数値リテラルが範囲外です: 0xffffffffffffffffff_f64
+[3]
+[k run]
+before
+実行時エラー: 数値リテラルが範囲外です: 0xffffffffffffffffff_f64
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "0xffffffffffffffffff_f64")
+[kf lit_error]
+      1 (lit_error lit_range "0xffffffffffffffffff_f64")
+=== e13a_expr_then_pat.kel
+[dk tc]
+f : (Int32) => Int32
+! e13a_expr_then_pat.kel:1:63: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+f : (Int32) => Int32
+! e13a_expr_then_pat.kel:1:63: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! e13a_expr_then_pat.kel:1:63: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! e13a_expr_then_pat.kel:1:63: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== e13b_pat_then_expr.kel
+[dk tc]
+f : (Int32) => Int32
+! e13b_pat_then_expr.kel:1:44: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+f : (Int32) => Int32
+! e13b_pat_then_expr.kel:1:44: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! e13b_pat_then_expr.kel:1:44: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! e13b_pat_then_expr.kel:1:44: 型エラー: 数値リテラルのパターン 4294967296 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== e14a_tc_expr.kel
+[dk tc]
+a : Int32
+x : Int32
+b : Int32
+[0]
+[kf check]
+a : Int32
+x : Int32
+b : Int32
+[0]
+[dk run]
+実行時エラー: 数値リテラルが範囲外です: 4294967295
+[3]
+[k run]
+実行時エラー: 数値リテラルが範囲外です: 4294967295
+[3]
+[dk lit_error]
+      1 (lit_error lit_range "4294967295")
+[kf lit_error]
+      1 (lit_error lit_range "4294967295")
+=== e14b_tc_pat.kel
+[dk tc]
+a : Int32
+f : (Int32) => Int32
+! e14b_tc_pat.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+a : Int32
+f : (Int32) => Int32
+! e14b_tc_pat.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! e14b_tc_pat.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! e14b_tc_pat.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== e14c_tc_pat_weak.kel
+[dk tc]
+a : Int32
+f : (Int32) => Int32
+! e14c_tc_pat_weak.kel:2:33: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+a : Int32
+f : (Int32) => Int32
+! e14c_tc_pat_weak.kel:2:33: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! e14c_tc_pat_weak.kel:2:33: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! e14c_tc_pat_weak.kel:2:33: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== e16_empty.kel
+[dk tc]
+[0]
+[kf check]
+[0]
+[dk run]
+[0]
+[k run]
+[0]
+[dk lit_error]
+[kf lit_error]
+=== p01_patneg.kel
+[dk tc]
+f : (Int32) => Int32
+! p01_patneg.kel:1:56: 型エラー: 数値リテラルのパターン -2147483649 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+f : (Int32) => Int32
+! p01_patneg.kel:1:56: 型エラー: 数値リテラルのパターン -2147483649 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! p01_patneg.kel:1:56: 型エラー: 数値リテラルのパターン -2147483649 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! p01_patneg.kel:1:56: 型エラー: 数値リテラルのパターン -2147483649 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== p02_pathex.kel
+[dk tc]
+f : (Int32) => Int32
+! p02_pathex.kel:1:55: 型エラー: 数値リテラルのパターン 0x1_0000_0000i32 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+f : (Int32) => Int32
+! p02_pathex.kel:1:55: 型エラー: 数値リテラルのパターン 0x1_0000_0000i32 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! p02_pathex.kel:1:55: 型エラー: 数値リテラルのパターン 0x1_0000_0000i32 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! p02_pathex.kel:1:55: 型エラー: 数値リテラルのパターン 0x1_0000_0000i32 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== p03_patinst.kel
+[dk tc]
+! p03_patinst.kel:6:36: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+! p03_patinst.kel:6:36: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! p03_patinst.kel:6:36: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! p03_patinst.kel:6:36: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== p04_patlater64.kel
+[dk tc]
+g : () => Int32
+_ : {}
+[0]
+[kf check]
+g : () => Int32
+_ : {}
+[0]
+[dk run]
+2
+[0]
+[k run]
+2
+[0]
+[dk lit_error]
+[kf lit_error]
+=== p05_patlocalgen.kel
+[dk tc]
+g : () => Int32
+! p05_patlocalgen.kel:1:45: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+g : () => Int32
+! p05_patlocalgen.kel:1:45: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! p05_patlocalgen.kel:1:45: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! p05_patlocalgen.kel:1:45: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== p06_patuncalled.kel
+[dk tc]
+_ : {}
+f : (Int32) => Int32
+! p06_patuncalled.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+_ : {}
+f : (Int32) => Int32
+! p06_patuncalled.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! p06_patuncalled.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! p06_patuncalled.kel:2:34: 型エラー: 数値リテラルのパターン 4294967295 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]
+=== p07_pathexf64.kel
+[dk tc]
+f : (Int32) => Int32
+! p07_pathexf64.kel:1:34: 型エラー: 数値リテラルのパターン 0xffffffffffffffffff_f64 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[kf check]
+f : (Int32) => Int32
+! p07_pathexf64.kel:1:34: 型エラー: 数値リテラルのパターン 0xffffffffffffffffff_f64 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk run]
+! p07_pathexf64.kel:1:34: 型エラー: 数値リテラルのパターン 0xffffffffffffffffff_f64 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[k run]
+! p07_pathexf64.kel:1:34: 型エラー: 数値リテラルのパターン 0xffffffffffffffffff_f64 は Int32 の範囲を超えるので、どの値にも一致しません
+[1]
+[dk lit_error]
+[kf lit_error]

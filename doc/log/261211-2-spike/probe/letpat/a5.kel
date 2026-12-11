@@ -1,0 +1,2 @@
+let #A = #A
+println("ok")

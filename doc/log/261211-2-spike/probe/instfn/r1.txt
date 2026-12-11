@@ -1,0 +1,4 @@
+newtype Foo = Foo
+type class Sz[A] { val sz: (A) => Int32 }
+type instance Sz[Foo] { let (a, b) = (1, 2) }
+1 + 1

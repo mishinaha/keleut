@@ -1,0 +1,14 @@
+rustkeleut/conformance/corpus/ir_emit/0001-lit.kel
+rustkeleut/conformance/corpus/neg_rem/0003-minlit.kel
+rustkeleut/conformance/corpus/numeric/0002-big.kel
+rustkeleut/conformance/corpus/numeric/0004-roundtrip.kel
+rustkeleut/conformance/corpus/numeric/0009-idup.kel
+rustkeleut/conformance/corpus/numeric/0015-mask.kel
+rustkeleut/conformance/corpus/numeric/0016-mask64.kel
+rustkeleut/conformance/corpus/numeric/0017-litpat.kel
+rustkeleut/conformance/corpus/numeric/0018-litop.kel
+rustkeleut/conformance/corpus/numeric/0019-litok.kel
+rustkeleut/conformance/corpus/numeric/0021-conv3.kel
+rustkeleut/conformance/corpus/numeric/0022-wrap.kel
+rustkeleut/conformance/corpus/spec_gaps/0001-wrap.kel
+rustkeleut/conformance/corpus/verify_fixes/0021-fl.kel

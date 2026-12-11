@@ -1,0 +1,3 @@
+let r = {_0 = 1, _1 = "s"}
+let {_0 = a, _1 = b} = r
+echoln(show(a) + b)

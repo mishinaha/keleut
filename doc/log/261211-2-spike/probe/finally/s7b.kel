@@ -1,0 +1,2 @@
+let b = finally_(fn() => finally_(fn() => { echoln("body"); 1 }, fn() => { echoln("inner"); __panic("inner-fail") }), fn() => echoln("outer"))
+echoln(show(b))

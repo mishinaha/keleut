@@ -1,0 +1,3 @@
+effect Exc = { throw: (String) => Never }
+let g(): Int32 = 1
+let k(): Int32 = g() match {}

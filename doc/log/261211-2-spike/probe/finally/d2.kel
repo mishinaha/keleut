@@ -1,0 +1,2 @@
+let rec lp(n: Int32): Int32 @ Console = if n == 0 then 0 else { finally_(fn() => {}, fn() => {}); lp(n - 1) }
+echoln(show(lp(300000)))

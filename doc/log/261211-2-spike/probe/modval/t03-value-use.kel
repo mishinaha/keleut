@@ -1,0 +1,5 @@
+module M {
+  pub let neg(n: Int32): Int32 = 100
+  pub let t(): Int32 = { let f = neg; f(1) }
+}
+echoln(show(M.t()))

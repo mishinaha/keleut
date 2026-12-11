@@ -1,0 +1,2 @@
+pub let (#A(x)): #A(Int32) = #A(1)
+echoln(show(x))

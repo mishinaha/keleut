@@ -1,0 +1,5 @@
+effect Ask = { ask: () => Int32 }
+let a = finally_(fn() => { echoln("body start"); let v = perform ask(); echoln("body end " + show(v)); v }, fn() => echoln("cleanup")) handle {
+  case ask() => { let x = resume(1); echoln("first " + show(x)); let y = resume(2); x + y }
+}
+echoln(show(a))

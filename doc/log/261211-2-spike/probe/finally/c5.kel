@@ -1,0 +1,7 @@
+effect Log = { print: (String) => Unit }
+let f(): Int32 @ Log = { perform print("a"); 1 }
+let r = f() handle {
+  case print(s) => resume()
+  case return(x) => x
+}
+echoln(show(r))

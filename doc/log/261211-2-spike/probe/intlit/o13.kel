@@ -1,0 +1,1 @@
+let r = { 1u8 } handle { case return(v) => 2u16 }

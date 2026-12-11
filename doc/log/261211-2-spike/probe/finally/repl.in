@@ -1,0 +1,3 @@
+finally_
+finally_(fn() => 1, fn() => echoln("c"))
+let w = fn(b) => finally_(b, fn() => {})

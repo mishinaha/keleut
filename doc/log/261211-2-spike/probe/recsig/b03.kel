@@ -1,0 +1,6 @@
+let rec f: (Int32) => Int32 @ {} = fn(n) => if n == 0i32 then 0i32 else g(n - 1i32)
+and g: (Int32) => Int32 @ {} = fn(n) => f(n)
+echoln(show(f(3i32)))
+let rec p: (Int32) => Int32 @ Console = fn(n) => q(n)
+and q[F](n: Int32): Int32 @ {Console extends F} = { echo("q"); n }
+echoln(show(p(1i32)))

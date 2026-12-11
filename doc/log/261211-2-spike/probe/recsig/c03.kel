@@ -1,0 +1,3 @@
+let rec f[A: Show](xs: List[A], n: Int32): String @ {} =
+  if n == 0i32 then show(xs) else { let e: List[A] = Nil; f(e, n - 1i32) }
+echoln(f(Cons(1i32, Nil), 1i32))

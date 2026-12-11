@@ -1,0 +1,6 @@
+newtype Foo = Foo
+type class Mk[A] { val mk: (A) => (Int32) => Int32 }
+type instance Mk[Foo] {
+  let mk(x) = fn(n) => n + 1i32
+}
+echoln(show(mk(Foo)(1i32)))

@@ -1,0 +1,7 @@
+module M {
+  pub let v: Int32 = 7
+  pub let f(v: Int32): Int32 = v
+  pub let g(): Int32 = { let v = 3; v }
+}
+echoln(show(M.f(1)))
+echoln(show(M.g()))

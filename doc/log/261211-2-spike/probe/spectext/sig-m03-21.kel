@@ -1,0 +1,3 @@
+let rec h[B: Show](y: B, n: Int32) = f(y, n - 1i32)
+and f[A: Show](x: A, n: Int32): String @ {} = if n == 0i32 then show(x) else h(x, n) + h(Some(x), n)
+echoln(f(1i32, 2i32))

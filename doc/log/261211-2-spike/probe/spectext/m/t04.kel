@@ -1,0 +1,4 @@
+type class Pr[A] { val show: (A) => String }
+type instance Pr[Int32] { let show(x) = "umeth" }
+echoln(show(1))
+echoln(Pr.show(1))

@@ -1,0 +1,2 @@
+let g() = { let id = fn(x) => x; let k = id(4294967295); let y: Int64 = k; y }
+echoln(show(g()))

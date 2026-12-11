@@ -1,0 +1,8 @@
+module M {
+  pub newtype T = A(Int32) | B
+}
+let w = Zzz.A(1)
+let v = List.Some(1)
+let u = M.T.A(2)
+let r = w match { case Q.A(n) => n case R.B => 0 }
+echoln(show(r))

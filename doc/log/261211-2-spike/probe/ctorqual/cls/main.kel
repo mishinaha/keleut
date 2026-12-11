@@ -1,0 +1,6 @@
+from "./lib/c" import M
+module M { pub newtype T = A(Int32)
+  pub let z: Int32 = 1 }
+let a = M.z
+let t: M.T = M.A(1)
+echoln(show(a))

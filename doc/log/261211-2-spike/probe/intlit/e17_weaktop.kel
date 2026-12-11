@@ -1,0 +1,3 @@
+let id(x) = x
+let r = id(4294967295)
+let y: Int64 = r

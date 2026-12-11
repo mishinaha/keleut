@@ -1,0 +1,7 @@
+effect X = { dummy: () => Unit }
+let f(): Int32 @ X = { perform X.dummy(); 1 }
+let r = f() handle {
+  case X.dummy() => resume()
+  case return(x) => x
+}
+echoln(show(r))

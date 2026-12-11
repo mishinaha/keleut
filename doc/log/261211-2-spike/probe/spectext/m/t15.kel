@@ -1,0 +1,2 @@
+type class Q1[A] { val zz: (A) => String }
+type class Q2[A] { val zz: (A) => String }

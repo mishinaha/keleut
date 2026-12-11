@@ -1,0 +1,2 @@
+let rec Some(x) = Some(3)
+println(show(x))

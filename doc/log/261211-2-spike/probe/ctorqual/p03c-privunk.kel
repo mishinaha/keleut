@@ -1,0 +1,2 @@
+module M { newtype T = A(Int32) }
+let x = Zzz.A(1)

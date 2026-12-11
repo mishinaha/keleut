@@ -1,0 +1,10 @@
+effect Log = { log: (String) => Unit }
+effect Fail = { fail: (String) => Never }
+let go(body: () => Int32 @ {Log, Fail, Console}): Int32 @ Console =
+  (finally_(body, fn() => perform log("cleanup")) handle {
+    case fail(m) => { echoln("fail " + m); 0 - 1 }
+  }) handle {
+    case log(s) => { echoln("log " + s); resume() }
+  }
+echoln(show(go(fn() => { perform log("body"); 1 })))
+echoln(show(go(fn() => { perform log("body"); perform fail("x") })))

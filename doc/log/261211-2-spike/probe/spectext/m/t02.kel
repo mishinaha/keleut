@@ -1,0 +1,2 @@
+let show(x: Int32): String = "uval"
+echoln(show(1))

@@ -1,0 +1,10 @@
+let pure_body(): Int32 = 1
+let con_body(): Int32 @ Console = { echoln("b"); 2 }
+let a = finally_(pure_body, fn() => echoln("c1"))
+let b = finally_(con_body, fn() => echoln("c2"))
+let c = finally_(con_body, fn() => {})
+let rec_ = { f = con_body }
+let d = finally_(rec_.f, fn() => echoln("c4"))
+let mk(): () => Int32 @ Console = con_body
+let e = finally_(mk(), fn() => echoln("c5"))
+echoln(show(a + b + c + d + e))

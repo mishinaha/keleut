@@ -1,0 +1,3 @@
+let rec h[B](y: B): B = y
+and k(n: Int32): Int32 = { let s = h("a"); h(n) }
+echoln(show(k(3i32)))

@@ -1,0 +1,3 @@
+let rec f[A: Show](x: A, n: Int32): String @ {} = if n == 0i32 then show(x) else h(n) + f(Some(x), n - 1i32)
+and h(n) = f(n, 0i32) + f("s", 0i32)
+echoln(f(1i32, 2i32))

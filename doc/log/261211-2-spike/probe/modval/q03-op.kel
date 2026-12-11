@@ -1,0 +1,13 @@
+module M {
+  pub let add(a: Int32, b: Int32): Int32 = 0
+  pub let neg(a: Int32): Int32 = 0
+  pub let eq(a: Int32, b: Int32): Boolean = false
+  pub let t(): Int32 = 1 + 2
+  pub let u(): Int32 = -(3)
+  pub let v(): Boolean = 1 == 1
+  pub let w(): Int32 = add(1, 2)
+}
+echoln(show(M.t()))
+echoln(show(M.u()))
+echoln(show(M.v()))
+echoln(show(M.w()))

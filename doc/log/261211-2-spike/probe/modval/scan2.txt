@@ -1,0 +1,8 @@
+files 1169 with module 86 modules 93
+rustkeleut/conformance/corpus/builtin_sig/0010-bs10.kel	1	M	__int32_add	std	0
+rustkeleut/conformance/corpus/builtin_sig/0011-bs11.kel	10	M	__int64_add	std	0
+rustkeleut/conformance/corpus/eval/0044-k3.kel	2	Add	add	std	0
+rustkeleut/conformance/corpus/extern_c/0005-mun.kel	1	M	__no_such	std	0
+rustkeleut/conformance/corpus/ir_emit/0009-ext.kel	3	M	__no_such	std	0
+rustkeleut/conformance/corpus/typecheck_m7/0012-modshadow.kel	2	M	helper	top(現在は拒否)	1
+rustkeleut/conformance/corpus/visibility/0021-visc.kel	1	Vault	peek	usermethod	0

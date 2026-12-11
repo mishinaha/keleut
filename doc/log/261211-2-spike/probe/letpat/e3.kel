@@ -1,0 +1,18 @@
+let f(1) = 10
+let g(#A(x)) = x
+let h("s", true, -1) = 0
+let app(k: (Int32) => Int32): Int32 = k(5)
+let app2(k: (#Ok(Int32)) => Int32): Int32 = k(#Ok(7))
+let r1 = {
+  with 5 = app()
+  1
+}
+let r2 = {
+  with #Ok(v) = app2()
+  v
+}
+echoln(show(f(1)))
+echoln(show(g(#A(7))))
+echoln(show(r1))
+echoln(show(r2))
+echoln(show(f(2)))

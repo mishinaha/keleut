@@ -1,0 +1,8 @@
+effect X = { dummy: () => Unit, other: () => Int32 }
+let f(): Int32 @ X = { perform dummy(); perform other() }
+let r = f() handle {
+  case dummy() => resume()
+  case other() => resume(5)
+  case return(x) => x
+}
+echoln(show(r))

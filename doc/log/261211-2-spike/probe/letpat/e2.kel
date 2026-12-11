@@ -1,0 +1,5 @@
+let (1) = 1
+let (#A(x)) = #A(3)
+let ("s") = "s"
+let (1): Int32 = 1
+let (#B(y)): #B(Int32) = #B(2)

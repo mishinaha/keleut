@@ -1,0 +1,8 @@
+effect Fail = { fail: (String) => Never }
+let go(body: () => Int32 @ {Fail, Console}): Int32 @ Console =
+  finally_(body, fn() => { echoln("cleanup"); perform fail("in-cleanup") }) handle {
+    case fail(m) => { echoln("fail " + m); 0 - 1 }
+  }
+echoln(show(go(fn() => 1)))
+echoln(show(go(fn() => perform fail("body"))))
+echoln(show(go(fn() => 1 / 0)))

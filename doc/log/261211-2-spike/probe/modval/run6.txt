@@ -1,0 +1,22 @@
+=== t01-nested.kel
+! t01-nested.kel:2:3: 未実装: module の入れ子(M10)
+rc=4
+! t01-nested.kel:2:3: 未実装: module の入れ子(M10)
+rc=4
+=== t02-accept-to-reject.kel
+1
+rc=0
+1
+rc=0
+=== t03-value-use.kel
+-1
+rc=0
+-1
+rc=0
+=== t04-ctor-vs-val.kel
+12
+101
+rc=0
+12
+101
+rc=0

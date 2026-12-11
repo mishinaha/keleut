@@ -1,0 +1,116 @@
+=== q01-nonpub-show.kel
+-- diktor
+1
+rc=0
+-- keleut
+1
+rc=0
+=== q02-inst.kel
+-- diktor
+5helper
+rc=0
+-- keleut
+5helper
+rc=0
+=== q03-op.kel
+-- diktor
+3
+-3
+true
+3
+rc=0
+-- keleut
+3
+-3
+true
+3
+rc=0
+=== q04-qualified-self.kel
+-- diktor
+z
+rc=0
+-- keleut
+z
+rc=0
+=== q05-method-after.kel
+-- diktor
+method
+rc=0
+-- keleut
+method
+rc=0
+=== q06-top-fwd-and-mod-fwd.kel
+-- diktor
+1
+rc=0
+-- keleut
+1
+rc=0
+=== q07-outside-unqual.kel
+-- diktor
+! q07-outside-unqual.kel:4:13: 型エラー: 未束縛の変数: helper(M.helper と修飾してください)
+rc=1
+-- keleut
+! q07-outside-unqual.kel:4:13: 型エラー: 未束縛の変数: helper(M.helper と修飾してください)
+rc=1
+=== q08-top-dup-fwd.kel
+-- diktor
+first
+second
+rc=0
+-- keleut
+first
+second
+rc=0
+=== q09-mod-self-nonrec.kel
+-- diktor
+1
+fz
+rc=0
+-- keleut
+1
+fz
+rc=0
+=== q10-top-self-nonrec.kel
+-- diktor
+1
+fz
+rc=0
+-- keleut
+1
+fz
+rc=0
+=== q11-top-rec-show.kel
+-- diktor
+z
+rc=0
+-- keleut
+z
+rc=0
+=== q12-two-modules.kel
+-- diktor
+2
+1
+rc=0
+-- keleut
+2
+1
+rc=0
+=== q13-prim-name.kel
+-- diktor
+ab
+ab
+rc=0
+-- keleut
+ab
+ab
+rc=0
+=== q14-echoln.kel
+-- diktor
+x
+[log] y
+rc=0
+-- keleut
+x
+[log] y
+rc=0
