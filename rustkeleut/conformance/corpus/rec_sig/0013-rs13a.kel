@@ -1,4 +1,0 @@
-let rec f(n: Int32): Int32 @ {} = g(n) + k(n)
-and g[T](x: T): Int32 @ {} = 1
-and k(n) = if n == 0 then 0 else k(n - 1)
-echoln(show(f(3)))

@@ -1,0 +1,2 @@
+let g[A: Show, B: Show](x: List[A], y: List[B]): Int32 @ {} = 0
+let f(): Int32 @ {} = (fn(a, b) => { show(b); show(a); g(a, b) })(Nil, Nil)

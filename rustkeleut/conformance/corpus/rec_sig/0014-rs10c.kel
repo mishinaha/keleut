@@ -1,0 +1,1 @@
+let rec f[A: Show, B: Eq](xs: List[A], ys: List[B], n: Int32): Int32 @ {} = if n == 0 then 0 else f(Nil, Nil, n - 1)

@@ -1,0 +1,6 @@
+module M {
+  pub let rec f(n: Int32): String = g(n) + g("s")
+  and g[T: Show](x: T): String = show(x)
+  pub let rec depth[A](x: A, n: Int32): Int32 = if n == 0 then 0 else 1 + depth(Some(x), n - 1)
+}
+echoln(M.f(1) + show(M.depth(1, 2)))

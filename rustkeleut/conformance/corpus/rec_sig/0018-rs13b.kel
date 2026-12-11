@@ -1,4 +1,4 @@
 let rec k(n) = if n == 0 then 0 else k(n - 1)
 and g[T](x: T): Int32 @ {} = 1
-and f(n: Int32): Int32 @ {} = g(n) + k(n)
-echoln(show(f(3)))
+and f(n: Int32): Int32 @ {} = g(n) + g("s")
+echoln(show(f(3) + k(2)))

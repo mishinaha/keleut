@@ -204,31 +204,31 @@ builtin_sig/0028-bsprint1.kel	builtin_sig.t:327	?
 builtin_sig/0029-bsprint2.kel	builtin_sig.t:330	?
 builtin_sig/0030-bsprint3.kel	builtin_sig.t:345	?
 builtin_sig/0031-bsprint4.kel	builtin_sig.t:348	?
-classes/0001-ml9b.kel	classes.t:11	--no-prelude
-classes/0002-ml9c.kel	classes.t:22	--no-prelude
-classes/0003-ml9d.kel	classes.t:34	--no-prelude
-classes/0004-ml9e.kel	classes.t:46	--no-prelude
-classes/0005-ml9e2.kel	classes.t:59	--no-prelude
-classes/0006-ml9f.kel	classes.t:71	--no-prelude
-classes/0007-inam2.kel	classes.t:105	--no-prelude
-classes/0008-super.kel	classes.t:120	--no-prelude
-classes/0009-clsrow.kel	classes.t:141	--no-prelude
-classes/0010-clsrow2.kel	classes.t:155	--no-prelude
-classes/0011-clsimpure.kel	classes.t:169	
-classes/0012-clsrow3.kel	classes.t:182	
-classes/0013-clsrow4.kel	classes.t:199	
-classes/0014-clsmismatch.kel	classes.t:212	
-classes/0015-clsbarerow.kel	classes.t:225	
-classes/0016-clsannotrow.kel	classes.t:238	
-classes/0017-clsargpure.kel	classes.t:251	
-classes/0018-clsargcall.kel	classes.t:259	
-classes/0019-pshow.kel	classes.t:272	
-classes/0020-pshowsplit.kel	classes.t:296	
-classes/0021-pshowop.kel	classes.t:331	
-classes/0022-pshowdup.kel	classes.t:342	
-classes/0023-pshow2.kel	classes.t:354	--no-prelude
-classes/0024-pshow2b.kel	classes.t:366	--no-prelude
-classes/0025-pshowpre.kel	classes.t:378	?
+classes/0001-ml9b.kel	classes.t:12	--no-prelude
+classes/0002-ml9c.kel	classes.t:23	--no-prelude
+classes/0003-ml9d.kel	classes.t:35	--no-prelude
+classes/0004-ml9e.kel	classes.t:47	--no-prelude
+classes/0005-ml9e2.kel	classes.t:60	--no-prelude
+classes/0006-ml9f.kel	classes.t:72	--no-prelude
+classes/0007-inam2.kel	classes.t:106	--no-prelude
+classes/0008-super.kel	classes.t:121	--no-prelude
+classes/0009-clsrow.kel	classes.t:142	--no-prelude
+classes/0010-clsrow2.kel	classes.t:156	--no-prelude
+classes/0011-clsimpure.kel	classes.t:170	
+classes/0012-clsrow3.kel	classes.t:183	
+classes/0013-clsrow4.kel	classes.t:200	
+classes/0014-clsmismatch.kel	classes.t:213	
+classes/0015-clsbarerow.kel	classes.t:226	
+classes/0016-clsannotrow.kel	classes.t:239	
+classes/0017-clsargpure.kel	classes.t:252	
+classes/0018-clsargcall.kel	classes.t:260	
+classes/0019-pshow.kel	classes.t:273	
+classes/0020-pshowsplit.kel	classes.t:297	
+classes/0021-pshowop.kel	classes.t:332	
+classes/0022-pshowdup.kel	classes.t:343	
+classes/0023-pshow2.kel	classes.t:355	--no-prelude
+classes/0024-pshow2b.kel	classes.t:367	--no-prelude
+classes/0025-pshowpre.kel	classes.t:379	?
 ctor_field_row/0001-ctorbox.kel	ctor_field_row.t:11	
 ctor_field_row/0002-ctoralias.kel	ctor_field_row.t:20	
 ctor_field_row/0003-ctornested.kel	ctor_field_row.t:30	
@@ -924,17 +924,21 @@ pub_effect_note/0012-purerigidcall.kel	pub_effect_note.t:140
 rec_sig/0001-rs1.kel	rec_sig.t:7	
 rec_sig/0002-rs2.kel	rec_sig.t:17	
 rec_sig/0003-rs3.kel	rec_sig.t:25	
-rec_sig/0004-rs4.kel	rec_sig.t:36	
-rec_sig/0005-rs5.kel	rec_sig.t:60	
-rec_sig/0006-rs6.kel	rec_sig.t:72	
-rec_sig/0007-rs7.kel	rec_sig.t:83	
-rec_sig/0008-rs8.kel	rec_sig.t:96	
-rec_sig/0009-rs9.kel	rec_sig.t:106	
-rec_sig/0010-rs10.kel	rec_sig.t:117	
-rec_sig/0011-rs11.kel	rec_sig.t:130	
-rec_sig/0012-rs12.kel	rec_sig.t:141	
-rec_sig/0013-rs13a.kel	rec_sig.t:152	
-rec_sig/0014-rs13b.kel	rec_sig.t:158	
+rec_sig/0004-rs4.kel	rec_sig.t:37	
+rec_sig/0005-rs5.kel	rec_sig.t:62	
+rec_sig/0006-rs6.kel	rec_sig.t:74	
+rec_sig/0007-rs6b.kel	rec_sig.t:85	
+rec_sig/0008-rs6c.kel	rec_sig.t:98	
+rec_sig/0009-rs7.kel	rec_sig.t:112	
+rec_sig/0010-rs8.kel	rec_sig.t:125	
+rec_sig/0011-rs9.kel	rec_sig.t:135	
+rec_sig/0012-rs10.kel	rec_sig.t:146	
+rec_sig/0013-rs10b.kel	rec_sig.t:160	
+rec_sig/0014-rs10c.kel	rec_sig.t:167	
+rec_sig/0015-rs11.kel	rec_sig.t:176	
+rec_sig/0016-rs12.kel	rec_sig.t:187	
+rec_sig/0017-rs13a.kel	rec_sig.t:198	
+rec_sig/0018-rs13b.kel	rec_sig.t:204	
 rec_tparam_note/0001-twotp.kel	rec_tparam_note.t:13	
 rec_tparam_note/0002-twotprev.kel	rec_tparam_note.t:25	
 rec_tparam_note/0003-twotpinfer.kel	rec_tparam_note.t:37	
