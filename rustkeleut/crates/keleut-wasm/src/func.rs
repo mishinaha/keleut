@@ -997,7 +997,7 @@ impl<'a, 'p> Tr<'a, 'p> {
             self.extra = 0;
             let pc = lay.pieces[j];
             let b = &f.blocks[pc.block];
-            for ii in pc.start..pc.end {
+            for (ii, inst) in b.insts.iter().enumerate().take(pc.end).skip(pc.start) {
                 let mode = if ii == pc.start && pc.head == Head::Post {
                     Mode::Post
                 } else if ii == pc.start && pc.head == Head::PostY {
@@ -1008,7 +1008,7 @@ impl<'a, 'p> Tr<'a, 'p> {
                     Mode::Full
                 };
                 let site = lay.sites.get(&(pc.block, ii)).copied();
-                self.inst(&b.insts[ii], mode, site)?;
+                self.inst(inst, mode, site)?;
             }
             if pc.last {
                 self.term(&b.term)?;
