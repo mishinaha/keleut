@@ -114,14 +114,16 @@ module の中のグローバルは、単位のキーを除いた修飾名で報�
   3
   3
 
-範囲外の数値リテラルは、評価したときに初めて実行時エラーになる:
+範囲外の数値リテラルの式(lit_error)は、評価したときに初めて実行時エラーになる。
+型検査が範囲外の整数リテラルを拒否するので、この式はソースからは書けない。
+lit.kirt は、範囲外のリテラルを受理していた版の Diktor が書き出した KIR のテキストである。
+元のソースは、let f() = 2147483648、echoln("before")、let x = f() の 3 行である。
+lit.kir は、lit.kirt を keleut kir asm でバイナリに変換したものである。
+2 つが同じプログラムであることを確かめてから、lit.kir を実行する:
 
-  $ cat > lit.kel <<'EOF'
-  > let f() = 2147483648
-  > echoln("before")
-  > let x = f()
-  > EOF
-  $ keleut run lit.kel
+  $ keleut kir dis lit.kir | cmp - lit.kirt && echo same
+  same
+  $ keleut run lit.kir
   before
   実行時エラー: 数値リテラルが範囲外です: 2147483648
   [3]

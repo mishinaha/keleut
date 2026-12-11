@@ -84,13 +84,13 @@ Float64 のリテラルの読み取りと、境界値の表示のテストであ
   100000.0
   1.5
 
-f64 まで 16 進の数字として読んだ値が Int32 の範囲を超えると、そのリテラルを評価したときに実行時エラーになり、終了コード 3 で終了する:
+f64 まで 16 進の数字として読んだ値が Int32 の範囲を超えると、型エラーになり、終了コード 1 で終了する。
+リテラルを評価する前に拒否するので、before は出力されない:
 
   $ printf 'echoln("before")\necholn(show(0xffffffffffffffffff_f64))\n' > hexrange.kel
   $ keleut run hexrange.kel
-  before
-  実行時エラー: 数値リテラルが範囲外です: 0xffffffffffffffffff_f64
-  [3]
+  ! hexrange.kel:2:13: 型エラー: 数値リテラル 0xffffffffffffffffff_f64 は Int32 の範囲を超えます
+  [1]
 
 次の表記は構文エラーになり、終了コード 2 で終了する。
 指数には桁区切りを書けず、2 進と 8 進の整数には f64 を付けられず、16 進の浮動小数点数の表記はない:

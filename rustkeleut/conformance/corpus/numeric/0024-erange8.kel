@@ -1,0 +1,2 @@
+type class Big[A] { val big: (A) => Int32 }
+type instance Big[Boolean] { let big(b) = 2147483648 }

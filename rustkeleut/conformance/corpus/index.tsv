@@ -549,22 +549,22 @@ ir_depth/0017-reserve2.kel	ir_depth.t:381
 ir_depth/0018-rs.kel	ir_depth.t:399	
 ir_depth/0019-rs2.kel	ir_depth.t:420	
 ir_depth/0020-loops.kel	ir_depth.t:441	
-ir_emit/0001-lit.kel	ir_emit.t:81	?
-ir_emit/0002-clo.kel	ir_emit.t:105	?
-ir_emit/0003-bind.kel	ir_emit.t:145	?
-ir_emit/0004-rec.kel	ir_emit.t:216	?
-ir_emit/0005-dict.kel	ir_emit.t:300	?
-ir_emit/0006-hdl.kel	ir_emit.t:465	?
-ir_emit/0007-inner.kel	ir_emit.t:568	?
-ir_emit/0008-top.kel	ir_emit.t:626	?
-ir_emit/0009-ext.kel	ir_emit.t:697	?
-ir_emit/0010-con.kel	ir_emit.t:837	--no-prelude
-ir_emit/0011-dord.kel	ir_emit.t:849	
-ir_emit/0012-fwd.kel	ir_emit.t:877	
-ir_emit/0013-inst0.kel	ir_emit.t:895	
-ir_emit/0014-req.kel	ir_emit.t:921	
-ir_emit/0015-grd.kel	ir_emit.t:941	
-ir_emit/0016-mo.kel	ir_emit.t:976	?
+ir_emit/0001-lit.kel	ir_emit.t:80	?
+ir_emit/0002-clo.kel	ir_emit.t:101	?
+ir_emit/0003-bind.kel	ir_emit.t:141	?
+ir_emit/0004-rec.kel	ir_emit.t:212	?
+ir_emit/0005-dict.kel	ir_emit.t:296	?
+ir_emit/0006-hdl.kel	ir_emit.t:461	?
+ir_emit/0007-inner.kel	ir_emit.t:564	?
+ir_emit/0008-top.kel	ir_emit.t:622	?
+ir_emit/0009-ext.kel	ir_emit.t:693	?
+ir_emit/0010-con.kel	ir_emit.t:833	--no-prelude
+ir_emit/0011-dord.kel	ir_emit.t:845	
+ir_emit/0012-fwd.kel	ir_emit.t:873	
+ir_emit/0013-inst0.kel	ir_emit.t:891	
+ir_emit/0014-req.kel	ir_emit.t:917	
+ir_emit/0015-grd.kel	ir_emit.t:937	
+ir_emit/0016-mo.kel	ir_emit.t:972	?
 ir_run/0001-prog.kel	ir_run.t:7	
 ir_run/0002-err.kel	ir_run.t:54	
 ir_run/0003-h.kel	ir_run.t:83	
@@ -791,6 +791,8 @@ numeric/0020-wit.kel	numeric.t:450
 numeric/0021-conv3.kel	numeric.t:463	
 numeric/0022-wrap.kel	numeric.t:476	
 numeric/0023-utf8.kel	numeric.t:492	
+numeric/0024-erange8.kel	numeric.t:553	
+numeric/0025-erange10.kel	numeric.t:571	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude

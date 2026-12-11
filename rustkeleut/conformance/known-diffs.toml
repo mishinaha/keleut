@@ -498,7 +498,7 @@ ledger = "V217"
 
 [[diff]]
 file = "diktor/test/ir_emit.t"
-line = 829
+line = 825
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
