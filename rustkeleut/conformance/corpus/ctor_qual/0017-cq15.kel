@@ -1,0 +1,2 @@
+newtype W = WA(Int32) | WB
+let f(t: W): Int32 = t match { case W.WA(n) => n case WB => 0 }

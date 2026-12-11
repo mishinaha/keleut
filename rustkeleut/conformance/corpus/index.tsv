@@ -243,6 +243,28 @@ ctor_field_row/0008-ctorrecnoarrow.kel	ctor_field_row.t:96
 ctor_field_row/0009-ctormixed.kel	ctor_field_row.t:112	
 ctor_field_row/0010-ctorarity.kel	ctor_field_row.t:123	
 ctor_field_row/0011-ctorrecmiss.kel	ctor_field_row.t:132	
+ctor_qual/0001-cq1.kel	ctor_qual.t:7	
+ctor_qual/0002-cq_k.kel	ctor_qual.t:28	?
+ctor_qual/0003-cq_main.kel	ctor_qual.t:37	?
+ctor_qual/0004-cq2.kel	ctor_qual.t:51	
+ctor_qual/0005-cq3.kel	ctor_qual.t:61	
+ctor_qual/0006-cq4.kel	ctor_qual.t:71	
+ctor_qual/0007-cq5.kel	ctor_qual.t:81	
+ctor_qual/0008-cq6.kel	ctor_qual.t:91	
+ctor_qual/0009-cq7.kel	ctor_qual.t:97	
+ctor_qual/0010-cq8.kel	ctor_qual.t:103	
+ctor_qual/0011-cq9.kel	ctor_qual.t:109	
+ctor_qual/0012-cq10.kel	ctor_qual.t:118	
+ctor_qual/0013-cq11.kel	ctor_qual.t:126	
+ctor_qual/0014-cq12.kel	ctor_qual.t:137	
+ctor_qual/0015-cq13.kel	ctor_qual.t:147	
+ctor_qual/0016-cq14.kel	ctor_qual.t:154	
+ctor_qual/0017-cq15.kel	ctor_qual.t:161	
+ctor_qual/0018-cq16.kel	ctor_qual.t:168	
+ctor_qual/0019-cq17.kel	ctor_qual.t:174	
+ctor_qual/0020-cq18.kel	ctor_qual.t:199	
+ctor_qual/0021-cq19.kel	ctor_qual.t:209	
+ctor_qual/0022-cq20.kel	ctor_qual.t:216	
 decl_pos/0001-ntpos.kel	decl_pos.t:9	
 decl_pos/0002-ntpos2.kel	decl_pos.t:23	
 decl_pos/0003-effpos.kel	decl_pos.t:33	

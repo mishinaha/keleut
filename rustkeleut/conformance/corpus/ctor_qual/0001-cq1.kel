@@ -1,0 +1,10 @@
+module M {
+  pub newtype T = A(Int32) | B
+  pub let f(t: T): Int32 = t match { case M.A(n) => n case M.B => 0 }
+  pub let g(): T = M.B
+}
+module Counter { pub newtype Counter = Counter(Int32) }
+let c = Counter.Counter(3)
+echoln(show(M.f(M.A(7))) + show(M.f(M.g())))
+echoln(c match { case Counter.Counter(n) => show(n) })
+echoln(M.B match { case M.A(_) => "a" case M.B => "b" })

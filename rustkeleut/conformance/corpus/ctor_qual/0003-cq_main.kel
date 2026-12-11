@@ -1,0 +1,5 @@
+from "./k" import { M, N, Top }
+let a = M.A(1)
+let b = M.B
+echoln(show(M.isb(b)) + show(M.isb(M.mk())))
+echoln(a match { case M.A(n) => show(n) case M.B => "b" })

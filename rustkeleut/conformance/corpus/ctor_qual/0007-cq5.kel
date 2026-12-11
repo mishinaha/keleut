@@ -1,0 +1,2 @@
+newtype W = WA(Int32) | WB
+let x = W.WA(1)

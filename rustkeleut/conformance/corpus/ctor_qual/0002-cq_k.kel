@@ -1,0 +1,7 @@
+pub module M {
+  pub newtype T = A(Int32) | B
+  pub let mk(): T = M.A(5)
+  pub let isb(t: T): Boolean = t match { case M.B => true case M.A(_) => false }
+}
+pub newtype Top = TA(Int32) | TB
+pub module N { pub newtype U = UA(Int32) | UB }

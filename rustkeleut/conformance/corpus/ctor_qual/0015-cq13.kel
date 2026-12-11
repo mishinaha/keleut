@@ -1,0 +1,2 @@
+module M { pub newtype T = A(Int32) | B }
+let f(t: M.T): Int32 = t match { case Zzz.A(n) => n case M.B => 0 }

@@ -1,0 +1,1 @@
+let f(t: Option[Int32]): Int32 = t match { case Option.Some(n) => n case None => 0 }
