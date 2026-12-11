@@ -258,9 +258,11 @@ ctor_qual/0016-cq14.kel	ctor_qual.t:154
 ctor_qual/0017-cq15.kel	ctor_qual.t:161	
 ctor_qual/0018-cq16.kel	ctor_qual.t:168	
 ctor_qual/0019-cq17.kel	ctor_qual.t:174	
-ctor_qual/0020-cq18.kel	ctor_qual.t:199	
-ctor_qual/0021-cq19.kel	ctor_qual.t:209	
-ctor_qual/0022-cq20.kel	ctor_qual.t:216	
+ctor_qual/0020-cq17b.kel	ctor_qual.t:184	
+ctor_qual/0021-cq17c.kel	ctor_qual.t:191	
+ctor_qual/0022-cq18.kel	ctor_qual.t:216	
+ctor_qual/0023-cq19.kel	ctor_qual.t:226	
+ctor_qual/0024-cq20.kel	ctor_qual.t:233	
 decl_pos/0001-ntpos.kel	decl_pos.t:9	
 decl_pos/0002-ntpos2.kel	decl_pos.t:23	
 decl_pos/0003-effpos.kel	decl_pos.t:33	
@@ -461,10 +463,11 @@ instance_fn_only/0005-ifo5.kel	instance_fn_only.t:50
 instance_fn_only/0006-ifo6.kel	instance_fn_only.t:61	
 instance_fn_only/0007-ifo7.kel	instance_fn_only.t:69	
 instance_fn_only/0008-ifo8.kel	instance_fn_only.t:83	
-instance_fn_only/0009-ifo9.kel	instance_fn_only.t:93	
-instance_fn_only/0010-ifo10.kel	instance_fn_only.t:105	
-instance_fn_only/0011-ifo11.kel	instance_fn_only.t:118	
-instance_fn_only/0012-ifo12.kel	instance_fn_only.t:143	
+instance_fn_only/0009-ifo8b.kel	instance_fn_only.t:90	
+instance_fn_only/0010-ifo9.kel	instance_fn_only.t:101	
+instance_fn_only/0011-ifo10.kel	instance_fn_only.t:113	
+instance_fn_only/0012-ifo11.kel	instance_fn_only.t:126	
+instance_fn_only/0013-ifo12.kel	instance_fn_only.t:151	
 instance_param_types/0001-insnever.kel	instance_param_types.t:11	
 instance_param_types/0002-inswild2never.kel	instance_param_types.t:24	
 instance_param_types/0003-inswild2str.kel	instance_param_types.t:35	
@@ -814,8 +817,19 @@ numeric/0020-wit.kel	numeric.t:450
 numeric/0021-conv3.kel	numeric.t:463	
 numeric/0022-wrap.kel	numeric.t:476	
 numeric/0023-utf8.kel	numeric.t:492	
-numeric/0024-erange8.kel	numeric.t:553	
-numeric/0025-erange10.kel	numeric.t:571	
+numeric/0024-erange1.kel	numeric.t:516	
+numeric/0025-erange2.kel	numeric.t:526	
+numeric/0026-erange3.kel	numeric.t:532	
+numeric/0027-erange4.kel	numeric.t:538	
+numeric/0028-erange5.kel	numeric.t:547	
+numeric/0029-erange6.kel	numeric.t:557	
+numeric/0030-erange7.kel	numeric.t:564	
+numeric/0031-erange8.kel	numeric.t:570	
+numeric/0032-erange9.kel	numeric.t:581	
+numeric/0033-erange10.kel	numeric.t:591	
+numeric/0034-erange11.kel	numeric.t:604	
+numeric/0035-erange12.kel	numeric.t:613	
+numeric/0036-erange13.kel	numeric.t:619	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude

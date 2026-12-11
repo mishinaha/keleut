@@ -1,0 +1,3 @@
+type class P[A] { val pp[B: Show]: (A, B) => String }
+newtype N = N(Int32)
+type instance P[N] { let pp = fn(a, b) => show(b) }
