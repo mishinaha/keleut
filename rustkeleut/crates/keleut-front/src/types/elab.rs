@@ -221,6 +221,9 @@ impl Tc {
     /// グローバルの束縛を追加した環境を返す(Diktor の `add_top` に対応する)。
     pub(crate) fn add_top(&mut self, env: &Env, x: &str, t: Ty, g: GRef) -> Env {
         self.top_types.insert(g.clone(), t);
+        if self.d.in_prelude {
+            self.prelude_grefs.insert(g.clone());
+        }
         let mut e = env.clone();
         e.values = e.values.add(Rc::from(x), t);
         e.tops = e.tops.add(Rc::from(x), g);
@@ -1872,7 +1875,45 @@ impl Tc {
             }
             ExpKind::Ident(li) => {
                 let name = self.qualify(&show_long_id(li));
-                match env.values.get(name.as_str()).copied() {
+                // module の中で修飾せずに書いた名前を、その module が値として宣言しているときは、
+                // 局所の束縛、module が前に束縛した値、module の外に書いたときに指すもの、
+                // module が後ろで宣言する完全なシグネチャの値の順に探す(Diktor の `T.Ident` の分岐)。
+                let own = match (li.0.len(), self.d.current_module.clone()) {
+                    (1, Some(m)) => {
+                        let o = self.intern(&name);
+                        self.d.module_val_synonyms.get(&(m, o)).copied()
+                    }
+                    _ => None,
+                };
+                let own_bound = match own {
+                    Some(q) => {
+                        let qn = self.name_of(q);
+                        env.values.contains(&*qn) && !self.pending_sigs.contains(&*qn)
+                    }
+                    None => false,
+                };
+                let outer = match env.values.get(name.as_str()).copied() {
+                    Some(sch) => match (own, env.tops.get(name.as_str())) {
+                        (None, _) | (_, None) => Some(sch),
+                        (Some(_), Some(_)) if own_bound => None,
+                        (Some(_), Some(g)) => {
+                            if matches!(g, GRef::Decl(..)) && !self.prelude_grefs.contains(g) {
+                                let m = self
+                                    .d
+                                    .current_module
+                                    .as_deref()
+                                    .map(|m| super::display(m).to_string())
+                                    .unwrap_or_default();
+                                return terr(format!(
+                                    "{name} は、module {m} がこの後ろで宣言する {name} とも、トップレベルの {name} とも読めます(module {m} の {name} を指すなら {m}.{name} と書いてください)"
+                                ));
+                            }
+                            Some(sch)
+                        }
+                    },
+                    None => None,
+                };
+                match outer {
                     Some(sch) => {
                         let o = self.intern(&name);
                         self.check_value_visible(o)?;

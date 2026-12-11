@@ -344,6 +344,10 @@ pub struct Tc {
 
     // ---- 精緻化(elab.ml) ----
     pub(crate) top_types: HashMap<GRef, Ty>,
+    /// プレリュードが宣言した値の参照先(Diktor の `prelude_grefs`)。
+    pub(crate) prelude_grefs: HashSet<GRef>,
+    /// 完全なシグネチャを先に登録しただけで、まだ束縛していない名前(Diktor の `pending_sigs`)。
+    pub(crate) pending_sigs: HashSet<String>,
     pub(crate) warnings: Vec<String>,
     pub(crate) current_out: Vec<OutLine>,
     pub(crate) ranged_numbers: Vec<(bool, Span, Ty, crate::ast::Number)>,
@@ -425,6 +429,8 @@ impl Tc {
             hole_seq: 0,
             last_rigid_clash: None,
             top_types: HashMap::default(),
+            prelude_grefs: HashSet::default(),
+            pending_sigs: HashSet::default(),
             warnings: Vec::new(),
             current_out: Vec::new(),
             ranged_numbers: Vec::new(),

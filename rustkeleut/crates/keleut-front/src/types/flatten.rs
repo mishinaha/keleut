@@ -17,30 +17,6 @@ enum SpellTable {
     Classes,
 }
 
-fn pat_names(p: &Pat, acc: &mut HashSet<String>) {
-    match &p.kind {
-        PatKind::Var(x) => {
-            acc.insert(x.clone());
-        }
-        PatKind::Annot(q, _) => pat_names(q, acc),
-        PatKind::Record(fs, tail) => {
-            for (_, q) in fs {
-                pat_names(q, acc);
-            }
-            if let Some(t) = tail {
-                pat_names(t, acc);
-            }
-        }
-        PatKind::Ctor(_, args) => {
-            for a in args {
-                pat_names(&a.pat, acc);
-            }
-        }
-        PatKind::Variant(_, q) => pat_names(q, acc),
-        _ => {}
-    }
-}
-
 impl Tc {
     fn spell(&mut self, unit: UnitId, tbl: SpellTable, name: &str) -> String {
         let q = mark_spelling(unit, name);
@@ -80,12 +56,10 @@ impl Tc {
     /// 木をコピーする再帰は型検査のスタック残量の検査(`guard`)を通らないうえ、深い木では時間もかかるからである。
     pub(crate) fn flatten_modules(
         &mut self,
-        imported_vals: &[String],
         imported_types: &[String],
         unit: UnitId,
         decls: Vec<Decl>,
     ) -> R<Vec<Decl>> {
-        let mut toplevel_vals: HashSet<String> = HashSet::default();
         let mut toplevel_types: HashSet<String> = HashSet::default();
         let mut class_methods: HashMap<String, Vec<String>> = HashMap::default();
         for c in self.d.class_order.clone() {
@@ -104,15 +78,6 @@ impl Tc {
         }
         for d in &decls {
             match &d.kind {
-                DeclKind::Let(b) => pat_names(&b.name, &mut toplevel_vals),
-                DeclKind::LetRec(bs) => {
-                    for b in bs {
-                        pat_names(&b.name, &mut toplevel_vals);
-                    }
-                }
-                DeclKind::Extern(ex) => {
-                    toplevel_vals.insert(ex.name.clone());
-                }
                 DeclKind::Newtype(n) => {
                     toplevel_types.insert(n.name.clone());
                 }
@@ -131,16 +96,13 @@ impl Tc {
                 _ => {}
             }
         }
-        for x in imported_vals {
-            toplevel_vals.insert(x.clone());
-        }
         for x in imported_types {
             toplevel_types.insert(x.clone());
         }
         let mut out = Vec::new();
         for node in decls {
             let span = node.meta.span;
-            let r = self.flatten_one(unit, node, &toplevel_vals, &toplevel_types, &class_methods);
+            let r = self.flatten_one(unit, node, &toplevel_types, &class_methods);
             let ds = at(span, r)?;
             for d in ds {
                 self.d.decl_unit.insert(d.meta.id, unit);
@@ -154,7 +116,6 @@ impl Tc {
         &mut self,
         unit: UnitId,
         node: Decl,
-        toplevel_vals: &HashSet<String>,
         toplevel_types: &HashSet<String>,
         class_methods: &HashMap<String, Vec<String>>,
     ) -> R<Vec<Decl>> {
@@ -188,7 +149,6 @@ impl Tc {
                         &mname,
                         &sname,
                         bnode,
-                        toplevel_vals,
                         toplevel_types,
                         class_methods,
                     );
@@ -205,14 +165,8 @@ impl Tc {
         mname: &str,
         sname: &str,
         x: &str,
-        toplevel_vals: &HashSet<String>,
         class_methods: &HashMap<String, Vec<String>>,
     ) -> R<()> {
-        if toplevel_vals.contains(x) {
-            return terr(format!(
-                "module {mname} の {x} はトップレベルの {x} と同名です(module 内の名前とトップレベル名は同名にできません)"
-            ));
-        }
         if class_methods
             .get(mname)
             .is_some_and(|ms| ms.iter().any(|m| m == x))
@@ -302,7 +256,6 @@ impl Tc {
         mname: &str,
         sname: &str,
         bnode: Decl,
-        toplevel_vals: &HashSet<String>,
         toplevel_types: &HashSet<String>,
         class_methods: &HashMap<String, Vec<String>>,
     ) -> R<Vec<Decl>> {
@@ -324,7 +277,7 @@ impl Tc {
             DeclKind::Let(b) => match &b.name.kind {
                 PatKind::Var(x) => {
                     let x = x.clone();
-                    self.claim_val(mname, sname, &x, toplevel_vals, class_methods)?;
+                    self.claim_val(mname, sname, &x, class_methods)?;
                     self.vis(sname, &x, b.is_pub);
                     let b2 = Tc::rename_binding(b, format!("{sname}.{x}"));
                     vec![record_module(self, DeclKind::Let(b2))]
@@ -341,7 +294,7 @@ impl Tc {
                     match &b.name.kind {
                         PatKind::Var(x) => {
                             let x = x.clone();
-                            self.claim_val(mname, sname, &x, toplevel_vals, class_methods)?;
+                            self.claim_val(mname, sname, &x, class_methods)?;
                             self.vis(sname, &x, b.is_pub);
                             out.push(Tc::rename_binding(b, format!("{sname}.{x}")));
                         }
@@ -352,7 +305,7 @@ impl Tc {
             }
             kind @ DeclKind::Instance(_) => vec![record_module(self, kind)],
             DeclKind::Extern(mut ex) => {
-                self.claim_val(mname, sname, &ex.name, toplevel_vals, class_methods)?;
+                self.claim_val(mname, sname, &ex.name, class_methods)?;
                 self.vis(sname, &ex.name, ex.is_pub);
                 ex.name = format!("{sname}.{}", ex.name);
                 vec![record_module(self, DeclKind::Extern(ex))]

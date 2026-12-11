@@ -1183,9 +1183,15 @@ impl Tc {
                     DeclKind::Let(b) => {
                         let sg = tc.signature_of_binding(&env, b)?;
                         match (binding_name(b), sg) {
-                            (Some(x), Some(ty)) if !env.values.contains(x.as_str()) => Ok(Some(
-                                tc.add_top(&env, &x, ty, GRef::Decl(b.meta.id, x.clone())),
-                            )),
+                            (Some(x), Some(ty)) if !env.values.contains(x.as_str()) => {
+                                tc.pending_sigs.insert(x.clone());
+                                Ok(Some(tc.add_top(
+                                    &env,
+                                    &x,
+                                    ty,
+                                    GRef::Decl(b.meta.id, x.clone()),
+                                )))
+                            }
                             _ => Ok(None),
                         }
                     }
@@ -1196,6 +1202,7 @@ impl Tc {
                             if let (Some(x), Some(ty)) = (binding_name(b), sg)
                                 && !e.values.contains(x.as_str())
                             {
+                                tc.pending_sigs.insert(x.clone());
                                 e = tc.add_top(&e, &x, ty, GRef::Decl(b.meta.id, x.clone()));
                             }
                         }
@@ -1354,6 +1361,10 @@ impl Tc {
                 let mut env3 = env2;
                 for x in pat_var_names(&b.name) {
                     let g = GRef::Decl(b.meta.id, x.clone());
+                    self.pending_sigs.remove(x.as_str());
+                    if self.d.in_prelude {
+                        self.prelude_grefs.insert(g.clone());
+                    }
                     if let Some(t) = env3.values.get(x.as_str()).copied() {
                         self.top_types.insert(g.clone(), t);
                     }
@@ -1580,6 +1591,8 @@ impl Tc {
 
     /// プレリュードを検査する(Diktor の `check_prelude`)。
     pub(crate) fn check_prelude(&mut self, prelude: &[Decl]) -> R<Env> {
+        // プレリュードの値の参照先の記録は、対話的な実行の入力をまたいで残す。記録し直すのは、プレリュードを処理し直すときだけである。
+        self.prelude_grefs.clear();
         self.d.in_prelude = true;
         let env0 = self.initial_env();
         let r = self.process_decls(&[], &env0, prelude, Emit::None);

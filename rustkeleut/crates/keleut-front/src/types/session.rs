@@ -28,7 +28,7 @@ use super::check::{PRELUDE, Stop, fail_to_error, parse_unit, render_line};
 use super::decls::{ROOT_UNIT, STD_UNIT};
 use super::elab::{is_value, pat_var_names};
 use super::emit::{ProgramMark, ReplUnit, ReplWriter, UnitSrc, WriterMark};
-use super::fx::{HashMap, HashSet};
+use super::fx::HashMap;
 use super::{DKey, Emit, Env, Evidence, Fail, GRef, OutLine, R, Tc, Ty, TyNode};
 use crate::ParseError;
 use crate::actions::Ctx;
@@ -151,7 +151,6 @@ pub enum Outcome {
 /// 型検査に通り、実行を待っている入力である。
 struct PendingInput {
     snapshot: Snapshot,
-    flat: Vec<Decl>,
     env: Env,
     /// 入力の前に取った、ライタの名前の表のマーク。
     writer: WriterMark,
@@ -188,8 +187,6 @@ pub struct Session {
     program: Option<Box<kir::Program>>,
     /// 次に追加する単位の番号。受理しなかった入力の単位のキーも再利用しない。
     next_unit: u32,
-    /// 受理した入力のトップレベルの値の名前(Diktor の `session_vals`)。
-    session_vals: HashSet<String>,
     /// エフェクト `Print` がプレリュードの宣言なら真。
     print_owned: bool,
     pending: Option<PendingInput>,
@@ -238,7 +235,7 @@ impl Session {
             Err(m) => StartError::Stop(Stop::Internal(m)),
         };
         let prelude = tc
-            .flatten_modules(&[], &[], STD_UNIT, decls)
+            .flatten_modules(&[], STD_UNIT, decls)
             .map_err(|f| check_err(&files, f))?;
         tc.start_program();
         let env = tc
@@ -275,7 +272,6 @@ impl Session {
             writer,
             program: Some(Box::new(program)),
             next_unit: 1,
-            session_vals: HashSet::default(),
             print_owned,
             pending: None,
         })
@@ -335,7 +331,7 @@ impl Session {
     /// [`Outcome::Run`] を返したときは、呼び出し元が [`Session::finish`] を呼ぶ。
     pub fn check(&mut self, decls: Vec<Decl>) -> Outcome {
         let snap = self.tc.snapshot();
-        let flat = match self.tc.flatten_input(&self.session_vals, decls) {
+        let flat = match self.tc.flatten_modules(&[], ROOT_UNIT, decls) {
             Ok(d) => d,
             Err(f) => {
                 let line = render_fail(&self.files, f);
@@ -370,7 +366,7 @@ impl Session {
             Ok((shown, layouts)) => {
                 self.pending = Some(PendingInput {
                     snapshot: snap,
-                    flat,
+
                     env,
                     writer,
                     program: pmark,
@@ -708,22 +704,6 @@ impl Session {
         if r == Finish::Accepted {
             self.tc.commit(p.snapshot);
             self.writer.commit(p.writer);
-            for d in &p.flat {
-                match &d.kind {
-                    DeclKind::Let(b) => {
-                        self.session_vals.extend(pat_var_names(&b.name));
-                    }
-                    DeclKind::LetRec(bs) => {
-                        for b in bs {
-                            self.session_vals.extend(pat_var_names(&b.name));
-                        }
-                    }
-                    DeclKind::Extern(ex) => {
-                        self.session_vals.insert(ex.name.clone());
-                    }
-                    _ => {}
-                }
-            }
             self.env = p.env;
         } else {
             self.writer.rollback(p.writer);
@@ -764,56 +744,12 @@ impl Tc {
         self.current_out.clear();
         self.warnings.clear();
         self.top_types.clear();
+        self.pending_sigs.clear();
         self.unify_reset();
         self.pending.clear();
         self.ranged_numbers.clear();
         self.group_stack.clear();
         self.opened_rows.clear();
-    }
-
-    /// 対話的な実行の入力を平坦化する(Diktor の `flatten_modules ~session_vals`)。
-    ///
-    /// 入力のトップレベルの値が、前の入力の module の中の値と同名でないことを検査する。
-    /// 前の入力のトップレベルの値の名前は、この入力の module の中の値と照合する。
-    pub(crate) fn flatten_input(
-        &mut self,
-        session_vals: &HashSet<String>,
-        decls: Vec<Decl>,
-    ) -> R<Vec<Decl>> {
-        for node in &decls {
-            let names: Vec<String> = match &node.kind {
-                DeclKind::Let(b) => pat_var_names(&b.name),
-                DeclKind::LetRec(bs) => bs.iter().flat_map(|b| pat_var_names(&b.name)).collect(),
-                DeclKind::Extern(ex) => vec![ex.name.clone()],
-                _ => Vec::new(),
-            };
-            for x in names {
-                let hit = self
-                    .d
-                    .module_val_synonyms
-                    .keys()
-                    .filter(|(_, y)| &*self.name_of(*y) == x.as_str())
-                    .map(|(m, _)| m.clone())
-                    .min();
-                if let Some(m) = hit {
-                    let r: R<()> = super::terr(format!(
-                        "トップレベルの {x} は、前の入力の module {} の {x} と同名です(module 内の名前とトップレベル名は同名にできません)",
-                        super::display(&m)
-                    ));
-                    super::at(node.meta.span, r)?;
-                }
-            }
-        }
-        // 前の入力のトップレベルの値の名前は、この入力の module の中の値と照合するためだけに使う。
-        // module のない入力では渡さない。入力のたびに、前の入力の数に比例する時間がかからないようにするためである。
-        let prev: Vec<String> = if decls.iter().any(|d| matches!(d.kind, DeclKind::Module(..))) {
-            let mut v: Vec<String> = session_vals.iter().cloned().collect();
-            v.sort();
-            v
-        } else {
-            Vec::new()
-        };
-        self.flatten_modules(&prev, &[], ROOT_UNIT, decls)
     }
 
     /// 1 つの入力の宣言を型検査する(Diktor の `check_input`)。

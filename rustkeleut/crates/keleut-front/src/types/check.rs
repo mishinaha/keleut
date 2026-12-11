@@ -376,7 +376,7 @@ pub fn check_program(opts: &CheckOptions, fs: &mut dyn SourceFs) -> Result<Check
         prog.decls
     };
     // プレリュードの平坦化。
-    let prelude_flat = match tc.flatten_modules(&[], &[], STD_UNIT, prelude_decls) {
+    let prelude_flat = match tc.flatten_modules(&[], STD_UNIT, prelude_decls) {
         Ok(d) => d,
         Err(f) => {
             let out = failed(&files, Vec::new(), f);
@@ -499,11 +499,6 @@ fn check_units(
             binds.extend(Tc::resolve_import_names(tbl, src(*k, *r))?);
         }
         let seen = import_claims(tc, &binds)?;
-        let imported_vals: Vec<String> = binds
-            .iter()
-            .filter(|b| matches!(b.1, PubEntry::Value(..)))
-            .map(|b| b.0.clone())
-            .collect();
         let imported_types: Vec<String> = binds
             .iter()
             .filter(|b| matches!(b.1, PubEntry::Type(..) | PubEntry::Effect(..)))
@@ -517,7 +512,7 @@ fn check_units(
         } else {
             Vec::new()
         };
-        let decls = tc.flatten_modules(&imported_vals, &imported_types, unit, su.decls)?;
+        let decls = tc.flatten_modules(&imported_types, unit, su.decls)?;
         Tc::check_own_clashes(&seen, &skel)?;
         let env = tc.apply_imports(unit, &env_std, &binds);
         let env2 = tc.check_unit(unit, &env, &decls)?;
