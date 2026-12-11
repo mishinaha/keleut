@@ -1,0 +1,10 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let mk(r) = {
+  let rec f3(n: Int32): Unit @ {} = { let u = r(fn() => perform B.op()); () }
+  and f2(n: Int32): (() => String @ {A, B}) @ {} = { let u = r(fn() => perform op()); u }
+  and f1(n: Int32): Unit @ {} = { let u = r(fn() => perform A.op()); () }
+  f2(1)
+}
+let go(): String @ {A, B} = mk(fn(k) => k)()
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

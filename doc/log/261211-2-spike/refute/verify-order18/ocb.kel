@@ -1,0 +1,9 @@
+effect A = { op: (() => Unit) => Unit }
+let need(f: () => Unit @ Console): Unit = ()
+let needr(r: {k: () => Unit}): Unit = ()
+let go(): Unit @ Console = perform op(fn() => ()) handle { case op(k) => {
+  let b = need(k)
+  let a = needr({k = k})
+  echoln("x")
+} }
+go()

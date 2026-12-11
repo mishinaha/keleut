@@ -1,0 +1,2 @@
+pub module B { pub newtype U = Mk(String)
+  pub let get(u: U): String = u match { case Mk(s) => s } }

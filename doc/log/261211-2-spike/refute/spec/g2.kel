@@ -1,0 +1,5 @@
+type class Mk[A] { val mk: (Int32) => A }
+type instance Mk[Int32] { let mk(n) = n }
+let v = ???
+let w = Some(mk)
+echoln("ok")

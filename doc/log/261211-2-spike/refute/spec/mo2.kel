@@ -1,0 +1,3 @@
+module M { pub let f(): Int32 = g() + 1
+  pub let g(): Int32 = 1 }
+echoln(show(M.f()))

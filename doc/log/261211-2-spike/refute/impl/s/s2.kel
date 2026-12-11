@@ -1,0 +1,10 @@
+type class Depth[A] {
+  val depth: (A, Int32) => String
+  val helper: (A, Int32) => String
+}
+newtype Box[A] = Box(A)
+type instance[A: Show] Depth[Box[_]] {
+  let rec depth(x: Box[A], n: Int32): String @ {} = if n == 0 then "z" else helper(x, n)
+  and helper(y: Box[A], n: Int32): String @ {} = if n > 5 then "deep" else depth(y, 0) + helper(y, n + 2)
+}
+echoln(depth(Box(1), 3))

@@ -1,0 +1,4 @@
+type Cmp[A] = (A, A) => Int32
+type class Ord2[A] { val cmp: Cmp[A] }
+type instance Ord2[Int32] { let cmp(a, b) = a - b }
+echoln(show(cmp(3, 1)))

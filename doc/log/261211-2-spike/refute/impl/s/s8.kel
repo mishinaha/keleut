@@ -1,0 +1,4 @@
+let rec od(y, n) = ev(y, n - 1)
+and ev[A: Show](x: A, n: Int32): String @ {} = if n <= 0 then show(x) else od(Some(x), n - 1)
+echoln(ev(1, 3))
+echoln(od(Some("a"), 2))

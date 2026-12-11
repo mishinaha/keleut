@@ -1,0 +1,9 @@
+let c(): Unit @ Console = ()
+let r: {k: () => Unit} = {k = fn() => ()}
+let mk(): () => Unit = fn() => ()
+let go() = {
+  let b = c()
+  let a = r.k()
+  "x"
+}
+echoln(go())

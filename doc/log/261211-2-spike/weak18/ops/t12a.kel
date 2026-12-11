@@ -1,0 +1,20 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let same[T](a: T, b: T): T = a
+let idf[T](x: T): T = x
+let pid[T](x: T): T = x
+let mk(): () => String @ {A} = fn() => "m"
+let run2(l: () => String @ {A, B}): String = (l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") }
+let put[T](c: Option[T], v: T): Unit = ()
+let get[T](c: Option[T], d: T): T = c match {
+  case Some(v) => v
+  case None => d
+}
+let getp[U, R, E](pf: (U) => R @ E, d: U): U = d
+let rec f(u): (() => String @ {A, B}) @ {} = {
+  let x = (fn() => { getp(f, fn() => "q")(); perform B.op() }, fn() => { getp(f, fn() => "q")(); perform op() })
+  let y = fn() => f(mk())
+  let (l2, l3) = x
+  l3
+}
+echoln(run2(f(fn() => "u")))

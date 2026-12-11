@@ -1,0 +1,4 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let h(k: () => String @ A): String @ {} = k() handle { case op() => resume("h") }
+echoln(h(fn() => perform A.op()))

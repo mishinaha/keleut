@@ -1,0 +1,5 @@
+let rec opt[A: Show](x: Option[A], n: Int32): String @ {} = x match {
+  case None => if n == 0 then "none" else opt(None, n - 1)
+  case Some(v) => show(v)
+}
+echoln(opt(Some(1), 0))

@@ -1,0 +1,6 @@
+let c(): Unit @ Console = ()
+let r: {k: () => Unit} = {k = fn() => ()}
+let rec f2(): Unit @ {} = f1()
+and g(k): Unit @ {} = if false then { g(r.k); g(c); g(k) } else ()
+and f1(): Unit @ {} = ()
+f1(); f2(); g(c); echoln("x")

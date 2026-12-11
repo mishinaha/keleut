@@ -1,0 +1,2 @@
+let f = fun(r) -> r._0
+let y = f({ _0 = 1 })

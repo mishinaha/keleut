@@ -1,0 +1,6 @@
+let top(): String @ {} = {
+  let rec loop[A: Show](x: A, acc: List[A], n: Int32): String @ {} =
+    if n == 0 then show(x) else loop(x, Nil, n - 1)
+  loop(1, Nil, 2)
+}
+echoln(top())

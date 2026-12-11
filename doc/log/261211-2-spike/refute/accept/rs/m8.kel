@@ -1,0 +1,5 @@
+let rec walk[A: Show](xs: List[A]): String @ {} = xs match {
+  case Nil => walk(Nil)
+  case Cons(x, r) => show(x)
+}
+echoln(walk(Cons(1, Nil)))

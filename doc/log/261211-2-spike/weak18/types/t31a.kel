@@ -1,0 +1,11 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let pick[T](a: T, b: T): T = b
+let fb(): String @ B = perform B.op()
+let mkb(): () => String @ B = fb
+let go(s) = {
+  let x = (pick(s, fn() => perform A.op()), pick(s, fn() => perform op()))
+  pick(s, mkb())
+  x match { case (_, f) => f() }
+}
+echoln((go(fb) handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

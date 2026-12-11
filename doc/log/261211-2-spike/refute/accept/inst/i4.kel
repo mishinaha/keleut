@@ -1,0 +1,4 @@
+type class Sz[A] { val sz: (A) => Int32 }
+type instance Sz[Int32] { let sz(x) = 4 }
+type instance Sz[Int64] { let sz(x) = 8 }
+echoln(show(sz(1) + sz(2i64)))

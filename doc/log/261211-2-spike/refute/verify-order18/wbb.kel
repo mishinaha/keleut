@@ -1,0 +1,13 @@
+let c(): Unit @ Console = ()
+let idf[A](x: A): A = x
+let r: {k: () => Unit} = {k = fn() => ()}
+let wv[A, B, E](x: A, body: (A) => B @ E): B @ E = body(x)
+let go(): Unit @ Console = {
+  with k = wv(idf(fn(g) => ()))
+  {
+    let b = k(c)
+    let a = k(r.k)
+    echoln("x")
+  }
+}
+go()

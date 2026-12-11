@@ -1,0 +1,5 @@
+newtype Proxy[A] = Proxy
+type instance[A] Show[Proxy[_]] { let show(p) = "P" }
+let eqp[A: Eq](p: Proxy[A]): Boolean @ {} = true
+let f(): String @ {} = (fn(e) => show(e) + show(eqp(e)))(Proxy)
+echoln(f())

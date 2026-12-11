@@ -1,0 +1,2 @@
+let f(x: Int64): String = x match { case 0xFFFFFFFFFFFFFFFFi64 => "m" case _ => "o" }
+echoln("ok")

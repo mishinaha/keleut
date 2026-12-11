@@ -1,0 +1,2 @@
+let v: Int32 = 2147483648
+echoln("ok")

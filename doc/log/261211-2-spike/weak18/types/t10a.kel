@@ -1,0 +1,8 @@
+type class Nm[A] { val nm: (A) => String }
+type instance Nm[Int32] { let nm(x) = "i32" }
+type instance Nm[Int64] { let nm(x) = "i64" }
+let mk[T](): List[T] = Nil
+let l = mk()
+let v = Cons(nm, l)
+let f(): List[(Int64) => String] = l
+echoln(v match { case Cons(g, _) => g(1) case Nil => "nil" })

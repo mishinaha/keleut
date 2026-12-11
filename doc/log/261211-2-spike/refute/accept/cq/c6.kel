@@ -1,0 +1,5 @@
+from "./lib/a" import A
+newtype V = Mk(Boolean)
+let x = A.Mk(1)
+let v = Mk(true)
+echoln("ok")

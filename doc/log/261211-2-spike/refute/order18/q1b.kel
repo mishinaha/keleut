@@ -1,0 +1,4 @@
+let f1 = fn() => ()
+let r1: {b: Int32, a: () => Unit} = {a = f1, b = 1}
+let r2: {b: Int32, a: () => Unit} = {a = f1, b = 2}
+echoln(show(r1 == r2))

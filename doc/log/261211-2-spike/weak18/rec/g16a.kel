@@ -1,0 +1,6 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let rec a[E](f: () => String @ E, n: Int32): String @ E = if n > 0 then b(f, 0) + b(fn() => "pure", 0) else f()
+and b[F](f: () => String @ F, n: Int32): String @ F = if n > 0 then a(f, 0) else f()
+let go(): String @ {A, B} = a(fn() => perform A.op(), 1)
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

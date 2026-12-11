@@ -1,0 +1,6 @@
+type class Mon[A] { val mempty: () => A  val mappend: (A, A) => A }
+type instance Mon[Int32] {
+  let mempty() = 0
+  let mappend = __int32_add
+}
+echoln(show(mappend(1, 2)))

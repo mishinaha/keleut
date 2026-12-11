@@ -1,0 +1,2 @@
+let f(r: {a: Int32, b: Boolean}): String = r match { case {a = 1, b = true} => "x" case {a = _, b = false} => "y" }
+echoln(f({a = 1, b = true}))

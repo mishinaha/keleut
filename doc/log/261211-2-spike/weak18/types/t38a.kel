@@ -1,0 +1,5 @@
+let idf[T](x: T): T = x
+let r = idf(fn(y) => y)
+let a = r(1)
+let f(u) = r(u) match { case 3000000000 => "big" case _ => "small" }
+echoln(f(1))

@@ -1,0 +1,9 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let idf[T](x: T): T = x
+let r = idf(fn(k) => k)
+let w0 = fn() => r(fn() => perform B.op())
+let a = fn() => r(fn() => perform A.op())
+let f2(n: Int32): (() => String @ {A, B}) @ {} = { let u = r(fn() => perform op()); u }
+let go(): String @ {A, B} = f2(1)()
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

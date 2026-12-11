@@ -1,0 +1,11 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let same[T](a: T, b: T): T = a
+let idf[T](x: T): T = x
+let pid[T](x: T): T = x
+let mk(): () => String @ {A} = fn() => "m"
+let run2(l: () => String @ {A, B}): String = (l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") }
+let q = idf(pid)
+let x2 = fn() => { q(fn() => "q")(); perform B.op() }
+let y = q(mk())
+echoln("ok")

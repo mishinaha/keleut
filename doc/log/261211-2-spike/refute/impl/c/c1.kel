@@ -1,0 +1,4 @@
+from "./lib/k" import M
+newtype U = A(String) | B
+let x = M.A(1)
+echoln(show(M.un(x)))

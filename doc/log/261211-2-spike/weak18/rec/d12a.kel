@@ -1,0 +1,4 @@
+let show2(x: Int32): String @ {} = "value"
+let s(): String @ {} = show2(1)
+let other(): Int32 @ {} = 1
+echoln(s())

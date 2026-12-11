@@ -1,0 +1,5 @@
+module Str {
+  pub let show(b: Boolean): String = if b then "yes" else "no"
+  pub let line(n: Int32): String = "n=" + show(n)
+}
+echoln(Str.line(3))

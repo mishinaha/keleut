@@ -1,0 +1,4 @@
+newtype T = T(Int32)
+type instance Show[T] {
+  let (show) = fn(x) => "t"
+}

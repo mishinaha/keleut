@@ -1,0 +1,2 @@
+let wrap(body) = finally_(fn() => echoln("c"), body)
+echoln(show(wrap(fn() => 1)))

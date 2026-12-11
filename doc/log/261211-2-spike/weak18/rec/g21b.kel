@@ -1,0 +1,7 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let rec s(n: Int32) = {k = fn() => perform B.op()}
+and q(n: Int32) = { let a = p(0).k; let b = s(0).k; let c = if n > 5 then a else b; if n > 6 then b else fn() => perform op() }
+and p(n: Int32) = {k = fn() => perform A.op()}
+let go(): String @ {A, B} = q(1)()
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

@@ -1,0 +1,6 @@
+effect Fail = { throw: (String) => Never }
+newtype E
+let rec h(n: Int32) = perform throw("x")
+and f(n: Int32): String @ Fail = h(0) match {}
+and k(e: E, n: Int32): E @ Fail = if n > 0 then e else h(0)
+echoln("x")

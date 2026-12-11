@@ -1,0 +1,8 @@
+let c(): Unit @ Console = ()
+let idf[A](x: A): A = x
+let r: {k: () => Unit} = {k = fn() => ()}
+idf(fn(y) => y) match { case k => {
+  let a = k(1)
+  let b: Int64 = k(2)
+  echoln(show(a) + show(b))
+} }

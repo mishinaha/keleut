@@ -1,0 +1,4 @@
+
+let rec f[A](x: A): Unit @ {} = ()
+and g(k) = { f(k); f(1); if false then g(k) else () }
+g("s"); echoln("x")

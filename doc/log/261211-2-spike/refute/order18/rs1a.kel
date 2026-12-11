@@ -1,0 +1,10 @@
+effect A = { op: () => Unit }
+let go(): Unit @ Console = {
+  let z = { perform op(); fn() => () } handle { case op() => {
+    let a: {k: () => Unit} = {k = resume(())}
+    let b: () => Unit @ Console = resume(())
+    fn() => ()
+  } }
+  echoln("x")
+}
+go()

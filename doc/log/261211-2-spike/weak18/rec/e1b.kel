@@ -1,0 +1,6 @@
+type class C[T] { val foo: (T) => String }
+type instance C[Int32] { let foo(x) = "int" }
+newtype Foo(Int32)
+echoln(foo(1))
+type instance C[Foo] { let foo(x) = "foo" }
+echoln(foo(Foo(1)))

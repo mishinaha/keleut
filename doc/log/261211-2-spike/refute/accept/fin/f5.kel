@@ -1,0 +1,2 @@
+newtype Finally = Finally(Int32)
+echoln("x")

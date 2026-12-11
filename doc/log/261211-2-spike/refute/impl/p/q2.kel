@@ -1,0 +1,6 @@
+let #A(x) = #A(3)
+echoln(show(x))
+let f(): Int32 @ {} = { let true = 1 == 1; let "s" = "s"; 7 }
+echoln(show(f()))
+let 1 = 2
+echoln("no")

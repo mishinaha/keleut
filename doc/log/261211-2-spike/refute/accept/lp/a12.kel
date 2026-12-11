@@ -1,0 +1,2 @@
+let rec true = false and f(x: Int32): Int32 = x
+echoln("x")

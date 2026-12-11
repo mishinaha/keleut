@@ -1,0 +1,6 @@
+newtype P = P(Int32)
+type instance Show[P] {
+  let prefix = "P:"
+  let show(p) = p match { case P(n) => prefix + show(n) }
+}
+echoln(show(P(1)))

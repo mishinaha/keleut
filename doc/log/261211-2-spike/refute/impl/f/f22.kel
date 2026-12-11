@@ -1,0 +1,3 @@
+let x = 0o17_f64
+echoln("before")
+echoln(show(x))

@@ -1,0 +1,5 @@
+let idf[T](x: T): T = x
+let s = idf(fn(g) => g)
+let a = fn(v) => s(v) match { case #P => 1 case _ => 0 }
+let b = fn(v) => s(v) match { case #P => 1 }
+echoln(show(a(#P) + b(#P)))

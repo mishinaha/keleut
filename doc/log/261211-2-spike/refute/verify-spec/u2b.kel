@@ -1,0 +1,11 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let go(): String @ {A, B} = {
+  let k: () => String @ {A, B} = fn() => {
+    let y = if false then perform op() else "t"
+    let x = if false then perform A.op() else "s"
+    x + y
+  }
+  k()
+}
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

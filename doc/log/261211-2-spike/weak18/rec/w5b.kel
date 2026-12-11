@@ -1,0 +1,3 @@
+let rec f(n: Int32): String @ {} = g(true)
+and g(x) = x match { case _ => "any" case 1 => "one" }
+echoln("x")

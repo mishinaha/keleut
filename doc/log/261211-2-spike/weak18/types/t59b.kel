@@ -1,0 +1,8 @@
+let go() = run h {
+  let acc = Ref.new(0)
+  let g = fn() => Ref.set(acc, Ref.get(acc) + 1i64)
+  let f = fn() => Ref.set(acc, 2147483647 + 1)
+  f()
+  show(Ref.get(acc))
+}
+echoln(go())

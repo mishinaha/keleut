@@ -1,0 +1,9 @@
+let c(): Unit @ Console = echoln("c")
+let idf[A](x: A): A = x
+let r: {k: () => Unit} = {k = fn() => ()}
+effect A = { op: () => Unit }
+(idf(fn(g) => ()) handle { case op() => resume(()) case return(k) => {
+  let a = k(r.k)
+  let b = k(c)
+  echoln("x")
+} })

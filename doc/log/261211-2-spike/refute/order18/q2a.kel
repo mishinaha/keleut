@@ -1,0 +1,3 @@
+let f1 = fn() => ()
+let g(r1: {a: () => Unit, b: Int32}, r2: {a: () => Unit, b: Int32}): Boolean = r1 == r2
+echoln(show(g({a = f1, b = 1}, {a = f1, b = 2})))

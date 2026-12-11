@@ -1,0 +1,3 @@
+let rec f(n: Int32): String @ {} = h(n) match {}
+and h(n: Int32) = n
+echoln("x")

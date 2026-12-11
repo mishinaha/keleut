@@ -1,0 +1,2 @@
+pub let #A(x) = #A(3)
+echoln(show(x))

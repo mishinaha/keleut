@@ -1,0 +1,5 @@
+
+let rec h(): String @ {} = f(3)
+and g(k) = f(k) + f(1) + f(2i64)
+and f[A: Show](x: A): String @ {} = show(x)
+echoln(g("s") + h())

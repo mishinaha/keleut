@@ -1,0 +1,5 @@
+let id(x) = x
+let f = id(fn(x) => x)
+let g(): Unit = { let _ = f(4294967295); {} }
+let b: Int64 = f(1i64)
+echoln("ok")

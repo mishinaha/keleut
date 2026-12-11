@@ -1,0 +1,3 @@
+let rec f[A: Show](x: List[A], n: Int32): String @ {} = if n == 0 then "k" else g(n)
+and g(n) = f(Nil, n - 1)
+echoln(g(2))

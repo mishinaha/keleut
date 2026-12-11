@@ -1,0 +1,6 @@
+let f(): Int32 @ Console = {
+  with _ = finally_(fn() => echoln("c"))
+  echoln("b")
+  1
+}
+echoln(show(f()))

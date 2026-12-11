@@ -1,0 +1,4 @@
+from "./lib/k" import M
+newtype U = A(String)
+let x = A("s")
+echoln("ok")

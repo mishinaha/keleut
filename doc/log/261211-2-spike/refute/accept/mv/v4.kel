@@ -1,0 +1,3 @@
+module M { let a(): Int32 = 1 }
+module M { pub let b(): Int32 = a() }
+echoln(show(M.b()))

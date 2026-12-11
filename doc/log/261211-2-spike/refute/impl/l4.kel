@@ -1,0 +1,6 @@
+let r = Ref.new(Nil)
+echoln("a")
+let g(): Unit = r.set(Cons(3000000000, Nil))
+echoln("b")
+let h(): Unit = r.set(Cons(1i32, Nil))
+echoln("c")

@@ -1,0 +1,2 @@
+let f(x: Int32): String = x match { case 2147483648i32 => "m" case _ => "o" }
+echoln("ok")

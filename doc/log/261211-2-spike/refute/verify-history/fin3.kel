@@ -1,0 +1,11 @@
+effect Finally = { finally_mark: () => Unit }
+let finally_[A, E](cleanup: () => Unit @ E, body: () => A @ {Finally extends E}): A @ E = {
+  let r = body() handle {
+    case finally_mark() => resume()
+    case cancel => cleanup()
+  }
+  cleanup()
+  r
+}
+let both2(g: () => Int32 @ Console): Int32 @ Console = { g(); finally_(fn() => echoln("c"), g) }
+echoln(show(both2(fn() => { echoln("b"); 1 })))

@@ -1,0 +1,3 @@
+let f(): Float64 = 1e999
+let g(): Float64 = 0x1p5000
+echoln(show(f()))

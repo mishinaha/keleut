@@ -1,0 +1,5 @@
+
+type class D[T] { val opm: (T) => String }
+effect Ef = { opm: () => String }
+type instance D[Int32] { let opm(x) = "method" }
+echoln(opm(1) + (perform opm() handle { case opm() => resume("op") }))

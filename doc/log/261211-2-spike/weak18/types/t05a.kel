@@ -1,0 +1,8 @@
+let idf[T](x: T): T = x
+let go(p) = {
+  let f = fn() => p + 1
+  let b = p + 2147483647
+  show(b) + show(f())
+}
+echoln(go(1))
+echoln(go(1i64))

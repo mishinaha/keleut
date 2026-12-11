@@ -1,0 +1,4 @@
+
+newtype Bar(Int32)
+let f(n: Int32): Int32 @ {} = n + 1
+echoln(show(f(Bar(1) match { case Bar(k) => k })))

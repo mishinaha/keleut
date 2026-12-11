@@ -1,0 +1,2 @@
+let f(): Int32 @ Console = { with _ = finally_(fn() => echoln("close")); echoln("body"); 3 }
+echoln(show(f()))

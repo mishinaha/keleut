@@ -1,0 +1,6 @@
+let go(s) = {
+  let a = s + 2147483647
+  let b = show(s)
+  show(a) + b
+}
+echoln(go(1))

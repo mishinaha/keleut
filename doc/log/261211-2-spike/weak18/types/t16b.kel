@@ -1,0 +1,10 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let pick[T](a: T, b: T): T = b
+let idf[T](x: T): T = x
+let fb(): String @ B = perform B.op()
+let rb: {k: () => String @ B} = {k = fb}
+let s = idf(fn() => "s")
+let y = pick(s, rb.k)
+let x = (pick(s, fn() => perform A.op()), pick(s, fn() => perform op()))
+echoln((x match { case (_, f) => f() } handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

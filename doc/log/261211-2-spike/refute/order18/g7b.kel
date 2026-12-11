@@ -1,0 +1,4 @@
+
+let rec g[T: Show](n: Int32, x: T): String @ {} = show(x) + f(n)
+and f: (Int32) => String @ {} = fn(n) => if n == 0 then "" else g(n - 1, n) + show(n)
+echoln(f(2))

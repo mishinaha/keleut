@@ -1,0 +1,5 @@
+let rec uniq[A: Eq](xs: List[A], seen: List[A]): Int32 @ {} = xs match {
+  case Nil => 0
+  case Cons(x, rest) => 1 + uniq(rest, Cons(x, seen))
+}
+echoln(show(uniq(Cons(1, Cons(2, Nil)), Nil)))

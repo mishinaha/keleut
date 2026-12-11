@@ -1,0 +1,5 @@
+let rec pr[A: Show](xs: List[A]): String @ {} = xs match {
+  case Nil => ""
+  case Cons(x, rest) => show(x) + pr(rest)
+}
+echoln(pr(Cons(1, Cons(2, Nil))))

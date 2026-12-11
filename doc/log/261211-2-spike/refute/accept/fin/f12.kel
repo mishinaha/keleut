@@ -1,0 +1,2 @@
+let h(n: Int32): Int32 @ Console = finally_(fn() => echoln("c"), fn() => if n == 0 then 0 else n + h(n - 1))
+echoln(show(h(3)))

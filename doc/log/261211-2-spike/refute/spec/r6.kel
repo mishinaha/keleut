@@ -1,0 +1,3 @@
+newtype Nest[A] = Flat(A) | Deep(Nest[(A, A)])
+let rec depth[A](n: Nest[A]): Int32 @ {} = n match { case Flat(_) => 0  case Deep(m) => 1 + depth(m) }
+echoln(show(depth(Deep(Deep(Flat(((1, 2), (3, 4))))))))

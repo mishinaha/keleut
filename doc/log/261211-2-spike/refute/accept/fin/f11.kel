@@ -1,0 +1,4 @@
+effect Fail = { fail: (String) => Never }
+let g(): Int32 @ {Fail, Console} = finally_(fn() => echoln("c"), fn() => perform fail("x"))
+let r = g() handle { case fail(m) => 0 }
+echoln(show(r))

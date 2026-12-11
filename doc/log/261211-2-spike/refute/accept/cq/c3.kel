@@ -1,0 +1,4 @@
+from "./lib/a" import A
+from "./lib/b" import B
+let x = A.Mk(1)
+echoln(show(A.get(x)))

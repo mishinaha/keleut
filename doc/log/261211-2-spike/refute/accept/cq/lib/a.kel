@@ -1,0 +1,2 @@
+pub module A { pub newtype T = Mk(Int32) 
+  pub let get(t: T): Int32 = t match { case Mk(n) => n } }

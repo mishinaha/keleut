@@ -1,0 +1,5 @@
+let idf[T](x: T): T = x
+let r = idf(fn(y) => y)
+let a = r(1)
+let f() = r(2147483647) + r(1)
+echoln(show(f()))

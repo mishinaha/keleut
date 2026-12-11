@@ -1,0 +1,4 @@
+pub module M {
+  pub newtype T = A(Int32) | B
+  pub let un(t: T): Int32 = t match { case M.A(n) => n case M.B => 0 }
+}

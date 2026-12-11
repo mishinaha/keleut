@@ -1,0 +1,4 @@
+let idf[A](x: A): A = x
+let r = idf(fn(y) => y match { case 4294967296 => 1  case _ => 0 })
+let a = r(1i64)
+echoln(show(a))

@@ -1,0 +1,6 @@
+let go(l) = {
+  let a = fn() => l match { case Cons(h, _) => h match {} case Nil => 0 }
+  let b = fn() => l match { case Cons(h, _) => h match { case _ => 1 } case Nil => 0 }
+  a() + b()
+}
+echoln(show(go(Nil)))

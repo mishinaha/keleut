@@ -1,0 +1,2 @@
+let read_[A: Show](s: String): A = ???
+let rec cm(x) = { show(read_("z")); if x == 0i32 then x else cm(x - 1i32) }

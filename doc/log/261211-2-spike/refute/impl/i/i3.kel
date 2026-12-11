@@ -1,0 +1,6 @@
+newtype T = T(Int32)
+type instance Show[T] {
+  let show = fn(x) => "t"
+  let bogus = 1
+}
+echoln(show(T(1)))

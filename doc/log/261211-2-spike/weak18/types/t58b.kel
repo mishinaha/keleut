@@ -1,0 +1,9 @@
+let pick[T](a: T, b: T): T = b
+let go() = {
+  let s = pick(Nil, Nil)
+  let b = fn() => s match { case Cons(h, _) => 1 case Nil => 0 }
+  let a = fn() => s match { case Cons(h, _) => h match {} case Nil => 0 }
+  let c = pick(s, Cons(1, Nil))
+  a() + b()
+}
+echoln(show(go()))

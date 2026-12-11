@@ -1,0 +1,13 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+effect C = { ask: () => Unit }
+let pick[T](a: T, b: T): T = b
+let fb(): String @ B = perform B.op()
+let rb: {k: () => String @ B} = {k = fb}
+let go(body) = body() handle { return s => {
+  let x = (pick(s, fn() => perform A.op()), pick(s, fn() => perform op()))
+  let y = pick(s, rb.k)
+  x match { case (_, f) => f }
+} case ask() => resume(()) }
+let r = go(fn() => { perform ask(); fb })
+echoln((r() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

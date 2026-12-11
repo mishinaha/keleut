@@ -1,0 +1,2 @@
+let rec mk[A: Show](n: Int32, d: A): List[A] @ {} = if n == 0 then Nil else { let _ = mk(n - 1, d); Cons(d, Nil) }
+echoln(show(length(mk(2, 1))))

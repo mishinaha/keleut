@@ -1,0 +1,1 @@
+let rev(g) = { let r = with_stdout(g); g(); r }

@@ -1,0 +1,5 @@
+type class Df[T] { val df: () => T }
+let d = df()
+type instance Df[Int32] { let df() = 32 }
+let z: Int32 = d
+echoln(show(z))

@@ -1,0 +1,2 @@
+let a = -2147483648
+echoln(show(a))

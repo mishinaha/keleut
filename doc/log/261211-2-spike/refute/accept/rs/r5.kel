@@ -1,0 +1,5 @@
+let rec len2[A: Show](xs: List[A], acc: List[A]): Int32 @ {} = xs match {
+  case Nil => 0
+  case Cons(x, rest) => 1 + len2(rest, Nil)
+}
+echoln(show(len2(Cons(1, Nil), Nil)))

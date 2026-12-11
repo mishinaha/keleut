@@ -1,0 +1,8 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let app(k: () => String @ {A, B}): String @ {A, B} = k()
+let rec f3(n: Int32): String @ {A, B} = app(fn() => perform B.op())
+and f2(n: Int32): String @ {A} = { let k = fn() => perform op(); if n > 5 then f3(n) + f1(n) else k() }
+and f1(n: Int32): String @ {A, B} = if n > 5 then f2(n) else app(fn() => perform A.op())
+let go(): String @ {A, B} = f2(1)
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

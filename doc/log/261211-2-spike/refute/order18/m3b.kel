@@ -1,0 +1,7 @@
+type class Mk[A] { val mk: (Int32) => A }
+type instance Mk[Int32] { let mk(n: Int32): Int32 = n }
+type instance Mk[String] { let mk(n: Int32): String = "s" }
+let q = mk(1)
+let s = show(q)
+let b: Int32 = q
+echoln("x")

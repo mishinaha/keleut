@@ -1,0 +1,2 @@
+let rec run[E](f: () => Int32 @ E, n: Int32): Int32 @ E = if n == 0 then f() else run(f, n - 1)
+echoln(show(run(fn() => 3, 2)))

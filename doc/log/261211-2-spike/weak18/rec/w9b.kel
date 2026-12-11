@@ -1,0 +1,5 @@
+newtype E
+let rec f(e: E): String @ {} = g2(e)
+and g2(y) = g(y)((1, y))
+and g(y) = fn(p) => p match { case (1, z) => "t" }
+echoln("x")

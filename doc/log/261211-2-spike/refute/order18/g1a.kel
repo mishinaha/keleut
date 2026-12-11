@@ -1,0 +1,5 @@
+
+let rec f[A: Show](x: A, n: Int32): String @ {} = if n == 0 then show(x) else g(Some(x), n - 1)
+and g[B: Show](y: B, n: Int32): String @ {} = if n == 0 then show(y) else f((y, 1) match { case (p, _) => p }, n - 1) + f(1, 0) + f("s", 0)
+echoln(f(1, 3))
+echoln(g("z", 2))

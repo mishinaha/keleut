@@ -1,0 +1,4 @@
+let t(): Int32 @ {} = h()
+let h(): Int32 @ {} = 2
+echoln(show(t()))
+let h(): Int32 @ {} = 1

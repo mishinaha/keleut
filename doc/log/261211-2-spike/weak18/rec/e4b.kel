@@ -1,0 +1,3 @@
+let f(n: Int32): Int32 @ {} = n + 1
+extern "prim" let __int32_mul(x: Int32, y: Int32): Int32
+echoln(show(__int32_mul(f(1), 3)))

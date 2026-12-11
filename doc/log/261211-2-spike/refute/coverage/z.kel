@@ -1,0 +1,1 @@
+type class Z[A] { val zero: A }

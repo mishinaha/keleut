@@ -1,0 +1,11 @@
+effect A = { op: () => Int32 }
+effect B = { op: () => Int64 }
+let pick[T](a: T, b: T): T = b
+let fb(): String @ B = show(perform B.op())
+let rb: {k: () => String @ B} = {k = fb}
+let go(s) = {
+  let y = pick(s, rb.k)
+  let x = (pick(s, fn() => show(perform A.op())), pick(s, fn() => show(perform op() + 2147483647)))
+  x match { case (_, f) => f() }
+}
+echoln((go(fb) handle { case A.op() => resume(1) }) handle { case B.op() => resume(1) })

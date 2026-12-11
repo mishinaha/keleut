@@ -1,0 +1,3 @@
+let rec size[A](xs: List[A]): Int32 @ {} = xs match { case Nil => 0 case Cons(_, r) => 1 + size(r) }
+and total(xss: List[List[Int32]]): Int32 @ {} = xss match { case Nil => size(xss) case Cons(x, r) => size(x) + total(r) }
+echoln(show(total(Cons(Cons(1, Nil), Nil))))

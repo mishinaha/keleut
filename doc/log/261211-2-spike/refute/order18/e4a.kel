@@ -1,0 +1,2 @@
+let f(r: {a: Int32, b: String, a: String}): String = r match { case {a = 1, b = x, a = y} => x + y case {a = _, b = _, a = z} => z }
+echoln(f({a = 1, b = "b", a = "c"}) + f({a = 2, b = "b", a = "d"}))

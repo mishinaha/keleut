@@ -1,0 +1,10 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let wrap[T](f: () => T): T = f()
+let go(): String @ {A, B} = {
+  with _ = wrap()
+    let y = if false then perform op() else "t"
+    let x = if false then perform A.op() else "s"
+    x + y
+}
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

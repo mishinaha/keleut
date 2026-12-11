@@ -1,0 +1,2 @@
+let x = 3000000000 + 0.5
+echoln(show(x))

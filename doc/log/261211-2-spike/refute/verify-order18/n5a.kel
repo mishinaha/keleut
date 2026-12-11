@@ -1,0 +1,7 @@
+let c(): Unit @ Console = echoln("c")
+let idf[A](x: A): A = x
+let r: {k: () => Unit} = {k = fn() => ()}
+let k = idf(fn(g) => ())
+let a = k(r.k)
+let b = k(c)
+echoln("x")

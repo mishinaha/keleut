@@ -1,0 +1,9 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let idf[T](x: T): T = x
+let fa(): String @ A = perform A.op()
+let fb(): String @ B = perform B.op()
+let s = idf(fn(g) => g)
+let x = fn() => (s(fa)() handle { case op() => resume("h") })
+let y = s(fb)
+echoln("end")

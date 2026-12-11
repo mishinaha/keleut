@@ -1,0 +1,5 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+effect C = { q: () => String }
+let go(): String @ {A, C} = perform op() + perform q()
+echoln((go() handle { case A.op() => resume("A") }) handle { case q() => resume("q") })

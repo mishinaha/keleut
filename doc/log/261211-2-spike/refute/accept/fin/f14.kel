@@ -1,0 +1,2 @@
+let finally_mark(): Unit = echoln("mine")
+finally_mark()

@@ -1,0 +1,7 @@
+newtype W = W(Int32)
+type class Sz[A] { val sz: (A, Int32) => Int32  val sz2: (A) => Int32 }
+type instance Sz[W] {
+  let rec sz(w, n) = if n == 0 then 0 else 1 + sz(w, n - 1)
+  and sz2(w) = sz(w, 3)
+}
+echoln(show(sz2(W(1))))

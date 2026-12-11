@@ -1,0 +1,5 @@
+effect A = { op: () => String }
+effect B = { op: () => String, q: () => String }
+let go(): String @ {A, B} = perform A.op() + perform q()
+let k(f: () => String @ {B, A}): String @ {A, B} = f()
+echoln((k(go) handle { case A.op() => resume("A") }) handle { case op() => resume("B") case q() => resume("q") })

@@ -1,0 +1,4 @@
+newtype E
+let rec g(x) = x match { case _ => "any" case _ => "two" }
+and f(e: E): String @ {} = g(e)
+echoln("x")

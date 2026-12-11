@@ -1,0 +1,6 @@
+echoln("start")
+let a: Int32 = "s"
+newtype T = T(Int32)
+type instance Show[T] {
+  let (show, y) = (fn(x) => "t", 1)
+}

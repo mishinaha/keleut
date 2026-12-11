@@ -1,0 +1,5 @@
+module M {
+  pub let compare(a: Int32, b: Int32): Int32 = a - b
+  pub let max2(a: Int32, b: Int32): Int32 = if compare(a, b) > 0 then a else b
+}
+echoln(show(M.max2(1, 2)))

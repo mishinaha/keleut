@@ -1,0 +1,8 @@
+let f(n: Int32): String = n match {
+  case 0 => "z"
+  case _ => "o"
+}
+let r = Ref.new(Nil)
+echoln("a")
+r.set(Cons(3000000000, Nil))
+echoln("b")

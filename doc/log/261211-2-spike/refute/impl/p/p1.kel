@@ -1,0 +1,6 @@
+effect E = { op: () => Int32 }
+let f(): Int32 @ {} = {
+  with 1 = fn(k) => k(1)
+  2
+}
+echoln(show(f()))

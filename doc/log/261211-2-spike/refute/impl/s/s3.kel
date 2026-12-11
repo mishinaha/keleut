@@ -1,0 +1,6 @@
+module M {
+  pub let rec nest[A: Show](x: A, n: Int32): String @ {} = if n == 0 then show(x) else nest(Cons(x, Nil), n - 1)
+  and other[A: Show](x: A): String @ {} = nest(Some(x), 1)
+}
+echoln(M.nest(1, 2))
+echoln(M.other("s"))

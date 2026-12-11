@@ -1,0 +1,9 @@
+let c(): Unit @ Console = ()
+let r: {k: () => Unit} = {k = fn() => ()}
+let rec h(): Unit @ {} = {
+  let b = f(c)
+  let a = f(r.k)
+  ()
+}
+and f[K](k: K): Unit @ {} = ()
+h(); echoln("x")

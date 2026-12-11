@@ -1,0 +1,2 @@
+let rec idr: (Int32) => Int32 @ {} = fn(n) => if n == 0 then 0 else idr(n - 1)
+echoln(show(idr(3)))

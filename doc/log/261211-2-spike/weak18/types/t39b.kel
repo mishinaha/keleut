@@ -1,0 +1,6 @@
+let go(s) = {
+  let b = fn() => s match { case #P => 1 }
+  let a = fn() => s match { case #P => 1 case #Q => 2 }
+  a() + b()
+}
+echoln(show(go(#P)))

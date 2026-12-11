@@ -1,0 +1,5 @@
+type class Tag[A] { val tag: (A) => String }
+type instance Tag[Int32] { let tag(x) = "i32" }
+type instance Tag[Int64] { let tag(x) = "i64" }
+let rec f[A: Tag](x: A, n: Int32): String @ {} = if n == 0 then tag(x) else tag(x) + f(x, n - 1)
+echoln(f(7i64, 1))

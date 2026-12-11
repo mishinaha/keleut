@@ -1,0 +1,6 @@
+type class Mk[A] { val mk: (Int32) => A }
+type instance Mk[Int32] { let mk(n) = n }
+let v = {a = mk, b = ???}
+echoln("decl passed")
+let f: (Int32) => Int32 = v.a
+echoln("used a")

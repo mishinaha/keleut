@@ -1,0 +1,2 @@
+let rec rep[A: Show](x: A, n: Int32): String @ {} = if n == 0 then "" else show(x) + rep(x, n - 1)
+echoln(rep(1, 3))

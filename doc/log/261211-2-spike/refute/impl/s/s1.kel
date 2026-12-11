@@ -1,0 +1,6 @@
+let outer[A: Show](x: A, n: Int32): String @ {} = {
+  let rec go[B: Show](y: B, k: Int32): String @ {} = if k == 0 then show(y) + show(x) else go(Cons(y, Nil), k - 1)
+  go(x, n)
+}
+echoln(outer(1, 2))
+echoln(outer("a", 1))

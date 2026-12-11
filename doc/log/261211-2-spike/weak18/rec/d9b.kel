@@ -1,0 +1,6 @@
+
+type class C[T] { val foo: (T) => String }
+module M { pub let foo(x: Int32): String = "modval"
+  pub let t(): String = foo(1) }
+type instance C[Int32] { let foo(x) = "method" }
+echoln(M.t())

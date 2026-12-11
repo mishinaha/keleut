@@ -1,0 +1,9 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let sel3[T](x: T, y: T, z: T): T = z
+let mkB(): (() => String @ {A, B}) @ {} = fn() => perform B.op()
+let rec s(n: Int32) = fn() => perform B.op()
+and q(n: Int32) = sel3(p(0), s(0), fn() => perform op())
+and p(n: Int32) = fn() => perform A.op()
+let go(): String @ {A, B} = q(1)()
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

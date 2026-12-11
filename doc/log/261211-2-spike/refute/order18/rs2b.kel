@@ -1,0 +1,7 @@
+effect A = { op: () => Unit }
+({ perform op(); fn() => () } handle { case op() => {
+    let b: () => Unit @ Console = resume(())
+    let a: {k: () => Unit} = {k = resume(())}
+    fn() => ()
+} })
+echoln("x")

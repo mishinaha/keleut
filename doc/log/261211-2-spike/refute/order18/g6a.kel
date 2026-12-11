@@ -1,0 +1,6 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let rec h(): String @ A = perform op()
+and g(n) = if n == 0 then "" else { let x = h(); let y = perform op(); x + y + g(n - 1) }
+and k[T: Show](x: T): String @ {A, B} = show(x) + perform B.op()
+echoln((g(2) handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

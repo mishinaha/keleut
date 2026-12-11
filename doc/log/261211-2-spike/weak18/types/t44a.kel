@@ -1,0 +1,5 @@
+let mk[T](): List[T] = Nil
+let l = mk()
+let a = Cons(1, l)
+let f() = Cons(2i64, l)
+echoln(show(a))

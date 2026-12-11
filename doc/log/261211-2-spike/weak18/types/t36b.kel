@@ -1,0 +1,7 @@
+let pick[T](a: T, b: T): T = b
+let go(s) = {
+  let b = pick(s, {x = 1, y = "s"})
+  let a = s == s
+  show(a)
+}
+echoln(go({x = 1, y = "s"}))

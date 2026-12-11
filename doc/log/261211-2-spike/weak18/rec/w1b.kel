@@ -1,0 +1,4 @@
+newtype E
+let rec f(e: E): String @ {} = g(e)
+and g(x) = x match {}
+echoln("x")

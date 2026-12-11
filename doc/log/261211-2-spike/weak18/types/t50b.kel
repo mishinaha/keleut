@@ -1,0 +1,7 @@
+let pick[T](a: T, b: T): T = b
+let go(s) = {
+  let b = pick(s, 1i64)
+  let a = show(s + 2147483647)
+  a
+}
+echoln(go(1))

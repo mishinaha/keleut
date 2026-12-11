@@ -1,0 +1,8 @@
+let f[A: Show](xs: List[A]): String @ {} = {
+  let rec loop(ys: List[A], acc: List[A], n: Int32): String @ {} = ys match {
+    case Nil => show(n)
+    case Cons(y, r) => show(y) + loop(r, Nil, n + 1)
+  }
+  loop(xs, Nil, 0)
+}
+echoln(f(Cons(1, Cons(2, Nil))))

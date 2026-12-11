@@ -1,0 +1,1 @@
+let both(g) = { g(); with_stdout(g) }

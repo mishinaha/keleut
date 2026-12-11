@@ -1,0 +1,9 @@
+let c(): Unit @ Console = echoln("c")
+let idf[A](x: A): A = x
+let r: {k: () => Unit} = {k = fn() => ()}
+let go(): Unit @ Console = idf(fn(g) => ()) match { case k => {
+  let a = k(r.k)
+  let b = k(c)
+  echoln("x")
+} }
+go()

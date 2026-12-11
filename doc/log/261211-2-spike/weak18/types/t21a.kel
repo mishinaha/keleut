@@ -1,0 +1,6 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let rec f() = if false then perform A.op() else h()
+and h() = perform op()
+and g() = if false then perform B.op() else h()
+echoln((h() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

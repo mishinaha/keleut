@@ -1,0 +1,9 @@
+type class Nm[A] { val nm: (A) => String }
+type instance Nm[Int32] { let nm(x) = "i32" }
+type instance Nm[Int64] { let nm(x) = "i64" }
+let go(p) = {
+  let f = fn(): List[{h: Int32, m: (Int32) => String}] => p
+  let v = Cons({h = ???, m = nm}, p)
+  "end"
+}
+echoln(go(Nil))

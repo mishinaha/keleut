@@ -1,0 +1,2 @@
+let work(): Int32 @ Console = { echoln("work"); 3 }
+echoln(show(finally_(fn() => echoln("c"), work)))

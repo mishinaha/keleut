@@ -1,0 +1,5 @@
+type class Sh[A] { val sh: (A) => String }
+let sh_int(n: Int32): String = "i"
+type instance Sh[Int32] { let sh = sh_int }
+type instance Sh[List[Int32]] { let sh(xs) = "l" }
+echoln(sh(1))

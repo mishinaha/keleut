@@ -1,0 +1,8 @@
+effect Log = { log: (String) => Unit }
+let f(): Int32 @ {Log, Console} = {
+  with _ = finally_(fn() => perform log("c"))
+  perform log("b")
+  1
+}
+let r = f() handle { case log(m) => { echoln(m); resume() } }
+echoln(show(r))

@@ -1,0 +1,7 @@
+type class Df[A] { val df: () => A }
+type instance Df[Int32] { let df() = 32 }
+type instance Df[Int64] { let df() = 64i64 }
+let d = df()
+let b = show(d)
+let a = d == 1
+echoln(b)

@@ -1,0 +1,8 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let k = fn() => {
+    let x = if false then perform A.op() else "s"
+    let y = if false then perform op() else "t"
+    x + y
+  }
+echoln((k() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

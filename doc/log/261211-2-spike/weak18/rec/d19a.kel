@@ -1,0 +1,10 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let idf[T](x: T): T = x
+let go(): String @ {A, B} = {
+  let r = idf(fn(k) => k)
+  let a = r(fn() => perform A.op())
+  let u = r(fn() => perform op())
+  u()
+}
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

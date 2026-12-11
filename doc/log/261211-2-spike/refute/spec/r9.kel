@@ -1,0 +1,2 @@
+let rec f[A: Show](x: A, n: Int32): String @ {} = if n == 0 then show(x) else f(Some(x), n - 1)
+echoln(f(1, 2))

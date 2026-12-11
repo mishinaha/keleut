@@ -1,0 +1,6 @@
+let h(): Int32 @ {} = f(0) + g(0)
+echoln("before")
+let v = h()
+let rec f(n: Int32): Int32 @ {} = if n > 0 then g(n - 1) else 1
+and g(n: Int32): Int32 @ {} = if n > 0 then f(n - 1) else 2
+echoln(show(v))

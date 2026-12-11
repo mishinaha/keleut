@@ -1,0 +1,5 @@
+let g(): Int32 = {
+  let 1 = 1
+  2
+}
+echoln(show(g()))

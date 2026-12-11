@@ -1,0 +1,8 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let go(s) = {
+  let y = fn(): String @ A => s()
+  let x = fn() => (s() handle { case op() => resume("h") })
+  x()
+}
+echoln((go(fn() => perform A.op()) handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

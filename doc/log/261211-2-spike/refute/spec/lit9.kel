@@ -1,0 +1,1 @@
+let f[A: Add](x: A): A = x + x

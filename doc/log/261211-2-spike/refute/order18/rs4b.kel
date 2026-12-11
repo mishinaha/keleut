@@ -1,0 +1,9 @@
+effect A = { op: () => Unit }
+let need(f: () => Unit @ Console): Unit = ()
+let needr(r: {k: () => Unit}): Unit = ()
+({ perform op(); fn() => () } handle { case op() => {
+    let b = if false then need(resume(())) else ()
+    let a = if false then needr({k = resume(())}) else ()
+    fn() => ()
+} })
+echoln("x")

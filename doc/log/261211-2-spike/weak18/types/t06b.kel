@@ -1,0 +1,6 @@
+let idf[T](x: T): T = x
+let mk[T](): List[T] = Nil
+let l = mk()
+let f() = show(Cons(2147483647 + 1, l))
+let a = Cons(1, l)
+echoln(f())

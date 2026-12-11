@@ -1,0 +1,3 @@
+let close(): Unit @ Console = echoln("close")
+let work(): Int32 @ Console = { echoln("work"); 3 }
+echoln(show(finally_(close, work)))

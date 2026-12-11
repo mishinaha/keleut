@@ -1,0 +1,2 @@
+effect Res = { finally_mark: () => Unit }
+echoln("x")

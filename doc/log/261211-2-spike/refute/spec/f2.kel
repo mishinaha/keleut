@@ -1,0 +1,14 @@
+effect Finally = { finally_mark: () => Unit }
+let finally_[A, E](cleanup: () => Unit @ E, body: () => A @ {Finally extends E}): A @ E = {
+  let r = body() handle {
+    case finally_mark() => resume()
+    case cancel => cleanup()
+  }
+  cleanup()
+  r
+}
+effect Choice = { flip: () => Boolean }
+let t(): Int32 @ {Console, Choice} = {
+  finally_(fn() => echoln("cleanup"), fn() => { let b = perform flip(); echoln("body"); 1 })
+}
+echoln(show(t() handle { case flip() => 7 }))

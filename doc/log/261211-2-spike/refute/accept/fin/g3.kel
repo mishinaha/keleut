@@ -1,0 +1,4 @@
+effect Res = { finally_mark: () => Unit }
+let f(): Unit @ Res = perform finally_mark()
+f() handle { case finally_mark() => resume() }
+echoln("x")

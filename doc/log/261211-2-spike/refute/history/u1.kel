@@ -1,0 +1,6 @@
+let x(): String = "top.x"
+let w(): String @ {} = "top.w"
+echoln(PM.y())
+echoln(PM.z())
+echoln(x())
+echoln(w())

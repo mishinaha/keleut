@@ -1,0 +1,6 @@
+type class Mk[A] { val mk: (Int32) => A }
+type instance Mk[Int32] { let mk(n) = n }
+let later: Int32 = 5
+let v = {a = mk, b = later}
+let x: Int32 = v.b
+echoln(show(x))

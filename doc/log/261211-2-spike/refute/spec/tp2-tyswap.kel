@@ -1,0 +1,4 @@
+let two[T](r: {b: T, a: T}): Unit = ()
+let mkp(): () => Int32 = fn() => 1
+let b(): Int32 @ Console = { echo("b"); 2 }
+two({b = mkp(), a = b})

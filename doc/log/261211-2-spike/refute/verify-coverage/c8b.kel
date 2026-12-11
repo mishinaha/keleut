@@ -1,0 +1,5 @@
+let c(): Unit @ Console = echoln("c")
+let rec g(k): Unit @ {} = ()
+and f2(): Unit @ {} = g(c)
+and f1(r: {k: () => Unit}): Unit @ {} = g(r.k)
+f1({k = fn() => ()}); f2(); echoln("x")

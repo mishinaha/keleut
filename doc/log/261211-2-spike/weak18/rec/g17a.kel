@@ -1,0 +1,8 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let rec g[T](k: T, n: Int32): T @ {} = k
+and f1(n: Int32): (() => String @ {A, B}) @ {} = g(fn() => perform A.op(), 0)
+and f2(n: Int32): (() => String @ {A, B}) @ {} = g(fn() => perform op(), 0)
+and f3(n: Int32): (() => String @ {A, B}) @ {} = g(fn() => perform B.op(), 0)
+let go(): String @ {A, B} = f2(1)()
+echoln((go() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

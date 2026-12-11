@@ -1,0 +1,6 @@
+newtype P = P(Int32)
+type instance Show[P] {
+  let helper(n: Int32): String = "h"
+  let show(p) = p match { case P(n) => helper(n) }
+}
+echoln(show(P(1)))

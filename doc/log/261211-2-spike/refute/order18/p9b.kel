@@ -1,0 +1,9 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+type class C[T] { val m: (T) => String }
+type instance C[Int32] { let m(n: Int32) = {
+    let y = if false then perform op() else "t"
+    let x = if false then perform A.op() else "s"
+    x + y
+  } }
+echoln(m(1))

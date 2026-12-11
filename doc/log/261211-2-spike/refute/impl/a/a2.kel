@@ -1,0 +1,2 @@
+let p = (fn(f) => f)(show)
+let q = 1

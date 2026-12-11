@@ -1,0 +1,5 @@
+let z(): String @ {} = foo(1)
+let foo(x: Int32): String @ {} = "value"
+type class C[T] { val foo: (T) => String }
+type instance C[Int32] { let foo(x) = "method" }
+echoln(z())

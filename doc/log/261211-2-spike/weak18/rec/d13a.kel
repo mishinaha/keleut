@@ -1,0 +1,5 @@
+let n(): String @ {} = "old"
+let h(): String @ {} = n()
+let n(): String @ {} = "new"
+let v = h()
+echoln(v + n())

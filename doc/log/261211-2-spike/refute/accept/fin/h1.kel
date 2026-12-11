@@ -1,0 +1,4 @@
+effect Choose = { choose: () => Boolean }
+let f(): Int32 @ {Choose, Console} = finally_(fn() => echoln("cleanup"), fn() => if perform choose() then 1 else 2)
+let r = f() handle { case choose() => resume(true) + resume(false) }
+echoln(show(r))

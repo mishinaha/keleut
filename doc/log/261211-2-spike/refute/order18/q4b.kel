@@ -1,0 +1,6 @@
+newtype T = MkT(Int32)
+type instance Eq[T] {
+  let eq(x: T, y: T): Boolean = 1 / 0 == 0
+}
+let g(r1: {a: Int32, z: T}, r2: {a: Int32, z: T}): Boolean = r1 == r2
+echoln(show(g({z = MkT(1), a = 1}, {z = MkT(1), a = 2})))
