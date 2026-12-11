@@ -1,0 +1,4 @@
+module M { pub let t(): Int32 = late() + 1 }
+let mid = 0
+module M { pub let late(): Int32 = 41 }
+echoln(show(M.t()))

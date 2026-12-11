@@ -760,7 +760,11 @@ module_value_scope/0014-mvs13.kel	module_value_scope.t:192
 module_value_scope/0015-mvs14.kel	module_value_scope.t:214	
 module_value_scope/0016-mvs15.kel	module_value_scope.t:227	
 module_value_scope/0017-mvs16.kel	module_value_scope.t:239	
-module_value_scope/0018-mvs17.kel	module_value_scope.t:254	
+module_value_scope/0018-mvs16b.kel	module_value_scope.t:254	
+module_value_scope/0019-mvs16c.kel	module_value_scope.t:271	
+module_value_scope/0020-mvs16d.kel	module_value_scope.t:284	
+module_value_scope/0021-mvs16e.kel	module_value_scope.t:300	
+module_value_scope/0022-mvs17.kel	module_value_scope.t:312	
 neg_rem/0001-neg.kel	neg_rem.t:7	
 neg_rem/0002-rem.kel	neg_rem.t:36	
 neg_rem/0003-minlit.kel	neg_rem.t:60	
@@ -1241,8 +1245,8 @@ visibility/0022-visi.kel	visibility.t:526
 visibility/0023-visq.kel	visibility.t:535	
 visibility/0024-visk.kel	visibility.t:550	
 visibility/0025-visp.kel	visibility.t:582	
-visibility/0026-vispub.kel	visibility.t:598	
-visibility/0027-visbi.kel	visibility.t:617	
+visibility/0026-vispub.kel	visibility.t:600	
+visibility/0027-visbi.kel	visibility.t:619	
 visibility_alias/0001-va1.kel	visibility_alias.t:9	
 visibility_alias/0002-va2.kel	visibility_alias.t:24	
 visibility_alias/0003-va3.kel	visibility_alias.t:38	

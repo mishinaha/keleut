@@ -1,0 +1,8 @@
+type class Nm[A] { val nm: (A) => String }
+type instance Nm[Int32] { let nm(x) = "meth" }
+module M {
+  pub newtype T = T(Int32)
+  type instance Nm[T] { let nm(t) = t match { case T(n) => nm(n) } }
+  pub let nm(x: Int32): String = "m:" + show(x)
+}
+echoln(nm(M.T(5)))

@@ -1,0 +1,8 @@
+module M {
+  pub let t(): Int32 = h()
+  pub let h(): Int32 = 1
+  pub let u(): Int32 = h()
+  pub let h(): Int32 = 2
+  pub let v(): Int32 = h()
+}
+echoln(show(M.t()) + " " + show(M.u()) + " " + show(M.v()))
