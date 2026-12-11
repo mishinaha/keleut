@@ -318,10 +318,6 @@ impl Driver<'_> {
         if !(continues || record_label) {
             return Ok(None);
         }
-        let literal = matches!(bad.tok, Tok::BOOL(_));
-        if literal {
-            return Ok(Some((w, bad.sp)));
-        }
         let lparen = Entry {
             tok: Tok::LPAREN,
             sp: bad.sp,

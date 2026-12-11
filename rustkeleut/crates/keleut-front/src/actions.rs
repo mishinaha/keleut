@@ -1806,20 +1806,20 @@ fn lookup(key: &str) -> Option<ActFn> {
         "pat: LOWLINE" | "bind_pat: LOWLINE" => {
             f!(|c, a| Ok(Sv::Pat(Box::new(c.pat(a.sloc, PatKind::Wildcard)))))
         }
-        "pat: NUMBER" => f!(|c, a| {
+        "pat: NUMBER" | "bind_pat: NUMBER" => f!(|c, a| {
             let n = a.t(1).number();
             Ok(Sv::Pat(Box::new(c.pat(a.sloc, PatKind::Number(n)))))
         }),
-        "pat: HYPHEN NUMBER" => f!(|c, a| {
+        "pat: HYPHEN NUMBER" | "bind_pat: HYPHEN NUMBER" => f!(|c, a| {
             let mut n = a.t(2).number();
             n.text = format!("-{}", n.text);
             Ok(Sv::Pat(Box::new(c.pat(a.sloc, PatKind::Number(n)))))
         }),
-        "pat: TEXT" => f!(|c, a| {
+        "pat: TEXT" | "bind_pat: TEXT" => f!(|c, a| {
             let s = a.t(1).text();
             Ok(Sv::Pat(Box::new(c.pat(a.sloc, PatKind::Text(s)))))
         }),
-        "pat: BOOL" => f!(|c, a| {
+        "pat: BOOL" | "bind_pat: BOOL" => f!(|c, a| {
             let b = a.t(1).boolean();
             Ok(Sv::Pat(Box::new(c.pat(a.sloc, PatKind::Bool(b)))))
         }),
@@ -1837,14 +1837,15 @@ fn lookup(key: &str) -> Option<ActFn> {
             let li = a.t(1).lid();
             Ok(Sv::Pat(Box::new(c.pat(a.sloc, PatKind::Ctor(li, args)))))
         }),
-        "pat: HASH_IDENT" => f!(|c, a| {
+        "pat: HASH_IDENT" | "bind_pat: HASH_IDENT" => f!(|c, a| {
             let s = a.t(1).text();
             let inner = c.pat(a.sloc, PatKind::Record(vec![], None));
             Ok(Sv::Pat(Box::new(
                 c.pat(a.sloc, PatKind::Variant(s, Box::new(inner))),
             )))
         }),
-        "pat: HASH_IDENT LPAREN pat_args RPAREN" => f!(|c, a| {
+        "pat: HASH_IDENT LPAREN pat_args RPAREN"
+        | "bind_pat: HASH_IDENT LPAREN pat_args RPAREN" => f!(|c, a| {
             let args = fwd(a.t(3).cappats());
             let s = a.t(1).text();
             let p = variant_pat_payload(c, a.sloc, args)?;
