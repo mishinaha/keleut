@@ -1,0 +1,7 @@
+type class Sz[A] { val sz: (A) => Int32; val dbl: (A) => Int32 }
+newtype B = B(Int32)
+type instance Sz[B] {
+  let sz(b) = b match { case B(n) => n }
+  let rec dbl(b) = b match { case B(n) => if n == 0 then 0 else 2 + dbl(B(n - 1)) }
+}
+echoln(show(sz(B(3)) + dbl(B(3))))

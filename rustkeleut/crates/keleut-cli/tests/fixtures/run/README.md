@@ -3,6 +3,7 @@
 `tests/run_cmd.rs` が使う。
 各 `NAME.kel` を Diktor(diktor ecb7cc0)で `diktor --emit-ir NAME.kir NAME.kel` として KIR にし、`diktor --run-ir NAME.kir` の標準出力、標準エラー、終了状態を `NAME.stdout`、`NAME.stderr`、`NAME.code` に書いた。
 `deep` だけは両方に `--max-depth 100` を足す。
+`inst2.kel` はインスタンスのメソッドを値束縛で書いているので、いまの Diktor と keleut は型エラーにする。`inst2.kir` は、値束縛のメソッドを受理していた版の Diktor が書いた KIR であり、クロージャでない本体を持つ `def_instance` の読み手のテストとして残す。`inst2.kel` を関数束縛に書き直して `inst2.kir` を作り直してはならない。
 `lit.kel` は範囲外の数値リテラルを含むので、いまの Diktor と keleut は型エラーにする。`lit.kir` は、範囲外のリテラルを受理していた版の Diktor が書いた KIR であり、`lit.kel` からは書き出し直せない。
 
 `effect` はハンドラを使う。

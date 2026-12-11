@@ -1,0 +1,6 @@
+newtype B = B(Int32)
+type class Sz[A] { val sz: (A) => Int32; val dbl: (A) => Int32 }
+type instance Sz[B] {
+  let rec sz(b) = dbl(b)
+  and dbl = fn(b) => 2
+}

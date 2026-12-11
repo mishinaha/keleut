@@ -1,4 +1,4 @@
 type class C[A] { val cm: (A) => A @ {} }
 let read_[A: Show](s: String): A = ???
 let idf[A](x: A): A = x
-type instance C[Int32] { let cm = { show(read_("z")); idf(fn(x: Int32) => x) } }
+type instance C[Int32] { let rec cm(x) = { show(read_("z")); if x == 0i32 then x else cm(x - 1i32) } }

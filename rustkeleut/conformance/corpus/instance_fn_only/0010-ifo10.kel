@@ -1,0 +1,4 @@
+newtype B = B(Int32)
+type class Sz[A] { val sz: (A) => Int32 }
+let bad: Int32 = "s"
+type instance Sz[B] { let sz = fn(b) => 1 }

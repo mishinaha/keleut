@@ -1,3 +1,0 @@
-newtype N = N(Int32)
-echoln("a")
-type instance Show[N] { let show: (N) => String = ??? }

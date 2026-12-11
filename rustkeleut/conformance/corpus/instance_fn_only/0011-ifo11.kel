@@ -1,0 +1,12 @@
+newtype B = B(Int32)
+type class Sz[A] { val sz: (A) => Int32; val hole: (A) => Int32 }
+let table = { echoln("init table"); 3 }
+echoln("before")
+type instance Sz[B] {
+  let sz(b) = table
+  let hole(b) = ???
+}
+echoln("after")
+echoln(show(sz(B(1))))
+echoln(show(sz(B(1))))
+echoln(show(hole(B(1))))

@@ -1,3 +1,0 @@
-newtype Box = Box(Int32)
-type instance Show[Box] { let show = ??? }
-echoln("after")

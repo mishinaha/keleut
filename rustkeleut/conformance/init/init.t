@@ -94,25 +94,30 @@ module の中のグローバルは、単位のキーを除いた修飾名で報�
   実行時エラー: Render[L] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)
   [3]
 
-前提もメソッド自身の制約も持たない、値を束縛するメソッドは、def_instance が宣言の順に 1 回だけ評価する:
+def_instance は、クロージャでない本体を持つメソッドを、宣言の順に 1 回だけ評価する。
+メソッドは関数束縛で書くので、この形の def_instance はソースからは書けない。
+inst2.kirt は、値を束縛するメソッドを受理していた版の Diktor が書き出した KIR のテキストである。
+元のソースは、クラス Sz[A] のメソッド sz を let sz = { echoln("init sz"); fn(b) => 3 } と実装し、その後で after を出力して sz を 2 回呼ぶ。
+inst2.kir は、inst2.kirt を keleut kir asm でバイナリに変換したものである。
+2 つが同じプログラムであることを確かめてから、inst2.kir を実行する:
 
-  $ cat > inst2.kel <<'EOF'
-  > type class Sz[A] {
-  >   val sz: (A) => Int32
-  > }
-  > newtype B(Int32)
-  > type instance Sz[B] {
-  >   let sz = { echoln("init sz"); fn(b) => 3 }
-  > }
-  > echoln("after")
-  > echoln(show(sz(B(1))))
-  > echoln(show(sz(B(1))))
-  > EOF
-  $ keleut run inst2.kel
+  $ keleut kir dis inst2.kir | cmp - inst2.kirt && echo same
+  same
+  $ keleut run inst2.kir
   init sz
   after
   3
   3
+
+本体の評価の途中でそのインスタンスのメソッドを選ぶと、実行時エラーになる(IRSpec 付録 B)。
+inst0.kirt の元のソースは、メソッド k を let k = { let n = sz(B(1)); fn(b) => n } と実装する。
+k の本体が、同じインスタンスのメソッド sz を、インスタンスが使えるようになる前に呼ぶ:
+
+  $ keleut kir dis inst0.kir | cmp - inst0.kirt && echo same
+  same
+  $ keleut run inst0.kir
+  実行時エラー: Sz[B] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)
+  [3]
 
 範囲外の数値リテラルの式(lit_error)は、評価したときに初めて実行時エラーになる。
 型検査が範囲外の整数リテラルを拒否するので、この式はソースからは書けない。

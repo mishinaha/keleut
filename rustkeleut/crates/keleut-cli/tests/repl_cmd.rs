@@ -94,12 +94,13 @@ fn トップレベルの_println_を印字する() {
         "println(\"hello\")\nwith_stdout(fn() => println(\"inner\"))\n",
         "hello\ninner\n",
     );
-    // インスタンスのメソッドの値を初期化する式でも、トップレベルの式と同じように `Print` を起こせる。
+    // インスタンスのメソッドは関数束縛で書く。値束縛で書いたメソッドは型エラーになり、初期化式は評価されない。
     check(
         "type class Sz[A] { val sz: (A) => Int32 }\nnewtype Foo = Foo\n\
          type instance Sz[Foo] { let sz = { perform print(\"init\"); fn(x: Foo) => 1i32 } }\n\
          echoln(\"x\")\necholn(show(sz(Foo)))\n",
-        "initx\n1\n",
+        "! <stdin>:3:29: 型エラー: インスタンスのメソッド sz は関数束縛で書かなければなりません(let sz(x) = ... の形)\n\
+         x\n! <stdin>:5:16: 型エラー: Foo は Sz のインスタンスではありません\n",
     );
 }
 

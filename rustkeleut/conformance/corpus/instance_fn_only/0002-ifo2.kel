@@ -1,0 +1,4 @@
+newtype B = B(Int32)
+let size_of(b: B): Int32 = 1
+type class Sz[A] { val sz: (A) => Int32 }
+type instance Sz[B] { let sz = size_of }
