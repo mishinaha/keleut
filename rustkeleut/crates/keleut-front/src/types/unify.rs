@@ -910,10 +910,31 @@ impl Tc {
                     let mut names: Vec<String> =
                         i.vcls.iter().map(|c| self.display_of(*c)).collect();
                     names.sort();
-                    return terr(format!(
+                    let msg = format!(
                         "曖昧な制約: {} を満たす型が決まりません(結果の型に現れない型変数です。注釈で型を決めてください)",
                         names.join(" + ")
-                    ));
+                    );
+                    // 診断の位置は、この型変数に制約を付けた参照にする。
+                    // 現在の宣言で作った未解決の穴のうち、クラスがこの変数の制約に含まれ、
+                    // 型がこの変数を含むものの中で、最も古いものの位置で報告する。
+                    let holes = self.holes.clone();
+                    for (_, h) in holes {
+                        let hd = self.hole(h).clone();
+                        if hd.h_id > self.decl_hole_floor
+                            && hd.h_sol.is_none()
+                            && i.vcls.contains(&hd.h_cls)
+                        {
+                            let mut vs = HashSet::default();
+                            self.collect_vars(hd.h_ty, &mut vs)?;
+                            if vs.contains(&i.vid) {
+                                return match hd.h_loc {
+                                    Some(loc) => Err(Fail::TypeAt(loc, msg)),
+                                    None => Err(Fail::Type(msg)),
+                                };
+                            }
+                        }
+                    }
+                    return Err(Fail::Type(msg));
                 }
             }
         }

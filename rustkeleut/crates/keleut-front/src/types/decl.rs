@@ -600,7 +600,7 @@ impl Tc {
 
     /// 完全な注釈を持つ束縛のシグネチャを返す(Diktor の `signature_of_binding`)。
     /// 注釈が完全でなければ `None` を返す。
-    fn signature_of_binding(&mut self, env: &Env, b: &LetBinding) -> R<Option<Ty>> {
+    pub(super) fn signature_of_binding(&mut self, env: &Env, b: &LetBinding) -> R<Option<Ty>> {
         let params_annotated = match &b.params {
             None => true,
             Some(ps) => ps.iter().all(|p| matches!(p.kind, PatKind::Annot(..))),
@@ -959,7 +959,12 @@ impl Tc {
         Ok(())
     }
 
-    fn check_signature_dicts(&mut self, span: crate::pos::Span, fn_ty: Ty, sg: Ty) -> R<()> {
+    pub(super) fn check_signature_dicts(
+        &mut self,
+        span: crate::pos::Span,
+        fn_ty: Ty,
+        sg: Ty,
+    ) -> R<()> {
         let a: Vec<super::Oid> = self.dkeys_of(fn_ty)?.into_iter().map(|(_, c)| c).collect();
         let b: Vec<super::Oid> = self.dkeys_of(sg)?.into_iter().map(|(_, c)| c).collect();
         if a != b {
@@ -1380,15 +1385,6 @@ impl Tc {
             }
             DeclKind::LetRec(bs) => {
                 let env2 = self.elab_rec_bindings(true, &|_, _| Ok(None), env, 0, eff0, bs)?;
-                for b in bs {
-                    let sg = self.signature_of_binding(env, b)?;
-                    if let Some(x) = binding_name(b)
-                        && let Some(sg) = sg
-                    {
-                        let ft = *env2.values.get(x.as_str()).expect("束縛");
-                        self.check_signature_dicts(b.meta.span, ft, sg)?;
-                    }
-                }
                 let mut tys = Vec::new();
                 for b in bs {
                     tys.push(self.get_ty(b.meta.id)?);

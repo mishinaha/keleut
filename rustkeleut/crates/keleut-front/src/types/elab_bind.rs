@@ -458,7 +458,14 @@ impl Tc {
             }
             e
         };
-        let env_rec = bind_names(self, env, &names);
+        // 完全なシグネチャを持つ束縛は、群の中からも、群の外からと同じ一般化した型で参照する。
+        // 完全なシグネチャを持たない束縛は、単相の pre で参照する。
+        let mut rec_names: Vec<(String, Ty)> = Vec::with_capacity(names.len());
+        for (b, (x, pre)) in bs.iter().zip(names.iter()) {
+            let t = self.signature_of_binding(env, b)?.unwrap_or(*pre);
+            rec_names.push((x.clone(), t));
+        }
+        let env_rec = bind_names(self, env, &rec_names);
         let mut group_rigids: Rigids = Vec::new();
         let mut rec_arg_queue: Vec<(&[Pat], Vec<Ty>)> = Vec::new();
         self.group_stack.push(GroupRec {
@@ -649,6 +656,13 @@ impl Tc {
         self.check_ambiguity(false, level, &tys)?;
         for t in &tys {
             self.generalize(level, *t)?;
+        }
+        // シグネチャの辞書パラメータの並びが、本体から決まった並びと一致することを確かめる。
+        // トップレベルの群、ブロックの群、インスタンスのメソッドの群のどれも、ここで検査する。
+        for (b, (_, t)) in bs.iter().zip(names.iter()) {
+            if let Some(sg) = self.signature_of_binding(env, b)? {
+                self.check_signature_dicts(b.meta.span, *t, sg)?;
+            }
         }
         self.finish_group_dicts(bs, &names, &tps, &g, &member_marks)?;
         Ok(bind_names(self, env, &names))
