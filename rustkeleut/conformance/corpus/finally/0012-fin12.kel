@@ -1,0 +1,3 @@
+let wrap(c, b) = finally_(c, b)
+let use(): Int32 @ Console = wrap(fn() => echoln("c"), fn() => 1)
+let direct(): Int32 @ {} = finally_(fn() => (), fn() => 1)

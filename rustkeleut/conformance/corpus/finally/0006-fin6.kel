@@ -1,0 +1,4 @@
+effect Ask = { ask: () => Int32 }
+let inner(): Int32 @ {Ask, Console} = finally_(fn() => echoln("cleanup"), fn() => { echoln("body"); perform ask() + 1 })
+let r = inner() handle { case ask() => resume(10) }
+echoln(show(r))

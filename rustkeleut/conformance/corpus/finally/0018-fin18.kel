@@ -1,0 +1,2 @@
+let finally_(x: Int32): Int32 @ {} = x + 1
+echoln(show(finally_(1)))

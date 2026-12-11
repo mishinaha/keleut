@@ -1,0 +1,3 @@
+effect Mine = { finally_mark: () => Unit }
+let f(): Unit @ Mine = perform Mine.finally_mark()
+let r = f() handle { case Mine.finally_mark() => { echoln("mine"); resume() } }

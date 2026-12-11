@@ -1,0 +1,4 @@
+let a(): Int32 @ Console = finally_(fn() => echoln("outer"), fn() => finally_(fn() => echoln("inner"), fn() => { echoln("body"); 1 }))
+echoln(show(a()))
+let b(): Int32 @ Console = finally_(fn() => echoln("outer"), fn() => finally_(fn() => echoln("inner"), fn() => { echoln("body"); 1 / 0 }))
+b()

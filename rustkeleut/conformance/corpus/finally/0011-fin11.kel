@@ -1,0 +1,2 @@
+let r = finally_(fn() => echoln("cleanup"), fn() => { perform finally_mark(); echoln("body"); 3 })
+echoln(show(r))

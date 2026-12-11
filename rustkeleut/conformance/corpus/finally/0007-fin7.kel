@@ -1,0 +1,4 @@
+effect Fail = { fail: (String) => Never }
+let inner(): Int32 @ {Fail, Console} = finally_(fn() => echoln("cleanup"), fn() => { echoln("body"); perform fail("x") })
+let r = inner() handle { case fail(m) => { echoln("handler " + m); 0 } }
+echoln(show(r))

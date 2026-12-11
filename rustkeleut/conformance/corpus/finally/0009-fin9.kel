@@ -1,0 +1,2 @@
+let r: Int32 = finally_(fn() => { echoln("cleanup"); 1 / 0; () }, fn() => { echoln("body"); 1 })
+echoln("not reached")

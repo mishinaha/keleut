@@ -1,0 +1,5 @@
+effect Stop = { stop: (Int32) => Never }
+let r = finally_(fn() => echoln("cleanup"), fn() => {
+  (fn() => { echoln("body"); perform stop(7); 0 })() handle { case stop(n) => n + 1 }
+})
+echoln(show(r))

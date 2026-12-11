@@ -1,0 +1,6 @@
+let w(): Int32 @ Console = {
+  with _ = finally_(fn() => echoln("cleanup"))
+  echoln("body")
+  2
+}
+echoln(show(w()))
