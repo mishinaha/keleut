@@ -544,7 +544,8 @@ type instance[A: Eq] Eq[Option[_]] {
 //
 // 値を返した後の `cleanup()` は、`return` 節ではなく、ハンドラ式の後ろに書く。
 // どちらに書いても結果は同じである。
-// ハンドラ式の後ろに書けば、プレリュードは `return` 節を 1 つも持たない。
+// ハンドラ式の後ろに書けば、`finally_` は `return` 節を持たず、
+// 引数の関数を呼ぶ `return` 節がプレリュードに 1 つもない状態を保てる。
 
 effect Finally = { finally_mark: () => Unit }
 let finally_[A, E](cleanup: () => Unit @ E, body: () => A @ {Finally extends E}): A @ E = {
