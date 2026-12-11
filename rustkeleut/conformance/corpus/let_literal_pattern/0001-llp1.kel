@@ -1,0 +1,7 @@
+let 1 = 1
+let -1 = 0 - 1
+let "s" = "s"
+let true = true
+let 1.5 = 1.5
+let 0x10 = 16
+echoln("ok")

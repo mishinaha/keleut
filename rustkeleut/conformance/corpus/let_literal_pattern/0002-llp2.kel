@@ -1,0 +1,4 @@
+let #A(x) = #A(3)
+let #B = #B
+let #P(a, b): #P(Int32, String) = #P(1, "s")
+echoln(show(x) + b + show(a))

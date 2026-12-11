@@ -1,0 +1,7 @@
+let f(n: Int32): Int32 = {
+  let 1 = n
+  let #A(y) = #A(n + 1)
+  y
+}
+echoln(show(f(1)))
+echoln(show(f(2)))

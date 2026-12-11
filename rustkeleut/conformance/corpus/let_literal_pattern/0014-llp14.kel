@@ -1,0 +1,2 @@
+type class C[A] { val m: (A) => Int32 }
+type instance C[Int32] { let 1 = 1 }
