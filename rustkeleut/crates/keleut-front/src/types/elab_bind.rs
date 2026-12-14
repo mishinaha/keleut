@@ -387,6 +387,19 @@ impl Tc {
         bs: &[LetBinding],
     ) -> R<Env> {
         guard()?;
+        // 再帰群の束縛は同時に束縛するので、同じ名前を 2 回束縛できない。位置は、2 回目の束縛の名前にする。
+        for (k, b) in bs.iter().enumerate() {
+            if let PatKind::Var(x) = &b.name.kind
+                && bs[..k]
+                    .iter()
+                    .any(|p| matches!(&p.name.kind, PatKind::Var(y) if y == x))
+            {
+                return Err(Fail::TypeAt(
+                    b.name.meta.span,
+                    format!("let rec の再帰群の中で {x} が二重に束縛されています"),
+                ));
+            }
+        }
         let lvl = level + 1;
         let mut tps: Vec<Rigids> = Vec::new();
         for b in bs {

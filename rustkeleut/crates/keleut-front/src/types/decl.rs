@@ -531,6 +531,7 @@ impl Tc {
             }
         }
         let mut methods: Vec<super::Oid> = Vec::new();
+        let mut method_spans: Vec<crate::pos::Span> = Vec::new();
         for d in &i.body {
             let mut name_of_b = |tc: &mut Tc, b: &LetBinding| -> R<()> {
                 match binding_name(b) {
@@ -546,6 +547,7 @@ impl Tc {
                             ));
                         }
                         methods.push(tc.intern(&x));
+                        method_spans.push(b.name.meta.span);
                         Ok(())
                     }
                     None => terr("インスタンス本体の let は名前束縛でなければなりません"),
@@ -559,6 +561,16 @@ impl Tc {
                     }
                 }
                 _ => return terr("インスタンス本体には let(と let rec)だけが書けます"),
+            }
+        }
+        // 同じメソッドを 2 回束縛していないことを検査する。位置は、2 回目の束縛の名前にする。
+        for (k, m) in methods.iter().enumerate() {
+            if methods[..k].contains(m) {
+                let name = self.display_of(*m);
+                return Err(Fail::TypeAt(
+                    method_spans[k],
+                    format!("インスタンスのメソッド {name} が二重に束縛されています"),
+                ));
             }
         }
         for m in &methods {
