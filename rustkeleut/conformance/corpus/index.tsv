@@ -307,6 +307,16 @@ dictionary_passing/0031-dexpval.kel	dictionary_passing.t:414
 dictionary_passing/0032-negrem.kel	dictionary_passing.t:426	
 dictionary_passing/0033-negremf.kel	dictionary_passing.t:443	
 dictionary_passing/0034-capdict.kel	dictionary_passing.t:454	
+dup_binding/0001-dup1.kel	dup_binding.t:8	
+dup_binding/0002-dup2.kel	dup_binding.t:19	
+dup_binding/0003-dup3.kel	dup_binding.t:30	
+dup_binding/0004-dup4.kel	dup_binding.t:40	
+dup_binding/0005-dup5.kel	dup_binding.t:52	
+dup_binding/0006-dup6.kel	dup_binding.t:63	
+dup_binding/0007-dup7.kel	dup_binding.t:76	
+dup_binding/0008-dup8.kel	dup_binding.t:91	
+dup_binding/0009-dup9.kel	dup_binding.t:107	
+dup_binding/0010-dup10.kel	dup_binding.t:118	
 effect_order/0001-effnt.kel	effect_order.t:9	
 effect_order/0002-effntforms.kel	effect_order.t:24	
 effect_order/0003-effop.kel	effect_order.t:36	

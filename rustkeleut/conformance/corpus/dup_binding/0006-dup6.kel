@@ -1,0 +1,5 @@
+type class C[A] { val m: (A) => String }
+type instance C[Int32] {
+  let rec m(x) = "a"
+  and m(x) = "b"
+}

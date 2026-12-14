@@ -1,0 +1,6 @@
+type class C[A] { val m: (A) => String; val n: (A) => String }
+type instance C[Int32] {
+  let m(x) = "a"
+  let n = fn(x) => "v"
+  let m(x) = "b"
+}

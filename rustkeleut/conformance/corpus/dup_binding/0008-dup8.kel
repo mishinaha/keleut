@@ -1,0 +1,8 @@
+let h(): Int32 @ {} = 1
+let h(): Int32 @ {} = 2
+module M {
+  pub let k(): Int32 = 1
+  pub let k(): Int32 = 2
+}
+let b(): Int32 @ {} = { let x = 1; let x = x + 1; x }
+echoln(show(h()) + " " + show(M.k()) + " " + show(b()))

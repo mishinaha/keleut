@@ -1,0 +1,3 @@
+let rec f(): Int32 @ {} = 1
+let rec f(): Int32 @ {} = 2
+echoln(show(f()))

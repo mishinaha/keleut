@@ -1,0 +1,4 @@
+module M {
+  pub let rec f(): Int32 = 1
+  and f(): Int32 = 2
+}

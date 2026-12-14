@@ -1,0 +1,2 @@
+let f[A, A](x: A): A @ {} = x
+echoln(show(f(1)))

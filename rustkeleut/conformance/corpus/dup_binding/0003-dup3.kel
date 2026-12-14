@@ -1,0 +1,5 @@
+let g(): Int32 @ {} = {
+  let rec f(): Int32 @ {} = 1
+  and f(): Int32 @ {} = 2
+  f()
+}

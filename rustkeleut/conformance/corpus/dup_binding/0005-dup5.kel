@@ -1,0 +1,6 @@
+type class C[A] { val m: (A) => String }
+type instance C[Int32] {
+  let m(x) = "a"
+  let m(x) = "b"
+}
+echoln(m(1))
