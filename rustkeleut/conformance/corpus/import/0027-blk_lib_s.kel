@@ -1,0 +1,3 @@
+pub module M { pub let a: Int32 = 1; pub let g(): Int32 = a }
+pub module M { pub let a: String = "two" }
+pub module N { pub let a: Int32 = 1; pub let a: Int32 = 2 }
