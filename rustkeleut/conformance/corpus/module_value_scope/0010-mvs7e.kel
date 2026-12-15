@@ -1,0 +1,8 @@
+let f(n: Int32): Int32 @ {} = 0
+let g(n: Int32): Int32 @ {} = 0
+module M {
+  let f(n: Int32): Int32 = if n == 0 then 1 else g(n - 1)
+  let g(n: Int32): Int32 = if n == 0 then 2 else f(n - 1)
+  pub let go(): Int32 = f(3)
+}
+echoln(show(M.go()))
