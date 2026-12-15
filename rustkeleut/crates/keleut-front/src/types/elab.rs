@@ -1904,8 +1904,18 @@ impl Tc {
                                     .as_deref()
                                     .map(|m| super::display(m).to_string())
                                     .unwrap_or_default();
+                                // 修飾名は、完全なシグネチャを先に登録してあるときだけ、宣言より前から引ける。
+                                let registered =
+                                    own.is_some_and(|q| env.values.contains(&*self.name_of(q)));
+                                let advice = if registered {
+                                    format!("{m}.{name} と書いてください")
+                                } else {
+                                    format!(
+                                        "{name} の宣言をここより前に移すか、{name} 自身の本体からなら let rec で宣言してください"
+                                    )
+                                };
                                 return terr(format!(
-                                    "{name} は、module {m} がこの後ろで宣言する {name} とも、トップレベルの {name} とも読めます(module {m} の {name} を指すなら {m}.{name} と書いてください)"
+                                    "{name} は、module {m} がこの後ろで宣言する {name} とも、トップレベルの {name} とも読めます(module {m} の {name} を指すなら {advice})"
                                 ));
                             }
                             Some(sch)
