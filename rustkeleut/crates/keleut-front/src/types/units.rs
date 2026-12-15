@@ -355,7 +355,7 @@ impl Tc {
             let fail = |msg: String| Err(Fail::Import(n.span, msg));
             let pick = |name: &str,
                         pubs: &[(String, PubEntry)],
-                        all: &[String],
+                        declared: bool,
                         what: &str,
                         out: &mut Vec<Bind>|
              -> R<()> {
@@ -365,7 +365,7 @@ impl Tc {
                     .map(|(_, e)| e)
                     .collect();
                 if es.is_empty() {
-                    if all.iter().any(|y| y == name) {
+                    if declared {
                         return Err(Fail::Import(
                             n.span,
                             format!("{src} の {what} は公開されていません"),
@@ -382,20 +382,20 @@ impl Tc {
                 Ok(())
             };
             match n.path.as_slice() {
-                [x] => pick(x, &tbl.pubs, &tbl.all, x, &mut out)?,
+                [x] => pick(x, &tbl.pubs, tbl.all.iter().any(|y| y == x), x, &mut out)?,
                 [m, x] => {
                     // 同じ名前の module のブロックは、全部で 1 個の module である。
                     // すべてのブロックのメンバを、書いた順に並べて探す。
                     let mut found = false;
                     let mut ms: Vec<(String, PubEntry)> = Vec::new();
-                    let mut all: Vec<String> = Vec::new();
+                    let mut declared = false;
                     for (y, e) in &tbl.pubs {
                         if let PubEntry::Module(_, b_ms, b_all) = e
                             && y == m
                         {
                             found = true;
                             ms.extend(b_ms.iter().filter(|(y, _)| y == x).cloned());
-                            all.extend_from_slice(b_all);
+                            declared |= b_all.iter().any(|y| y == x);
                         }
                     }
                     if !found {
@@ -404,7 +404,7 @@ impl Tc {
                         }
                         return fail(format!("{src} に {m} という公開の宣言はありません"));
                     }
-                    pick(x, &last_values(ms), &all, &format!("{m}.{x}"), &mut out)?;
+                    pick(x, &last_values(ms), declared, &format!("{m}.{x}"), &mut out)?;
                 }
                 _ => return super::bug("import の名前に含まれる . は 1 個まで"),
             }
