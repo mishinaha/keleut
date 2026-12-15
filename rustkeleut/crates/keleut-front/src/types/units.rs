@@ -16,7 +16,7 @@
 
 use super::decls::mark_spelling;
 use super::elab::pat_var_names;
-use super::fx::HashMap;
+use super::fx::{HashMap, HashSet};
 use super::{Env, Fail, GRef, Oid, R, Tc, Ty, UnitId, at, terr};
 use crate::ast::{Decl, DeclKind, ImportDecl, NodeId};
 use crate::pos::Span;
@@ -134,6 +134,19 @@ pub(crate) enum ImportKind {
 /// 持ち主は、コンストラクタなら型の名前、クラスのメソッドの非修飾名なら `"method"`、それ以外は空文字列である。
 pub(crate) type Claims = HashMap<(ImportKind, String), (String, String, String)>;
 
+/// 同じ名前の `pub` の値が 2 回以上宣言されていれば、最後の宣言だけを残す(Diktor の `last_values`)。
+/// 値でない項目は残す。
+fn last_values(entries: Vec<(String, PubEntry)>) -> Vec<(String, PubEntry)> {
+    let mut seen: HashSet<String> = HashSet::default();
+    let mut out: Vec<(String, PubEntry)> = entries
+        .into_iter()
+        .rev()
+        .filter(|(x, e)| !matches!(e, PubEntry::Value(..)) || seen.insert(x.clone()))
+        .collect();
+    out.reverse();
+    out
+}
+
 fn gref_key(g: &GRef) -> String {
     match g {
         GRef::Builtin(s) => format!("b:{s}"),
@@ -224,29 +237,18 @@ pub(crate) fn import_claims(tc: &Tc, binds: &[Bind]) -> R<Claims> {
 impl Tc {
     /// 単位の公開表を作る(Diktor の `public_table`)。
     pub(crate) fn public_table(&mut self, unit: UnitId, env: &Env, raw: &[Skel]) -> UnitTable {
-        let mut entries = self.scan_public(unit, env, "", raw);
-        // 同じ名前の `pub` の値が 2 回以上宣言されていれば、最後の宣言だけを公開する。
-        let mut kept = Vec::new();
-        for i in 0..entries.len() {
-            let (p, x, e) = &entries[i];
-            let dup = *p
-                && matches!(e, Some(PubEntry::Value(..)))
-                && entries[i + 1..]
-                    .iter()
-                    .any(|(p2, y, e2)| *p2 && y == x && matches!(e2, Some(PubEntry::Value(..))));
-            kept.push(!dup);
-        }
-        let mut k = kept.into_iter();
-        entries.retain(|_| k.next().unwrap_or(true));
+        let entries = self.scan_public(unit, env, "", raw);
         UnitTable {
             all: entries.iter().map(|(_, x, _)| x.clone()).collect(),
-            pubs: entries
-                .into_iter()
-                .filter_map(|(p, x, e)| match e {
-                    Some(e) if p => Some((x, e)),
-                    _ => None,
-                })
-                .collect(),
+            pubs: last_values(
+                entries
+                    .into_iter()
+                    .filter_map(|(p, x, e)| match e {
+                        Some(e) if p => Some((x, e)),
+                        _ => None,
+                    })
+                    .collect(),
+            ),
         }
     }
 
@@ -382,19 +384,27 @@ impl Tc {
             match n.path.as_slice() {
                 [x] => pick(x, &tbl.pubs, &tbl.all, x, &mut out)?,
                 [m, x] => {
-                    let found = tbl.pubs.iter().find_map(|(y, e)| match e {
-                        PubEntry::Module(_, ms, all) if y == m => Some((ms, all)),
-                        _ => None,
-                    });
-                    match found {
-                        None => {
-                            if tbl.all.iter().any(|y| y == m) {
-                                return fail(format!("{src} の {m} は公開されていません"));
-                            }
-                            return fail(format!("{src} に {m} という公開の宣言はありません"));
+                    // 同じ名前の module のブロックは、全部で 1 個の module である。
+                    // すべてのブロックのメンバを、書いた順に並べて探す。
+                    let mut found = false;
+                    let mut ms: Vec<(String, PubEntry)> = Vec::new();
+                    let mut all: Vec<String> = Vec::new();
+                    for (y, e) in &tbl.pubs {
+                        if let PubEntry::Module(_, b_ms, b_all) = e
+                            && y == m
+                        {
+                            found = true;
+                            ms.extend(b_ms.iter().filter(|(y, _)| y == x).cloned());
+                            all.extend_from_slice(b_all);
                         }
-                        Some((ms, all)) => pick(x, ms, all, &format!("{m}.{x}"), &mut out)?,
                     }
+                    if !found {
+                        if tbl.all.iter().any(|y| y == m) {
+                            return fail(format!("{src} の {m} は公開されていません"));
+                        }
+                        return fail(format!("{src} に {m} という公開の宣言はありません"));
+                    }
+                    pick(x, &last_values(ms), &all, &format!("{m}.{x}"), &mut out)?;
                 }
                 _ => return super::bug("import の名前に含まれる . は 1 個まで"),
             }
