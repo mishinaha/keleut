@@ -1911,7 +1911,7 @@ impl Tc {
                                     format!("{m}.{name} と書いてください")
                                 } else {
                                     format!(
-                                        "{name} の宣言をここより前に移すか、{name} 自身の本体からなら let rec で宣言してください"
+                                        "{name} の宣言をここより前に移すか、{name} に完全なシグネチャを付けて {m}.{name} と書いてください"
                                     )
                                 };
                                 return terr(format!(
