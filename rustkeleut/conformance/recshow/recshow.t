@@ -157,3 +157,16 @@ nomatch.kir は、nomatch.kirt を keleut kir asm でバイナリに変換した
   cancel 節で例外が抑制されました: handle のどの節にも一致しません: Two.b2({a = 1, b = 2, c = 3},)
   実行時エラー: handle のどの節にも一致しません: Two.b2({a = 1, b = 2, c = 3},)
   [3]
+
+<値> の表記が 32,768 バイトを超えるときは、途中で打ち切り、末尾に 17 バイトの印 …(以下省略) を付ける(IRSpec 付録 B)。
+9 番では、引数の組の全体を 1 つの表記として数える。
+nomatch2.kirt は、nomatch.kirt と同じ手順で nomatch2.kel から作った。操作 b2 は、16,384 バイトの文字列 2 個を引数に取る。
+どちらの引数も単独では上限に届かないが、組の表記は上限を超える:
+
+  $ keleut kir dis nomatch2.kir | cmp - nomatch2.kirt && echo same
+  same
+  $ keleut run nomatch2.kir 2> nomatch2.err; echo "exit: $?"
+  exit: 3
+  $ sed -n 's/^.*: handle のどの節にも一致しません: Two\.b2//p' nomatch2.err > nomatch2.val; while IFS= read -r line; do echo "$(printf '%s' "$line" | wc -c) $(printf '%s' "$line" | head -c 12) .. $(printf '%s' "$line" | tail -c 25)"; done < nomatch2.val
+  32785 ("xxxxxxxxxx .. xxxxxxxx…(以下省略)
+  32785 ("xxxxxxxxxx .. xxxxxxxx…(以下省略)

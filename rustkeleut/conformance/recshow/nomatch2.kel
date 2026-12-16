@@ -1,0 +1,15 @@
+extern "prim" let __string_concat(x: String, y: String): String
+effect A = { a: () => {} }
+effect Fail = { fail: () => {} }
+effect Two = { a2: (Int32) => Int32, b2: (String, String) => Int32 }
+let rec dbl(n: Int32, s: String): String = if n == 0 then s else dbl(n - 1, __string_concat(s, s))
+let s = dbl(14, "x")
+let x(): Int32 @ {Two} = perform b2(s, s)
+let inner(): Int32 = x() handle { case a2(n) => resume(n) case b2(n, m) => resume(0) }
+let r = (perform fail() handle {
+    case a() => resume()
+    case cancel => { let _ = inner(); {} }
+  }) handle {
+  case fail() => {}
+}
+let z = inner()

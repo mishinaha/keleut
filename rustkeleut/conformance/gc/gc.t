@@ -114,3 +114,29 @@ f の各段で、ハンドラ式の本体が 3,000 段の非末尾の再帰の�
   > EOF
   $ (ulimit -v 1048576; keleut run --backend interp contbuf.kel)
   4000
+
+実行時エラーの診断に書く値の表記は 32,768 バイトで打ち切る(IRSpec 付録 B)ので、診断が使うメモリは値の大きさによらない。
+次の 2 つは、表記の全体を作ると数 GiB を超える値の照合に失敗する。
+仮想メモリを制限しても、アロケータの予備領域を使い切って 134 で終わることはなく、cancel 節を実行して 3 で終わる。
+
+  $ cat > bigstr.kel <<'EOF'
+  > let rec dbl(n: Int32, s: String): String = if n == 0 then s else dbl(n - 1, s + s)
+  > let rec mk(n: Int32, s: String, t: List[String]): List[String] = if n == 0 then t else mk(n - 1, s, Cons(s, t))
+  > let go(): Int32 = finally_(fn() => echoln("cleanup"), fn() => mk(1000, dbl(22, "a"), Nil) match { case Nil => 1 })
+  > echoln(show(go()))
+  > EOF
+  $ (ulimit -v 1048576; keleut run --backend interp bigstr.kel 2> bigstr.err); echo "exit: $?"; tail -c 25 bigstr.err
+  cleanup
+  exit: 3
+  aaaaaaa…(以下省略)
+  $ cat > dag30.kel <<'EOF'
+  > newtype T = L | N(T, T)
+  > let rec mk(n: Int32, t: T): T = if n == 0 then t else mk(n - 1, N(t, t))
+  > let go(): Int32 =
+  >   finally_(fn() => echoln("cleanup"), fn() => mk(30, L) match { case L => 1 })
+  > echoln(show(go()))
+  > EOF
+  $ (ulimit -v 1048576; keleut run --backend interp dag30.kel 2> dag30.err); echo "exit: $?"; tail -c 25 dag30.err
+  cleanup
+  exit: 3
+  N(L, L)…(以下省略)
