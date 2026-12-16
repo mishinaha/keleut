@@ -1,0 +1,3 @@
+let f[R](t: {_item: Int32 extends R}): String = t match { case {_item = 0, ...r} => "z" }
+echoln(f((0, 5)))
+echoln(f((1, 5)))

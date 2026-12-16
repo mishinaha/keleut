@@ -1,0 +1,3 @@
+newtype Res[A, E] = Ok(A) | Err(E)
+let f(r: Res[Int32, Never]): Int32 = r match { case Ok(n) => n }
+echoln(show(f(Ok(1))))

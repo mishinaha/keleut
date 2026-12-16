@@ -1,0 +1,3 @@
+let f(ev, on: Boolean): Int32 = (ev, on) match { case (#Click(n), true) => n case (_, false) => 0 }
+echoln(show(f(#Click(7), true)))
+echoln(show(f(#Key, true)))

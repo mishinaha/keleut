@@ -923,6 +923,17 @@ numeric/0033-erange10.kel	numeric.t:591
 numeric/0034-erange11.kel	numeric.t:604	
 numeric/0035-erange12.kel	numeric.t:613	
 numeric/0036-erange13.kel	numeric.t:619	
+numeric/0037-cxradix.kel	numeric.t:648	
+numeric/0038-cxfloat.kel	numeric.t:684	
+numeric/0039-cxneg.kel	numeric.t:707	
+numeric/0040-cxrun.kel	numeric.t:722	
+numeric/0041-dupnew.kel	numeric.t:736	
+numeric/0042-dupsame.kel	numeric.t:766	
+numeric/0043-dupmiss.kel	numeric.t:793	
+numeric/0044-dupdistinct.kel	numeric.t:804	
+numeric/0045-cxopen.kel	numeric.t:843	
+numeric/0046-cxopenrec.kel	numeric.t:857	
+numeric/0047-cxnever.kel	numeric.t:871	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude
