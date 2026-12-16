@@ -167,6 +167,28 @@ nomatch2.kirt は、nomatch.kirt と同じ手順で nomatch2.kel から作った
   same
   $ keleut run nomatch2.kir 2> nomatch2.err; echo "exit: $?"
   exit: 3
-  $ sed -n 's/^.*: handle のどの節にも一致しません: Two\.b2//p' nomatch2.err > nomatch2.val; while IFS= read -r line; do echo "$(printf '%s' "$line" | wc -c) $(printf '%s' "$line" | head -c 12) .. $(printf '%s' "$line" | tail -c 25)"; done < nomatch2.val
+  $ sed -n 's/^.*: handle のどの節にも一致しません: Two\.b2//p' nomatch2.err > nomatch2.val; while IFS= read -r line; do printf '%s %s .. %s\n' "$(printf '%s' "$line" | wc -c)" "$(printf '%s' "$line" | head -c 12)" "$(printf '%s' "$line" | tail -c 25)"; done < nomatch2.val
   32785 ("xxxxxxxxxx .. xxxxxxxx…(以下省略)
   32785 ("xxxxxxxxxx .. xxxxxxxx…(以下省略)
+
+打ち切ったレコードの表記では、フィールドを書く順序によって、残る部分が変わる。
+RustKeleut は正準なレイアウトの順に書くので a の途中で切れ、Diktor は作った順に書くので b の途中で切れる。
+期待出力や Diktor と比べるとき、kconform は、抑制の記録の行の最初のレコードの { より後ろを除く。
+ここでは、同じ文字の並びを 1 文字に縮めて書く:
+
+  $ cat > t13.kel <<'EOF'
+  > let z = {a = 0, b = 0}
+  > let rec dbl(n: Int32, s: String): String = if n == 0 then s else dbl(n - 1, s + s)
+  > let go(): Int32 = {
+  >   let r = {b = dbl(15, "b"), a = dbl(15, "a")}
+  >   finally_(fn() => (r, 1) match { case (_, 2) => () }, fn() => (r, 1) match { case (_, 2) => 1 })
+  > }
+  > echoln(show(go()))
+  > EOF
+  $ keleut run t13.kel 2> t13.err; echo "exit: $?"
+  exit: 3
+  $ sed 's/aaaa*/a/g; s/bbbb*/b/g' t13.err
+  ⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています
+  ⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています
+  cancel 節で例外が抑制されました: match のどの節にも一致しません: ({a = "a…(以下省略)
+  実行時エラー: match のどの節にも一致しません: ({a = "a…(以下省略)
