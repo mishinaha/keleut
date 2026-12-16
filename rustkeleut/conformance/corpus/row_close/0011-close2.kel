@@ -1,0 +1,1 @@
+let f[R](p: {x: #A | R, y: Boolean}): Int32 = p match { case {y = true, x = #A} => 1 case {y = false, x = #A} => 2 }

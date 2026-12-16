@@ -1,0 +1,1 @@
+let f(p) = p match { case {y = true, x = #A} => 1 case {y = false, x = #B} => 2 }

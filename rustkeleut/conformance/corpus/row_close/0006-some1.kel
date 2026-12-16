@@ -1,0 +1,1 @@
+let f(o) = o match { case Some(#A) => 1 case None => 2 }

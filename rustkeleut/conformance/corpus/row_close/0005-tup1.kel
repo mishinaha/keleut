@@ -1,0 +1,3 @@
+let g[R](p: (Boolean, #A | R)): Int32 = p match { case (true, #A) => 1 case (false, _) => 2 }
+let h[R](p: (#A | R, Boolean)): Int32 = p match { case (#A, true) => 1 case (_, false) => 2 }
+let k[R, S](p: (#A | R, #B | S)): Int32 = p match { case (#A, _) => 1 case (_, #B) => 2 }

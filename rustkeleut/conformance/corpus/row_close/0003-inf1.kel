@@ -1,0 +1,1 @@
+let g(p) = p match { case {x = #A, y = true} => 1 case {x = _, y = false} => 2 }

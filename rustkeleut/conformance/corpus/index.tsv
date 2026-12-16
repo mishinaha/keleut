@@ -1133,6 +1133,21 @@ rigid_empty_row/0007-clsfnrigid.kel	rigid_empty_row.t:75
 rigid_empty_row/0008-clsfnrigidtp.kel	rigid_empty_row.t:86	
 rigid_empty_row/0009-clsfnomit.kel	rigid_empty_row.t:95	
 rigid_empty_row/0010-clsrecomit.kel	rigid_empty_row.t:104	
+row_close/0001-lab1.kel	row_close.t:10	
+row_close/0002-lab2.kel	row_close.t:19	
+row_close/0003-inf1.kel	row_close.t:34	?
+row_close/0004-inf2.kel	row_close.t:41	?
+row_close/0005-tup1.kel	row_close.t:51	?
+row_close/0006-some1.kel	row_close.t:68	?
+row_close/0007-some2.kel	row_close.t:74	?
+row_close/0008-guard.kel	row_close.t:80	?
+row_close/0009-omit.kel	row_close.t:90	?
+row_close/0010-close1.kel	row_close.t:100	?
+row_close/0011-close2.kel	row_close.t:107	?
+row_close/0012-ann1.kel	row_close.t:118	?
+row_close/0013-ann2.kel	row_close.t:125	?
+row_close/0014-eq1.kel	row_close.t:131	?
+row_close/0015-eq2.kel	row_close.t:140	?
 run_exit/0001-exitok.kel	run_exit.t:10	
 run_exit/0002-exittype.kel	run_exit.t:23	
 run_exit/0003-exitrt.kel	run_exit.t:68	

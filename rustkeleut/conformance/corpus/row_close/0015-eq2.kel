@@ -1,0 +1,2 @@
+let g(p: (Boolean, #A)) = { let n = p match { case (true, #A) => 1 case (false, _) => 2 }; p }
+echoln(show(g((true, #A)) == g((false, #A))))

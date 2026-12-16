@@ -1,0 +1,1 @@
+let f(b, x) = (b, x) match { case (true, #A) => 1 case (true, #B) => 2 case (false, _) => 3 }
