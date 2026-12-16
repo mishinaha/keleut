@@ -102,7 +102,8 @@ pub struct Decls {
     pub module_val_synonyms: JMap<(String, Oid), Oid>,
     pub con_hints: JMap<Oid, Vec<Oid>>,
     pub val_synonyms: JMap<Oid, Vec<Oid>>,
-    /// 修飾名から引く、最後の宣言の可視性。診断の候補を選ぶためだけに使う。
+    /// 修飾名から引く、最後の宣言の可視性。
+    /// まだ環境にない名前を診断の候補に挙げるかどうかを決めるためだけに使う。
     pub value_visibility: JMap<Oid, Visibility>,
     /// 値の宣言ノードの番号([`super::GRef::Decl`] が持つもの)から引く可視性。参照の検査に使う。
     /// 1 個の module に `pub` の有無の違う同じ名前の値を宣言できるので、名前でなく宣言ごとに持つ。

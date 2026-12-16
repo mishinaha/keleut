@@ -301,7 +301,7 @@ impl Tc {
         Ok(())
     }
 
-    fn unbound_value(&mut self, name: &str, scoped: Option<Oid>) -> R<Ty> {
+    fn unbound_value(&mut self, env: &Env, name: &str, scoped: Option<Oid>) -> R<Ty> {
         match scoped {
             Some(_) => terr(format!("未束縛の変数: {name}")),
             None => {
@@ -309,7 +309,14 @@ impl Tc {
                 let qs: Vec<Oid> = self
                     .val_synonym_candidates(o)
                     .into_iter()
-                    .filter(|q| self.d.value_visibility.get(q).is_none_or(|v| v.vis_pub))
+                    .filter(|q| {
+                        // 修飾名がこの位置の環境にあれば、それが指す宣言の可視性で決める。
+                        let v = match env.tops.get(&*self.name_of(*q)) {
+                            Some(GRef::Decl(decl, _)) => self.d.decl_visibility.get(decl),
+                            _ => self.d.value_visibility.get(q),
+                        };
+                        v.is_none_or(|v| v.vis_pub)
+                    })
                     .collect();
                 if qs.is_empty() {
                     terr(format!("未束縛の変数: {name}"))
@@ -1963,10 +1970,10 @@ impl Tc {
                                     if upper_initial(last) {
                                         self.elab_construct(env, level, node, li, None, &[])
                                     } else {
-                                        self.unbound_value(&show_long_id(li), scoped)
+                                        self.unbound_value(env, &show_long_id(li), scoped)
                                     }
                                 }
-                                _ => self.unbound_value(&show_long_id(li), scoped),
+                                _ => self.unbound_value(env, &show_long_id(li), scoped),
                             },
                         }
                     }
