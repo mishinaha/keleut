@@ -102,7 +102,11 @@ pub struct Decls {
     pub module_val_synonyms: JMap<(String, Oid), Oid>,
     pub con_hints: JMap<Oid, Vec<Oid>>,
     pub val_synonyms: JMap<Oid, Vec<Oid>>,
+    /// 修飾名から引く、最後の宣言の可視性。診断の候補を選ぶためだけに使う。
     pub value_visibility: JMap<Oid, Visibility>,
+    /// 値の宣言ノードの番号([`super::GRef::Decl`] が持つもの)から引く可視性。参照の検査に使う。
+    /// 1 個の module に `pub` の有無の違う同じ名前の値を宣言できるので、名前でなく宣言ごとに持つ。
+    pub decl_visibility: JMap<NodeId, Visibility>,
     pub con_visibility: JMap<Oid, Visibility>,
     pub decl_module: JMap<NodeId, String>,
     pub aliases: JMap<Oid, Rc<AliasInfo>>,
@@ -152,6 +156,7 @@ macro_rules! each_table {
         $self.con_hints.$op();
         $self.val_synonyms.$op();
         $self.value_visibility.$op();
+        $self.decl_visibility.$op();
         $self.con_visibility.$op();
         $self.decl_module.$op();
         $self.aliases.$op();
@@ -536,9 +541,9 @@ impl Tc {
         }
     }
 
-    /// 値 `oid` を現在の module から参照できなければ、型エラーにする(Diktor の `check_value_visible` に対応する)。
-    pub(crate) fn check_value_visible(&self, oid: Oid) -> R<()> {
-        match self.d.value_visibility.get(&oid) {
+    /// 参照 `oid` が解決した宣言 `decl` を現在の module から参照できなければ、型エラーにする(Diktor の `check_value_visible` に対応する)。
+    pub(crate) fn check_value_visible(&self, oid: Oid, decl: NodeId) -> R<()> {
+        match self.d.decl_visibility.get(&decl) {
             Some(v) if !self.visible_here(v) => terr(format!(
                 "{} は module {} の外からは参照できません(pub を付けてください)",
                 self.display_of(oid),

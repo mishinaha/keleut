@@ -1925,9 +1925,11 @@ impl Tc {
                 };
                 match outer {
                     Some(sch) => {
-                        let o = self.intern(&name);
-                        self.check_value_visible(o)?;
                         if let Some(g) = env.tops.get(name.as_str()) {
+                            if let GRef::Decl(decl, _) = g {
+                                let o = self.intern(&name);
+                                self.check_value_visible(o, *decl)?;
+                            }
                             self.set_resolved(node.meta.id, Resolved::Var(g.clone()));
                         }
                         self.use_scheme(node, level, sch)

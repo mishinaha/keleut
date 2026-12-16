@@ -5,7 +5,7 @@
 use super::decls::{mark_spelling, marks_unit, unit_of_spelling};
 use super::fx::{HashMap, HashSet};
 use super::{R, Tc, UnitId, at, display, noimpl, terr};
-use crate::ast::{Decl, DeclKind, LetBinding, Newtype, Pat, PatKind};
+use crate::ast::{Decl, DeclKind, LetBinding, Newtype, NodeId, Pat, PatKind};
 
 /// `spell` が内部名(単位の接頭辞 `%N.` を付けた名前)を登録する表の種類である。
 ///
@@ -230,15 +230,14 @@ impl Tc {
         Ok(qual)
     }
 
-    fn vis(&mut self, sname: &str, x: &str, is_pub: bool) {
+    fn vis(&mut self, decl: NodeId, sname: &str, x: &str, is_pub: bool) {
         let o = self.intern(&format!("{sname}.{x}"));
-        self.d.value_visibility.insert(
-            o,
-            super::decls::Visibility {
-                vis_module: sname.to_string(),
-                vis_pub: is_pub,
-            },
-        );
+        let v = super::decls::Visibility {
+            vis_module: sname.to_string(),
+            vis_pub: is_pub,
+        };
+        self.d.decl_visibility.insert(decl, v.clone());
+        self.d.value_visibility.insert(o, v);
     }
 
     fn rename_binding(mut b: LetBinding, name: String) -> LetBinding {
@@ -278,7 +277,7 @@ impl Tc {
                 PatKind::Var(x) => {
                     let x = x.clone();
                     self.claim_val(mname, sname, &x, class_methods)?;
-                    self.vis(sname, &x, b.is_pub);
+                    self.vis(b.meta.id, sname, &x, b.is_pub);
                     let b2 = Tc::rename_binding(b, format!("{sname}.{x}"));
                     vec![record_module(self, DeclKind::Let(b2))]
                 }
@@ -295,7 +294,7 @@ impl Tc {
                         PatKind::Var(x) => {
                             let x = x.clone();
                             self.claim_val(mname, sname, &x, class_methods)?;
-                            self.vis(sname, &x, b.is_pub);
+                            self.vis(b.meta.id, sname, &x, b.is_pub);
                             out.push(Tc::rename_binding(b, format!("{sname}.{x}")));
                         }
                         _ => return terr("module 内の let rec はパターン束縛にできません"),
@@ -306,7 +305,7 @@ impl Tc {
             kind @ DeclKind::Instance(_) => vec![record_module(self, kind)],
             DeclKind::Extern(mut ex) => {
                 self.claim_val(mname, sname, &ex.name, class_methods)?;
-                self.vis(sname, &ex.name, ex.is_pub);
+                self.vis(meta.id, sname, &ex.name, ex.is_pub);
                 ex.name = format!("{sname}.{}", ex.name);
                 vec![record_module(self, DeclKind::Extern(ex))]
             }
