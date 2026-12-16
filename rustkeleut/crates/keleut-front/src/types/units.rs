@@ -16,6 +16,7 @@
 
 use super::decls::mark_spelling;
 use super::elab::pat_var_names;
+use super::flatten::qualified_clash;
 use super::fx::{HashMap, HashSet};
 use super::{Env, Fail, GRef, Oid, R, Tc, Ty, UnitId, at, terr};
 use crate::ast::{Decl, DeclKind, ImportDecl, NodeId};
@@ -129,11 +130,13 @@ pub(crate) enum ImportKind {
     Ctor,
     Class,
     Module,
+    /// 値の修飾名 `M.x`。module の公開の値と、型クラスのメソッドを数える。
+    Qual,
 }
 
 /// import した名前の表である。
 /// キーは(種類, 名前)で、値は(参照先の宣言を識別する文字列, import 元のパス, 持ち主)である。
-/// 持ち主は、コンストラクタなら型の名前、クラスのメソッドの非修飾名なら `"method"`、それ以外は空文字列である。
+/// 持ち主は、コンストラクタなら型の名前、クラスのメソッドの非修飾名なら `"method"`、修飾名なら `"class"` か `"module"`、それ以外は空文字列である。
 pub(crate) type Claims = HashMap<(ImportKind, String), (String, String, String)>;
 
 /// 同じ名前の `pub` の値が 2 回以上宣言されていれば、最後の宣言だけを残す(Diktor の `last_values`)。
@@ -217,16 +220,29 @@ pub(crate) fn import_claims(tc: &Tc, binds: &[Bind]) -> R<Claims> {
                 for (m, _) in methods {
                     c.claim(ImportKind::Value, m, format!("m:{q}.{m}"), "method")?;
                 }
+                for (m, _) in methods {
+                    let key = format!("m:{q}.{m}");
+                    c.claim(ImportKind::Qual, &format!("{x}.{m}"), key, "class")?;
+                }
             }
             PubEntry::Module(sm, members, _) => {
                 c.claim(ImportKind::Module, x, sm.clone(), "")?;
                 for (y, e) in members {
-                    if let PubEntry::Type(o, cs) = e {
-                        // module と同名の型(コンパニオン型)は module 名で型として参照できるので、型の名前としても登録する。
-                        if y == x {
-                            c.claim(ImportKind::Type, x, tc.name_of(*o).to_string(), "")?;
+                    match e {
+                        PubEntry::Type(o, cs) => {
+                            // module と同名の型(コンパニオン型)は module 名で型として参照できるので、型の名前としても登録する。
+                            if y == x {
+                                c.claim(ImportKind::Type, x, tc.name_of(*o).to_string(), "")?;
+                            }
+                            c.ctors(tc, cs, y)?;
                         }
-                        c.ctors(tc, cs, y)?;
+                        // キーは宣言ごとでなく修飾名ごとに作る。
+                        // 1 個の module は同じ名前の値を 2 回以上宣言でき、それは衝突ではない。
+                        PubEntry::Value(..) => {
+                            let key = format!("v:{sm}.{y}");
+                            c.claim(ImportKind::Qual, &format!("{x}.{y}"), key, "module")?;
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -425,12 +441,19 @@ impl Tc {
     /// ファイルのトップレベルの宣言が、import した名前と衝突していないかを検査する(Diktor の `check_own_clashes`)。
     ///
     /// クラスのメソッドとして import された非修飾名は、同じ名前の値を宣言しても衝突にしない。
+    /// ファイルの中の module の値(`pub` のないものも含む)と import したクラスのメソッド、ファイルの中のクラスのメソッドと import した module の公開の値が、同じ修飾名を持つことも拒否する。
     pub(crate) fn check_own_clashes(seen: &Claims, raw: &[Skel]) -> R<()> {
         let clash = |kind: ImportKind, name: &str| -> R<()> {
             match seen.get(&(kind, name.to_string())) {
                 Some((_, _, o)) if o == "method" => Ok(()),
                 Some(_) => terr(format!("{name} は import した名前と同じです")),
                 None => Ok(()),
+            }
+        };
+        let clash_qual = |owner: &str, m: &str, x: &str| -> R<()> {
+            match seen.get(&(ImportKind::Qual, format!("{m}.{x}"))) {
+                Some((_, _, o)) if o == owner => qualified_clash(m, x),
+                _ => Ok(()),
             }
         };
         let clash_ctors = |ctors: &[String]| -> R<()> {
@@ -459,9 +482,25 @@ impl Tc {
                         clash_ctors(cs)?;
                     }
                     SkelKind::Type(_, n) | SkelKind::Effect(_, n) => clash(ImportKind::Type, n)?,
-                    SkelKind::Class(_, n, _) => clash(ImportKind::Class, n)?,
+                    SkelKind::Class(_, n, vals) => {
+                        clash(ImportKind::Class, n)?;
+                        for x in vals {
+                            clash_qual("module", n, x)?;
+                        }
+                    }
                     SkelKind::Module(_, m, body) => {
                         clash(ImportKind::Module, m)?;
+                        for b in body {
+                            let r = match &b.kind {
+                                SkelKind::Let(bs) => bs
+                                    .iter()
+                                    .flat_map(|b| &b.names)
+                                    .try_for_each(|x| clash_qual("class", m, x)),
+                                SkelKind::Extern(_, x) => clash_qual("class", m, x),
+                                _ => Ok(()),
+                            };
+                            at(b.span, r)?;
+                        }
                         for b in body {
                             if let SkelKind::Newtype(_, _, cs) = &b.kind {
                                 clash_ctors(cs)?;
@@ -496,7 +535,6 @@ impl Tc {
                     let q = self.name_of(*o).to_string();
                     let k = self.intern(x);
                     self.d.unit_classes.insert((unit, k), *o);
-                    self.d.unit_qualifiers.insert((unit, x.clone()), q.clone());
                     // メソッドは修飾名と非修飾名の両方で参照できる。
                     // 非修飾名がすでに環境にあれば、先にある束縛を残す。
                     for (m, t) in methods {
@@ -508,7 +546,7 @@ impl Tc {
                     }
                 }
                 PubEntry::Module(sm, members, _) => {
-                    self.d.unit_qualifiers.insert((unit, x.clone()), sm.clone());
+                    self.d.unit_modules.insert((unit, x.clone()), sm.clone());
                     for (y, e) in members {
                         match e {
                             PubEntry::Value(t, g) => {
@@ -520,6 +558,9 @@ impl Tc {
                                     let k = self.intern(x);
                                     self.d.unit_synonyms.insert((unit, k), *o);
                                 }
+                                // 修飾名 `M.T` で参照できるのは、公開表に入った型だけである。
+                                let k = self.intern(&format!("{x}.{y}"));
+                                self.d.unit_synonyms.insert((unit, k), *o);
                                 self.apply_ctors(unit, cs);
                             }
                             _ => {}

@@ -4,7 +4,7 @@
 //! 組み込みの型、エフェクト、型クラス、操作の登録もここで行う。
 
 use super::fx::{HashMap, JMap, JSet};
-use super::{GRef, Kind, Oid, R, Tc, Ty, TyNode, UnitId, VarInfo, display, terr};
+use super::{Env, GRef, Kind, Oid, R, Tc, Ty, TyNode, UnitId, VarInfo, display, terr};
 use crate::ast::{NodeId, TypeExp, TypeParam};
 use std::rc::Rc;
 
@@ -96,7 +96,9 @@ pub struct Decls {
     pub unit_synonyms: JMap<(UnitId, Oid), Oid>,
     pub unit_ctors: JMap<(UnitId, Oid), Oid>,
     pub unit_classes: JMap<(UnitId, Oid), Oid>,
-    pub unit_qualifiers: JMap<(UnitId, String), String>,
+    /// (単位, module の名前)から module の内部名を引く表。
+    /// 型クラスは module と同じ名前を持てるので、この表には入れず、`unit_classes` から引く。
+    pub unit_modules: JMap<(UnitId, String), String>,
     pub con_synonyms: JMap<Oid, Vec<Oid>>,
     pub module_con_synonyms: JMap<(String, Oid), Oid>,
     pub module_val_synonyms: JMap<(String, Oid), Oid>,
@@ -150,7 +152,7 @@ macro_rules! each_table {
         $self.unit_synonyms.$op();
         $self.unit_ctors.$op();
         $self.unit_classes.$op();
-        $self.unit_qualifiers.$op();
+        $self.unit_modules.$op();
         $self.con_synonyms.$op();
         $self.module_con_synonyms.$op();
         $self.module_val_synonyms.$op();
@@ -372,23 +374,34 @@ impl Tc {
         self.resolve_in(&self.d.unit_classes, c)
     }
 
-    /// 修飾名の先頭の要素を、現在の単位の表で内部名に置き換える(Diktor の `qualify` に対応する)。
-    /// `%` で始まる名前と、先頭の要素が表にない名前は、そのまま返す。
-    pub(crate) fn qualify(&self, name: &str) -> String {
-        if name.starts_with('%') {
+    /// 値の修飾名 `M.x` を、現在の単位での内部名に置き換える(Diktor の `resolve_value` に対応する)。
+    ///
+    /// module `M` の値、型クラス `M` のメソッド、接頭辞のない名前の順に、環境 `env` にあるものを探す。
+    /// どれも環境になければ、`name` をそのまま返す。
+    /// 修飾のない名前も、そのまま返す。
+    /// 同じ修飾名を持つ宣言が 2 個以上あれば、平坦化と import の処理がエラーにするので、探す順は結果に影響しない。
+    /// ただし、`--prelude` で差し替えたプレリュードの module と、ユーザの同名の module の値どうしは検査しない。
+    /// その 2 つが同じ名前を持つときは、ユーザの module の値が先に見つかる。
+    pub(crate) fn resolve_value(&mut self, env: &Env, name: &str) -> String {
+        let Some(i) = name.find('.') else {
             return name.to_string();
+        };
+        let (head, rest) = name.split_at(i);
+        let unit = self.d.current_unit;
+        let k = self.intern(head);
+        if let Some(h) = self.d.unit_modules.get(&(unit, head.to_string())) {
+            let q = format!("{h}{rest}");
+            if env.values.contains(q.as_str()) {
+                return q;
+            }
         }
-        match name.find('.') {
-            Some(i) => match self
-                .d
-                .unit_qualifiers
-                .get(&(self.d.current_unit, name[..i].to_string()))
-            {
-                Some(h) => format!("{h}{}", &name[i..]),
-                None => name.to_string(),
-            },
-            None => name.to_string(),
+        if let Some(c) = self.d.unit_classes.get(&(unit, k)) {
+            let q = format!("{}{rest}", self.name_of(*c));
+            if env.values.contains(q.as_str()) {
+                return q;
+            }
         }
+        name.to_string()
     }
 
     /// 名前 `oid` が現在の単位から見えるなら真を返す(Diktor の `visible_in_unit` に対応する)。
@@ -426,9 +439,9 @@ impl Tc {
     }
 
     /// 型の名前を、単位の別名、グローバルな別名の順に引いて解決する(Diktor の `resolve_con_global` に対応する)。
-    pub(crate) fn resolve_con_global(&mut self, c: Oid) -> Oid {
-        let q = self.qualify(&self.name_of(c));
-        let c = self.intern(&q);
+    /// module の型の修飾名 `M.T` も、単位の別名の表から引く。
+    /// 表に項目を持つのは、その単位の module の型と、import した module の公開の型だけである。
+    pub(crate) fn resolve_con_global(&self, c: Oid) -> Oid {
         match self.d.unit_synonyms.get(&(self.d.current_unit, c)) {
             Some(q) => *q,
             None => self.resolve_con_global_only(c),
@@ -436,9 +449,7 @@ impl Tc {
     }
 
     /// 型の名前を、module スコープの別名、単位の別名、グローバルな別名の順に引いて解決する(Diktor の `resolve_con` に対応する)。
-    pub(crate) fn resolve_con(&mut self, c: Oid) -> Oid {
-        let q = self.qualify(&self.name_of(c));
-        let c = self.intern(&q);
+    pub(crate) fn resolve_con(&self, c: Oid) -> Oid {
         match &self.d.current_module {
             Some(m) => match self.d.module_con_synonyms.get(&(m.clone(), c)) {
                 Some(q) => *q,
@@ -572,7 +583,7 @@ impl Tc {
     /// `Q.C` と書けるのは、`Q` が、コンストラクタ `C` を持つ newtype を宣言した module の名前のときだけである。
     /// 所有する型 `owner` が module の宣言であることと、その module の内部名は、可視性の表から分かる。
     /// トップレベルの型と標準環境の型は可視性の表に項目を持たないので、それらのコンストラクタは修飾できない。
-    /// 修飾子は、[`Self::qualify`] と同じく、現在の単位の修飾子の表で内部名に置き換えてから比較する。
+    /// 修飾子は、現在の単位の module の表で内部名に置き換えてから比較する。
     /// 成分が 3 つ以上の名前は、module を入れ子にできないので、つねに拒否する。
     /// 可視性の検査の後に呼ぶ。
     pub(crate) fn check_ctor_qualifier(&self, comps: &[String], owner: Oid) -> R<()> {
@@ -587,7 +598,7 @@ impl Tc {
                 Some(v) => {
                     let h = self
                         .d
-                        .unit_qualifiers
+                        .unit_modules
                         .get(&(self.d.current_unit, q.clone()))
                         .unwrap_or(q);
                     *h == v.vis_module

@@ -17,6 +17,14 @@ enum SpellTable {
     Classes,
 }
 
+/// module `m` の値 `x` と型クラス `m` のメソッド `x` が、同じ修飾名を持つときの型エラー(Diktor の `qualified_clash` に対応する)。
+/// 平坦化と、import した名前との衝突の検査が使う。
+pub(super) fn qualified_clash<T>(m: &str, x: &str) -> R<T> {
+    terr(format!(
+        "module {m} の {x} は型クラス {m} のメソッド {x} と修飾名が衝突します(module か メソッドを改名してください)"
+    ))
+}
+
 impl Tc {
     fn spell(&mut self, unit: UnitId, tbl: SpellTable, name: &str) -> String {
         let q = mark_spelling(unit, name);
@@ -33,11 +41,11 @@ impl Tc {
         q
     }
 
-    fn qualifier(&mut self, unit: UnitId, name: &str) -> String {
+    fn module_spelling(&mut self, unit: UnitId, name: &str) -> String {
         let q = mark_spelling(unit, name);
         if marks_unit(unit) {
             self.d
-                .unit_qualifiers
+                .unit_modules
                 .insert((unit, name.to_string()), q.clone());
         }
         q
@@ -135,12 +143,14 @@ impl Tc {
                 vec![with(DeclKind::Effect(e))]
             }
             DeclKind::Class(mut c) => {
-                self.qualifier(unit, &c.name);
+                for v in &c.vals {
+                    self.claim_method(unit, &c.name, &v.name)?;
+                }
                 c.name = self.spell(unit, SpellTable::Classes, &c.name);
                 vec![with(DeclKind::Class(c))]
             }
             DeclKind::Module(_, mname, body) => {
-                let sname = self.qualifier(unit, &mname);
+                let sname = self.module_spelling(unit, &mname);
                 let mut out = Vec::new();
                 for bnode in body {
                     let span = bnode.meta.span;
@@ -160,6 +170,27 @@ impl Tc {
         })
     }
 
+    /// 型クラス `cname` のメソッド `x` の修飾名が、組み込みの値の修飾名とも、すでに登録した module の値の修飾名とも衝突しないことを確かめる。
+    ///
+    /// 同じファイルの module の値との衝突は、[`Self::claim_val`] が調べる。
+    /// ここで見つかるのは、対話的な実行の前の入力の module の値と、`--prelude` で差し替えたプレリュードの module の値である。
+    /// プレリュードの module の内部名には単位の接頭辞がないので、接頭辞を付けた名前と付けない名前の両方で表を引く。
+    fn claim_method(&mut self, unit: UnitId, cname: &str, x: &str) -> R<()> {
+        let q = format!("{cname}.{x}");
+        if !self.d.in_prelude && self.d.builtin_ops.iter().any(|(o, _)| *o == q) {
+            return terr(format!(
+                "型クラス {cname} の {x} は組み込みの {q} と同名です(組み込みの名前は宣言できません)"
+            ));
+        }
+        let xo = self.intern(x);
+        for m in [mark_spelling(unit, cname), cname.to_string()] {
+            if self.d.module_val_synonyms.get(&(m, xo)).is_some() {
+                return qualified_clash(cname, x);
+            }
+        }
+        Ok(())
+    }
+
     fn claim_val(
         &mut self,
         mname: &str,
@@ -171,9 +202,7 @@ impl Tc {
             .get(mname)
             .is_some_and(|ms| ms.iter().any(|m| m == x))
         {
-            return terr(format!(
-                "module {mname} の {x} は型クラス {mname} のメソッド {x} と修飾名が衝突します(module か メソッドを改名してください)"
-            ));
+            return qualified_clash(mname, x);
         }
         if !self.d.in_prelude && self.is_builtin_value(&format!("{mname}.{x}")) {
             return terr(format!(
@@ -194,6 +223,7 @@ impl Tc {
 
     fn claim_con(
         &mut self,
+        unit: UnitId,
         mname: &str,
         sname: &str,
         name: &str,
@@ -206,6 +236,12 @@ impl Tc {
         self.d
             .module_con_synonyms
             .insert((sname.to_string(), no), qo);
+        // 起点でない単位では、修飾名 `M.T` を単位の別名から引く。
+        if marks_unit(unit) {
+            let short = self.intern(&format!("{mname}.{name}"));
+            let qo = self.intern(&qual);
+            self.d.unit_synonyms.insert((unit, short), qo);
+        }
         let qo = self.intern(&qual);
         let no = self.intern(name);
         self.add_con_hint(no, qo);
@@ -265,12 +301,12 @@ impl Tc {
         };
         Ok(match bnode.kind {
             DeclKind::Newtype(mut n) => {
-                n.name = self.claim_con(mname, sname, &n.name, n.is_pub, toplevel_types)?;
+                n.name = self.claim_con(unit, mname, sname, &n.name, n.is_pub, toplevel_types)?;
                 let n = self.spell_ctors(unit, n);
                 vec![record_module(self, DeclKind::Newtype(n))]
             }
             DeclKind::Type(mut t) => {
-                t.name = self.claim_con(mname, sname, &t.name, t.is_pub, toplevel_types)?;
+                t.name = self.claim_con(unit, mname, sname, &t.name, t.is_pub, toplevel_types)?;
                 vec![record_module(self, DeclKind::Type(t))]
             }
             DeclKind::Let(b) => match &b.name.kind {

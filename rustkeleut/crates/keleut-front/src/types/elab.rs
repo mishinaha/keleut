@@ -1881,7 +1881,7 @@ impl Tc {
                 Ok(t)
             }
             ExpKind::Ident(li) => {
-                let name = self.qualify(&show_long_id(li));
+                let name = self.resolve_value(env, &show_long_id(li));
                 // module の中で修飾せずに書いた名前を、その module が値として宣言しているときは、
                 // 局所の束縛、module が前に束縛した値、module の外に書いたときに指すもの、
                 // module が後ろで宣言する完全なシグネチャの値の順に探す(Diktor の `T.Ident` の分岐)。
