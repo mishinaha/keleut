@@ -464,27 +464,35 @@ impl Tc {
         v
     }
 
+    /// 列ごとに [`Self::close_column`] を適用する。
+    ///
+    /// ある列の行を閉じるかどうかは、ほかの列のパターンで節を絞り込まずに決める。
+    /// 絞り込むと、列の順序、つまり型に書いたフィールドの順序で、型が変わるからである(LangSpec §11.2、§18.3)。
     fn close_variant_rows(&mut self, rows: &[Vec<IPat>], tys: &[Ty]) -> R<()> {
+        for (i, &ty) in tys.iter().enumerate() {
+            let col: Vec<Vec<IPat>> = rows
+                .iter()
+                .filter_map(|r| r.get(i).map(|p| vec![p.clone()]))
+                .collect();
+            self.close_column(&col, ty)?;
+        }
+        Ok(())
+    }
+
+    /// 1 列の行列 `col` の型の行を、ワイルドカードの行がなければ閉じ、コンストラクタの中の列もたどる。
+    fn close_column(&mut self, col: &[Vec<IPat>], ty: Ty) -> R<()> {
         guard()?;
-        let Some((&ty0, tys_tail)) = tys.split_first() else {
-            return Ok(());
-        };
-        if !rows.is_empty() {
-            let ty0 = self.repr(ty0);
-            let has_default = rows.iter().any(|r| matches!(r.first(), Some(IPat::Wild)));
-            let roots = self.roots_of(rows, ty0);
-            if !has_default && !roots.is_empty() {
-                self.close_row(ty0)?;
-            }
-            let ty = self.repr(ty0);
-            for c in &roots {
-                let sp = self.specialize(c, rows);
-                let mut ts = self.sub_types(c, ty)?;
-                ts.extend_from_slice(tys_tail);
-                self.close_variant_rows(&sp, &ts)?;
-            }
-            let dm = default_matrix(rows);
-            self.close_variant_rows(&dm, tys_tail)?;
+        let ty0 = self.repr(ty);
+        let has_default = col.iter().any(|r| matches!(r.first(), Some(IPat::Wild)));
+        let roots = self.roots_of(col, ty0);
+        if !has_default && !roots.is_empty() {
+            self.close_row(ty0)?;
+        }
+        let ty = self.repr(ty0);
+        for c in &roots {
+            let sp = self.specialize(c, col);
+            let ts = self.sub_types(c, ty)?;
+            self.close_variant_rows(&sp, &ts)?;
         }
         Ok(())
     }
