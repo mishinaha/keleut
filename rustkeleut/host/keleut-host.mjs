@@ -564,16 +564,25 @@ function runProgram(dir, META, exit) {
     return new Uint8Array(mem.buffer, p, n).slice();
   }
 
+  // シェイプ shape のラベルの番号の配列を返す。
+  // 登録したシェイプのラベルは変わらないので、シェイプごとに 1 つだけ作って共有する。
+  const labelCache = new Map();
   function shapeLabels(shape) {
-    const n = rt.krt_shape_len(shapes.value, shape);
-    const p = rt.krt_shape_labels(shapes.value, shape);
-    return Array.from(new Uint32Array(mem.buffer, p, n));
+    let labels = labelCache.get(shape);
+    if (labels === undefined) {
+      const n = rt.krt_shape_len(shapes.value, shape);
+      const p = rt.krt_shape_labels(shapes.value, shape);
+      labels = Array.from(new Uint32Array(mem.buffer, p, n));
+      labelCache.set(shape, labels);
+    }
+    return labels;
   }
 
   // 値を表示用のバイト列にする(crate keleut-rt の Rt::show と同じ)。
   // 表記が SHOW_LIMIT バイトを超えるときは、字句の切れ目で打ち切って印を付ける(IRSpec の付録 B)。
   // 深い値でも JS のスタックを使わないように、再帰せずにワークリストでたどる。
   // ワークリストには、要素ではなく要素の並び(値、次の要素の番号、要素の数、閉じる括弧、レコードのラベル)を 1 項目として積む。
+  // レコードのラベルの配列は、シェイプごとに 1 つを共有し、項目はそれを指すだけである。
   // 巨大な配列でも 1 項目で済むので、メモリの使用量が表記の上限で抑えられる。
   // レコードのフィールドは、Rt::show と同じく正準なレイアウトの順に書く。
   // IRSpec の付録 B は、ラベルの違うフィールドどうしの順序をリーダに任せている。
