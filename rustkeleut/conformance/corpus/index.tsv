@@ -482,11 +482,13 @@ import/0019-dia_lib_right.kel	import.t:344	?
 import/0020-dia_main.kel	import.t:349	?
 import/0021-dia_main2.kel	import.t:365	?
 import/0022-pv_lib_a.kel	import.t:381	?
-import/0023-or_lib_p.kel	import.t:448	?
-import/0024-kind_lib_k.kel	import.t:490	?
-import/0025-kind_main.kel	import.t:505	?
-import/0026-blk_lib_m.kel	import.t:547	?
-import/0027-blk_lib_s.kel	import.t:575	?
+import/0023-pv_lib_b.kel	import.t:402	?
+import/0024-or_lib_p.kel	import.t:469	?
+import/0025-kind_lib_k.kel	import.t:511	?
+import/0026-kind_main.kel	import.t:526	?
+import/0027-blk_lib_m.kel	import.t:568	?
+import/0028-blk_lib_s.kel	import.t:596	?
+import/0029-blk_lib_q.kel	import.t:624	?
 instance_fn_only/0001-ifo1.kel	instance_fn_only.t:7	
 instance_fn_only/0002-ifo2.kel	instance_fn_only.t:22	
 instance_fn_only/0003-ifo3.kel	instance_fn_only.t:34	
@@ -800,6 +802,9 @@ module_value_scope/0022-mvs16c.kel	module_value_scope.t:324
 module_value_scope/0023-mvs16d.kel	module_value_scope.t:337	
 module_value_scope/0024-mvs16e.kel	module_value_scope.t:353	
 module_value_scope/0025-mvs17.kel	module_value_scope.t:365	
+module_value_scope/0026-mvs18.kel	module_value_scope.t:381	
+module_value_scope/0027-mvs19.kel	module_value_scope.t:397	
+module_value_scope/0028-mvs20.kel	module_value_scope.t:412	
 neg_rem/0001-neg.kel	neg_rem.t:7	
 neg_rem/0002-rem.kel	neg_rem.t:36	
 neg_rem/0003-minlit.kel	neg_rem.t:60	
@@ -1300,6 +1305,11 @@ visibility/0024-visk.kel	visibility.t:550
 visibility/0025-visp.kel	visibility.t:582	
 visibility/0026-vispub.kel	visibility.t:600	
 visibility/0027-visbi.kel	visibility.t:619	
+visibility/0028-visdecl1.kel	visibility.t:655	
+visibility/0029-visdecl2.kel	visibility.t:672	
+visibility/0030-visdecl3.kel	visibility.t:684	
+visibility/0031-visdecl4.kel	visibility.t:692	
+visibility/0032-visdecl5.kel	visibility.t:703	
 visibility_alias/0001-va1.kel	visibility_alias.t:9	
 visibility_alias/0002-va2.kel	visibility_alias.t:24	
 visibility_alias/0003-va3.kel	visibility_alias.t:38	

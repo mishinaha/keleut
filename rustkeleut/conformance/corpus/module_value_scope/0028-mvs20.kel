@@ -1,0 +1,6 @@
+module M {
+  pub let u(): Float64 @ Blocking = sqrt(16.0)
+  pub extern "C" let sqrt(a: Float64): Float64 @ Blocking
+  pub let sqrt(a: Float64): Float64 @ Blocking = 9.0
+}
+echoln(show(M.u()))

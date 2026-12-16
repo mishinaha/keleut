@@ -1,0 +1,7 @@
+pub type class K[A] { val km: (A) => String }
+pub newtype N = MkN(Int32)
+pub effect E = { op: () => Unit }
+pub type T = Int32
+type class H[A] { val hm: (A) => String }
+pub newtype Q = MkQ(Int32)
+module Q { pub let f: Int32 = 1 }

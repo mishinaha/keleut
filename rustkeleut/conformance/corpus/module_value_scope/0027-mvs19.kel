@@ -1,0 +1,5 @@
+module M {
+  pub extern "C" let show(a: Float64): Float64 @ Blocking
+  pub let u(): Float64 @ Blocking = show(1.0)
+  pub let show(a: Float64): Float64 @ Blocking = 9.0
+}

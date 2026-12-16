@@ -1,0 +1,8 @@
+module M {
+  pub let rec even(n: Int32): Boolean = if n == 0 then true else odd(n - 1)
+  and odd(n: Int32): Boolean = if n == 0 then false else even(n - 1)
+  extern "C" let sqrt(x: Float64): Float64
+}
+echoln(show(M.even(4)))
+module M { let even: Int32 = 0; pub let odd: Int32 = 1; pub let sqrt: Int32 = 2 }
+echoln(show(M.odd) + " " + show(M.sqrt))

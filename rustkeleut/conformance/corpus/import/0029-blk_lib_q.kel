@@ -1,0 +1,4 @@
+pub module P { let a: Int32 = 1; pub let g(): Int32 = a }
+pub module P { pub let a: Int32 = 2 }
+module P { let a: Int32 = 3; let b: Int32 = 4 }
+pub module P { pub let h(): Int32 = a }
