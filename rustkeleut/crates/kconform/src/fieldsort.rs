@@ -12,6 +12,34 @@
 //! 閉じていない文字列、対応の取れない括弧、レコードの形式でない `{` `}` の内容、ラベルの直後以外に現れる ` = ` のどれかを含む表記は、読めない表記として扱う。
 //! このとき [`sort_value`] は `None` を返し、[`sort_line`] は行を変えずに返す。
 //! 誤って読んで並べ替えると実際の差分を隠すので、読める形式を狭くしている。
+//!
+//! 長い表記は、リーダが途中で打ち切って印 [`CUT`] を付けてよい(IRSpec 付録 B)。
+//! 打ち切った後に残る部分は、フィールドを書く順序によって変わるので、並べ替えではそろえられない。
+//! そこで、レコードを含む打ち切った表記は、[`drop_cut_record`] が最初のレコードから後ろを除いてから比較する。
+
+/// 上限で打ち切った表記の末尾に付く印である(`keleut_rt::show::SHOW_CUT` と同じ)。
+const CUT: &[u8] = "…(以下省略)".as_bytes();
+
+/// 打ち切った表記 `v` がレコードを含むとき、最初のレコードの `{` より後ろを印だけに置き換えた表記を返す。
+///
+/// 印で終わらない表記と、レコードを含まない表記には `None` を返す。
+/// レコードを含まない表記は、打ち切った後もリーダの間で同じなので、そのまま比較できる。
+/// 文字列の中の `{` はレコードの始まりではないので、数えない。
+pub fn drop_cut_record(v: &[u8]) -> Option<Vec<u8>> {
+    let body = v.strip_suffix(CUT)?;
+    let mut in_str = false;
+    let mut i = 0;
+    while i < body.len() {
+        match body[i] {
+            b'"' => in_str = !in_str,
+            b'\\' if in_str => i += 1,
+            b'{' if !in_str => return Some([&body[..=i], CUT].concat()),
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
 
 /// 値の表記のトークンである。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -245,6 +273,7 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 }
 
 /// 1 行を受け取り、接頭辞とメッセージの後ろの部分に [`sort_value`] を適用した行を返す。
+/// その部分がレコードを含む打ち切った表記なら、代わりに [`drop_cut_record`] を適用する。
 ///
 /// 接頭辞(`LEADS`)の直後にメッセージ(`MESSAGES`)が続く部分を、ここでは連結と呼ぶ。
 /// 連結の直後から行末まで(IRSpec 付録 B の 3 番と 4 番では `<値>`、9 番では `<操作><値>`)に [`sort_value`] を適用する。
@@ -274,7 +303,7 @@ pub fn sort_line(l: &[u8]) -> Vec<u8> {
     let Some((_, end)) = best.filter(|&(i, _)| panic_at.is_none_or(|p| i < p)) else {
         return l.to_vec();
     };
-    match sort_value(&l[end..]) {
+    match drop_cut_record(&l[end..]).or_else(|| sort_value(&l[end..])) {
         Some(v) => [&l[..end], &v[..]].concat(),
         None => l.to_vec(),
     }
@@ -376,6 +405,37 @@ mod tests {
             l("  実行時エラー: handle のどの節にも一致しません: E.op({b = 1, a = 2}, 3)"),
             "  実行時エラー: handle のどの節にも一致しません: E.op({a = 2, b = 1}, 3)"
         );
+    }
+
+    #[test]
+    fn 打ち切った表記は最初のレコードより後ろを除く() {
+        let cut = |s: &str| {
+            drop_cut_record(format!("{s}…(以下省略)").as_bytes())
+                .map(|v| String::from_utf8(v).unwrap())
+        };
+        assert_eq!(cut("({b = \"bb").unwrap(), "({…(以下省略)");
+        assert_eq!(cut("Link({next = <mutable [").unwrap(), "Link({…(以下省略)");
+        // 文字列の中の `{` は数えない。エスケープした引用符は文字列を閉じない。
+        assert_eq!(cut(r#"("a{", 1, "b\"{"#), None);
+        assert_eq!(
+            cut(r#"("{\\", {a = "{"#).unwrap(),
+            r#"("{\\", {…(以下省略)"#
+        );
+        // レコードを含まない表記と、打ち切っていない表記は、そのまま比較する。
+        assert_eq!(cut("Cons(1, Cons(2, "), None);
+        assert_eq!(drop_cut_record(b"{a = 1}"), None);
+        // 行の全体に適用する。順序の違う 2 つの行が同じになる。
+        assert_eq!(
+            l(&format!("{CX}({{b = \"bb…(以下省略)")),
+            format!("{CX}({{…(以下省略)")
+        );
+        assert_eq!(
+            l(&format!("{CX}({{b = \"bb…(以下省略)")),
+            l(&format!("{CX}({{a = \"aaa…(以下省略)"))
+        );
+        // レコードを含まない行は変わらないので、違いが残る。
+        let s = format!("{CX}Cons(1, Cons(…(以下省略)");
+        assert_eq!(l(&s), s);
     }
 
     #[test]

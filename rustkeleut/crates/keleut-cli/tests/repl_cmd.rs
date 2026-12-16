@@ -760,18 +760,19 @@ fn repl_value_start(l: &[u8]) -> Option<usize> {
 /// REPL の標準出力の各行で、IRSpec 付録 B の `<値>` と、表示の行の値に含まれるレコードのフィールドを並べ替える。
 ///
 /// 表示の行では、` = ` の後ろに `kconform::fieldsort::sort_value` を適用する。
+/// 打ち切った表記がレコードを含むときは、代わりに `drop_cut_record` を適用する。
 /// それ以外の行には `sort_line` を適用する。
 /// 読み取れない値は変えない。
 /// 表示の行をこのように扱うのはこのテストだけで、kconform の正規化には含めない。
 fn sort_repl(out: &[u8]) -> Vec<u8> {
-    use kconform::fieldsort::{sort_line, sort_value};
+    use kconform::fieldsort::{drop_cut_record, sort_line, sort_value};
     let mut v = Vec::with_capacity(out.len());
     for (i, l) in out.split(|&b| b == b'\n').enumerate() {
         if i > 0 {
             v.push(b'\n');
         }
         match repl_value_start(l) {
-            Some(at) => match sort_value(&l[at..]) {
+            Some(at) => match drop_cut_record(&l[at..]).or_else(|| sort_value(&l[at..])) {
                 Some(x) => {
                     v.extend_from_slice(&l[..at]);
                     v.extend_from_slice(&x);
@@ -805,6 +806,44 @@ fn repl_の表示の行を並べ替える() {
     );
     // 読み取れない値は変えない。
     assert_eq!(s("x : Int32 = {b = 1, a"), "x : Int32 = {b = 1, a");
+    // レコードを含む打ち切った表記は、最初のレコードより後ろを除く。
+    assert_eq!(
+        s("x : {b: String, a: Int32} = {b = \"bb…(以下省略)"),
+        "x : {b: String, a: Int32} = {…(以下省略)"
+    );
+    assert_eq!(
+        s("x : List[Int32] = Cons(1, …(以下省略)"),
+        "x : List[Int32] = Cons(1, …(以下省略)"
+    );
+}
+
+#[test]
+fn 長い値の表示を打ち切ってもセッションは続く() {
+    // フィールドを 300 個持つレコードを、内側に深く重ねる。
+    // 順序の表を共有しないと、使うメモリが深さとフィールドの数の積になる。
+    let fields = |x: &str| -> String { (0..299).map(|i| format!(", a{i}{x}")).collect() };
+    let input = format!(
+        "newtype R = End | R({{z: R{}}})\n\
+         let rec mk(n: Int32, t: R): R = if n == 0 then t else mk(n - 1, R({{z = t{}}}))\n\
+         let x = mk(20000, End)\n\
+         1 + 1\n",
+        fields(": Int32"),
+        fields(" = 0"),
+    );
+    let (out, code) = repl(&[], &input);
+    assert_eq!(code, Some(0));
+    let x = out.lines().find(|l| l.starts_with("x : ")).unwrap();
+    assert!(
+        x.starts_with("x : R = R({z = R({z = R({z = "),
+        "{}",
+        &x[..60]
+    );
+    assert!(x.ends_with("…(以下省略)"));
+    assert_eq!(
+        x.len(),
+        "x : R = ".len() + keleut_rt::show::SHOW_LIMIT + keleut_rt::show::SHOW_CUT.len()
+    );
+    assert_eq!(out.lines().last(), Some("_ : Int32 = 2"));
 }
 
 /// `KELEUT_DIKTOR` があれば、その diktor を返す。

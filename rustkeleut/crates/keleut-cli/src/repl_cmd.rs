@@ -54,8 +54,10 @@ use keleut_front::types::session::{
 use keleut_interp::Interp;
 use keleut_rt::ctx::display_name;
 use keleut_rt::effect::Pending;
+use keleut_rt::show::{Full, ShowBuf};
 use keleut_rt::value::{self, ImmKind, Kind};
 use keleut_rt::{Rt, Stop, Word};
+use std::collections::HashMap;
 use std::io::{BufRead, IsTerminal, Write};
 use std::sync::mpsc;
 
@@ -1067,183 +1069,271 @@ fn show_call(
 /// レイアウトが分からないとき(型の大きさやレイアウトの表が上限を超えたときを含む)と、レイアウトのラベルの集合が値と合わないときは、
 /// ラベル名のバイト列の順に書く(安定ソートなので、同じラベルは正準なレイアウトのとおり外側から並ぶ)。
 /// 正準なレイアウトの順(ラベルの番号の順)は、受理しなかった入力を含むセッションの履歴で決まるので、表示には使わない。
+///
+/// 表記が [`keleut_rt::show::SHOW_LIMIT`] バイトを超えるときは、診断の `<値>` と同じ規則で打ち切り、末尾に印を付ける。
 /// 深い値でもネイティブスタックを使わないように、再帰せずにワークリストでたどる。
 fn show_value(rt: &Rt<'_>, w: Word, ls: &Layouts, root: usize) -> Vec<u8> {
-    enum Item {
-        V(Word, usize),
-        T(&'static str),
-        S(String),
+    let mut out = ShowBuf::new();
+    let _ = ValueShower {
+        rt,
+        ls,
+        orders: Vec::new(),
+        order_ids: HashMap::new(),
     }
-    fn push_seq(work: &mut Vec<Item>, open: Item, xs: Vec<(Word, usize)>, close: &'static str) {
-        work.push(Item::T(close));
-        for (i, (x, l)) in xs.into_iter().enumerate().rev() {
-            work.push(Item::V(x, l));
-            if i > 0 {
-                work.push(Item::T(", "));
+    .show_to(&mut out, w, root);
+    out.finish()
+}
+
+/// [`ValueShower`] がたどっている途中の、要素の並び。
+///
+/// 要素そのものは積まない。
+/// 項目の数は値をたどる深さを超えないので、メモリの使用量が表記の上限で抑えられる。
+struct Seq {
+    /// 要素を持つオブジェクト。
+    w: Word,
+    /// 先頭の要素の位置。
+    base: usize,
+    /// 次に書く要素の番号。
+    i: usize,
+    /// 要素の数。
+    n: usize,
+    /// 閉じる括弧。
+    close: &'static str,
+    /// 要素のレイアウトの引き方。
+    elems: Elems,
+}
+
+/// 並びの要素のレイアウトの引き方。
+#[derive(Clone, Copy)]
+enum Elems {
+    /// どの要素も同じレイアウトを持つ。
+    Same(usize),
+    /// 番号 `lid` の `Layout::Data` の、`ctor` 番目のコンストラクタのフィールドである。
+    Ctor { lid: usize, ctor: usize },
+    /// レコードのフィールドで、書く順序は [`ValueShower::orders`] のこの番号が持つ。
+    /// `named` が真なら、フィールドの前にラベルを書く。
+    Fields { order: usize, named: bool },
+}
+
+/// レコードのフィールドを書く順序。(フィールドの番号、そのレイアウト)の並びである。
+type Order = Vec<(usize, usize)>;
+
+/// [`show_value`] の本体。
+struct ValueShower<'a, 'p> {
+    rt: &'a Rt<'p>,
+    ls: &'a Layouts,
+    /// レコードのフィールドを書く順序の表。
+    ///
+    /// 順序はシェイプとレイアウトで決まるので、その組ごとに 1 回だけ作り、ワークリストには番号だけを積む。
+    /// 項目ごとに持つと、フィールドの多いレコードを深く重ねた値で、使うメモリが深さとフィールドの数の積になる。
+    orders: Vec<Order>,
+    order_ids: HashMap<(u32, usize), usize>,
+}
+
+impl ValueShower<'_, '_> {
+    fn layout(&self, l: usize) -> &Layout {
+        self.ls.nodes.get(l).unwrap_or(&Layout::Any)
+    }
+
+    /// シェイプ `shape` のレコードをレイアウト `lid` で書くときの、フィールドの順序の番号を返す。
+    ///
+    /// 型が持つレコードの行の順に並べ替える。
+    /// レイアウトがないか、ラベルの集合が型と違えば、ラベルの表示名の順にし、表示名が同じなら内部名の順にする。
+    fn order(&mut self, shape: u32, lid: usize) -> usize {
+        if let Some(&id) = self.order_ids.get(&(shape, lid)) {
+            return id;
+        }
+        let p = self.rt.prog;
+        let names: Vec<&str> = self
+            .rt
+            .shapes
+            .labels(keleut_rtcore::ShapeId(shape))
+            .iter()
+            .map(|&l| p.labels[l as usize].as_str())
+            .collect();
+        let n = names.len();
+        let mut order: Order = (0..n).map(|i| (i, 0)).collect();
+        order.sort_by(|&(a, _), &(b, _)| {
+            display_name(names[a])
+                .cmp(display_name(names[b]))
+                .then_with(|| names[a].cmp(names[b]))
+        });
+        if let Layout::Record(fs) = self.layout(lid)
+            && fs.len() == n
+        {
+            let mut used = vec![false; n];
+            let mut v = Vec::with_capacity(n);
+            for (l, c) in fs {
+                match (0..n).find(|&i| !used[i] && names[i] == l.as_str()) {
+                    Some(i) => {
+                        used[i] = true;
+                        v.push((i, *c));
+                    }
+                    None => break,
+                }
+            }
+            if v.len() == n {
+                order = v;
             }
         }
-        work.push(open);
+        let id = self.orders.len();
+        self.orders.push(order);
+        self.order_ids.insert((shape, lid), id);
+        id
     }
-    let p = rt.prog;
-    let ctor_name = |t: u32, c: u32| display_name(&p.types[t as usize].ctors[c as usize].name);
-    let layout = |l: usize| ls.nodes.get(l).unwrap_or(&Layout::Any);
-    let mut out = Vec::new();
-    let mut work = vec![Item::V(w, root)];
-    while let Some(it) = work.pop() {
-        let (w, lid) = match it {
-            Item::T(s) => {
-                out.extend_from_slice(s.as_bytes());
+
+    fn show_to(&mut self, out: &mut ShowBuf, w: Word, root: usize) -> Result<(), Full> {
+        let mut work: Vec<Seq> = Vec::new();
+        self.show_one(out, &mut work, w, root)?;
+        while let Some(s) = work.last_mut() {
+            if s.i == s.n {
+                let close = s.close;
+                work.pop();
+                out.put(close.as_bytes())?;
                 continue;
             }
-            Item::S(s) => {
-                out.extend_from_slice(s.as_bytes());
-                continue;
+            let (w, base, i, elems) = (s.w, s.base, s.i, s.elems);
+            s.i += 1;
+            if i > 0 {
+                out.put(b", ")?;
             }
-            Item::V(w, l) => (w, l),
-        };
+            let (at, lid) = match elems {
+                Elems::Same(c) => (i, c),
+                Elems::Ctor { lid, ctor } => match self.layout(lid) {
+                    Layout::Data(cs) => (i, cs[ctor].1.get(i).copied().unwrap_or(0)),
+                    _ => (i, 0),
+                },
+                Elems::Fields { order, named } => {
+                    let (at, c) = self.orders[order][i];
+                    if named {
+                        // SAFETY: `w` は生きているレコードで、位置 1 にシェイプの番号を持つ。
+                        let shape = unsafe { value::get(w, 1) } as u32;
+                        let l = self.rt.shapes.labels(keleut_rtcore::ShapeId(shape))[at];
+                        out.put(display_name(&self.rt.prog.labels[l as usize]).as_bytes())?;
+                        out.put(b" = ")?;
+                    }
+                    (at, c)
+                }
+            };
+            // SAFETY: `w` は生きているオブジェクトを指し、`at` は要素の数より小さい。たどる間は確保も GC も行わない。
+            let x = Word(unsafe { value::get(w, base + at) });
+            self.show_one(out, &mut work, x, lid)?;
+        }
+        Ok(())
+    }
+
+    /// 値 `w` の最初の字句を書く。要素を持つ値なら、開く括弧まで書いて、要素の並びを `work` に積む。
+    fn show_one(
+        &mut self,
+        out: &mut ShowBuf,
+        work: &mut Vec<Seq>,
+        w: Word,
+        lid: usize,
+    ) -> Result<(), Full> {
+        let rt = self.rt;
+        let p = rt.prog;
+        let ctor_name = |t: u32, c: u32| display_name(&p.types[t as usize].ctors[c as usize].name);
         if w.is_i32() {
-            out.extend_from_slice(w.as_i32().to_string().as_bytes());
-            continue;
+            return out.put(w.as_i32().to_string().as_bytes());
         }
         if let Some(k) = w.imm_kind() {
-            match k {
-                ImmKind::Unit => out.extend_from_slice(b"()"),
-                ImmKind::Bool => {
-                    out.extend_from_slice(if w.as_bool() { b"true" } else { b"false" })
-                }
+            return match k {
+                ImmKind::Unit => out.put(b"()"),
+                ImmKind::Bool => out.put(if w.as_bool() { b"true" } else { b"false" }),
                 ImmKind::Ctor0 => {
                     let (t, c) = w.payload_pair();
-                    out.extend_from_slice(ctor_name(t, c).as_bytes());
+                    out.put(ctor_name(t, c).as_bytes())
                 }
-                ImmKind::DictBuiltin | ImmKind::DictInst0 => out.extend_from_slice(b"<dict>"),
-            }
-            continue;
+                ImmKind::DictBuiltin | ImmKind::DictInst0 => out.put(b"<dict>"),
+            };
         }
         if !w.is_ptr() {
-            out.extend_from_slice(b"<?>");
-            continue;
+            return out.put(b"<?>");
         }
         // SAFETY: `w` は生きているオブジェクトを指す。
         let (kind, n) = unsafe { (value::kind_of(w), value::count_of(w) as usize) };
         // SAFETY: 各分岐は、オブジェクトの種類ごとのレイアウトのとおりに読む。
         let at = |i: usize| Word(unsafe { value::get(w, i) });
+        let seq = |base: usize, n: usize, close: &'static str, elems: Elems| Seq {
+            w,
+            base,
+            i: 0,
+            n,
+            close,
+            elems,
+        };
         match kind {
-            Some(Kind::I64) => {
-                out.extend_from_slice((rt.unbox_word(w) as i64).to_string().as_bytes())
+            Some(Kind::I64) => out.put((rt.unbox_word(w) as i64).to_string().as_bytes()),
+            Some(Kind::F64) => {
+                out.put(keleut_rtcore::show_f64(f64::from_bits(rt.unbox_word(w))).as_bytes())
             }
-            Some(Kind::F64) => out.extend_from_slice(
-                keleut_rtcore::show_f64(f64::from_bits(rt.unbox_word(w))).as_bytes(),
-            ),
-            Some(Kind::Str) => {
-                out.push(b'"');
-                keleut_rt::ctx::escape_into(&mut out, rt.str_bytes(w));
-                out.push(b'"');
-            }
+            Some(Kind::Str) => out.put_str(rt.str_bytes(w)),
             Some(Kind::Record) => {
                 let shape = at(1).0 as u32;
-                let labels = rt.shapes.labels(keleut_rtcore::ShapeId(shape));
-                let names: Vec<&str> = labels
+                let tuple = rt
+                    .shapes
+                    .labels(keleut_rtcore::ShapeId(shape))
                     .iter()
-                    .map(|&l| p.labels[l as usize].as_str())
-                    .collect();
-                // 型が持つレコードの行の順に並べ替える。レイアウトがないか、ラベルの集合が型と違えば、ラベルの表示名の順にし、表示名が同じなら内部名の順にする。
-                let mut order: Vec<(usize, usize)> = (0..n).map(|i| (i, 0)).collect();
-                order.sort_by(|&(a, _), &(b, _)| {
-                    display_name(names[a])
-                        .cmp(display_name(names[b]))
-                        .then_with(|| names[a].cmp(names[b]))
-                });
-                if let Layout::Record(fs) = layout(lid)
-                    && fs.len() == n
-                {
-                    let mut used = vec![false; n];
-                    let mut v = Vec::with_capacity(n);
-                    for (l, c) in fs {
-                        match (0..n).find(|&i| !used[i] && names[i] == l.as_str()) {
-                            Some(i) => {
-                                used[i] = true;
-                                v.push((i, *c));
-                            }
-                            None => break,
-                        }
-                    }
-                    if v.len() == n {
-                        order = v;
-                    }
-                }
-                let tuple = names.iter().all(|&l| l == "_item");
-                let fields: Vec<(Word, usize)> =
-                    order.iter().map(|&(i, c)| (at(2 + i), c)).collect();
-                if tuple {
-                    let close = if n == 1 { ",)" } else { ")" };
-                    push_seq(&mut work, Item::T("("), fields, close);
-                } else {
-                    work.push(Item::T("}"));
-                    for (k, &(i, _)) in order.iter().enumerate().rev() {
-                        work.push(Item::V(fields[k].0, fields[k].1));
-                        let l = display_name(names[i]);
-                        let sep = if k > 0 { ", " } else { "" };
-                        work.push(Item::S(format!("{sep}{l} = ")));
-                    }
-                    work.push(Item::T("{"));
-                }
+                    .all(|&l| p.labels[l as usize] == "_item");
+                let order = self.order(shape, lid);
+                let (open, close): (&[u8], _) = match (tuple, n) {
+                    (true, 1) => (b"(", ",)"),
+                    (true, _) => (b"(", ")"),
+                    (false, _) => (b"{", "}"),
+                };
+                out.put(open)?;
+                let named = !tuple;
+                work.push(seq(2, n, close, Elems::Fields { order, named }));
+                Ok(())
             }
             Some(Kind::Variant) => {
                 let raw = p.labels[at(1).0 as usize].as_str();
-                let l = display_name(raw);
-                let payload = at(2);
-                let c = match layout(lid) {
-                    Layout::Variant(fs) => fs.iter().find(|(x, _)| x == raw).map_or(0, |(_, c)| *c),
-                    _ => 0,
-                };
-                if payload == Word::UNIT {
-                    out.extend_from_slice(format!("#{l}").as_bytes());
-                } else {
-                    push_seq(
-                        &mut work,
-                        Item::S(format!("#{l}(")),
-                        vec![(payload, c)],
-                        ")",
-                    );
+                out.put(format!("#{}", display_name(raw)).as_bytes())?;
+                if at(2) != Word::UNIT {
+                    let c = match self.layout(lid) {
+                        Layout::Variant(fs) => {
+                            fs.iter().find(|(x, _)| x == raw).map_or(0, |(_, c)| *c)
+                        }
+                        _ => 0,
+                    };
+                    out.put(b"(")?;
+                    work.push(seq(2, 1, ")", Elems::Same(c)));
                 }
+                Ok(())
             }
             Some(Kind::Data) => {
                 let tc = at(1).0;
-                let name = ctor_name((tc >> 32) as u32, tc as u32).to_string();
-                let cs: Option<&Vec<usize>> = match layout(lid) {
-                    Layout::Data(cs) => cs.iter().find(|(c, _)| *c == name).map(|(_, f)| f),
+                let name = ctor_name((tc >> 32) as u32, tc as u32);
+                out.put(name.as_bytes())?;
+                out.put(b"(")?;
+                let ctor = match self.layout(lid) {
+                    Layout::Data(cs) => cs.iter().position(|(c, _)| *c == name),
                     _ => None,
                 };
-                let fields = (0..n)
-                    .map(|i| (at(2 + i), cs.and_then(|f| f.get(i).copied()).unwrap_or(0)))
-                    .collect();
-                push_seq(&mut work, Item::S(format!("{name}(")), fields, ")");
+                let elems = ctor.map_or(Elems::Same(0), |ctor| Elems::Ctor { lid, ctor });
+                work.push(seq(2, n, ")", elems));
+                Ok(())
             }
-            Some(Kind::Closure | Kind::Method | Kind::ExternUnimpl) => {
-                out.extend_from_slice(b"<fn>")
-            }
-            Some(Kind::Ref) => out.extend_from_slice(b"<ref>"),
+            Some(Kind::Closure | Kind::Method | Kind::ExternUnimpl) => out.put(b"<fn>"),
+            Some(Kind::Ref) => out.put(b"<ref>"),
             Some(k @ (Kind::Array | Kind::MArray)) => {
-                let c = match layout(lid) {
+                let c = match self.layout(lid) {
                     Layout::Array(c) => *c,
                     _ => 0,
                 };
-                let xs = (0..n).map(|i| (at(1 + i), c)).collect();
-                if k == Kind::Array {
-                    push_seq(&mut work, Item::T("["), xs, "]");
+                let (open, close): (&[u8], _) = if k == Kind::Array {
+                    (b"[", "]")
                 } else {
-                    push_seq(&mut work, Item::T("<mutable ["), xs, "]>");
-                }
+                    (b"<mutable [", "]>")
+                };
+                out.put(open)?;
+                work.push(seq(1, n, close, Elems::Same(c)));
+                Ok(())
             }
-            Some(Kind::DictInst | Kind::DictRecord | Kind::DictVariant) => {
-                out.extend_from_slice(b"<dict>")
-            }
-            Some(Kind::Handler | Kind::Cont | Kind::Pending) | None => {
-                out.extend_from_slice(b"<?>")
-            }
+            Some(Kind::DictInst | Kind::DictRecord | Kind::DictVariant) => out.put(b"<dict>"),
+            Some(Kind::Handler | Kind::Cont | Kind::Pending) | None => out.put(b"<?>"),
         }
     }
-    out
 }
 
 #[cfg(test)]
