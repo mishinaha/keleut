@@ -107,10 +107,12 @@ pub(crate) enum PubEntry {
 /// 単位の公開表(Diktor の `unit_table`)である。
 /// `pubs` は公開の宣言の(名前, 項目)の並びで、`all` は公開でないものも含めた、トップレベルで宣言した名前の並びである。
 /// `all` は、import できない理由が「公開されていない」か「宣言がない」かを診断で区別するために使う。
+/// `modules` は `pub` の有無によらない module の名前の並びで、`M.x` の `M` が module でないことを診断するために使う。
 #[derive(Clone, Debug, Default)]
 pub(crate) struct UnitTable {
     pubs: Vec<(String, PubEntry)>,
     all: Vec<String>,
+    modules: Vec<String>,
 }
 
 /// import で束縛する名前 1 つである。
@@ -240,6 +242,11 @@ impl Tc {
         let entries = self.scan_public(unit, env, "", raw);
         UnitTable {
             all: entries.iter().map(|(_, x, _)| x.clone()).collect(),
+            modules: entries
+                .iter()
+                .filter(|(_, _, e)| matches!(e, Some(PubEntry::Module(..))))
+                .map(|(_, x, _)| x.clone())
+                .collect(),
             pubs: last_values(
                 entries
                     .into_iter()
@@ -399,8 +406,11 @@ impl Tc {
                         }
                     }
                     if !found {
-                        if tbl.all.iter().any(|y| y == m) {
+                        if tbl.modules.iter().any(|y| y == m) {
                             return fail(format!("{src} の {m} は公開されていません"));
+                        }
+                        if tbl.all.iter().any(|y| y == m) {
+                            return fail(format!("{src} の {m} は module ではありません"));
                         }
                         return fail(format!("{src} に {m} という公開の宣言はありません"));
                     }
