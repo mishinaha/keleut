@@ -1,0 +1,9 @@
+newtype Node[h] = End | Link(MutableArray[h, Node[h]])
+let go(): Int32 = run h {
+  let a = MutableArray.new(1, End)
+  let n = Link(a)
+  MutableArray.set(a, 0, n)
+  finally_(fn() => echoln("outer"), fn() =>
+    finally_(fn() => { echoln("cleanup"); n match { case End => () } }, fn() => 1 / 0))
+}
+echoln(show(go()))

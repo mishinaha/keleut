@@ -254,18 +254,22 @@ constraint_kind/0016-k17premisehk.kel	constraint_kind.t:137
 constraint_kind/0017-k18hkshow.kel	constraint_kind.t:148	
 constraint_kind/0018-k19typefu.kel	constraint_kind.t:155	
 constraint_kind/0019-k21many.kel	constraint_kind.t:163	
-constraint_kind/0020-absent1.kel	constraint_kind.t:174	
-constraint_kind/0021-absent2.kel	constraint_kind.t:181	
-constraint_kind/0022-k35ambiguous.kel	constraint_kind.t:189	
-constraint_kind/0023-k20forward.kel	constraint_kind.t:199	
-constraint_kind/0024-fwdvar.kel	constraint_kind.t:208	
-constraint_kind/0025-fwdeff.kel	constraint_kind.t:215	
-constraint_kind/0026-k09recfull.kel	constraint_kind.t:223	
-constraint_kind/0027-k30okhk.kel	constraint_kind.t:233	
-constraint_kind/0028-k31okregion.kel	constraint_kind.t:242	
-constraint_kind/0029-k32okpremise.kel	constraint_kind.t:251	
-constraint_kind/0030-k33okpremisehk.kel	constraint_kind.t:259	
-constraint_kind/0031-k34okmixed.kel	constraint_kind.t:268	
+constraint_kind/0020-absent1.kel	constraint_kind.t:175	
+constraint_kind/0021-absent2.kel	constraint_kind.t:182	
+constraint_kind/0022-k35ambiguous.kel	constraint_kind.t:190	
+constraint_kind/0023-absent3.kel	constraint_kind.t:196	
+constraint_kind/0024-absent4.kel	constraint_kind.t:203	
+constraint_kind/0025-absent5.kel	constraint_kind.t:210	
+constraint_kind/0026-fwdgen.kel	constraint_kind.t:221	
+constraint_kind/0027-k20forward.kel	constraint_kind.t:230	
+constraint_kind/0028-fwdvar.kel	constraint_kind.t:239	
+constraint_kind/0029-fwdeff.kel	constraint_kind.t:246	
+constraint_kind/0030-k09recfull.kel	constraint_kind.t:254	
+constraint_kind/0031-k30okhk.kel	constraint_kind.t:264	
+constraint_kind/0032-k31okregion.kel	constraint_kind.t:273	
+constraint_kind/0033-k32okpremise.kel	constraint_kind.t:282	
+constraint_kind/0034-k33okpremisehk.kel	constraint_kind.t:290	
+constraint_kind/0035-k34okmixed.kel	constraint_kind.t:299	
 ctor_field_row/0001-ctorbox.kel	ctor_field_row.t:11	
 ctor_field_row/0002-ctoralias.kel	ctor_field_row.t:20	
 ctor_field_row/0003-ctornested.kel	ctor_field_row.t:30	
@@ -1150,6 +1154,27 @@ scope_escape_tparam/0004-escnoy.kel	scope_escape_tparam.t:54
 scope_escape_tparam/0005-escrow.kel	scope_escape_tparam.t:70	
 scope_escape_tparam/0006-esccls.kel	scope_escape_tparam.t:84	
 scope_escape_tparam/0007-escrun.kel	scope_escape_tparam.t:98	
+show_limit/0001-cyc.kel	show_limit.t:14	?
+show_limit/0002-letpat.kel	show_limit.t:30	?
+show_limit/0003-freeze.kel	show_limit.t:47	?
+show_limit/0004-supp.kel	show_limit.t:66	
+show_limit/0005-dag30.kel	show_limit.t:88	?
+show_limit/0006-succ.kel	show_limit.t:99	?
+show_limit/0007-lin40000.kel	show_limit.t:109	?
+show_limit/0008-arr1m.kel	show_limit.t:121	?
+show_limit/0009-strfit.kel	show_limit.t:132	?
+show_limit/0010-strover.kel	show_limit.t:141	?
+show_limit/0011-esc2.kel	show_limit.t:155	?
+show_limit/0012-esc2b.kel	show_limit.t:164	?
+show_limit/0013-esc4.kel	show_limit.t:173	?
+show_limit/0014-intmid.kel	show_limit.t:182	?
+show_limit/0015-rec.kel	show_limit.t:194	
+show_limit/0016-recorder.kel	show_limit.t:210	
+show_limit/0017-lin1000.kel	show_limit.t:226	?
+show_limit/0018-ref.kel	show_limit.t:235	?
+show_limit/0019-clo.kel	show_limit.t:251	?
+show_limit/0020-marr.kel	show_limit.t:267	?
+show_limit/0021-paniclong.kel	show_limit.t:278	
 spec_gaps/0001-wrap.kel	spec_gaps.t:38	
 spec_gaps/0002-orderfirst.kel	spec_gaps.t:72	
 spec_gaps/0003-orderlist.kel	spec_gaps.t:82	

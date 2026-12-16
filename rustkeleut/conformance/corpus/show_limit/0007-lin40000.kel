@@ -1,0 +1,3 @@
+let rec mk(n: Int32, t: List[Int32]): List[Int32] = if n == 0 then t else mk(n - 1, Cons(n, t))
+let go(): Int32 = finally_(fn() => echoln("cleanup"), fn() => mk(40000, Nil) match { case Nil => 1 })
+echoln(show(go()))

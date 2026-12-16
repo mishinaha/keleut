@@ -1,0 +1,7 @@
+let rec dbl(n: Int32, s: String): String = if n == 0 then s else dbl(n - 1, s + s)
+let z = {a = 0, b = 0}
+let go(): Int32 = {
+  let r = {b = dbl(15, "b"), a = dbl(15, "a")}
+  finally_(fn() => echoln("cleanup"), fn() => (r, 1) match { case (_, 2) => 1 })
+}
+echoln(show(go()))

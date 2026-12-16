@@ -1,0 +1,3 @@
+type class Fu[F[_]] { val mp[A, B]: (F[A], (A) => B) => F[B] }
+let k(v) = g(v)
+let g[A: Fu](x: A): Int32 @ {} = 1
