@@ -1,0 +1,2 @@
+let t1[R](t: {_item: Int32 extends R}): String = t match { case {_item = 0, ...r} => "z" }
+echoln(t1((0, 5)))
