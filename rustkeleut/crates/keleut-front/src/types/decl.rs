@@ -408,7 +408,7 @@ impl Tc {
         Ok((methods, checks))
     }
 
-    /// クラスのメソッドの型パラメータに付いた制約のうち、メソッドの型から決められないものをエラーにする。
+    /// クラスのメソッドの型パラメータに付いた制約のうち、カインドがクラスのパラメータと違うものと、メソッドの型から決められないものをエラーにする。
     /// `register_class` が返すデータを使って実行する検査である。
     fn run_class_check(&mut self, name: &str, ty: Ty, mt_params: &[(String, Ty)]) -> R<()> {
         let dks = self.dkeys_of(ty)?;
@@ -417,6 +417,8 @@ impl Tc {
             if let Some(cell) = self.var_cell(rt) {
                 let i = self.var_info_of(cell)?;
                 for c in &i.vcls {
+                    let who = format!("メソッド {name} の型パラメータ");
+                    self.check_constraint_kind(&who, pn, *c, i.vkind)?;
                     if !self.is_predicate(*c) && !dks.contains(&(i.vid, *c)) {
                         return terr(format!(
                             "曖昧な制約: メソッド {name} の型パラメータ {pn} の制約 {} をメソッドの型から決められません(メソッドの型に現れない型パラメータに制約が付いています)",
@@ -493,9 +495,12 @@ impl Tc {
             return terr(format!("未知の型構成子: {}", self.display_of(con)));
         }
         let mut k = self.con_kind(con, holes);
+        // 対象の型の引数のカインド。
+        let mut con_args = Vec::new();
         for tp in &i.tparams {
             match self.kview(k) {
                 KView::Arrow(a, r) => {
+                    con_args.push(a);
                     let kb = if tp.arity > 0 {
                         self.k_arrow(tp.arity)
                     } else {
@@ -529,6 +534,15 @@ impl Tc {
             for c in self.class_names_of(tp)? {
                 premises.push((idx, c));
             }
+        }
+        // 前提のクラスのカインドを、型パラメータが対応する引数のカインドと比べる。
+        for (idx, c) in &premises {
+            self.check_constraint_kind(
+                "インスタンスの型パラメータ",
+                &i.tparams[*idx].name,
+                *c,
+                con_args[*idx],
+            )?;
         }
         let mut methods: Vec<super::Oid> = Vec::new();
         let mut method_spans: Vec<crate::pos::Span> = Vec::new();
@@ -1548,6 +1562,7 @@ impl Tc {
                 let ty = self.arrow(p, ret_ty, fn_eff);
                 self.generalize(0, ty)?;
                 self.release_rigids(&rigids)?;
+                self.check_tparam_kinds(&rigids)?;
                 let dps = self.dkeys_of(ty)?;
                 self.check_tparam_constraints(&rigids, &dps)?;
                 if !dps.is_empty() {

@@ -448,6 +448,11 @@ impl Tc {
                         let f2 = self.new_var(i.vlevel);
                         let rest2 = self.new_row_var(i.vlevel);
                         let ext = self.extend(label, f2, rest2);
+                        // 変数に付いた制約は、`bind` と同じく、Link を張る前に、拡張した行へ渡す。
+                        // 行をパラメータに取るクラスはないので、`add_class` が必ず型エラーにする。
+                        for c in &i.vcls {
+                            self.add_class(None, ext, *c)?;
+                        }
                         self.set_tv(v, TVar::Link(ext));
                         break (f2, rest2);
                     }

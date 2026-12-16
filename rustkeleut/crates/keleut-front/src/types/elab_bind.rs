@@ -186,6 +186,7 @@ impl Tc {
                     self.lower_levels(mark, level, fn_ty)?;
                 }
                 self.release_rigids(&rigids)?;
+                self.check_tparam_kinds(&rigids)?;
                 self.finish_binding_dicts(b.meta.id, gen_, &rigids, hmark, fn_ty)?;
                 match &b.name.kind {
                     PatKind::Var(x) => Ok(env.add_local(x, fn_ty)),
@@ -205,6 +206,7 @@ impl Tc {
                     self.warn(w);
                 }
                 self.release_rigids(&rigids)?;
+                self.check_tparam_kinds(&rigids)?;
                 self.finish_binding_dicts(b.meta.id, false, &rigids, hmark, fn_ty)?;
                 Ok(env2)
             }
@@ -629,6 +631,7 @@ impl Tc {
                         }
                     }
                     self.release_rigids(&own)?;
+                    self.check_tparam_kinds(&own)?;
                     shared.append(&mut group_rigids);
                     group_rigids = shared;
                     Ok(())
@@ -658,6 +661,10 @@ impl Tc {
         let g = self.group_stack.remove(gidx);
         loop_result?;
         self.release_rigids(&group_rigids)?;
+        for (b, rigids) in bs.iter().zip(&tps) {
+            let r = self.check_tparam_kinds(rigids);
+            at(b.meta.span, r)?;
+        }
         for (params, param_tys) in &rec_arg_queue {
             self.queue_params(params, param_tys);
         }

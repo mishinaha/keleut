@@ -1771,6 +1771,46 @@ impl Tc {
         }
     }
 
+    /// 型パラメータ `name` に付けた制約のクラス `c` が、`name` のカインド `kind` を取ることを検査する(Diktor の `check_constraint_kind` に対応する)。
+    ///
+    /// `kind` は既定化した後のカインドなので、`same_kind` は比較だけを行う。
+    /// 行変数に付けた型クラスの制約(LangSpec §12.1)も、この検査でエラーになる。
+    /// `who` は、診断で `name` の前に置く語である。
+    pub(crate) fn check_constraint_kind(
+        &mut self,
+        who: &str,
+        name: &str,
+        c: Oid,
+        kind: Kind,
+    ) -> R<()> {
+        let Some(ci) = self.find_class(c) else {
+            return Ok(());
+        };
+        if self.same_kind(ci.ci_param_kind, kind)? {
+            return Ok(());
+        }
+        let cls = self.display_of(c);
+        let ck = self.show_kind(ci.ci_param_kind)?;
+        let pk = self.show_kind(kind)?;
+        terr(format!(
+            "{who} {name} に {cls} 制約を付けられません(クラス {cls} は {ck} のクラスですが、{name} のカインドは {pk} です)"
+        ))
+    }
+
+    /// 束縛の型パラメータの制約のカインドを検査する(Diktor の `check_tparam_kinds` に対応する)。
+    ///
+    /// `release_rigids` の直後に呼ぶ。
+    /// カインドは本体の中の注釈で決まることがあるので、本体の推論より前には検査できない。
+    pub(crate) fn check_tparam_kinds(&mut self, rigids: &[(String, Ty, Cell)]) -> R<()> {
+        for (name, _, r) in rigids {
+            let i = self.var_info_of(*r)?;
+            for c in &i.vcls {
+                self.check_constraint_kind("型パラメータ", name, *c, i.vkind)?;
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn check_tparam_constraints(
         &self,
         rigids: &[(String, Ty, Cell)],
