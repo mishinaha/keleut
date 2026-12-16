@@ -229,6 +229,37 @@ classes/0022-pshowdup.kel	classes.t:343
 classes/0023-pshow2.kel	classes.t:355	--no-prelude
 classes/0024-pshow2b.kel	classes.t:367	--no-prelude
 classes/0025-pshowpre.kel	classes.t:379	?
+constraint_kind/0001-k01let.kel	constraint_kind.t:9	
+constraint_kind/0002-k02pub.kel	constraint_kind.t:16	
+constraint_kind/0003-k03record.kel	constraint_kind.t:23	
+constraint_kind/0004-k04variant.kel	constraint_kind.t:30	
+constraint_kind/0005-k05bodyeff.kel	constraint_kind.t:40	
+constraint_kind/0006-k06bodyrec.kel	constraint_kind.t:48	
+constraint_kind/0007-k07via.kel	constraint_kind.t:59	
+constraint_kind/0008-k08rec.kel	constraint_kind.t:70	
+constraint_kind/0009-k10recand.kel	constraint_kind.t:77	
+constraint_kind/0010-k11recsecond.kel	constraint_kind.t:86	
+constraint_kind/0011-k12block.kel	constraint_kind.t:94	
+constraint_kind/0012-k13extern.kel	constraint_kind.t:104	
+constraint_kind/0013-k14method.kel	constraint_kind.t:114	
+constraint_kind/0014-k15instmethod.kel	constraint_kind.t:121	
+constraint_kind/0015-k16premise.kel	constraint_kind.t:129	
+constraint_kind/0016-k17premisehk.kel	constraint_kind.t:137	
+constraint_kind/0017-k18hkshow.kel	constraint_kind.t:148	
+constraint_kind/0018-k19typefu.kel	constraint_kind.t:155	
+constraint_kind/0019-k21many.kel	constraint_kind.t:163	
+constraint_kind/0020-absent1.kel	constraint_kind.t:174	
+constraint_kind/0021-absent2.kel	constraint_kind.t:181	
+constraint_kind/0022-k35ambiguous.kel	constraint_kind.t:189	
+constraint_kind/0023-k20forward.kel	constraint_kind.t:199	
+constraint_kind/0024-fwdvar.kel	constraint_kind.t:208	
+constraint_kind/0025-fwdeff.kel	constraint_kind.t:215	
+constraint_kind/0026-k09recfull.kel	constraint_kind.t:223	
+constraint_kind/0027-k30okhk.kel	constraint_kind.t:233	
+constraint_kind/0028-k31okregion.kel	constraint_kind.t:242	
+constraint_kind/0029-k32okpremise.kel	constraint_kind.t:251	
+constraint_kind/0030-k33okpremisehk.kel	constraint_kind.t:259	
+constraint_kind/0031-k34okmixed.kel	constraint_kind.t:268	
 ctor_field_row/0001-ctorbox.kel	ctor_field_row.t:11	
 ctor_field_row/0002-ctoralias.kel	ctor_field_row.t:20	
 ctor_field_row/0003-ctornested.kel	ctor_field_row.t:30	

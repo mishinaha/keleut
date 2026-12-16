@@ -1,0 +1,2 @@
+let f[F[_]: Show](x: F[Int32]): Int32 = 1
+echoln("ok")

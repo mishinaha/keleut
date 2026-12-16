@@ -1,0 +1,2 @@
+type class Functor[F[_]] { val map[A, B]: (F[A], (A) => B) => F[B] }
+let f[F: Functor](x: Int32): Int32 = x

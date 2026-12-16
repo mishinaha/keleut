@@ -1,0 +1,2 @@
+let f[E: Show](g: () => Int32 @ E): Int32 @ E = g()
+echoln("ok")

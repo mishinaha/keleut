@@ -1,0 +1,3 @@
+let f[R: Show](x: {a: Int32 extends R}): Int32 = x.a
+let k = fn(u) => f({a = 1 extends u})
+echoln(show(k({b = 1})))

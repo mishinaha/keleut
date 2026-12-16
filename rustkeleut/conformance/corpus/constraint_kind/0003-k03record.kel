@@ -1,0 +1,2 @@
+let f[R: Show](x: {a: Int32 extends R}): Int32 = x.a
+echoln(show(f({a = 1, b = 2})))

@@ -1,0 +1,2 @@
+let f[R: Show](v: #A(Int32) | R): Int32 = v match { case #A(n) => n case _ => 0 }
+echoln(show(f(#B)))

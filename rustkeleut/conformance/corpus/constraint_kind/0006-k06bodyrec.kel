@@ -1,0 +1,3 @@
+let f[R: Show](x) = { let y: {a: Int32 extends R} = x
+ y.a }
+echoln(show(f({a = 1, b = 2})))
