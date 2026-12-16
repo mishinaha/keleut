@@ -1560,6 +1560,9 @@ impl Tc {
                             .push(OutLine::Binding(format!("{} : {s}", display(&ex.name))));
                     }
                 }
+                // 後ろに同じ名前の完全なシグネチャの値があると、その名前を先に登録している。
+                // ここから後ろの参照は、この extern を指す。
+                self.pending_sigs.remove(ex.name.as_str());
                 Ok(self.add_top(env, &ex.name, ty, GRef::Decl(node.meta.id, ex.name.clone())))
             }
             DeclKind::Newtype(_) | DeclKind::Effect(_) | DeclKind::Class(_) => Ok(env.clone()),
