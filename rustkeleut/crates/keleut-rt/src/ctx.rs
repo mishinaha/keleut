@@ -20,6 +20,7 @@ use crate::error::Stop;
 use crate::gc::{GcState, Table};
 use crate::heap::{Heap, Roots};
 use crate::out::Out;
+use crate::show::{Full, ShowBuf};
 use crate::stack::ValueStack;
 use crate::value::{self, ImmKind, Kind, Word, header};
 
@@ -965,156 +966,171 @@ impl<'p> Rt<'p> {
     /// 値 `w` を、IRSpec 付録 B の `<値>` の形式のバイト列にする(Diktor の `show` に対応する)。
     ///
     /// 深い値でもネイティブスタックを使わないように、再帰の代わりにワークリストでたどる。
+    /// ワークリストには、要素ではなく要素の並びを 1 項目として積む。
     /// レコードのフィールドは、正準なレイアウトの順に書く。
     /// ラベルの番号の昇順で、同じラベルのフィールドは外側から並べる。
     /// 付録 B は、同じラベルのフィールドの順(外側から)だけを定め、ラベルの違うフィールドどうしの順はリーダに任せている。
     /// そのため、値を作った順に書く Diktor と出力が違っても、仕様に合う。
     /// ただし、この順はバックエンドの間で同じでなければならないので、host の `show`(`host/keleut-host.mjs`)も同じ順で書く。
     /// `<値>` は実行時エラーのメッセージの一部であり、診断のメッセージは LangSpec §18 が定める評価の結果に含まれない。
+    ///
+    /// 表記が [`crate::show::SHOW_LIMIT`] バイトを超えるときは、字句の切れ目で打ち切り、末尾に印を付ける(付録 B)。
     pub fn show(&self, w: Word) -> Vec<u8> {
-        enum Item {
-            V(Word),
-            T(&'static str),
-            S(String),
+        let mut out = ShowBuf::new();
+        let _ = self.show_to(&mut out, w);
+        out.finish()
+    }
+
+    /// 引数 `args` を組として文字列化する。引数が 1 個のときは `(v,)` と書く。
+    ///
+    /// IRSpec 付録 B の 9 番のメッセージ `handle のどの節にも一致しません: <操作><値>` の `<値>` に使う。
+    /// 組の全体を 1 つの表記として数えるので、打ち切る上限は引数ごとではなく組の全体に掛かる。
+    pub fn show_args(&self, args: &[Word]) -> Vec<u8> {
+        let mut out = ShowBuf::new();
+        let _ = self.show_args_to(&mut out, args);
+        out.finish()
+    }
+
+    fn show_args_to(&self, out: &mut ShowBuf, args: &[Word]) -> Result<(), Full> {
+        out.put(b"(")?;
+        for (i, &w) in args.iter().enumerate() {
+            if i > 0 {
+                out.put(b", ")?;
+            }
+            self.show_to(out, w)?;
         }
+        out.put(if args.len() == 1 { b",)" } else { b")" })
+    }
+
+    /// 値 `w` の表記を `out` に書く。
+    fn show_to(&self, out: &mut ShowBuf, w: Word) -> Result<(), Full> {
+        let mut work: Vec<Seq> = Vec::new();
+        self.show_one(out, &mut work, w)?;
+        while let Some(s) = work.last_mut() {
+            if s.i == s.n {
+                let close = s.close;
+                work.pop();
+                out.put(close.as_bytes())?;
+                continue;
+            }
+            let (w, i, at, shape) = (s.w, s.i, s.base + s.i, s.shape);
+            s.i += 1;
+            if i > 0 {
+                out.put(b", ")?;
+            }
+            if let Some(shape) = shape {
+                let l = self.shapes.labels(shape)[i];
+                out.put(display_name(&self.prog.labels[l as usize]).as_bytes())?;
+                out.put(b" = ")?;
+            }
+            // SAFETY: w は生きているオブジェクトを指し、at はその要素の位置である。たどる間は確保も GC も行わない。
+            let x = Word(unsafe { value::get(w, at) });
+            self.show_one(out, &mut work, x)?;
+        }
+        Ok(())
+    }
+
+    /// 値 `w` の最初の字句を書く。要素を持つ値なら、開く括弧まで書いて、要素の並びを `work` に積む。
+    fn show_one(&self, out: &mut ShowBuf, work: &mut Vec<Seq>, w: Word) -> Result<(), Full> {
         let p = self.prog;
-        let mut out = Vec::new();
-        let mut work = vec![Item::V(w)];
-        // 並びの要素を、後ろから順にワークリストへ追加する。先頭の要素が最初に取り出される。
-        fn push_seq(work: &mut Vec<Item>, open: Item, xs: Vec<Word>, close: &'static str) {
-            work.push(Item::T(close));
-            for (i, x) in xs.into_iter().enumerate().rev() {
-                work.push(Item::V(x));
-                if i > 0 {
-                    work.push(Item::T(", "));
-                }
-            }
-            work.push(open);
+        if w.is_i32() {
+            return out.put(w.as_i32().to_string().as_bytes());
         }
-        while let Some(it) = work.pop() {
-            let w = match it {
-                Item::T(s) => {
-                    out.extend_from_slice(s.as_bytes());
-                    continue;
+        if let Some(k) = w.imm_kind() {
+            return match k {
+                ImmKind::Unit => out.put(b"()"),
+                ImmKind::Bool => out.put(if w.as_bool() { b"true" } else { b"false" }),
+                ImmKind::Ctor0 => {
+                    let (t, c) = w.payload_pair();
+                    out.put(self.ctor_name(t, c).as_bytes())
                 }
-                Item::S(s) => {
-                    out.extend_from_slice(s.as_bytes());
-                    continue;
-                }
-                Item::V(w) => w,
+                ImmKind::DictBuiltin | ImmKind::DictInst0 => out.put(b"<dict>"),
             };
-            if w.is_i32() {
-                out.extend_from_slice(w.as_i32().to_string().as_bytes());
-                continue;
-            }
-            if let Some(k) = w.imm_kind() {
-                match k {
-                    ImmKind::Unit => out.extend_from_slice(b"()"),
-                    ImmKind::Bool => {
-                        out.extend_from_slice(if w.as_bool() { b"true" } else { b"false" })
-                    }
-                    ImmKind::Ctor0 => {
-                        let (t, c) = w.payload_pair();
-                        out.extend_from_slice(self.ctor_name(t, c).as_bytes());
-                    }
-                    ImmKind::DictBuiltin | ImmKind::DictInst0 => out.extend_from_slice(b"<dict>"),
-                }
-                continue;
-            }
-            if !w.is_ptr() {
-                out.extend_from_slice(b"<?>");
-                continue;
-            }
-            // SAFETY: w は生きているオブジェクトを指す。
-            let (kind, n) = unsafe { (value::kind_of(w), value::count_of(w) as usize) };
-            // SAFETY: 各分岐は、オブジェクトの種類ごとのレイアウトに従って読む。
-            let at = |i: usize| Word(unsafe { value::get(w, i) });
-            match kind {
-                Some(Kind::I64) => {
-                    out.extend_from_slice((self.unbox_word(w) as i64).to_string().as_bytes())
-                }
-                Some(Kind::F64) => out.extend_from_slice(
-                    keleut_rtcore::show_f64(f64::from_bits(self.unbox_word(w))).as_bytes(),
-                ),
-                Some(Kind::Str) => {
-                    out.push(b'"');
-                    escape_into(&mut out, self.str_bytes(w));
-                    out.push(b'"');
-                }
-                Some(Kind::Record) => {
-                    let shape = at(1).0 as u32;
-                    let labels = self.shapes.labels(RtShape(shape));
-                    let fields: Vec<Word> = (0..n).map(|i| at(2 + i)).collect();
-                    let tuple = labels.iter().all(|&l| p.labels[l as usize] == "_item");
-                    if tuple {
-                        let close = if n == 1 { ",)" } else { ")" };
-                        push_seq(&mut work, Item::T("("), fields, close);
-                    } else {
-                        work.push(Item::T("}"));
-                        for i in (0..n).rev() {
-                            work.push(Item::V(fields[i]));
-                            let l = display_name(&p.labels[labels[i] as usize]);
-                            let sep = if i > 0 { ", " } else { "" };
-                            work.push(Item::S(format!("{sep}{l} = ")));
-                        }
-                        work.push(Item::T("{"));
-                    }
-                }
-                Some(Kind::Variant) => {
-                    let l = display_name(&p.labels[at(1).0 as usize]);
-                    let payload = at(2);
-                    if payload == Word::UNIT {
-                        out.extend_from_slice(format!("#{l}").as_bytes());
-                    } else {
-                        push_seq(&mut work, Item::S(format!("#{l}(")), vec![payload], ")");
-                    }
-                }
-                Some(Kind::Data) => {
-                    let tc = at(1).0;
-                    let name = self.ctor_name((tc >> 32) as u32, tc as u32).to_string();
-                    let fields = (0..n).map(|i| at(2 + i)).collect();
-                    push_seq(&mut work, Item::S(format!("{name}(")), fields, ")");
-                }
-                Some(Kind::Closure) => {
-                    let f = self.closure_func(w);
-                    match &self.func_prim_name[f.index()] {
-                        Some(name) => out.extend_from_slice(format!("<prim {name}>").as_bytes()),
-                        None => out.extend_from_slice(b"<fn>"),
-                    }
-                }
-                Some(Kind::Method) => {
-                    let (c, m, _, _) = self.method_parts(w);
-                    let ci = &p.classes[c.index()];
-                    out.extend_from_slice(
-                        format!(
-                            "<prim {}.{}>",
-                            display_of_symbol(&ci.sym),
-                            ci.methods[m as usize]
-                        )
-                        .as_bytes(),
-                    );
-                }
-                Some(Kind::ExternUnimpl) => {
-                    let g = at(1).0 as usize;
-                    out.extend_from_slice(format!("<prim {}>", p.globals[g].display).as_bytes());
-                }
-                Some(Kind::Ref) => out.extend_from_slice(b"<ref>"),
-                Some(Kind::Array) => {
-                    let xs = (0..n).map(|i| at(1 + i)).collect();
-                    push_seq(&mut work, Item::T("["), xs, "]");
-                }
-                Some(Kind::MArray) => {
-                    let xs = (0..n).map(|i| at(1 + i)).collect();
-                    push_seq(&mut work, Item::T("<mutable ["), xs, "]>");
-                }
-                Some(Kind::DictInst | Kind::DictRecord | Kind::DictVariant) => {
-                    out.extend_from_slice(b"<dict>")
-                }
-                Some(Kind::Handler | Kind::Cont | Kind::Pending) => out.extend_from_slice(b"<?>"),
-                None => out.extend_from_slice(b"<?>"),
-            }
         }
-        out
+        if !w.is_ptr() {
+            return out.put(b"<?>");
+        }
+        // SAFETY: w は生きているオブジェクトを指す。
+        let (kind, n) = unsafe { (value::kind_of(w), value::count_of(w) as usize) };
+        // SAFETY: 各分岐は、オブジェクトの種類ごとのレイアウトに従って読む。
+        let at = |i: usize| Word(unsafe { value::get(w, i) });
+        // 要素の並び。`base` は先頭の要素の位置、`close` は閉じる括弧である。
+        let seq = |base: usize, n: usize, close: &'static str| Seq {
+            w,
+            base,
+            i: 0,
+            n,
+            close,
+            shape: None,
+        };
+        match kind {
+            Some(Kind::I64) => out.put((self.unbox_word(w) as i64).to_string().as_bytes()),
+            Some(Kind::F64) => {
+                out.put(keleut_rtcore::show_f64(f64::from_bits(self.unbox_word(w))).as_bytes())
+            }
+            Some(Kind::Str) => out.put_str(self.str_bytes(w)),
+            Some(Kind::Record) => {
+                let shape = RtShape(at(1).0 as u32);
+                let labels = self.shapes.labels(shape);
+                if labels.iter().all(|&l| p.labels[l as usize] == "_item") {
+                    out.put(b"(")?;
+                    work.push(seq(2, n, if n == 1 { ",)" } else { ")" }));
+                } else {
+                    out.put(b"{")?;
+                    work.push(Seq {
+                        shape: Some(shape),
+                        ..seq(2, n, "}")
+                    });
+                }
+                Ok(())
+            }
+            Some(Kind::Variant) => {
+                let l = display_name(&p.labels[at(1).0 as usize]);
+                out.put(format!("#{l}").as_bytes())?;
+                if at(2) != Word::UNIT {
+                    out.put(b"(")?;
+                    work.push(seq(2, 1, ")"));
+                }
+                Ok(())
+            }
+            Some(Kind::Data) => {
+                let tc = at(1).0;
+                out.put(self.ctor_name((tc >> 32) as u32, tc as u32).as_bytes())?;
+                out.put(b"(")?;
+                work.push(seq(2, n, ")"));
+                Ok(())
+            }
+            Some(Kind::Closure) => {
+                let f = self.closure_func(w);
+                match &self.func_prim_name[f.index()] {
+                    Some(name) => out.put(format!("<prim {name}>").as_bytes()),
+                    None => out.put(b"<fn>"),
+                }
+            }
+            Some(Kind::Method) => {
+                let (c, m, _, _) = self.method_parts(w);
+                let ci = &p.classes[c.index()];
+                let cls = display_of_symbol(&ci.sym);
+                out.put(format!("<prim {cls}.{}>", ci.methods[m as usize]).as_bytes())
+            }
+            Some(Kind::ExternUnimpl) => {
+                let g = at(1).0 as usize;
+                out.put(format!("<prim {}>", p.globals[g].display).as_bytes())
+            }
+            Some(Kind::Ref) => out.put(b"<ref>"),
+            Some(Kind::Array) => {
+                out.put(b"[")?;
+                work.push(seq(1, n, "]"));
+                Ok(())
+            }
+            Some(Kind::MArray) => {
+                out.put(b"<mutable [")?;
+                work.push(seq(1, n, "]>"));
+                Ok(())
+            }
+            Some(Kind::DictInst | Kind::DictRecord | Kind::DictVariant) => out.put(b"<dict>"),
+            Some(Kind::Handler | Kind::Cont | Kind::Pending) | None => out.put(b"<?>"),
+        }
     }
 
     /// 型 `t` の `c` 番目のコンストラクタの、表示に使う名前を返す。
@@ -1128,20 +1144,23 @@ impl<'p> Rt<'p> {
     }
 }
 
-/// バイト列 `s` を、OCaml の `String.escaped` と同じ規則でエスケープして `out` に追記する。
-pub fn escape_into(out: &mut Vec<u8>, s: &[u8]) {
-    for &b in s {
-        match b {
-            b'"' => out.extend_from_slice(b"\\\""),
-            b'\\' => out.extend_from_slice(b"\\\\"),
-            b'\n' => out.extend_from_slice(b"\\n"),
-            b'\t' => out.extend_from_slice(b"\\t"),
-            b'\r' => out.extend_from_slice(b"\\r"),
-            8 => out.extend_from_slice(b"\\b"),
-            0x20..=0x7e => out.push(b),
-            _ => out.extend_from_slice(format!("\\{b:03}").as_bytes()),
-        }
-    }
+/// [`Rt::show_to`] がたどっている途中の、要素の並び。
+///
+/// 要素そのものは積まない。
+/// 巨大な配列でも 1 項目で済み、項目の数は値をたどる深さを超えないので、メモリの使用量が表記の上限で抑えられる。
+struct Seq {
+    /// 要素を持つオブジェクト。
+    w: Word,
+    /// 先頭の要素の位置。
+    base: usize,
+    /// 次に書く要素の番号。
+    i: usize,
+    /// 要素の数。
+    n: usize,
+    /// 閉じる括弧。
+    close: &'static str,
+    /// レコードのフィールドなら、ラベルを引くシェイプ。
+    shape: Option<RtShape>,
 }
 
 /// 辞書の種類と内容([`Rt::dict_view`] の結果)。
@@ -1183,15 +1202,5 @@ mod tests {
         assert_eq!(display_of_symbol("lib/x.kel/f#x"), "f#x");
         assert_eq!(display_name("%3.Foo"), "Foo");
         assert_eq!(display_name("Foo"), "Foo");
-    }
-
-    #[test]
-    fn 文字列の印字は_ocaml_の規則で書く() {
-        let mut v = Vec::new();
-        escape_into(&mut v, "a\"\\\n\t\r\x08\x00'é".as_bytes());
-        assert_eq!(
-            String::from_utf8(v).unwrap(),
-            "a\\\"\\\\\\n\\t\\r\\b\\000'\\195\\169"
-        );
     }
 }

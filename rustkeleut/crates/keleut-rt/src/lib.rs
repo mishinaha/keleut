@@ -10,6 +10,7 @@
 //! | [`out`] | 標準出力の規約(64 KiB のバッファ、flush のタイミング、短い書き込み、`EAGAIN`、最初の出力エラーの扱い) |
 //! | [`error`] | 評価が終了する理由、メッセージ、終了コード |
 //! | [`ctx`] | ランタイムコンテキストと、値を作る操作と読む操作、診断の表示 |
+//! | [`show`] | 値の表記を上限まで書くバッファ |
 //! | [`effect`] | エフェクトのデータ(状態ワード、ハンドラ記録、継続) |
 //! | [`extend`] | 単位を追加したプログラムへのコンテキストの差し替え(`keleut repl`) |
 //!
@@ -24,6 +25,7 @@ pub mod extend;
 pub mod gc;
 pub mod heap;
 pub mod out;
+pub mod show;
 pub mod stack;
 pub mod value;
 

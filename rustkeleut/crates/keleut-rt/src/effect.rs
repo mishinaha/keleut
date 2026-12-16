@@ -141,25 +141,6 @@ impl Pending {
     }
 }
 
-/// IRSpec 付録 B の 9 番のメッセージ `handle のどの節にも一致しません: <操作><値>` の `<値>` を作る。
-///
-/// `<値>` は、引数を組として文字列化したものである。引数が 1 個のときは `(v,)` と書く。
-/// 呼び出し元は各引数の文字列 `shown` を [`crate::ctx::Rt::show`] で作るので、レコードのフィールドの順はそれに従う。
-pub fn args_text(shown: &[Vec<u8>]) -> Vec<u8> {
-    let mut out = b"(".to_vec();
-    for (i, s) in shown.iter().enumerate() {
-        if i > 0 {
-            out.extend_from_slice(b", ");
-        }
-        out.extend_from_slice(s);
-    }
-    if shown.len() == 1 {
-        out.push(b',');
-    }
-    out.push(b')');
-    out
-}
-
 /// `cancel` 節の中で抑制した脱出を記録するメッセージを作る。`cancel 節で例外が抑制されました: ` の後ろに続く部分である。
 ///
 /// メッセージは Diktor の KIR の評価器(`ir_eval.ml` の `run_cancel`)と同じにする。
@@ -176,20 +157,5 @@ pub fn suppressed_text(p: &Pending) -> Vec<u8> {
         _ => "cancel 節から操作の巻き戻しで脱出しようとしました"
             .as_bytes()
             .to_vec(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn 引数の組の綴り() {
-        assert_eq!(args_text(&[]), b"()");
-        assert_eq!(args_text(&[b"1".to_vec()]), b"(1,)");
-        assert_eq!(
-            args_text(&[b"1".to_vec(), b"\"a\"".to_vec()]),
-            b"(1, \"a\")"
-        );
     }
 }

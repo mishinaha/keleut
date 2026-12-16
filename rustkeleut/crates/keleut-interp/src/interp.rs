@@ -1253,13 +1253,12 @@ impl<'p> Interp<'p> {
     fn no_clause(&self, hr: Word, op: u32, args: &[Word]) -> Result<Stop, Stop> {
         let r = self.rt.hr(hr)?;
         let eff = &self.prog.effects[r.effect as usize];
-        let shown: Vec<Vec<u8>> = args.iter().map(|&a| self.rt.show(a)).collect();
         let mut m = format!(
             "handle のどの節にも一致しません: {}.{}",
             eff.display, eff.ops[op as usize].0
         )
         .into_bytes();
-        m.extend(keleut_rt::effect::args_text(&shown));
+        m.extend(self.rt.show_args(args));
         Ok(Stop::Runtime(m))
     }
 
