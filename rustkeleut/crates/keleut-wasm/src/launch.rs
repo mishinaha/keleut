@@ -62,7 +62,9 @@
 //! `main.mjs` は、2 つの `.wasm` を読んだ後で、一時ディレクトリを自分で削除する。
 //! 削除するのは、環境変数 `KELEUT_WASM_RMDIR` がそのディレクトリを指すときだけである。
 //! `keleut` も、子プロセスの終了を待った後で同じディレクトリを削除する。
-//! 前の実行が SIGKILL で終了して残した一時ディレクトリは、次の実行が、作ったプロセスがもう存在しないことを確かめてから削除する。
+//! 前の実行が SIGKILL で終了すると、一時ディレクトリが残ることがある。
+//! 残った一時ディレクトリは、後の実行が、作ったプロセスが見つからず、更新時刻が [`STALE_AGE`] 以上前であることを確かめてから削除する。
+//! 更新時刻も調べるのは、別の PID 名前空間(コンテナなど)で動いているプロセスも、こちらからは存在しないように見えるからである。
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -214,10 +216,28 @@ fn temp_dir() -> std::io::Result<TempDir> {
     Ok(TempDir(path))
 }
 
-/// `base` の下にある一時ディレクトリのうち、作ったプロセスがもう存在しないものを削除する。
+/// 残っている一時ディレクトリを削除してよくなるまでの、最後の更新からの経過時間。
+///
+/// 一時ディレクトリが必要なのは、Node がファイルを読み終えるまでの短い間だけである。
+const STALE_AGE: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// ディレクトリの更新時刻が [`STALE_AGE`] 以上前なら真を返す。
+///
+/// 更新時刻を読めないときと、更新時刻が現在より後のときは偽を返す。
+fn is_old(m: &std::fs::Metadata) -> bool {
+    m.modified()
+        .ok()
+        .and_then(|t| std::time::SystemTime::now().duration_since(t).ok())
+        .is_some_and(|d| d >= STALE_AGE)
+}
+
+/// `base` の下にある一時ディレクトリのうち、作ったプロセスが見つからず、更新時刻が [`STALE_AGE`] 以上前のものを削除する。
 ///
 /// SIGKILL で終了した実行が残したディレクトリが、これに該当する。
 /// 作ったプロセスのプロセス ID は、ディレクトリの名前から読む。
+/// 別の PID 名前空間で動いているプロセスには `kill` が届かず、終了したプロセスと区別できない。
+/// そのようなプロセスが使用中のディレクトリを削除しないように、更新時刻も調べる。
+/// シンボリックリンクはたどらず、削除もしない。
 fn sweep_stale(base: &Path) {
     let Ok(rd) = std::fs::read_dir(base) else {
         return;
@@ -235,7 +255,10 @@ fn sweep_stale(base: &Path) {
         }
         // SAFETY: シグナル 0 を指定した kill はシグナルを送らず、プロセスが存在するかどうかだけを調べる。
         let r = unsafe { kill(pid, 0) };
-        if r != 0 && std::io::Error::last_os_error().raw_os_error() == Some(ESRCH) {
+        if r != 0
+            && std::io::Error::last_os_error().raw_os_error() == Some(ESRCH)
+            && e.metadata().is_ok_and(|m| m.is_dir() && is_old(&m))
+        {
             let _ = std::fs::remove_dir_all(e.path());
         }
     }
@@ -518,5 +541,65 @@ pub fn run(prog: &Program, o: &RunOptions) -> u8 {
             eprintln!("keleut: 内部エラー: node の終わりを待てません: {e}");
             70
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, SystemTime};
+
+    /// Linux のプロセス ID の上限(4,194,304)より大きいので、どのプロセスの ID とも一致しない。
+    const NO_SUCH_PID: i32 = i32::MAX;
+
+    #[test]
+    fn 作ったプロセスがなく更新時刻が古い一時ディレクトリだけを削除する() {
+        let base = std::env::temp_dir().join(format!("keleut-sweep-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let now = SystemTime::now();
+        let past = now - STALE_AGE - Duration::from_secs(60);
+        let make = |name: String, time: SystemTime| {
+            let p = base.join(name);
+            std::fs::create_dir(&p).unwrap();
+            // ファイルを作るとディレクトリの更新時刻が変わるので、更新時刻はその後で設定する。
+            std::fs::write(p.join("main.mjs"), "").unwrap();
+            std::fs::File::open(&p).unwrap().set_modified(time).unwrap();
+            p
+        };
+        let own = std::process::id();
+        let stale = make(format!("{TEMP_PREFIX}{NO_SUCH_PID}-0-1"), past);
+        let keep = [
+            // 更新時刻が新しい。
+            make(
+                format!("{TEMP_PREFIX}{NO_SUCH_PID}-0-2"),
+                now - STALE_AGE + Duration::from_secs(60),
+            ),
+            // 更新時刻が現在より後である。
+            make(
+                format!("{TEMP_PREFIX}{NO_SUCH_PID}-0-3"),
+                now + Duration::from_secs(3600),
+            ),
+            // 別のプロセスが動いている。PID 1 は、どの PID 名前空間にも必ずある。
+            make(format!("{TEMP_PREFIX}1-0-4"), past),
+            // 自分が作った。
+            make(format!("{TEMP_PREFIX}{own}-0-5"), past),
+            // プロセス ID を読めない。
+            make(format!("{TEMP_PREFIX}x-0-6"), past),
+            // 接頭辞が違う。
+            make(format!("other-{NO_SUCH_PID}-0-7"), past),
+        ];
+        // 古いディレクトリを指すシンボリックリンク。リンク自体の更新時刻は新しいが、種類だけで除外される。
+        let link = base.join(format!("{TEMP_PREFIX}{NO_SUCH_PID}-0-8"));
+        std::os::unix::fs::symlink(&keep[5], &link).unwrap();
+
+        sweep_stale(&base);
+
+        assert!(!stale.exists());
+        for p in &keep {
+            assert!(p.join("main.mjs").exists(), "{}", p.display());
+        }
+        assert!(link.symlink_metadata().is_ok());
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
