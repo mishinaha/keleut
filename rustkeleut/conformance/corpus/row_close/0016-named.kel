@@ -1,0 +1,2 @@
+newtype P[A] = MkP(x: A, y: Boolean)
+let f(p) = p match { case MkP(x = #A, y = true) => 1 case MkP(y = false) => 2 }

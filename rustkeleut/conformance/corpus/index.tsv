@@ -1148,6 +1148,8 @@ row_close/0012-ann1.kel	row_close.t:118	?
 row_close/0013-ann2.kel	row_close.t:125	?
 row_close/0014-eq1.kel	row_close.t:131	?
 row_close/0015-eq2.kel	row_close.t:140	?
+row_close/0016-named.kel	row_close.t:151	?
+row_close/0017-share.kel	row_close.t:163	?
 run_exit/0001-exitok.kel	run_exit.t:10	
 run_exit/0002-exittype.kel	run_exit.t:23	
 run_exit/0003-exitrt.kel	run_exit.t:68	

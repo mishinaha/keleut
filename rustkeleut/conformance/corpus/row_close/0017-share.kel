@@ -1,0 +1,2 @@
+let f(x) = (x, x) match { case (#A, _) => 1 case (#B, _) => 2 }
+let g(l) = l match { case Nil => 0 case Cons(#A, Nil) => 1 case Cons(_, Cons(#B, _)) => 2 }
