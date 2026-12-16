@@ -3,7 +3,7 @@
 
 use super::fx::HashMap;
 use super::{Fail, Oid, R, Resolved, TVar, Tc, Ty, TyNode, bug, guard};
-use crate::ast::{Pat, PatKind};
+use crate::ast::{Number, Pat, PatKind};
 use crate::escape::ocaml_escaped;
 use std::rc::Rc;
 
@@ -14,7 +14,22 @@ use std::rc::Rc;
 enum Lit {
     Bool(bool),
     Text(String),
-    Num(String),
+    /// パターンの数値リテラルのキー。
+    Num(NumKey),
+    /// 反例として表示する数値の表記。パターンからは作らず、反例の候補だけが使う。
+    Shown(String),
+}
+
+/// 数値リテラルの比較に使うキーである(Diktor の `num_key`)。
+///
+/// 読めなかった値は `None` にする。
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum NumKey {
+    /// 整数の形。`Int32` と `Int64` のそれぞれで読んだ値の組。
+    /// 検査の時点では列の型が決まっていないことがあるので、両方の値が等しい表記だけを同じキーにする。
+    Int(Option<i32>, Option<i64>),
+    /// 浮動小数の形。`Float64` で読んだ値のビット列で、-0.0 は 0.0 にまとめる。
+    Float(Option<u64>),
 }
 
 /// 網羅性と到達不能の検査に使う、内部表現のパターンである。
@@ -156,72 +171,45 @@ pub(crate) fn ocaml_int64_opt(s: &str) -> Option<i64> {
     ocaml_parse_int(s, 64)
 }
 
-/// OCaml の `float_of_string_opt` に当たる。桁区切りの `_` を取り除いてから読む。
-/// 16 進は整数の桁だけを読む。小数点か指数部のある 16 進の表記は読めず、`None` を返す。
+/// 浮動小数の形のリテラルを読む(OCaml の `float_of_string_opt` に当たる)。桁区切りの `_` を取り除いてから読む。
+/// 浮動小数の形の表記は 10 進だけなので、16 進、8 進、2 進の表記には `None` を返す。
 fn ocaml_float_opt(s: &str) -> Option<f64> {
     let t: String = s.chars().filter(|c| *c != '_').collect();
-    if t.is_empty() {
-        return None;
-    }
     let (neg, body) = match t.strip_prefix('-') {
         Some(r) => (true, r),
-        None => (false, t.strip_prefix('+').unwrap_or(&t)),
+        None => (false, t.as_str()),
     };
-    if let Some(hex) = body.strip_prefix("0x").or_else(|| body.strip_prefix("0X")) {
-        if hex.is_empty() || !hex.bytes().all(|c| c.is_ascii_hexdigit()) {
-            return None;
-        }
-        let mut v: u128 = 0;
-        let mut f = 0f64;
-        let mut big = false;
-        for c in hex.bytes() {
-            let d = (c as char).to_digit(16)? as u128;
-            if !big {
-                match v.checked_mul(16).and_then(|x| x.checked_add(d)) {
-                    Some(x) => v = x,
-                    None => {
-                        big = true;
-                        f = v as f64 * 16.0 + d as f64;
-                    }
-                }
-            } else {
-                f = f * 16.0 + d as f64;
-            }
-        }
-        let r = if big { f } else { v as f64 };
-        return Some(if neg { -r } else { r });
-    }
-    let ok = body
+    if !body
         .bytes()
-        .all(|c| c.is_ascii_digit() || matches!(c, b'.' | b'e' | b'E' | b'+' | b'-'));
-    if !ok {
-        return match body {
-            "nan" | "inf" | "infinity" => {
-                body.parse::<f64>().ok().map(|v| if neg { -v } else { v })
-            }
-            _ => None,
-        };
+        .all(|c| c.is_ascii_digit() || matches!(c, b'.' | b'e' | b'E' | b'+' | b'-'))
+    {
+        return None;
     }
     body.parse::<f64>().ok().map(|v| if neg { -v } else { v })
 }
 
-/// 数値リテラルの表記から、比較に使うキーを作る(Diktor の `norm_text`)。
+/// 数値リテラルのキーを作る(Diktor の `norm_num`)。
 ///
-/// Int32、Int64、Float64 の 3 通りで読んだ結果を `|` で区切って並べる。
-/// 読めなかった型の位置には `X` を書く。
-/// Float64 として読んだ値は、±0.0 を 1 つにまとめたうえで、値のビット列で書く。
-/// Diktor の `%.17g` と同じく、値ごとに一意な文字列になる。
-fn norm_text(s: &str) -> String {
-    let a = ocaml_int32_opt(s).map_or("X".to_string(), |v| v.to_string());
-    let b = ocaml_int64_opt(s).map_or("X".to_string(), |v| v.to_string());
-    let c = ocaml_float_opt(s).map_or("X".to_string(), |f| {
-        if f == 0.0 {
-            "0".to_string()
-        } else {
-            format!("{:016x}", f.to_bits())
-        }
-    });
-    format!("{a}|{b}|{c}")
+/// 整数の形か浮動小数の形かは、字句解析が決めた `is_float` で選ぶ。
+/// `0x1f64` は 16 進の整数 8036 なので、綴りの末尾の文字で選んではならない。
+fn num_key(n: &Number) -> NumKey {
+    if n.is_float {
+        // -0.0 + 0.0 は 0.0 なので、±0.0 が同じビット列になる。
+        NumKey::Float(ocaml_float_opt(&n.text).map(|f| (f + 0.0).to_bits()))
+    } else {
+        NumKey::Int(ocaml_int32_opt(&n.text), ocaml_int64_opt(&n.text))
+    }
+}
+
+/// 反例の候補 `i` の値が、`keys` のどれかに一致しうるなら真を返す(Diktor の `may_match`)。
+///
+/// 整数の形では、`Int32` と `Int64` のどちらかで読んだ値が `i` に等しければ、一致しうるとみなす。
+/// キー全体の等しさで比べると、`Int32` の列の `-0xFFFFFFFF`(値は 1)に対して、候補 1 を反例に選んでしまう。
+fn may_match(i: i32, keys: &[&NumKey]) -> bool {
+    keys.iter().any(|k| match k {
+        NumKey::Int(a, b) => *a == Some(i) || *b == Some(i64::from(i)),
+        NumKey::Float(f) => *f == Some(f64::from(i).to_bits()),
+    })
 }
 
 impl Tc {
@@ -231,7 +219,7 @@ impl Tc {
             PatKind::Wildcard | PatKind::Var(_) => IPat::Wild,
             PatKind::Bool(b) => IPat::Lit(Lit::Bool(*b)),
             PatKind::Text(s) => IPat::Lit(Lit::Text(s.clone())),
-            PatKind::Number(n) => IPat::Lit(Lit::Num(norm_text(&n.text))),
+            PatKind::Number(n) => IPat::Lit(Lit::Num(num_key(n))),
             PatKind::Annot(sub, _) => self.ex_convert(sub)?,
             PatKind::Variant(s, sub) => {
                 let l = self.intern(s);
@@ -537,7 +525,7 @@ impl Tc {
                             None => IPat::Wild,
                         },
                         None => {
-                            let used_num: Vec<&String> = roots
+                            let used_num: Vec<&NumKey> = roots
                                 .iter()
                                 .filter_map(|c| match c {
                                     Ctor::Lit(Lit::Num(n)) => Some(n),
@@ -563,27 +551,18 @@ impl Tc {
                             } else if used_num.is_empty() {
                                 IPat::Wild
                             } else {
-                                let f64o = self.intern("Float64");
-                                let is_float_col = match self.node(ty) {
-                                    TyNode::Con(n, args) => args.is_empty() && n == f64o,
-                                    TyNode::Var(c) => match self.cell(c) {
-                                        TVar::Unbound(i) => i.vcls.contains(&self.cls_fractional),
-                                        _ => false,
-                                    },
-                                    _ => false,
-                                };
-                                let mut i = 0usize;
-                                loop {
-                                    let s = if is_float_col {
-                                        format!("{i}.0")
-                                    } else {
-                                        i.to_string()
-                                    };
-                                    if !used_num.contains(&&norm_text(&s)) {
-                                        break IPat::Lit(Lit::Num(s));
-                                    }
+                                // 整数の形と浮動小数の形は、型検査で同じ列に混ざらない。
+                                // 列の型を見なくても、キーの種別で候補の表記を選べる。
+                                let mut i = 0;
+                                while may_match(i, &used_num) {
                                     i += 1;
                                 }
+                                let is_float = matches!(used_num[0], NumKey::Float(_));
+                                IPat::Lit(Lit::Shown(if is_float {
+                                    format!("{i}.0")
+                                } else {
+                                    i.to_string()
+                                }))
                             }
                         }
                     };
@@ -978,7 +957,8 @@ fn show_lit(l: &Lit) -> String {
     match l {
         Lit::Bool(b) => b.to_string(),
         Lit::Text(s) => format!("\"{}\"", ocaml_escaped(s.as_bytes())),
-        Lit::Num(n) => n.clone(),
+        Lit::Shown(s) => s.clone(),
+        Lit::Num(_) => unreachable!("反例の数値は Lit::Shown で持つ"),
     }
 }
 
@@ -1004,11 +984,51 @@ mod tests {
         assert_eq!(ocaml_float_opt("1."), Some(1.0));
         assert_eq!(ocaml_float_opt("1.e5"), Some(1e5));
         assert_eq!(ocaml_float_opt("1_0.5"), Some(10.5));
-        assert_eq!(ocaml_float_opt("0x1F"), Some(31.0));
+        assert_eq!(ocaml_float_opt("-1_0.5"), Some(-10.5));
+        assert_eq!(ocaml_float_opt("0x1F"), None);
         assert_eq!(ocaml_float_opt("0b1"), None);
-        assert_eq!(norm_text("1"), norm_text("0x1"));
-        assert_ne!(norm_text("1."), norm_text("1"));
-        assert_eq!(norm_text("1."), norm_text("1.0"));
-        assert_eq!(norm_text("0.0"), norm_text("-0.0"));
+    }
+
+    /// 字句解析の結果と同じ形の `Number` からキーを作る。
+    fn key(text: &str, is_float: bool) -> NumKey {
+        num_key(&Number {
+            text: text.to_string(),
+            is_float,
+            suffix: None,
+            suffix_text: String::new(),
+        })
+    }
+
+    #[test]
+    fn 数値のキーはリテラルの形ごとの値で決まる() {
+        let int = |s| key(s, false);
+        let float = |s| key(s, true);
+        assert_eq!(int("1"), int("0x1"));
+        for s in ["0b0", "0o0", "0x0", "-0"] {
+            assert_eq!(int(s), int("0"), "{s}");
+        }
+        assert_eq!(float("1."), float("1.0"));
+        // `1f64` の本文は `1` である。
+        assert_eq!(float("1"), float("1.0"));
+        assert_eq!(float("0.0"), float("-0.0"));
+        assert_ne!(float("1.0"), int("1"));
+        // 0x1f64 は 16 進の整数 8036 である。
+        assert_eq!(int("0x1f64"), int("8036"));
+        // Int32 では等しく、Int64 では違う。
+        assert_ne!(int("0xFFFFFFFF"), int("-1"));
+    }
+
+    #[test]
+    fn 反例の候補はどちらかの読み方で一致すれば飛ばす() {
+        let a = key("0", false);
+        let b = key("-0xFFFFFFFF", false);
+        let keys = [&a, &b];
+        assert!(may_match(0, &keys));
+        // Int32 で読むと 1 である。
+        assert!(may_match(1, &keys));
+        assert!(!may_match(2, &keys));
+        let f = key("1", true);
+        assert!(may_match(1, &[&f]));
+        assert!(!may_match(0, &[&f]));
     }
 }
