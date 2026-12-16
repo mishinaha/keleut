@@ -1310,6 +1310,8 @@ visibility/0029-visdecl2.kel	visibility.t:672
 visibility/0030-visdecl3.kel	visibility.t:684	
 visibility/0031-visdecl4.kel	visibility.t:692	
 visibility/0032-visdecl5.kel	visibility.t:703	
+visibility/0033-visdecl8.kel	visibility.t:728	
+visibility/0034-visdecl9.kel	visibility.t:736	
 visibility_alias/0001-va1.kel	visibility_alias.t:9	
 visibility_alias/0002-va2.kel	visibility_alias.t:24	
 visibility_alias/0003-va3.kel	visibility_alias.t:38	
