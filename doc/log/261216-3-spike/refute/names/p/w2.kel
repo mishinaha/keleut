@@ -1,0 +1,3 @@
+from "./mod" import M
+from "./cls" import M
+echoln(M.go(1))

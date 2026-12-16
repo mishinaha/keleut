@@ -1,0 +1,5 @@
+pub module List { pub let sum(xs: List[Int32]): Int32 = xs match { case Nil => 0 case Cons(x, r) => x + List.sum(r) } }
+pub module Option { pub let get(o: Option[Int32]): Int32 = o match { case Some(x) => x case None => 0 } }
+pub module Int32 { pub let max(a: Int32, b: Int32): Int32 = if a < b then b else a }
+pub module String { pub let twice(s: String): String = s + s }
+pub module Eq { pub let ne(a: Int32, b: Int32): Boolean = a != b }

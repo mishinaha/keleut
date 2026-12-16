@@ -1,0 +1,2 @@
+from "./f1lib" import { M, h }
+echoln(show(h()) + show(M.f(2)))

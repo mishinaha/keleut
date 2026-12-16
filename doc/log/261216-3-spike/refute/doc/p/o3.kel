@@ -1,0 +1,3 @@
+effect Out = { print: (String) => {} }
+let greet(n: String): Unit @ Out = perform Out.print("hi " + n)
+greet("x") handle { case print(s) => { echoln(s); resume(()) } }

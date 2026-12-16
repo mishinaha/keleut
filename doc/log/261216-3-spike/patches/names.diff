@@ -112,7 +112,7 @@ index c94e19d..2e1c74a 100644
        snapshot_tbl datas;
        snapshot_tbl ctor_owner;
 diff --git a/lib/elab.ml b/lib/elab.ml
-index a6a3629..0ba9462 100644
+index a6a3629..308db14 100644
 --- a/lib/elab.ml
 +++ b/lib/elab.ml
 @@ -2154,7 +2154,7 @@ and elab_exp' env level eff node e =
@@ -165,7 +165,7 @@ index a6a3629..0ba9462 100644
 +                  ("型クラス " ^ cname ^ " の " ^ x ^ " は組み込みの " ^ cname ^ "." ^ x
 +                 ^ " と同名です(組み込みの名前は宣言できません)");
 +              (* 対話的な実行の前の入力で、同じ修飾名の値を module が宣言している *)
-+              if Hashtbl.mem Decls.module_val_synonyms (Decls.mark_spelling unit cname, intern x) then
++              if List.exists (fun k -> Hashtbl.mem Decls.module_val_synonyms (k, intern x)) [ Decls.mark_spelling unit cname; cname ] then
 +                qualified_clash cname x)
 +            c.T.cls_vals;
            [ (bdata0, T.DClass { c with T.cls_name = spell Decls.unit_classes c.T.cls_name }) ]

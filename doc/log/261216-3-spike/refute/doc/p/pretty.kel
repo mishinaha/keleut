@@ -1,0 +1,3 @@
+pub type class Pretty[A] { val pretty: (A) => String }
+pub module Pretty { pub let line[A: Pretty](x: A): String = pretty(x) + "\n" }
+type instance Pretty[Int32] { let pretty(x) = show(x) }

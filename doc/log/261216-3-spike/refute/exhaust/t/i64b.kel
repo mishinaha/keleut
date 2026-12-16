@@ -1,0 +1,5 @@
+let id[A](y: A): A = y
+let i64(n: Int64): String = { let k = id(fn(x) => x match { case 0 => "c1" case -0xFFFFFFFF => "c2" case 0xFFFFFFFF => "c3" case -1 => "c4"})
+ k(n) }
+echoln(i64(-1i64))
+echoln(i64(1i64))

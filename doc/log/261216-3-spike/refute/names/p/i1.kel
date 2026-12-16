@@ -1,0 +1,12 @@
+from "./i1lib" import { M, N }
+from "./i1cls" import { M, N }
+type class Q[A] { val q: (A) => String }
+type instance Q[M.T] { let q(x) = x match { case M.Mk(n) => "T" + show(n) } }
+type instance Q[M] { let q(x) = x match { case M.MM(n) => "M" + show(n) } }
+type instance Q[Int32] { let q(x) = "i" }
+let f(x: Int32): N.F[Int32] @ N.Row = { echoln("f")
+ Cons(x, Nil) }
+newtype Box = Box(M.T)
+let l = f(3)
+echoln(Q.q(M.Mk(1)) + Q.q(M.MM(2)) + q(1))
+let g[A: M](x: A): String = M.m(x)

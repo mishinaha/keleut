@@ -1,0 +1,2 @@
+type class Fu[F[_]] { val mp[A, B]: (F[A], (A) => B) => F[B] }
+type class P[A] { val pp[B: Fu]: (A) => String }

@@ -1,0 +1,2 @@
+let f(x: Float64): String = x match { case 0b0f64 => "a" case 0b1f64 => "b" case 0o7f64 => "c" }
+echoln(f(1.0))

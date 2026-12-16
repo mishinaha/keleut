@@ -1,0 +1,8 @@
+newtype Res[A, E] = Ok(A) | Err(E)
+let run1[R](ev: #Click(Int32) | #Key(String) | R, on: Boolean): String = (ev, on) match {
+  case (#Click(0x0), _) => "origin"
+  case (#Click(n), true) => "click"
+  case (_, false) => "off"
+}
+echoln(run1(#Click(1), true))
+echoln(run1(#Key("a"), false))

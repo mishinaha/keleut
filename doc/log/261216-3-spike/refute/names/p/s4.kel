@@ -1,0 +1,6 @@
+from "./s4lib" import Ref
+let v: Int32 = run h {
+  let r = Ref.new(3)
+  Ref.get(r)
+}
+echoln(Ref.peek(1) + show(v))

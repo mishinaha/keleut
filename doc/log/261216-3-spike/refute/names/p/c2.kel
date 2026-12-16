@@ -1,0 +1,4 @@
+from "./c1lib" import { C, g, un }
+newtype C = Mine(Int32)
+let x: C = Mine(1)
+echoln(show(C.mk()) + show(un(g())))

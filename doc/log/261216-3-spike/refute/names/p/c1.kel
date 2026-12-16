@@ -1,0 +1,3 @@
+from "./c1lib" import { C, g, un }
+let x: C = g()
+echoln(show(un(x)))

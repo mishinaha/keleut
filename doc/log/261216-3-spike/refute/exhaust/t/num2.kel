@@ -1,0 +1,12 @@
+let a(x: Float64): String = x match { case 0f64 => "c1" case 1.0 => "c2" case 2f64 => "c3" case 20e-1 => "c4" }
+echoln(a(1e300))
+let p(0b0: Int32, 0f64: Float64): String = "ok"
+echoln(p(0, 0.0))
+let q(x: Int32): String = x match { case 0x7FFFFFFF => "a" case -0x80000000 => "b" case 0x80000000 => "c" case -2147483648 => "d" }
+echoln(q(-2147483648))
+let { a = 0b0, b } = {a = 0, b = 2}
+echoln(show(b))
+let g(x: {a: Int32, b: String}): String = x match { case {a = 0b0} => "a" case {b = ""} => "b" case {b = "a", ...r} => "c" }
+echoln(g({a = 0, b = "z"}))
+let t(x: (Int32, Int32, Boolean)): String = x match { case (0o0, ...r) => "a" case (1, 0b1, true) => "b" case (_, _, false) => "c" }
+echoln(t((0, 0, true)))

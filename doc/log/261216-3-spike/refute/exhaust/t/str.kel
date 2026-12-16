@@ -1,0 +1,2 @@
+let s(x: String): String = x match { case "\n" => "c0" case "" => "c1" case "a" => "c2" case "a" => "c3" case "aa" => "c4" }
+echoln(s("a"))

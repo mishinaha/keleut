@@ -113,7 +113,7 @@
   - 後: `! k15_inst_method.kel:2:30: 型エラー: 型パラメータ E に Show 制約を付けられません(クラス Show は Type のクラスですが、E のカインドは Row です) / [exit 1]`
 - `k20_forward`
   - 今: `[BUG] 証拠: 解けない型 {b[_A]} / [exit 3]`
-  - 後: `! k20_forward.kel:1:13: 型エラー: クラス Show は Type のクラスですが、{b[_A] extends _R1} に要求されました / [exit 1]`
+  - 後: `! k20_forward.kel:1:13: 型エラー: クラス Show は Type のクラスですが、{b[_A]} に要求されました / [exit 1]`
 - `x07_unknown_ctor`
   - 今: `! x07_unknown_ctor.kel:1:23: 型エラー: 未知のコンストラクタ: NoSuch / [exit 1]`
   - 後: `! x07_unknown_ctor.kel:1:23: 型エラー: extern の引数に書けるパターンは、変数か _ だけです(外部関数には本体がないので、パターンを照合しません) / [exit 1]`

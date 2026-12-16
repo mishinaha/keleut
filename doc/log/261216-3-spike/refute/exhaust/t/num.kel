@@ -1,0 +1,2 @@
+let a = fn(x) => x match { case 0 => "c1" case -0xFFFFFFFF => "c2" }
+echoln(a(2i64))

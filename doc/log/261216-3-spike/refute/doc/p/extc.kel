@@ -1,0 +1,4 @@
+extern "C" let sqrt(x: Float64): Float64
+extern "C" let pow(_: Float64, y: Float64): Float64
+extern "C" let sin((x): Float64): Float64
+echoln(show(sqrt(9.0)))

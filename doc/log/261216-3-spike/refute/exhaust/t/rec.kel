@@ -1,0 +1,7 @@
+newtype T = Leaf(v: Int32) | Node(l: T, v: Int32, r: T)
+let f(t: T): Int32 = t match { case Leaf(0b0) => 0 case Node(v = 0o0) => 1 case Node(l = Leaf(_), r = Leaf(1)) => 2 case Node(Node(_, _, _), _, _) => 3 }
+echoln(show(f(Node(Leaf(0), 0, Leaf(0)))))
+let g(t: List[Int32]): Int32 = t match { case Nil => 0 case Cons(0b0, _) => 1 case Cons(0, Nil) => 2 case Cons(tail = Nil) => 3 }
+echoln(show(g(Cons(0, Nil))))
+let h(x: Int32, b: Boolean): Int32 = x match { case 0b0 if b => 0 case 0 => 1 case 0o0 if b => 2 case _ if true => 3 case _ if true => 4 }
+echoln(show(h(0, false)))

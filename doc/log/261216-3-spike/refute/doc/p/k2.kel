@@ -1,0 +1,3 @@
+newtype Parser[E, A] = Parser((String) => A @ E)
+let run_parser[E, A: Show](p: Parser[E, A], s: String): String @ E = p match { case Parser(f) => show(f(s)) }
+echoln(run_parser(Parser(fn(s) => 3), "x"))

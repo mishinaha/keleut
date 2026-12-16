@@ -1,0 +1,1 @@
+let f(x: Float64): String = x match { case 0o7f64 => "a" }

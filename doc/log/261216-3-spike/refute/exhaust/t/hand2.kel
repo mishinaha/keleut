@@ -1,0 +1,7 @@
+effect Q = { ask: (Int32) => Int32 }
+let r(t: () => Int32 @ Q): Int32 = t() handle {
+  case ask(n) => resume(n)
+  case return(0b0) => 5
+}
+echoln(show(r(fn() => perform ask(0))))
+let l = fn((0b0, #A): (Int32, #A | #B)) => 1

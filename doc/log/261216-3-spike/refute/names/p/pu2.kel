@@ -1,0 +1,3 @@
+type class PM[A] { val x: (A) => String }
+type instance PM[Int32] { let x(n) = "user" }
+echoln(PM.x(1))

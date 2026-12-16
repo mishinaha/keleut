@@ -1,0 +1,3 @@
+module PM { pub let w: Int32 = 1 }
+let t: PM.PT = PM.PK(1)
+echoln(PM.x(1))

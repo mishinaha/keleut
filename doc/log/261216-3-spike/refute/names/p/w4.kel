@@ -1,0 +1,4 @@
+from "./cls" import M
+module M { pub let go(x: Int32): String = test(x) + M.own(x)
+ pub let own(x: Int32): String = "own" }
+echoln(M.go(1) + M.test(2))

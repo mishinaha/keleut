@@ -1,0 +1,5 @@
+module Console { pub let write(s: String): String = s }
+module Print { pub let print(s: String): String = s }
+module Finally { pub let finally_mark(): Int32 = 1 }
+echoln(Console.write("a") + Print.print("b") + show(Finally.finally_mark()))
+perform Console.write("c\n")

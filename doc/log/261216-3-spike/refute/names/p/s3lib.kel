@@ -1,0 +1,2 @@
+pub type class Show[A] { val show: (A) => String }
+type instance Show[Int32] { let show(x) = "mine" }

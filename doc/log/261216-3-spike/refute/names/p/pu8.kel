@@ -1,0 +1,3 @@
+from "./pl8" import PM
+let t: PM.PT = PM.PK(1)
+echoln(PM.x(1))

@@ -1,0 +1,4 @@
+module Show { pub let pad(x: Int32): String = " " + show(x) }
+module Finally { pub let go(): Int32 = 1 }
+let r: Int32 = finally_(fn() => echoln("cleanup"), fn() => 3)
+echoln(Show.pad(r))

@@ -1,0 +1,4 @@
+from "./cls" import M
+effect M = { test: (Int32) => String }
+let r: String = perform M.test(1) handle { case M.test(x) => resume("eff") }
+echoln(r + M.test(1))

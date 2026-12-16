@@ -1,0 +1,2 @@
+from "./pretty" import Pretty
+echoln(Pretty.pretty(3) + Pretty.line(4))

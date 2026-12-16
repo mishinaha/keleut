@@ -1,0 +1,11 @@
+newtype Res[A, E] = Ok(A) | Err(E)
+let f(r: Res[Int32, Never]): Int32 = r match { case Ok(n) => n }
+echoln(show(f(Ok(1))))
+let f1(r: Option[Never]): Int32 = r match { case None => 0 }
+let f2(r: #Ok(Int32) | #Err(Never)): Int32 = r match { case #Ok(n) => n }
+let f3(r: (Int32, Never)): Int32 = r match { case (0, _) => 0 case (1, _) => 1 }
+let f4(r: Res[Int32, Never]): Int32 = r match { case Ok(n) => n case Err(n) => n match {} }
+let f5(r: Res[Int32, Never]): Int32 = r match { case Ok(n) => n case _ => 0 }
+newtype Absurd = MkA(Never)
+let f6(r: Res[Int32, Absurd]): Int32 = r match { case Ok(n) => n case Err(_) => 0 }
+let f7(r: Res[Int32, Absurd]): Int32 = r match { case Ok(n) => n }

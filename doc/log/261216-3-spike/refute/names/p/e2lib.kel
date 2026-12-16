@@ -1,0 +1,3 @@
+pub module Console { pub let write(s: String): String = s }
+pub type class Print[A] { val print: (A) => String }
+type instance Print[Int32] { let print(x) = "p" }

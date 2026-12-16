@@ -1,0 +1,3 @@
+from "./pl4" import PM
+let t: PM.PT = PM.PK(1)
+echoln("ok")

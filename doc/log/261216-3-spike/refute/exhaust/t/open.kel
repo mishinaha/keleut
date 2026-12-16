@@ -1,0 +1,10 @@
+let f(x, n: Int32): String = (x, n) match {
+  case (#A, 0) => "c1"
+  case (_, 2) => "c2"
+}
+echoln(f(#A, 0))
+let g(x, b: Boolean): String = (x, b) match {
+  case (#A, _) => "c1"
+  case (_, true) => "c2"
+}
+echoln(g(#A, false))

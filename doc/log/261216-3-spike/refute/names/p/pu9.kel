@@ -1,0 +1,2 @@
+from "./pl" import go
+echoln(go() + PM.x(1))

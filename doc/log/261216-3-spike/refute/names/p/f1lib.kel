@@ -1,0 +1,7 @@
+pub module M {
+  pub let f(n: Int32): Int32 = if n <= 0 then 0 else M.g(n - 1)
+  pub let g(n: Int32): Int32 = if n <= 0 then 1 else M.f(n - 1)
+}
+pub let h(): Int32 = M.f(3)
+pub let t(): M.T = M.Mk(1)
+module M { pub newtype T = Mk(Int32) }

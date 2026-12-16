@@ -1,0 +1,16 @@
+let h(n: Int32): String = {
+  let k = fn(x) => {
+    let r = x match { case #A => "c1" case #B if n == 0 => "c2" case _ => "c3" }
+    let y: #A = x
+    r
+  }
+  k(#A)
+}
+echoln(h(0))
+let m(x) = x match { case #A if true => 1 }
+let w(x: #A | #B) = x match { case #B if true => 1 }
+let z(x) = (x, 1) match { case (#A, 0b0) => 1 case (#B, 1) => 2 }
+let i64(n: Int64): String = { let k = fn(x) => x match { case 0 => "c1" case -0xFFFFFFFF => "c2" case 0xFFFFFFFF => "c3" case -1 => "c4"} 
+ k(n) }
+echoln(i64(-1i64))
+let un(u: {}): Int32 = u match { case () => 1 case {} => 2 }

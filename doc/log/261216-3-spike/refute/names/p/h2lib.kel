@@ -1,0 +1,2 @@
+pub module Array { let hid: Int32 = 1
+ newtype T = X(Int32) }

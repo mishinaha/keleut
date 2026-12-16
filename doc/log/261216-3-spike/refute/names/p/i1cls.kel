@@ -1,0 +1,2 @@
+pub type class M[A] { val m: (A) => String }
+pub type class N[A] { val n: (A) => String }

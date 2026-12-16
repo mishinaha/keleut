@@ -1,0 +1,4 @@
+from "./lib1" import M
+pub module M { pub type Num = Int32 pub newtype P = P(Int32) }
+let a: M.Num = 2147483647
+echoln(show(a + 1))

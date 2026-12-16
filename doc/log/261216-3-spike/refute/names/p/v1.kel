@@ -1,0 +1,4 @@
+from "./v1lib" import M
+module M { pub type Al = Int64 }
+let x: M.Al = 2147483647
+echoln(show(x + 1))

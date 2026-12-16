@@ -1,0 +1,8 @@
+module Stack {
+  pub newtype Stack[A] = Stack(List[A])
+  pub let empty[A](): Stack[A] = Stack(Nil)
+  pub let push[A](s: Stack[A], x: A): Stack[A] = s match { case Stack(l) => Stack(Cons(x, l)) }
+}
+effect Log = { write: (String) => {} }
+let work(): Int32 @ Log = { perform write("hi"); 1 }
+echoln(show(work() handle { case write(s) => { echoln(s); resume(()) } }))

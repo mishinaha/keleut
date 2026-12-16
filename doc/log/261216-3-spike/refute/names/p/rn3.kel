@@ -1,0 +1,1 @@
+module Array { pub let first(a: Array[Int32]): Int32 = Array.get(a, 0) }

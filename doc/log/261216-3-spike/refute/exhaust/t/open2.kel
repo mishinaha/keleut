@@ -1,0 +1,12 @@
+let h(n: Int32): String = {
+  let k = fn(x) => {
+    let r = (x, n) match {
+      case (#A, _) => "c1"
+      case (_, 2) => "c2"
+    }
+    let y: #A = x
+    r
+  }
+  k(#A)
+}
+echoln(h(0))

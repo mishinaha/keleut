@@ -1,0 +1,1 @@
+pub type class PM[A] { val q: (A) => String }

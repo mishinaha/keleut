@@ -1,0 +1,10 @@
+newtype E = Move(Int32) | Stop
+let a = fn(x, on) => (x, on) match {
+  case (#Click(n), true) => "click"
+  case (_, false) => "off"
+}
+echoln(a(#Click(1), true))
+let b(x: Option[Never], y: Int32): Int32 = (x, y) match { case (None, 0) => 0 case (None, 1) => 1 }
+let c(x: Option[Never], y: Int32): Int32 = (x, y) match { case (None, _) => 0 case (_, 0) => 1 case (_, 0b0) => 2 }
+let d(x: Res3): Int32 = x match { case R1(_) => 1 case _ => 2 case _ => 3 }
+newtype Res3 = R1(Int32) | R2(Never)

@@ -1,0 +1,5 @@
+let a[R](x: #A | R, y: #B | R): String = (x, y) match { case (#A, #B) => "1" case (_, #B) => "2" }
+let b[R](x: {p: #A | R, q: Boolean}): String = x match { case {p = #A} => "1" case {q = true} => "2" }
+echoln(b({p = #A, q = false}))
+let c[R](x: List[#A | R]): Int32 = x match { case Nil => 0 case Cons(#A, Nil) => 1 case Cons(_, Cons(_, _)) => 2 }
+echoln(show(c(Cons(#A, Nil))))

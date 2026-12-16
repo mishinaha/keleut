@@ -1,0 +1,5 @@
+pub type class Q[A] { val q: (A) => String }
+module H { type instance Q[Int32] { let q(x) = "hidden-instance" } }
+module G { pub newtype S = Sk(Int32)
+ pub let mk(): S = Sk(1) }
+pub type S2 = G.S

@@ -1,0 +1,6 @@
+effect Q = { ask: (Int32, Boolean) => Int32, two: ((Int32, Boolean)) => Int32 }
+let r(t: () => Int32 @ Q): Int32 = t() handle {
+  case ask(0b0, true) => resume(1)
+  case two(_) => resume(2)
+  case return(n) => n
+}

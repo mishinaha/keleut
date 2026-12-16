@@ -1,0 +1,3 @@
+from "./e2lib" import { Console, Print }
+echoln(Console.write("a") + Print.print(1))
+perform Console.write("c\n")

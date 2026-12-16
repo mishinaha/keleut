@@ -1,0 +1,2 @@
+from "./h2lib" import Array
+echoln(show(Array.hid))
