@@ -1526,3 +1526,50 @@ fn 線形メモリを広げられず形の表が満ちたらメモリの不足�
     }
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn 打ち切った値の表記はバックエンドによらない() {
+    if !have_node() {
+        return;
+    }
+    // レコードのフィールドの順は処理系が決めるので、Diktor と比べる conformance のテストでは残る部分を確かめられない。
+    // ここでは、上限(32,768 バイト)で打ち切った表記の全体を、バックエンドの間で比べる。
+    let d = scratch("show-cut");
+    let dbl =
+        "let rec dbl(n: Int32, s: String): String = if n == 0 then s else dbl(n - 1, s + s)\n";
+    let fail = |v: &str| {
+        format!(
+            "{dbl}let go(): Int32 = run h {{ {v} match {{ case (_, 2) => 1 case (_, 3) => 2 }} }}\necholn(show(go()))\n"
+        )
+    };
+    let cases = [
+        (
+            "order",
+            fail("({b = dbl(15, \"b\"), a = dbl(15, \"\\n\")}, 1)"),
+        ),
+        (
+            "nested",
+            fail("(MutableArray.new(5000, {y = #T({q = 1.5, p = true}), x = ()}), 1)"),
+        ),
+        ("one", fail("((dbl(15, \"é\"),), 1)")),
+    ];
+    for (name, src) in cases {
+        let f = d.join(format!("{name}.kel"));
+        std::fs::write(&f, src).unwrap();
+        let run = |b: &str| keleut_in(&d, &["run", "--backend", b, f.to_str().unwrap()]);
+        let want = run("interp");
+        let err = String::from_utf8(want.stderr.clone()).unwrap();
+        assert_eq!(want.status.code(), Some(3), "{name}: {err}");
+        assert!(err.trim_end().ends_with("…(以下省略)"), "{name}");
+        // LLVM バックエンドのないビルドでは、`jit` は 4 で終わる。
+        for b in ["jit", "wasm"] {
+            let got = run(b);
+            if b == "jit" && got.status.code() == Some(4) {
+                continue;
+            }
+            assert_eq!(got.status.code(), Some(3), "{name} {b}");
+            assert!(got.stderr == want.stderr, "{name} {b}: 診断が違う");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

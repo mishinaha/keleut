@@ -374,20 +374,45 @@ function versionOk() {
   return true;
 }
 
-// OCaml の String.escaped と同じ規則でバイト列をエスケープした文字列を返す(crate keleut-rt の escape_into と同じ)。
-function escapeBytes(b) {
-  let s = '';
-  for (const c of b) {
-    if (c === 0x22) s += '\\"';
-    else if (c === 0x5c) s += '\\\\';
-    else if (c === 0x0a) s += '\\n';
-    else if (c === 0x09) s += '\\t';
-    else if (c === 0x0d) s += '\\r';
-    else if (c === 0x08) s += '\\b';
-    else if (c >= 0x20 && c <= 0x7e) s += String.fromCharCode(c);
-    else s += '\\' + String(c).padStart(3, '0');
-  }
-  return s;
+// 値の表記の上限(バイト数)と、上限で打ち切った表記の末尾に付ける印(crate keleut-rt の show.rs と同じ)。
+const SHOW_LIMIT = 32768;
+const SHOW_CUT = '…(以下省略)';
+
+// 値の表記を、上限まで字句の単位で書くバッファを作る(crate keleut-rt の ShowBuf と同じ)。
+// put は字句を 1 つ書く。書くと上限を超えるときは何も書かずに偽を返し、その後の呼び出しも偽を返す。
+// 長さは UTF-8 のバイト数で数える。
+function showBuf() {
+  const buf = new Uint8Array(SHOW_LIMIT);
+  let n = 0;
+  let full = false;
+  return {
+    put(t) {
+      if (full) return false;
+      const b = enc.encode(t);
+      if (n + b.length > SHOW_LIMIT) {
+        full = true;
+        return false;
+      }
+      buf.set(b, n);
+      n += b.length;
+      return true;
+    },
+    finish() {
+      return bytesOf(full ? [buf.subarray(0, n), SHOW_CUT] : [buf.subarray(0, n)]);
+    },
+  };
+}
+
+// 文字列の 1 バイト c を、OCaml の String.escaped と同じ規則で書いた字句を返す(crate keleut-rt の ShowBuf::put_str と同じ)。
+function escapeByte(c) {
+  if (c === 0x22) return '\\"';
+  if (c === 0x5c) return '\\\\';
+  if (c === 0x0a) return '\\n';
+  if (c === 0x09) return '\\t';
+  if (c === 0x0d) return '\\r';
+  if (c === 0x08) return '\\b';
+  if (c >= 0x20 && c <= 0x7e) return String.fromCharCode(c);
+  return '\\' + String(c).padStart(3, '0');
 }
 
 // dir が keleut run の作った一時ディレクトリなら削除する。
@@ -546,128 +571,118 @@ function runProgram(dir, META, exit) {
   }
 
   // 値を表示用のバイト列にする(crate keleut-rt の Rt::show と同じ)。
+  // 表記が SHOW_LIMIT バイトを超えるときは、字句の切れ目で打ち切って印を付ける(IRSpec の付録 B)。
   // 深い値でも JS のスタックを使わないように、再帰せずにワークリストでたどる。
+  // ワークリストには、要素ではなく要素の並び(値、次の要素の番号、要素の数、閉じる括弧、レコードのラベル)を 1 項目として積む。
+  // 巨大な配列でも 1 項目で済むので、メモリの使用量が表記の上限で抑えられる。
   // レコードのフィールドは、Rt::show と同じく正準なレイアウトの順に書く。
   // IRSpec の付録 B は、ラベルの違うフィールドどうしの順序をリーダに任せている。
   // しかし RustKeleut のバックエンドどうしは出力が一致しなければならないので、この順序を Rt::show と変えてはならない。
-  function show(v0) {
-    const parts = [];
-    const work = [{ v: v0 }];
-    const seq = (open, xs, close) => {
-      work.push({ t: close });
-      for (let i = xs.length - 1; i >= 0; i--) {
-        work.push({ v: xs[i] });
-        if (i > 0) work.push({ t: ', ' });
-      }
-      work.push({ t: open });
+  function show(v) {
+    const o = showBuf();
+    showTo(o, v);
+    return o.finish();
+  }
+
+  // 値 v0 の表記を o に書く。上限に達したら偽を返す。
+  function showTo(o, v0) {
+    const work = [];
+    const open = (w, n, left, right, labels) => {
+      work.push({ w, i: 0, n, right, labels });
+      return o.put(left);
     };
-    while (work.length > 0) {
-      const it = work.pop();
-      if (it.t !== undefined) {
-        parts.push(it.t);
-        continue;
-      }
-      const w = it.v;
-      if (typeof w === 'number') {
-        parts.push(String(w));
-        continue;
-      }
-      const k = X.v_kind(w);
-      const elems = () => {
-        const n = X.v_n(w);
-        const xs = [];
-        for (let i = 0; i < n; i++) xs.push(X.v_get(w, i));
-        return xs;
-      };
-      switch (k) {
+    // 値 w の最初の字句を書く。要素を持つ値なら、開く括弧まで書いて、要素の並びをワークリストに積む。
+    const one = (w) => {
+      if (typeof w === 'number') return o.put(String(w));
+      switch (X.v_kind(w)) {
         case VK.BOX_I32:
-          parts.push(String(X.v_a(w)));
-          break;
+          return o.put(String(X.v_a(w)));
         case VK.I64:
-          parts.push(X.v_i64(w).toString());
-          break;
+          return o.put(X.v_i64(w).toString());
         case VK.F64:
-          parts.push(f64show(X.v_i64(w)));
-          break;
+          return o.put(f64show(X.v_i64(w)));
         case VK.STR:
-          parts.push('"' + escapeBytes(strBytes(w)) + '"');
-          break;
+          return putStr(o, w);
         case VK.UNIT:
-          parts.push('()');
-          break;
+          return o.put('()');
         case VK.BOOL:
-          parts.push(X.v_a(w) ? 'true' : 'false');
-          break;
+          return o.put(X.v_a(w) ? 'true' : 'false');
         case VK.DATA: {
-          const name = META.ctors[X.v_a(w)][X.v_b(w)];
-          const xs = elems();
-          if (xs.length === 0) parts.push(name);
-          else seq(name + '(', xs, ')');
-          break;
+          const n = X.v_n(w);
+          if (!o.put(META.ctors[X.v_a(w)][X.v_b(w)])) return false;
+          return n === 0 || open(w, n, '(', ')', null);
         }
         case VK.VARIANT: {
-          const l = META.labels[X.v_a(w)];
           const p = X.v_get(w, 0);
-          if (typeof p !== 'number' && X.v_kind(p) === VK.UNIT) parts.push('#' + l);
-          else seq('#' + l + '(', [p], ')');
-          break;
+          if (!o.put('#' + META.labels[X.v_a(w)])) return false;
+          if (typeof p !== 'number' && X.v_kind(p) === VK.UNIT) return true;
+          return open(w, 1, '(', ')', null);
         }
         case VK.RECORD: {
           const labels = shapeLabels(X.v_a(w));
-          const xs = elems();
+          const n = X.v_n(w);
           const tuple = labels.every((l) => META.items[l] === 1);
-          if (tuple) {
-            seq('(', xs, xs.length === 1 ? ',)' : ')');
-          } else {
-            work.push({ t: '}' });
-            for (let i = xs.length - 1; i >= 0; i--) {
-              work.push({ v: xs[i] });
-              work.push({ t: (i > 0 ? ', ' : '') + META.labels[labels[i]] + ' = ' });
-            }
-            work.push({ t: '{' });
-          }
-          break;
+          if (tuple) return open(w, n, '(', n === 1 ? ',)' : ')', null);
+          return open(w, n, '{', '}', labels);
         }
         case VK.CLOSURE: {
           const p = META.prim[X.v_a(w)];
-          parts.push(p === null || p === undefined ? '<fn>' : `<prim ${p}>`);
-          break;
+          return o.put(p === null || p === undefined ? '<fn>' : `<prim ${p}>`);
         }
         case VK.METHOD:
-          parts.push(META.methods[X.v_a(w)][X.v_b(w)]);
-          break;
+          return o.put(META.methods[X.v_a(w)][X.v_b(w)]);
         case VK.EXTERNU:
-          parts.push(`<prim ${META.globals[X.v_a(w)]}>`);
-          break;
+          return o.put(`<prim ${META.globals[X.v_a(w)]}>`);
         case VK.REF:
-          parts.push('<ref>');
-          break;
+          return o.put('<ref>');
         case VK.ARRAY:
-          seq('[', elems(), ']');
-          break;
+          return open(w, X.v_n(w), '[', ']', null);
         case VK.MARRAY:
-          seq('<mutable [', elems(), ']>');
-          break;
+          return open(w, X.v_n(w), '<mutable [', ']>', null);
         case VK.DICT:
-          parts.push('<dict>');
-          break;
+          return o.put('<dict>');
         default:
-          parts.push('<?>');
+          return o.put('<?>');
       }
+    };
+    if (!one(v0)) return false;
+    while (work.length > 0) {
+      const s = work[work.length - 1];
+      if (s.i === s.n) {
+        work.pop();
+        if (!o.put(s.right)) return false;
+        continue;
+      }
+      const i = s.i++;
+      if (i > 0 && !o.put(', ')) return false;
+      if (s.labels !== null && !(o.put(META.labels[s.labels[i]]) && o.put(' = '))) return false;
+      if (!one(X.v_get(s.w, i))) return false;
     }
-    return bytesOf(parts);
+    return true;
   }
 
-  function argsText(arr) {
-    const n = X.v_n(arr);
-    const parts = ['('];
-    for (let i = 0; i < n; i++) {
-      if (i > 0) parts.push(', ');
-      parts.push(show(X.v_get(arr, i)));
+  // 文字列 v を引用符で囲んで o に書く。
+  // 受け渡し用のバッファの断片ごとに読み、上限に達したら残りを読まない。
+  function putStr(o, v) {
+    const n = X.v_n(v);
+    if (!o.put('"')) return false;
+    for (let off = 0; off < n; off += STAGE) {
+      for (const c of new Uint8Array(mem.buffer, X.s_out(v, off), Math.min(STAGE, n - off))) {
+        if (!o.put(escapeByte(c))) return false;
+      }
     }
-    if (n === 1) parts.push(',');
-    parts.push(')');
-    return bytesOf(parts);
+    return o.put('"');
+  }
+
+  // 引数の配列 arr を組として文字列化する(crate keleut-rt の Rt::show_args と同じ)。
+  // 1 つのバッファに書くので、上限は引数ごとではなく組の全体に掛かる。
+  function argsText(arr) {
+    const o = showBuf();
+    const n = X.v_n(arr);
+    let ok = o.put('(');
+    for (let i = 0; ok && i < n; i++) ok = (i === 0 || o.put(', ')) && showTo(o, X.v_get(arr, i));
+    if (ok) o.put(n === 1 ? ',)' : ')');
+    return o.finish();
   }
 
   function message(m) {
