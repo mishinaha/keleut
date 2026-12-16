@@ -379,7 +379,7 @@ const SHOW_LIMIT = 32768;
 const SHOW_CUT = '…(以下省略)';
 
 // 値の表記を、上限まで字句の単位で書くバッファを作る(crate keleut-rt の ShowBuf と同じ)。
-// put は字句を 1 つ書く。書くと上限を超えるときは何も書かずに偽を返し、その後の呼び出しも偽を返す。
+// put は字句を 1 つ、文字列かバイト列で受け取って書く。書くと上限を超えるときは何も書かずに偽を返し、その後の呼び出しも偽を返す。
 // 長さは UTF-8 のバイト数で数える。
 function showBuf() {
   const buf = new Uint8Array(SHOW_LIMIT);
@@ -388,7 +388,7 @@ function showBuf() {
   return {
     put(t) {
       if (full) return false;
-      const b = enc.encode(t);
+      const b = typeof t === 'string' ? enc.encode(t) : t;
       if (n + b.length > SHOW_LIMIT) {
         full = true;
         return false;
