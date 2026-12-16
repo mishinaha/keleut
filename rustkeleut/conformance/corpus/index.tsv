@@ -76,64 +76,70 @@ annot_rows/0074-nnperform.kel	annot_rows.t:874
 annot_rows/0075-nnperformtup.kel	annot_rows.t:891	
 annot_rows/0076-nnresume.kel	annot_rows.t:907	
 annot_rows/0077-lamperform.kel	annot_rows.t:928	
-annot_rows/0078-lamresume.kel	annot_rows.t:951	
-annot_rows/0079-lamnest.kel	annot_rows.t:967	
-annot_rows/0080-lamambig.kel	annot_rows.t:981	
-annot_rows/0081-lamambigq.kel	annot_rows.t:998	
-annot_rows/0082-lamambigqr.kel	annot_rows.t:1006	
-annot_rows/0083-lamambigqc.kel	annot_rows.t:1014	
-annot_rows/0084-lampure.kel	annot_rows.t:1028	
-annot_rows/0085-noheadrun.kel	annot_rows.t:1038	
-annot_rows/0086-noheadif.kel	annot_rows.t:1062	
-annot_rows/0087-noheadpoly.kel	annot_rows.t:1083	
-annot_rows/0088-noheadref.kel	annot_rows.t:1094	
-annot_rows/0089-noheadret.kel	annot_rows.t:1107	
-annot_rows/0090-noheadmethod.kel	annot_rows.t:1118	
-annot_rows/0091-pubfwdlist.kel	annot_rows.t:1130	
-annot_rows/0092-pubbacklist.kel	annot_rows.t:1140	
-annot_rows/0093-nonnamearg.kel	annot_rows.t:1155	
-annot_rows/0094-nonnameret.kel	annot_rows.t:1166	
-annot_rows/0095-nonnamelist.kel	annot_rows.t:1184	
-annot_rows/0096-nonnameeta.kel	annot_rows.t:1198	
-annot_rows/0097-recfwdpub.kel	annot_rows.t:1213	
-annot_rows/0098-recfwdtp.kel	annot_rows.t:1220	
-annot_rows/0099-recfwdtp2.kel	annot_rows.t:1227	
-annot_rows/0100-recfwdpubtp.kel	annot_rows.t:1234	
-annot_rows/0101-recfwdheap.kel	annot_rows.t:1243	
-annot_rows/0102-recfwdval.kel	annot_rows.t:1250	
-annot_rows/0103-recrejmutual.kel	annot_rows.t:1261	
-annot_rows/0104-recrejmutualtp.kel	annot_rows.t:1268	
-annot_rows/0105-recrejtpflow.kel	annot_rows.t:1282	
-annot_rows/0106-recrejtpflowinc.kel	annot_rows.t:1291	
-annot_rows/0107-rectpflowrev.kel	annot_rows.t:1299	
-annot_rows/0108-recrowfwd.kel	annot_rows.t:1316	
-annot_rows/0109-recrowclosed.kel	annot_rows.t:1323	
-annot_rows/0110-recrowrev.kel	annot_rows.t:1330	
-annot_rows/0111-recrowmutual.kel	annot_rows.t:1337	
-annot_rows/0112-recrowmutualrev.kel	annot_rows.t:1344	
-annot_rows/0113-recrowclosedmut.kel	annot_rows.t:1362	
-annot_rows/0114-recrowclosedmutrev.kel	annot_rows.t:1369	
-annot_rows/0115-recrowone.kel	annot_rows.t:1376	
-annot_rows/0116-recrowonerev.kel	annot_rows.t:1385	
-annot_rows/0117-recrowoneprint.kel	annot_rows.t:1394	
-annot_rows/0118-recrowonews.kel	annot_rows.t:1401	
-annot_rows/0119-recrowonewsnocall.kel	annot_rows.t:1408	
-annot_rows/0120-recrowargpure.kel	annot_rows.t:1426	
-annot_rows/0121-recrowargeff.kel	annot_rows.t:1433	
-annot_rows/0122-recrowargext.kel	annot_rows.t:1440	
-annot_rows/0123-recrowargown.kel	annot_rows.t:1447	
-annot_rows/0124-recrowlam.kel	annot_rows.t:1454	
-annot_rows/0125-recrowlamcall.kel	annot_rows.t:1461	
-annot_rows/0126-recrowlamkeep.kel	annot_rows.t:1468	
-annot_rows/0127-recrowlamkeepopen.kel	annot_rows.t:1477	
-annot_rows/0128-pubrecvalimpure.kel	annot_rows.t:1490	
-annot_rows/0129-instmonorow.kel	annot_rows.t:1504	
-annot_rows/0130-recloseann.kel	annot_rows.t:1521	
-annot_rows/0131-recloseplain.kel	annot_rows.t:1533	
-annot_rows/0132-reclosefn.kel	annot_rows.t:1549	
-annot_rows/0133-reclosepat.kel	annot_rows.t:1560	
-annot_rows/0134-instrowsub.kel	annot_rows.t:1575	
-annot_rows/0135-ophead.kel	annot_rows.t:1593	
+annot_rows/0078-lamresume.kel	annot_rows.t:950	
+annot_rows/0079-lamnest.kel	annot_rows.t:966	
+annot_rows/0080-lamambig.kel	annot_rows.t:980	
+annot_rows/0081-lamambigq.kel	annot_rows.t:994	
+annot_rows/0082-lamambigqr.kel	annot_rows.t:1002	
+annot_rows/0083-lamambigqc.kel	annot_rows.t:1010	
+annot_rows/0084-lampure.kel	annot_rows.t:1024	
+annot_rows/0085-noheadrun.kel	annot_rows.t:1034	
+annot_rows/0086-noheadif.kel	annot_rows.t:1058	
+annot_rows/0087-noheadpoly.kel	annot_rows.t:1079	
+annot_rows/0088-noheadref.kel	annot_rows.t:1090	
+annot_rows/0089-noheadret.kel	annot_rows.t:1103	
+annot_rows/0090-noheadmethod.kel	annot_rows.t:1114	
+annot_rows/0091-pubfwdlist.kel	annot_rows.t:1126	
+annot_rows/0092-pubbacklist.kel	annot_rows.t:1136	
+annot_rows/0093-nonnamearg.kel	annot_rows.t:1151	
+annot_rows/0094-nonnameret.kel	annot_rows.t:1162	
+annot_rows/0095-nonnamelist.kel	annot_rows.t:1180	
+annot_rows/0096-nonnameeta.kel	annot_rows.t:1194	
+annot_rows/0097-recfwdpub.kel	annot_rows.t:1209	
+annot_rows/0098-recfwdtp.kel	annot_rows.t:1216	
+annot_rows/0099-recfwdtp2.kel	annot_rows.t:1223	
+annot_rows/0100-recfwdpubtp.kel	annot_rows.t:1230	
+annot_rows/0101-recfwdheap.kel	annot_rows.t:1239	
+annot_rows/0102-recfwdval.kel	annot_rows.t:1246	
+annot_rows/0103-recrejmutual.kel	annot_rows.t:1257	
+annot_rows/0104-recrejmutualtp.kel	annot_rows.t:1264	
+annot_rows/0105-recrejtpflow.kel	annot_rows.t:1278	
+annot_rows/0106-recrejtpflowinc.kel	annot_rows.t:1287	
+annot_rows/0107-rectpflowrev.kel	annot_rows.t:1295	
+annot_rows/0108-recrowfwd.kel	annot_rows.t:1312	
+annot_rows/0109-recrowclosed.kel	annot_rows.t:1319	
+annot_rows/0110-recrowrev.kel	annot_rows.t:1326	
+annot_rows/0111-recrowmutual.kel	annot_rows.t:1333	
+annot_rows/0112-recrowmutualrev.kel	annot_rows.t:1340	
+annot_rows/0113-recrowclosedmut.kel	annot_rows.t:1358	
+annot_rows/0114-recrowclosedmutrev.kel	annot_rows.t:1365	
+annot_rows/0115-recrowone.kel	annot_rows.t:1372	
+annot_rows/0116-recrowonerev.kel	annot_rows.t:1381	
+annot_rows/0117-recrowoneprint.kel	annot_rows.t:1390	
+annot_rows/0118-recrowonews.kel	annot_rows.t:1397	
+annot_rows/0119-recrowonewsnocall.kel	annot_rows.t:1404	
+annot_rows/0120-recrowargpure.kel	annot_rows.t:1422	
+annot_rows/0121-recrowargeff.kel	annot_rows.t:1429	
+annot_rows/0122-recrowargext.kel	annot_rows.t:1436	
+annot_rows/0123-recrowargown.kel	annot_rows.t:1443	
+annot_rows/0124-recrowlam.kel	annot_rows.t:1450	
+annot_rows/0125-recrowlamcall.kel	annot_rows.t:1457	
+annot_rows/0126-recrowlamkeep.kel	annot_rows.t:1464	
+annot_rows/0127-recrowlamkeepopen.kel	annot_rows.t:1473	
+annot_rows/0128-pubrecvalimpure.kel	annot_rows.t:1486	
+annot_rows/0129-instmonorow.kel	annot_rows.t:1500	
+annot_rows/0130-recloseann.kel	annot_rows.t:1517	
+annot_rows/0131-recloseplain.kel	annot_rows.t:1529	
+annot_rows/0132-reclosefn.kel	annot_rows.t:1545	
+annot_rows/0133-reclosepat.kel	annot_rows.t:1556	
+annot_rows/0134-instrowsub.kel	annot_rows.t:1571	
+annot_rows/0135-ophead.kel	annot_rows.t:1589	
+annot_rows/0136-opown.kel	annot_rows.t:1605	
+annot_rows/0137-opstd.kel	annot_rows.t:1613	
+annot_rows/0138-opprelude.kel	annot_rows.t:1620	
+annot_rows/0139-lamrowtup.kel	annot_rows.t:1641	
+annot_rows/0140-lamrownest.kel	annot_rows.t:1650	
+annot_rows/0141-lamrowresume.kel	annot_rows.t:1659	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	
@@ -456,6 +462,7 @@ finally/0016-fin16.kel	finally.t:203
 finally/0017-fin16b.kel	finally.t:210	
 finally/0018-fin17.kel	finally.t:219	
 finally/0019-fin18.kel	finally.t:230	
+finally/0020-finrow.kel	finally.t:262	
 handle_clause_loc/0001-arity2.kel	handle_clause_loc.t:14	
 handle_clause_loc/0002-arity0.kel	handle_clause_loc.t:29	
 handle_clause_loc/0003-aritysecond.kel	handle_clause_loc.t:42	
@@ -588,24 +595,24 @@ invariants/0041-aliaspubhead_a.kel	invariants.t:383	?
 invariants/0042-aliaspubhead_b.kel	invariants.t:387	?
 invariants/0043-aliaspubhead_c.kel	invariants.t:392	?
 invariants/0044-aliasinst.kel	invariants.t:405	
-invariants/0045-ordfield_op_a.kel	invariants.t:456	?
-invariants/0046-ordfield_op_b.kel	invariants.t:464	?
-invariants/0047-ordfield_tp_a.kel	invariants.t:477	?
-invariants/0048-ordfield_tp_b.kel	invariants.t:483	?
-invariants/0049-ordfield_res_a.kel	invariants.t:494	?
-invariants/0050-ordfield_res_b.kel	invariants.t:504	?
-invariants/0051-ordstmt_row_a.kel	invariants.t:519	?
-invariants/0052-ordstmt_row_b.kel	invariants.t:528	?
-invariants/0053-ordstmt_arg_a.kel	invariants.t:542	?
-invariants/0054-ordstmt_arg_b.kel	invariants.t:552	?
-invariants/0055-ordstmt_op_a.kel	invariants.t:567	?
-invariants/0056-ordstmt_op_b.kel	invariants.t:577	?
-invariants/0057-ordstmt_lam_a.kel	invariants.t:592	?
-invariants/0058-ordstmt_lam_b.kel	invariants.t:605	?
-invariants/0059-ordstmt_resume_a.kel	invariants.t:623	?
-invariants/0060-ordstmt_resume_b.kel	invariants.t:634	?
-invariants/0061-ordstmt_patvar_a.kel	invariants.t:650	?
-invariants/0062-ordstmt_patvar_b.kel	invariants.t:660	?
+invariants/0045-ordfield_op_a.kel	invariants.t:457	?
+invariants/0046-ordfield_op_b.kel	invariants.t:465	?
+invariants/0047-ordfield_tp_a.kel	invariants.t:478	?
+invariants/0048-ordfield_tp_b.kel	invariants.t:484	?
+invariants/0049-ordfield_res_a.kel	invariants.t:495	?
+invariants/0050-ordfield_res_b.kel	invariants.t:505	?
+invariants/0051-ordstmt_row_a.kel	invariants.t:520	?
+invariants/0052-ordstmt_row_b.kel	invariants.t:529	?
+invariants/0053-ordstmt_arg_a.kel	invariants.t:543	?
+invariants/0054-ordstmt_arg_b.kel	invariants.t:553	?
+invariants/0055-ordstmt_op_a.kel	invariants.t:568	?
+invariants/0056-ordstmt_op_b.kel	invariants.t:578	?
+invariants/0057-ordstmt_lam_a.kel	invariants.t:593	?
+invariants/0058-ordstmt_lam_b.kel	invariants.t:606	?
+invariants/0059-ordstmt_resume_a.kel	invariants.t:624	?
+invariants/0060-ordstmt_resume_b.kel	invariants.t:635	?
+invariants/0061-ordstmt_patvar_a.kel	invariants.t:651	?
+invariants/0062-ordstmt_patvar_b.kel	invariants.t:661	?
 invariants/0063-ordstmt_res_a.kel	invariants.t:677	?
 invariants/0064-ordstmt_res_b.kel	invariants.t:690	?
 invariants/0065-ordstmt_res2_a.kel	invariants.t:708	?
@@ -620,6 +627,24 @@ invariants/0073-ordrec_dup_a.kel	invariants.t:801	?
 invariants/0074-ordrec_dup_b.kel	invariants.t:806	?
 invariants/0075-ordstmt_modinst_a.kel	invariants.t:816	?
 invariants/0076-ordstmt_modinst_b.kel	invariants.t:828	?
+invariants/0077-ordfield_opq_a.kel	invariants.t:845	?
+invariants/0078-ordfield_opq_b.kel	invariants.t:853	?
+invariants/0079-ordfield_resq_a.kel	invariants.t:863	?
+invariants/0080-ordfield_resq_b.kel	invariants.t:873	?
+invariants/0081-ordstmt_opq_a.kel	invariants.t:885	?
+invariants/0082-ordstmt_opq_b.kel	invariants.t:895	?
+invariants/0083-ordstmt_lamq_a.kel	invariants.t:907	?
+invariants/0084-ordstmt_lamq_b.kel	invariants.t:920	?
+invariants/0085-ordstmt_resq_a.kel	invariants.t:935	?
+invariants/0086-ordstmt_resq_b.kel	invariants.t:948	?
+invariants/0087-ordstmt_res2q_a.kel	invariants.t:963	?
+invariants/0088-ordstmt_res2q_b.kel	invariants.t:977	?
+invariants/0089-ordrec_resq_a.kel	invariants.t:993	?
+invariants/0090-ordrec_resq_b.kel	invariants.t:1004	?
+invariants/0091-opdead_a.kel	invariants.t:1021	?
+invariants/0092-opdead_b.kel	invariants.t:1033	?
+invariants/0093-opclosed_a.kel	invariants.t:1047	?
+invariants/0094-opclosed_b.kel	invariants.t:1060	?
 ir_depth/0001-nontail.kel	ir_depth.t:13	
 ir_depth/0002-each.kel	ir_depth.t:51	
 ir_depth/0003-pinned.kel	ir_depth.t:61	
@@ -1212,39 +1237,43 @@ typecheck_m5/0007-ctorbad.kel	typecheck_m5.t:135	--no-prelude
 typecheck_m5/0008-ctorbad2.kel	typecheck_m5.t:143	--no-prelude
 typecheck_m5/0009-tup1.kel	typecheck_m5.t:154	
 typecheck_m5/0010-tup0.kel	typecheck_m5.t:167	
-typecheck_m6/0001-eff9.kel	typecheck_m6.t:12	--no-prelude
-typecheck_m6/0002-effrow.kel	typecheck_m6.t:77	--no-prelude
-typecheck_m6/0003-ambig.kel	typecheck_m6.t:89	--no-prelude
-typecheck_m6/0004-qual.kel	typecheck_m6.t:99	--no-prelude
-typecheck_m6/0005-onecand.kel	typecheck_m6.t:112	--no-prelude
-typecheck_m6/0006-twocand.kel	typecheck_m6.t:122	--no-prelude
-typecheck_m6/0007-qual1.kel	typecheck_m6.t:137	--no-prelude
-typecheck_m6/0008-qual2.kel	typecheck_m6.t:154	--no-prelude
-typecheck_m6/0009-qual3.kel	typecheck_m6.t:170	--no-prelude
-typecheck_m6/0010-qual4.kel	typecheck_m6.t:190	--no-prelude
-typecheck_m6/0011-qual4b.kel	typecheck_m6.t:206	--no-prelude
-typecheck_m6/0012-qual5.kel	typecheck_m6.t:226	--no-prelude
-typecheck_m6/0013-qual5w.kel	typecheck_m6.t:244	--no-prelude
-typecheck_m6/0014-qualret.kel	typecheck_m6.t:263	--no-prelude
-typecheck_m6/0015-qualcancel.kel	typecheck_m6.t:278	--no-prelude
-typecheck_m6/0016-efferr.kel	typecheck_m6.t:295	--no-prelude
-typecheck_m6/0017-efferr2.kel	typecheck_m6.t:304	--no-prelude
-typecheck_m6/0018-efferr3.kel	typecheck_m6.t:316	--no-prelude
-typecheck_m6/0019-efferr4.kel	typecheck_m6.t:323	--no-prelude
-typecheck_m6/0020-st.kel	typecheck_m6.t:337	--no-prelude
-typecheck_m6/0021-stbad1.kel	typecheck_m6.t:347	--no-prelude
-typecheck_m6/0022-stbad2.kel	typecheck_m6.t:354	--no-prelude
-typecheck_m6/0023-stbad3.kel	typecheck_m6.t:361	--no-prelude
-typecheck_m6/0024-stvr.kel	typecheck_m6.t:370	--no-prelude
-typecheck_m6/0025-rigidrow.kel	typecheck_m6.t:386	--no-prelude
-typecheck_m6/0026-ambigrow.kel	typecheck_m6.t:403	--no-prelude
-typecheck_m6/0027-ambigrow2.kel	typecheck_m6.t:412	--no-prelude
-typecheck_m6/0028-ambigrow3.kel	typecheck_m6.t:424	--no-prelude
-typecheck_m6/0029-onerow.kel	typecheck_m6.t:437	--no-prelude
-typecheck_m6/0030-noSub.kel	typecheck_m6.t:453	
-typecheck_m6/0031-roworder.kel	typecheck_m6.t:466	--no-prelude
-typecheck_m6/0032-doublestack.kel	typecheck_m6.t:483	
-typecheck_m6/0033-fwdsig.kel	typecheck_m6.t:510	
+typecheck_m6/0001-eff9.kel	typecheck_m6.t:11	--no-prelude
+typecheck_m6/0002-effrow.kel	typecheck_m6.t:76	--no-prelude
+typecheck_m6/0003-ambig.kel	typecheck_m6.t:88	--no-prelude
+typecheck_m6/0004-qual.kel	typecheck_m6.t:98	--no-prelude
+typecheck_m6/0005-onecand.kel	typecheck_m6.t:110	--no-prelude
+typecheck_m6/0006-twocand.kel	typecheck_m6.t:120	--no-prelude
+typecheck_m6/0007-qual1.kel	typecheck_m6.t:135	--no-prelude
+typecheck_m6/0008-qual2.kel	typecheck_m6.t:152	--no-prelude
+typecheck_m6/0009-qual3.kel	typecheck_m6.t:168	--no-prelude
+typecheck_m6/0010-qual4.kel	typecheck_m6.t:188	--no-prelude
+typecheck_m6/0011-qual4b.kel	typecheck_m6.t:204	--no-prelude
+typecheck_m6/0012-qual5.kel	typecheck_m6.t:224	--no-prelude
+typecheck_m6/0013-qual5w.kel	typecheck_m6.t:242	--no-prelude
+typecheck_m6/0014-qualret.kel	typecheck_m6.t:261	--no-prelude
+typecheck_m6/0015-qualcancel.kel	typecheck_m6.t:276	--no-prelude
+typecheck_m6/0016-efferr.kel	typecheck_m6.t:293	--no-prelude
+typecheck_m6/0017-efferr2.kel	typecheck_m6.t:302	--no-prelude
+typecheck_m6/0018-efferr3.kel	typecheck_m6.t:314	--no-prelude
+typecheck_m6/0019-efferr4.kel	typecheck_m6.t:321	--no-prelude
+typecheck_m6/0020-st.kel	typecheck_m6.t:335	--no-prelude
+typecheck_m6/0021-stbad1.kel	typecheck_m6.t:345	--no-prelude
+typecheck_m6/0022-stbad2.kel	typecheck_m6.t:352	--no-prelude
+typecheck_m6/0023-stbad3.kel	typecheck_m6.t:359	--no-prelude
+typecheck_m6/0024-stvr.kel	typecheck_m6.t:368	--no-prelude
+typecheck_m6/0025-rigidrow.kel	typecheck_m6.t:384	--no-prelude
+typecheck_m6/0026-ambigrow.kel	typecheck_m6.t:401	--no-prelude
+typecheck_m6/0027-ambigrow2.kel	typecheck_m6.t:410	--no-prelude
+typecheck_m6/0028-ambigrow3.kel	typecheck_m6.t:422	--no-prelude
+typecheck_m6/0029-onerow.kel	typecheck_m6.t:435	--no-prelude
+typecheck_m6/0030-noSub.kel	typecheck_m6.t:451	
+typecheck_m6/0031-roworder.kel	typecheck_m6.t:463	--no-prelude
+typecheck_m6/0032-doublestack.kel	typecheck_m6.t:480	
+typecheck_m6/0033-fwdsig.kel	typecheck_m6.t:507	
+typecheck_m6/0034-onerowq.kel	typecheck_m6.t:517	--no-prelude
+typecheck_m6/0035-opafter.kel	typecheck_m6.t:530	
+typecheck_m6/0036-opnever.kel	typecheck_m6.t:542	
+typecheck_m6/0037-opneverq.kel	typecheck_m6.t:551	
 typecheck_m7/0001-cls.kel	typecheck_m7.t:8	--no-prelude
 typecheck_m7/0002-ml9.kel	typecheck_m7.t:45	--no-prelude
 typecheck_m7/0003-c2.kel	typecheck_m7.t:62	--no-prelude

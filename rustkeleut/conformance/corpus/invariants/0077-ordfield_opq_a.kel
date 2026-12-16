@@ -1,0 +1,6 @@
+effect A = { op: () => Unit }
+effect B = { op: () => Unit }
+let h = fn() => {
+  let p = {a = perform A.op(), b = perform B.op()}
+  ()
+}

@@ -1,0 +1,5 @@
+type Unit = {}
+effect E1 = { op: (String) => Unit }
+effect E2 = { op: (String) => Unit }
+let g(): Unit @ {E1, E1} = perform E1.op("g")
+let h[E](): Unit @ {E2 extends E} = perform E2.op("h")

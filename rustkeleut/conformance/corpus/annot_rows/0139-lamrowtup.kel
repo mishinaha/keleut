@@ -1,0 +1,4 @@
+effect File = { write: (String) => Unit }
+effect Reg = { reg: ((() => Unit @ File, Int32)) => Unit }
+let use(): Unit @ {Reg, Console} =
+  perform reg((fn() => { echoln("x"); perform File.write("y") }, 1i32))

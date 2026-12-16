@@ -1,0 +1,4 @@
+effect A = { op: () => Int32 }
+let f(): Int32 @ A = perform op()
+echoln(show(f() handle { case A.op() => resume(1) }))
+effect B = { op: () => Int32 }

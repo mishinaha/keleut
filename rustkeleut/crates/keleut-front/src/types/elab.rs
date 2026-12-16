@@ -2185,7 +2185,7 @@ impl Tc {
                 self.elab_construct(env, level, node, li, Some(eff), &args)
             }
             ExpKind::Perform(li, arg) => {
-                let (eff_name, op, scheme) = self.resolve_perform(eff, li)?;
+                let (eff_name, op, scheme) = self.resolve_perform(li)?;
                 let full = format!("{}.{}", self.name_of(eff_name), self.name_of(op));
                 let fo = self.intern(&full);
                 self.set_resolved(node.meta.id, Resolved::Op(fo));
@@ -2499,7 +2499,11 @@ impl Tc {
         }
     }
 
-    fn resolve_perform(&mut self, eff: Ty, li: &LongId) -> R<(Oid, Oid, Ty)> {
+    /// `perform` に書いた操作名を、エフェクト、操作、操作の型に解決する(Diktor の `resolve_perform` に対応する)。
+    ///
+    /// 修飾しない操作名は、それを宣言するエフェクトが現在の単位から 1 つだけ見えるときに解決できる。
+    /// 2 つ以上見えるときは、エフェクト行によらず、修飾を求める型エラーにする。
+    fn resolve_perform(&mut self, li: &LongId) -> R<(Oid, Oid, Ty)> {
         match li.0.as_slice() {
             [ename, op] => {
                 let eo = self.intern(ename);
@@ -2531,38 +2535,18 @@ impl Tc {
                     [] => terr(format!("未知の操作: {op}")),
                     [e] => Ok((*e, opo, scheme_of(self, *e)?)),
                     _ => {
-                        let labels: Vec<Oid> =
-                            self.row_fields(eff).0.into_iter().map(|(l, _)| l).collect();
-                        let in_row: Vec<Oid> = many
+                        // 候補は宣言の順に並べる。
+                        let names: Vec<String> = many
                             .iter()
-                            .copied()
-                            .filter(|e| labels.contains(e))
+                            .map(|e| self.display_of(*e).to_string())
                             .collect();
-                        match in_row.as_slice() {
-                            [e] => Ok((*e, opo, scheme_of(self, *e)?)),
-                            [] => {
-                                let names: Vec<String> =
-                                    many.iter().map(|e| self.display_of(*e)).collect();
-                                terr(format!(
-                                    "操作 {op} は複数のエフェクト({})に属します。{}.{op} のように修飾してください",
-                                    names.join(", "),
-                                    self.display_of(many[0])
-                                ))
-                            }
-                            _ => {
-                                let names: Vec<String> =
-                                    in_row.iter().map(|e| self.display_of(*e)).collect();
-                                let quals: Vec<String> = in_row
-                                    .iter()
-                                    .map(|e| format!("{}.{op}", self.display_of(*e)))
-                                    .collect();
-                                terr(format!(
-                                    "操作 {op} は、この位置の行に現れる複数のエフェクト({})に属します。{} のどれかに修飾してください",
-                                    names.join(", "),
-                                    quals.join("、")
-                                ))
-                            }
-                        }
+                        let quals: Vec<String> =
+                            names.iter().map(|n| format!("{n}.{op}")).collect();
+                        terr(format!(
+                            "操作 {op} は複数のエフェクト({})に属します。{} のどれかに修飾してください",
+                            names.join(", "),
+                            quals.join("、")
+                        ))
                     }
                 }
             }
