@@ -1,0 +1,4 @@
+extern "C" let sqrt(_: Float64): Float64
+extern "C" let cos((x): Float64): Float64
+extern "prim" let foo((x), _, ((y)): Int32): Int32
+echoln(show(sqrt(9.0)))

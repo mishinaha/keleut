@@ -573,6 +573,27 @@ fn variant_payload(
     ))
 }
 
+/// 関数適用と `perform` の引数リストを行にする(Diktor の `positional_args` に対応する)。
+///
+/// 名前付き引数を使えるのはコンストラクタだけなので、ラベルの付いた引数があれば構文エラーにする。
+/// `what` は、診断の先頭に置く、引数を書いた場所の名前である。
+fn positional_args(
+    cx: &mut Ctx,
+    sloc: (Pos, Pos),
+    what: &str,
+    args: Vec<(Option<String>, Exp)>,
+) -> Result<Exp, ActErr> {
+    if args.iter().any(|(l, _)| l.is_some()) {
+        return syntax_error(
+            sloc.0,
+            format!(
+                "{what}に名前付き引数は使えません(名前付き引数を使えるのはコンストラクタだけです)"
+            ),
+        );
+    }
+    Ok(record_of_args(cx, sloc, args))
+}
+
 fn call(
     cx: &mut Ctx,
     sloc: (Pos, Pos),
@@ -596,7 +617,7 @@ fn call(
                 meta: callee.meta,
                 kind,
             };
-            let row = record_of_args(cx, sloc, args);
+            let row = positional_args(cx, sloc, "関数の呼び出し", args)?;
             Ok(cx.exp(sloc, ExpKind::Apply(Box::new(callee), Box::new(row))))
         }
     }
@@ -1651,7 +1672,7 @@ fn lookup(key: &str) -> Option<ActFn> {
         "atom: PERFORM perform_op LPAREN call_args RPAREN" => f!(|c, a| {
             let args = fwd(a.t(4).args());
             let op = a.t(2).lid();
-            let row = record_of_args(c, a.sloc, args);
+            let row = positional_args(c, a.sloc, "perform ", args)?;
             Ok(Sv::Exp(Box::new(
                 c.exp(a.sloc, ExpKind::Perform(op, Box::new(row))),
             )))

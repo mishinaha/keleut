@@ -1477,6 +1477,21 @@ impl Tc {
                 let env_ty = env.with_types(&rigids);
                 let mut seen = Vec::new();
                 let param_tys: Vec<Ty> = ex.params.iter().map(|_| self.new_var(lvl)).collect();
+                // 外部関数には本体がないので、引数のパターンは照合にも束縛にも使わない。
+                // 変数と `_`(どちらも型注釈を付けてよい)のほかのパターンは、書いた条件が診断なしに無視されるので拒否する。
+                for p in &ex.params {
+                    let mut q = p;
+                    while let PatKind::Annot(sub, _) = &q.kind {
+                        q = sub;
+                    }
+                    if !matches!(q.kind, PatKind::Var(_) | PatKind::Wildcard) {
+                        return Err(Fail::TypeAt(
+                            p.meta.span,
+                            "extern の引数に書けるパターンは、変数か _ だけです(外部関数には本体がないので、パターンを照合しません)"
+                                .to_string(),
+                        ));
+                    }
+                }
                 let mut e2 = env_ty.clone();
                 for (p, t) in ex.params.iter().zip(param_tys.iter()) {
                     e2 = self.elab_pat(&e2, lvl, &mut seen, *t, p)?;

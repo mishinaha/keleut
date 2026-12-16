@@ -1,0 +1,2 @@
+let r = {a = fn(x) => x + 1}
+echoln(show(r.a(x = 3)))

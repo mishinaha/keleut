@@ -1,0 +1,2 @@
+extern "prim" let foo((): {}): Int32
+echoln("ok")

@@ -1,0 +1,2 @@
+module M { pub newtype P = P(a: Int32) }
+M.P(a = 3) match { case M.P(a = x) => echoln(show(x)) }
