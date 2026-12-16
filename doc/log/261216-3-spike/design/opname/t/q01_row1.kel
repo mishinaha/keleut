@@ -1,0 +1,3 @@
+effect File = { write: (String) => Unit }
+let g(): Unit @ File = perform File.write("x")
+g() handle { case File.write(s) => { echoln(s); resume() } }

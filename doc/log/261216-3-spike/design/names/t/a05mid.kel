@@ -1,0 +1,7 @@
+from "./cls" import M
+pub module M {
+  let own(x: Int32): String = "own"
+  pub newtype T = Mk(Int32)
+  pub let z(): String = M.own(1) + M.test(1)
+}
+pub let t: M.T = M.Mk(4)

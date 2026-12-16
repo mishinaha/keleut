@@ -1,0 +1,10 @@
+effect A = { ask: () => Int32 }
+effect B = { ask: () => Int32 }
+let f() = {
+  if false then perform B.ask() else 0
+  let n = perform ask()
+  if false then perform A.ask() else 0
+  n
+}
+let res = f() handle { case A.ask() => resume(1) } handle { case B.ask() => resume(2) }
+echoln(show(res))

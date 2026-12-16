@@ -1,0 +1,2 @@
+from "../../../../261216-review/imports/t/two" import M
+echoln(show(M.a))

@@ -1,0 +1,2 @@
+extern "C" let sqrt(Some(x): Float64): Float64
+echoln(show(sqrt(4.0)))

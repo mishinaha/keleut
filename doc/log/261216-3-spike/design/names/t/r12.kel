@@ -1,0 +1,4 @@
+from "./priv" import { M, get }
+module M { pub newtype Secret = Own(Int32) }
+let f(x: M.Secret): Int32 = 1
+echoln(show(f(get())))

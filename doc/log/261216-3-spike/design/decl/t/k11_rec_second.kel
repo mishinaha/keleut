@@ -1,0 +1,3 @@
+let rec g(): Int32 = 1
+and f[E: Show](h: () => Int32 @ E): Int32 @ E = h()
+echoln("ok")

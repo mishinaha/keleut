@@ -1,0 +1,6 @@
+effect A = { op: () => Int32 }
+let f() = perform op()
+effect B = { op: () => Int32 }
+let g(): Int32 @ A = perform op()
+let h(): Int32 @ A = perform A.op()
+f() handle { case A.op() => resume(4) }

@@ -1,0 +1,2 @@
+! r09_with.kel:9:3: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
+exit: 1

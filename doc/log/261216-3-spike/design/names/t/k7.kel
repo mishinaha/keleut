@@ -1,0 +1,2 @@
+module M { newtype H = Hx(Int32) }
+let f(x: M.H): Int32 = 1

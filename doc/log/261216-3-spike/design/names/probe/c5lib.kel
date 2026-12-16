@@ -1,0 +1,2 @@
+pub type class Ref[A] { val peek: (A) => String }
+type instance Ref[Int32] { let peek(x) = "class" }

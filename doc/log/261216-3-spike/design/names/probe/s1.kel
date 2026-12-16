@@ -1,0 +1,3 @@
+type class Array[A] { val length: (A) => Int32 }
+let arr: Array[Int32] = run h { MutableArray.freeze(MutableArray.new(3, 7)) }
+echoln(show(Array.length(arr)))

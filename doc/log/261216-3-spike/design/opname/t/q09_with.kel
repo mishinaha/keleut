@@ -1,0 +1,12 @@
+effect File = { read: () => String, write: (String) => Unit }
+let with_file[A, E](body: () => A @ {File extends E}): A @ E =
+  body() handle {
+    case read() => resume("r")
+    case write(s) => resume()
+  }
+let save[E](s: String): String @ E = {
+  with _ = with_file()
+  perform File.write(s)
+  perform read()
+}
+echoln(save("s"))

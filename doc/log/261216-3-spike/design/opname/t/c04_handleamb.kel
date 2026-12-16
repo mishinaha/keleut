@@ -1,0 +1,4 @@
+effect A = { op: () => String }
+let f() = perform A.op() handle { case op() => resume("h") }
+effect B = { op: () => String }
+echoln(f())

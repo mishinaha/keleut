@@ -1,0 +1,2 @@
+pub effect Abc = { op: () => Int32 }
+pub let hb(): Int32 @ Abc = perform op()

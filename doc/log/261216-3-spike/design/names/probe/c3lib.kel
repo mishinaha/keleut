@@ -1,0 +1,3 @@
+pub type class Ref[A] { val get: (A) => String }
+type instance Ref[Int32] { let get(x) = "class" }
+pub let g(): String = Ref.get(1)

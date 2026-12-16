@@ -1,0 +1,4 @@
+from "./liba" import hb
+from "./libz" import Zed
+let f(): Int32 @ Zed = perform op()
+echoln(show(f() handle { case op() => resume(5) }))

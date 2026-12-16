@@ -1,0 +1,52 @@
+===== others
+claim: (1a) 行変数に型クラスの制約を付けた宣言を、宣言の時点で拒否せずに受理する
+reproduced: yes
+classification: 仕様違反の不具合。LangSpec 1076 行(§12.1)「行変数には型クラスの制約を付けられない」に反する。一部は既知で、台帳 V168(doc/log/261017-3-plan.md:8729-8730、9512、15370、261017-4-m67.md:1266「直していない」)が、型クラスのメソッドの形だけを「見つけて直さないもの」に載せている。let、pub let、let rec、レコードとヴァリアントの行変数、extern の形は V168 に書かれていない。
+evidence: 実測。~/keleut-runs/261216-review/others/row/ の r*.kel と out.txt。ある宣言を受理し、使わなければ正常終了する形は、let(r01 の宣言)、pub let(r03)、型クラスのメソッド(r04、インスタンス付きは r05)、ブロック内の let(r24)、{a: Int32 extends R} の R(r09)、ヴァリアントの行変数(r13 の宣言)、extern "prim"(r17)、Heap[h] の h(r26)。使う位置では、多くが「クラス Show は Type のクラスですが、{Console, Blocking} に要求されました」の型エラー(終了 1)になる(r01、r02、r06、r12、r23、r25)。ヴァリアントでは曖昧性エラーになる形もある(r13)。レコードの行変数では内部エラーになる形がある(次の項目)。r03、r05、r09、r17 の KIR は keleut kir verify に通った(終了 0)ので、KIR の不正にはならない。結果は D、D --via-ir、K interp、K jit-only で同じ。
+cause: 宣言の型パラメータを作る make_rigids(diktor/lib/elab.ml の §11.25、rustkeleut/crates/keleut-front/src/types/elab.rs:3033-3064)は、class_names_of でクラスの存在と予約述語だけを検査し、カインドを見ない。宣言の終わりの check_tparam_constraints(elab.ml:2031)も、制約が型に現れることしか見ない。カインドの照合は使う位置の add_class(unify.ml:419-440、unify.rs:242-258)にしかない。古い版 261211-plan/snap-base でも、r07 と r08 を除くすべての例が同じ結果だった。
+recommendation: 直すことを勧める(小さい)。宣言の型を読み終えてカインドが決まった時点(release_rigids の既定化の直後など)で、制約のクラスの ci_param_kind と型パラメータのカインドを照合し、合わなければ宣言の位置で型エラーにする。型クラスのメソッドは別の経路(register_class の check_tparams、elab.ml:5269-5291)なので、そこにも要る。両実装と cram の追加が必要。影響は、使えない制約を書いた宣言が拒否に変わることだけ。
+notes: スナップショットの版は、md5 が現行と違うことと日付(2026-12-12 05:25)で確かめた。diktor に --version がなく、commit との対応は確認していない。r07 の let rec f[E: Show](..): Int32 @ E は完全なシグネチャで自分を呼ぶ形で、今は本体の中の参照(1:87)で型エラーになるが、snap-base は宣言を受理した。同じ検査の不足から F[_]: Show(r14)も宣言を受理し、使う位置で拒否する(r15)。これも宣言で拒否できる。newtype と型エイリアスのパラメータの制約は宣言で拒否済み(row/a1.kel)。
+
+claim: (1b) 行変数に制約を付けた関数に、行を伸ばすリテラルを直接渡すと、型検査が [BUG] の内部エラーで終了コード 3 になる
+reproduced: yes
+classification: 仕様違反の不具合(処理系の内部エラー)。§12.1 に反する宣言を受理した結果で、起きるのは型検査の段階なのに、§15.5 の表で実行時エラーを表す 3 で終わる。本来は終了コード 1 の型エラー。doc/log、diktor/test、conformance で「解けない型」を検索した範囲では、この経路の記録はなく、V168 より重い症状として新しい。レビューの「不正な型クラス制約」がこれを指すかは、詳細版がないので不明。
+evidence: 実測。row/r10.kel:
+  let f[R: Show](x: {a: Int32 extends R}): Int32 = x.a
+  echoln(show(f({a = 1, b = 2})))
+→ 「[BUG] 証拠: 解けない型 {b[Int32]}」、終了 3。位置の表示はない。D、D --via-ir、K interp、K jit-only、snap-base の両実装で一致。K の wasm、261210/snap-m118 の両実装、keleut check、diktor --type-check も同じメッセージ(終了コード 3 は check、--type-check、wasm でも確認)。ほかに Eq(s01、s02)、利用者のクラス(s03)、タプル(s07)、extern(s09)、型クラスのメソッド(s10)、呼ぶだけで実行しない関数(s11)、ヴァリアント f(#B)(t01)、import した pub let(b1)でも起きる。「before」を出す文が前にあっても出力はない(s08、s09)。先に let で束縛した値を渡すと、通常の型エラー(終了 1)になる(t03)。余分なフィールドのない {a = 1,} も型エラー(r11)。
+cause: コードを読んだ推定。行の末尾の単一化変数にラベルを足す rewrite_row(diktor/lib/unify.ml:612-617、rustkeleut/crates/keleut-front/src/types/unify.rs の rewrite_row、TVar::Link を張る 451 行)が、bind を通さず直接 Link を張るので、その変数に付いた制約(vcls)を add_class に渡さずに捨てる。そのため型エラーにならず、後で証拠を作る evidence_of(unify.ml:1439、unify.rs:1245)が行の型に出会って bug になる。r10 と t03 の差がこの推定と合う。
+recommendation: (1a) の宣言時の検査を入れれば、利用者のコードからはこの経路に届かなくなる見込み(試作はしていない)。これだけで足りる。念のため、rewrite_row で変数に制約があるときに同じ型エラーを出す防御を両実装に足してもよい(数行)。cram には r10、t01、s10 の形を入れる。
+notes: 対話的な実行では両実装の振る舞いが分かれる(実測)。diktor --repl は [BUG] の行で終了コード 3 でセッションが終わり、keleut repl は同じ行を出して次の入力(q → 5)に進む。レビューの「同一入力・同一モードの結果がすべて一致」の外にある差。実行結果の誤りや KIR の不正には至らない。
+
+claim: (2) 外部関数の引数に書いたパターンが、黙って捨てられる
+reproduced: yes
+classification: 仕様が沈黙している点(穴)で、不具合寄り。付録 A.4(2388 行と param ::= pat ( ":" ty )?)は extern の引数に任意のパターンを許す。§17 はパターンの意味を書かない。§11.1 は「パターンは関数の引数…に書く」「リテラルと等しいかを調べる」と書くので、その読みでは結果が違う。doc/log を extern とパターンの語で検索した範囲では、この点の判断の記録は見つからなかった。
+evidence: 実測。others/ext/ の e*.kel と out.txt。extern "C" let sqrt(4.0: Float64): Float64 と書いて sqrt(9.0) を呼ぶと 3.0、終了 0、警告なし(e03)。同じ引数の普通の関数は、網羅漏れの警告の後に「実行時エラー: パターンに値が一致しません: 9.0」で終了 3(e18)。--strict-exhaustive でも extern には警告が出ない。受理するもの: Some(x): Option[Int32] と {a, b = 3}: {...}(e08)、(x, y)・#A(z)・"s"・true・3(e10)、None(e16)、3: Int64 など(e20)、1e999: Float64(e15)、pub extern(e13)、_ と (x): Float64(e04、e05)。拒否するもの: 変数名の重複(e09、1:33)、型と合わないパターン(e01、e17、e24)、未知のコンストラクタ(e22)、既知名で型の決まらない引数(e02、e07)、括弧の中の型注釈(e06、構文エラー)。D、--via-ir、K interp、K jit-only、snap-base で全例一致。e03 は wasm と snap-m118 でも 3.0。
+cause: 型検査だけがパターンを読み、束縛も照合も残さない。diktor/lib/elab.ml:6601-6602(elab_pat の結果を ignore)、rustkeleut/crates/keleut-front/src/types/decl.rs の DeclKind::Extern の枝(1445 行から。elab_pat の環境 e2 を使わない)。評価器は実装の表の関数をそのまま束縛し(diktor/lib/interp.ml:1470 から)、KIR の GExtern は abi、impl、dicts だけを持つ(diktor/lib/ir_write.ml:1079 から)。網羅性検査にも積まれない。文法は parser.mly:820 の extern_sig が関数束縛と同じ params を使う。
+recommendation: extern の引数を変数か _(と型注釈)に限り、ほかのパターンは宣言の位置でエラーにすることを勧める。外部関数には本体がなく、束縛した名前も照合も使い道がないので、パターンに意味を与えるより規則が単純になる。文法を変えず型検査で拒否すれば、parser.mly とそこから生成する tables.rs に触れずに済む。両実装で小さい変更と、§17 と付録 A.8 に 1 文ずつ、cram 1 つ。直さない場合も、§17 に「照合しない」と書く必要がある。
+notes: 既知名の実装は宣言の型どおりに値を読むので、パターンを捨てても型の安全性は壊れない(推定。既知名の引数の型は照合済み)。実害は、書いた条件が効かないことに気付けない点に限る。
+
+claim: (3a) f(_item = 1) のように _item をラベルにした名前付き引数を、コンストラクタ以外の呼び出しで受理する
+reproduced: yes
+classification: 仕様違反の不具合(軽い)。§5.3(384 行)「名前付き引数は、コンストラクタ以外では使えない」に反する。文法(A.5 の arg)はラベルを許すので、拒否は型検査か構文の段階の仕事になる。過去の記録にこの形は見つからなかった。
+evidence: 実測。others/nam/ と others/nam2/ の *.kel と out.txt。受理して位置引数と同じ結果になるもの: 普通の関数 f(_item = 1)(n02)、混在 f(_item = 5, 3) と f(5, _item = 3)(n03)、全部ラベル(n41)、perform op(_item = 3)(n04)、メソッドと標準環境の関数 show(_item = 3)・echoln(_item = "a")(n06)、extern(n07)、無名関数(n16)、末尾ブロックとの組み合わせ(n09)、with の右辺(nam2/c25)、Ref.new と Ref.set(nam2/c27)。D、--via-ir、K interp、K jit-only、snap-base で一致。n02 と n04 は wasm と snap-m118 でも同じ。
+cause: 引数の並びを、ラベルのない引数に _item を付けた行へ変換するので、利用者の書いた _item と区別がつかなくなる。diktor/lib/parser.mly:229-236(record_of_args)、274(call)、1140(perform)。rustkeleut/crates/keleut-front/src/actions.rs:545-552、599、1654。git log では record_of_args は 2026-08-29 の文法の導入(18dfeaf)からある。
+recommendation: 直すことを勧める(小さい)。call の適用の枝と perform で、ラベル付きの引数があれば「名前付き引数はコンストラクタでだけ使える」という診断で拒否する。#Foo(...) と resume はすでにこの方法で拒否している。(3b) も同時に直り、n14 のような行の診断より分かりやすくなる。両実装の構文の動作だけの変更で文法は変わらない。parser.mly を変えるので tables.rs の元ファイルの照合に注意する。既存の diktor/test/arity.t:70-90 は現在の文面「ラベル x がありません」と型エラー(終了 1)を期待しているので、その更新と、終了コードを 1 のままにするか 2 にするかの判断が要る。
+notes: 実行結果が変わる例は見つからなかった。評価の順も書いた順のまま(record_of_args の形からの推定)。
+
+claim: (3b) 型の決まっていない関数値への f(x = 1) を受理し、書き表せない関数型を推論する
+reproduced: yes
+classification: 仕様違反の不具合(軽い)。§5.3(384 行)に反する。推論した型 ({x: Int32} => A) => A は、引数の並びを括弧で書く付録 A.7 の arrow_ty では書けない。
+evidence: 実測。nam/n01.kel の let g(f) = f(x = 1) は両実装が受理し、--type-check は「g : ({x: Int32} => A) => A」と表示する。n11 の fn(f) => f(x = 1, y = 2) も同じ。同じ型を注釈に書くと構文エラー(nam2/c19)。g に普通の関数を渡すと「ラベル _item がありません」の型エラー(n13)、引数 0 個の関数でも型エラー(c28)。値を渡せたのは ??? と、型パラメータを返す関数の結果だけ(n12 は実行時に「??? に到達しました」で終了 3、n39 は受理)。同じ本体に f(1) と f(x = 1) があれば型エラー(n37)。let rec の中は後の束縛で型エラー(n34、n35)。型パラメータを型に持つ引数では型エラー(n33)。D、--via-ir、K interp、K jit-only、snap-base で一致。n01 は wasm と snap-m118 でも受理。KIR は検証に通った。
+cause: (3a) と同じ。呼び出し先の型が未定の変数なので、T.Apply(diktor/lib/elab.ml:2336 から)がラベル x の行をそのまま引数の型にする。
+recommendation: (3a) の修正で同時に直る。別の対処は要らない。
+notes: 関数型の引数の行は、利用者の書ける形ではいつも _item だけの閉じた行になる。そのため、この g に渡せる実際の関数はなく、誤った計算をする例は作れなかった。影響は、誤りの報告が呼び出し側へ遅れることと、書けない型が表示に出ること。
+
+claim: (3c) そのほかの位置での名前付き引数の誤受理(既知の型の関数、構造的ヴァリアント、resume、操作節、return 節、パターン、型の位置、コンストラクタの誤った指定)
+reproduced: no
+classification: 仕様どおり(試した範囲ではすべて拒否するか、§10.2 と §11.1 のとおりに受理)。既知の型の関数への f(x = 1) の診断の文面は、判断済み(doc/log/261017-3-plan.md:5695 の c4、5750 行の label、diktor/test/arity.t:70-90)。
+evidence: 実測(両実装と snap-base で一致)。拒否: f(y = 1, x = 5)(nam2/nam.kel)、レコードを 1 個取る関数への f(x = 1)(n14。{x = 1} とは解釈しない)、無名関数(n15)、レコードのフィールドの関数(n29)、extern(n08)、perform op(zzz = 3)(n05)、末尾ブロック付き(n10)、with(c26)、#Ok(x = 1) と #Ok(_item = 1)(n20、n21、終了 2)、そのパターン(n22)、resume(x = 1) と resume(_item = 1)(n26、n40)、操作節の引数(n24、n25)、return 節(n27、n28)、型の位置の (x: Int32) => Int32 と #A(x: Int32)(c17、c18)。コンストラクタ: 存在しないフィールド(c01、c06、c31、n18)、二重指定(c02、c03、c24)、不足(c05、c14)、過剰(c07)を拒否し、P(b = 2, 1) は 1,2 になる(c04c)。パターンも、存在しない名前(c08)、重複(c09、c12)、位置指定での不足(c13)を拒否し、名前付きだけの省略は受理(c11、c15)。
+cause: 該当なし。拒否する箇所は parser.mly:238-248(variant_payload)、446-449、1146(resume)、elab.ml:3355(操作節)、unify.ml:601 からの rewrite_row(行の単一化)。Rust は actions.rs:558-573、808、1667、types/elab.rs:2883。
+recommendation: 変更は不要。(3a) の修正をすると、既知の型の関数への f(x = 1) の文面も変わるので、arity.t の期待値を合わせる。
+notes: n17、n30、n31、n36、n38、c04、c10 は、再現例の別の誤り(未束縛の名前、1 行に 2 文、タプルの Show など)で止まったので根拠に使っていない。必要な形は c04c、c25〜c29 で書き直した。c10 の P(x, b = y) のパターンは c04c で確認した。付随して、同じ名前のフィールドを 2 個持つ newtype P = P(a: Int32, a: Int32) は宣言がエラーにならず、P(a = 1, a = 2) は二重指定で拒否される(c16)。宣言の可否は §10.1 に書かれておらず、今回の主張とは別の点。引用した行番号のうち Rust の 558-573 は、読んだ範囲から数えた近似。
+

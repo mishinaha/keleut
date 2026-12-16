@@ -1,0 +1,6 @@
+from "./comp" import C
+from "./compc" import C
+let a: C = C.mk()
+let b: C.C = C.Cc(3)
+let s[A: C](x: A): String = C.tag(x)
+echoln(show(C.get(a) + C.get(b)) + " " + C.tag(1) + " " + s(1))

@@ -1,0 +1,4 @@
+let rec f[R: Show](x: {a: Int32 extends R}): Int32 = x.a
+and g(): Int32 = { let h() = f({a = 1, b = 2})
+ h() }
+echoln("ok")

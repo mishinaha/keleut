@@ -1,0 +1,4 @@
+type class M[A] { val m[F: Show, B]: (A, F[B]) => Int32 }
+type class C[h] { val c: () => Int32 @ {Heap[h]} }
+let f[h: C](r: Ref[h, Int32]): Int32 @ Heap[h] = c()
+echoln("ok")

@@ -1,0 +1,7 @@
+pub type class M[A] {
+  val test: (A) => String
+}
+module M {
+  pub newtype Secret(Int32)
+  pub let mk(): Secret = Secret(1)
+}

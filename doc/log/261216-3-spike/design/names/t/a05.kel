@@ -1,0 +1,4 @@
+from "./a05mid" import { M, t }
+from "./cls" import M
+let u: M.T = t
+echoln(M.z() + " " + M.test(1) + " " + (u match { case M.Mk(x) => show(x) }))

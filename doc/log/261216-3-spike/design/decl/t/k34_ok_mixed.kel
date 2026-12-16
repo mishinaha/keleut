@@ -1,0 +1,2 @@
+let f[A: Show, E](x: A, g: () => Int32 @ E): String @ E = show(x) + show(g())
+echoln(f("a", fn() => 1))

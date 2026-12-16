@@ -1,0 +1,3 @@
+effect File = { read: () => String, write: (String) => Unit }
+let f(): String @ File = { perform File.write("w"); perform read() }
+echoln(f() handle { case read() => resume("r") case write(s) => { echo(s); resume() } })

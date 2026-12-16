@@ -1,0 +1,11 @@
+effect A = { op: () => String }
+effect B = { op: () => String }
+let same[T](a: T, b: T): T = a
+let mkA(): () => String @ {A} = fn() => "a"
+let mkB(): () => String @ {B} = fn() => "b"
+let idf[T](x: T): T = x
+let hf = idf(fn(d) => d)
+let y() = { let h = hf(???); same(h, mkB()) }
+let x() = { let h = hf(???); same(h, mkA()) }
+let l = hf(fn() => perform B.op())
+echoln((l() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })

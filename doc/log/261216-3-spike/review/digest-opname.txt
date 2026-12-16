@@ -1,0 +1,63 @@
+===== opname
+claim: 実行されない then 節の A と B を入れ替えるだけで、eff1/eff2 の結果が 1 から 2 に変わる(f の推論型はラベルの順序だけが違い、同じ型)
+reproduced: yes
+classification: 仕様どおりで、既に判断済み。LangSpec §13.3 手順 2 と 1411 行付近の文(行が決まっていない位置では、検査する時点までに行に入ったラベルだけを数える)に一致する。設計への批判としては妥当。
+evidence: 【実測】~/keleut-runs/261216-review/main/eff1.kel は 1、eff2.kel は 2(D と K の interp/jit/wasm で一致)。f の型は D も K も `{A, B extends R1}` と `{B, A extends R1}`。【実測】同じ仕組みで import を 1 つ足すだけでも結果が変わる。t/imp/i1.kel(`import { g, hb }`)は 1、B を足した i2.kel は 2(D と K で一致)。操作名を宣言する見えるエフェクトが 1 個から 2 個に増え、手順 1 から手順 2 に移るためである。
+cause: diktor/lib/elab.ml:2982(`row_fields eff` のラベルだけを見て、末尾を見ない)。rustkeleut/crates/keleut-front/src/types/elab.rs:2495。注釈のない関数の行は elab.ml:3926 の new_row_var から始まり、perform のたびに伸びる。snap-m118、snap-base、v285/snap の 3 版の両実装でも 1 と 2 だった【実測】。手順 2 の現在の形は diktor c3bfbaf(2026-10-10、M55)から。それより前は『行で最も左の候補』で、同じ入力は同じ結果になるはずである【推定】。
+recommendation: 別項の比較のとおり、案 s を推す。採否は所有者の判断。
+notes: レビューの指摘に事実の誤りはない。ただし新発見ではなく、所有者が 2026-12-12 に承知のうえで残した性質である。
+
+claim: 経緯: 何を決め、何を案として残したか
+reproduced: not_tested
+classification: 既に判断済み(文書で確認)
+evidence: 【文書】(1) 2026-10-09〜10: 261009-3 の 6.1 節の提案 6-1(最も左の候補を選ばない)を判断 9-5 で採用。261010-1 の D246 は『宣言の数で数える』読み(案 s に当たる)を検討して退けた。理由は、File を宣言しただけで doc/sample.kel の 551 行と 662 行の perform write に修飾が要るため。M55 で実施。同計画 5 節 (6) は『行に現れる候補の集合が推論の順序に依存する点は残る』と記録した。(2) 2026-12-11: 261211-1-simplify.md 7 節が案 d を『反証を経ていない案、拒否される数は未測定』として挙げた。(3) 261211-2-plan.md 1.1 節: 両順序とも受理されて結果が変わる組を 38 組見つけ、仕組みは 1 つと分析。V277(受理が変わる)、V281(§13.3 に規則が書かれていない)を記録。(4) 2026-12-12: 所有者が P284 に推奨案 (a) で回答。D602 は §18.2 の受理の保証を外し、条件 4(見えるエフェクトの 2 つ以上が宣言する操作名を、修飾しない perform で使わない)つきの結果の保証に替えた。D619 は §13.3 に現状を明記し、処理系は変えないとした。(5) M123 で反例が出て §18.2 の書き換えを止め、P289(2026-12-14)の答えの後に実施。V277 と V281 は文面で閉じた。
+cause: 261211-2-plan.md:141、:630、:717、:734、:851、261211-3-record.md:340-393、261010-1-plan.md:147 と 5 節
+recommendation: 再提案するときは、D246、P284、D602、D619 を覆す提案だと明示する。
+notes: 同じ計画の中で案 d の扱いの書き方が 2 通りある。141 行は『数を測っていないので案として残す』、851 行(所有者の答えの反映)は『処理系の側で原因を除く案は採らない』。案 s は P284 の選択肢にはなく、D246 で退けたのが最後の検討である(文書を読んだ範囲)。
+
+claim: 案 d(行の末尾が未確定の位置では行で解決しない)なら、順序で意味が変わる問題は消える
+reproduced: partly
+classification: 未実装の案の評価。eff1/eff2 と記録済みの反例には効くが、完全ではない
+evidence: 【実測】案 d は実装せず、測る位置の perform を第 3 のエフェクトに替えるか、直前に差し込んで判定した(『ここでは実行できません』なら末尾は閉じているか固定、それ以外は未確定)。eff1 と eff2 はどちらも未確定なので、案 d は両方を拒否する。doc/log/261211-2-spike/ の a/b 組 363 組のうち、両方受理で結果が違うのは 59 組。うち 46 組が曖昧な操作名を含み、46 組とも両順序で拒否になる(残り 13 組は操作名と無関係)。【実測・新しい反例】t/closedA.kel は A、t/closedB.kel は B を出し、両実装とも終了コード 0。違いは関数束縛 x と y の順序だけ。一般化しない束縛 `hf = idf(fn(d) => d)` の引数の型が先の束縛で `() => String @ {A}` か `@ {B}` に決まり、後ろの `hf(fn() => perform op())` の本体の行は閉じている。閉じていることは closedA_probe.kel と closedB_probe.kel で確認した。
+cause: 行が閉じていても、その行自体が推論の順序で決まることがある。検査モードの無名関数は期待型の矢印の行をそのまま使う(elab.ml:2889-2900、elab.rs:2380)。
+recommendation: 案 d を採っても §18.2 の条件 4 は外せない。261211-2-plan.md 3.2 節の『この案を採れば条件 4 は要らなくなる見込み【推論】』は、この反例で成り立たない。
+notes: 反例は `???` と一般化しない束縛を使う作為的な形で、普通のプログラムでは起きにくいと考える【推定】。x と y の入れ替えは §18.2 の条件 1〜3 を満たすと読んだ【推定】。案 s はこの反例も両方拒否する。
+
+claim: 案 d は handle の本体の `perform write(..)` や、引数に渡す無名関数の使い勝手に影響するか
+reproduced: yes
+classification: 案 d の副作用
+evidence: 【実測、D と K で同じ】利用者の File.write と標準環境の Console.write がある状態で、handle の本体と、`{File extends E}` の引数に渡す無名関数を測った(t/mk4.py、t/save.kel)。外側が注釈のない関数: いま受理、末尾は未確定なので案 d で拒否。返り値の型だけを書いて @ を省略した関数(`let h1(): Unit = ...`)も拒否。@ {}、@ {Blocking}、@ E、@ {Blocking extends E}、pub で @ を省略した関数: 末尾が閉じているか固定なので、案 d でも受理。@ {Console}、@ {Console extends E}、トップレベル: 行に File と Console の両方があり、いまも拒否。注釈のない関数で前に echoln がある形: いまも拒否。elab.ml の記事が例に挙げる save(`@ {Blocking extends E}` で with_file の後に perform write)は案 d でも通り、同じ本体の注釈なしの save2 は落ちる。
+cause: handle の本体の行は対象エフェクト + 外側の行 eff で、末尾は外側のものになる(elab.ml:3475、elab.rs:2931)。検査モードの無名関数の行の E は、引数を検査する前に呼び出し元の行と単一化される(elab.ml:2255 以降の記事と実測)。
+recommendation: handle の本体の拒否は巻き添えである。対象エフェクトのラベルは構文と宣言だけで決まり、本体の検査前から行にあるので、順序で変わるのは受理だけで、解決先は変わらない【推定】。案 d を採るなら『候補が、その行を作った handle の対象なら受理する』という例外が要る。ただし規則はさらに複雑になり、この例外は反証を経ていない。
+notes: 案 d では、@ の注釈を外すだけで修飾が必要になる。利用者は『末尾が未確定か』を知らないと受理を予測できない。
+
+claim: 案 d と案 s で新たに拒否されるプログラムの数
+reproduced: yes
+classification: 見積もり(走査と、ビルド済みの keleut check による機械的な判定)
+evidence: 【実測】scan/scan.py、scan.out、result.json。.t のヒアドキュメント、sample.kel、bench、conformance の計 1,446 ファイルのうち、修飾しない perform を含むのは 321、いま受理されるのは 220 ファイル(361 箇所)。曖昧な操作名を使って受理されているのは 18 ファイル、21 箇所。
+案 d で落ちるのは 12 ファイル: diktor/test/invariants.t の 11(ordfield_op_a、ordfield_res_a/b、ordstmt_op_a、ordstmt_lam_a、ordstmt_res_a/b、ordstmt_res2_a/b、ordrec_res_a/b。どれも順序依存そのものの試験)と、ir_run.t の hw.kel(注釈のない関数の handle の本体)。
+案 s で落ちるのは 18 ファイル全部: 上の 12 に加え、annot_rows.t の lamperform、lamresume、lamnest、typecheck_m6.t の qual2、onerow、diktor/test/sample/sample.kel(551 行と 662 行)。sample.kel はこの 2 箇所を Console.write に直せば D と K の両方で通り、型検査の出力は元と同じになる(t/sm.kel)。bench/programs は 0。doc/sample.kel は写しと同一(cmp)で、二重には数えていない。
+cause: 標準環境の Console.write と利用者の write の衝突が中心。Print.print と Finally.finally_mark で新たに落ちる受理済みのものは 0。
+recommendation: 規則の試験を除くと、実質の影響は案 d が 1 ファイル、案 s が 3 ファイル(hw、qual2、sample.kel)で、どちらも小さい。
+notes: 検算: コーパス 1,316 本(うち構文解析できない 32 本を除く)で、正規表現の数と `keleut dump ast` の数は全件一致(scan/xcheck.py)。限界: printf、echo、sed で作る入力と対話的な実行の入力は機械判定の対象外(grep で見た範囲では、受理される曖昧な使い方はなかった)。複数ファイルの可視性は同じ .t の最後の状態で判定した。いま拒否されるファイルは数えていない。標本は規則を知る作者が書いた試験が大半で、一般の利用者のコードの割合は表さない。既存の診断の文面が変わる試験(ambigrow、lamambig、labelrow など)は別に出る。
+
+claim: 修飾しない handle の節の操作名にも同じ問題がある
+reproduced: no
+classification: 問題なし(仕様 §13.4、doc/sample.kel 527-530 行の規則どおり)
+evidence: 【コード】対象エフェクトは、見えるエフェクトの宣言と節の操作名の集合だけで決まり、行を見ない。【実測】t/hdecl1.kel と hdecl2.kel: エフェクト B の宣言を handle より後ろに置いても前に置いても、同じ『対象エフェクトが曖昧です(A, B)』の型エラー(D と K で一致)。perform の手順 1 も宣言の位置によらない(declorder.kel、declorder2.kel)。
+cause: diktor/lib/elab.ml の §11.23(holds_all / covered)、keleut-front の elab.rs:2764-2778
+recommendation: 変更不要。
+notes: 見えるエフェクトを増やしたときも、受理されていた handle の対象が黙って別のエフェクトに変わることはないと読める。元の対象は条件を満たし続け、新しい候補が増えれば 2 個になってエラーになるからである【推定】。
+
+claim: 推奨: 案 d と案 s のどちらにするか
+reproduced: not_tested
+classification: 設計判断(D246、P284、D602、D619 を覆すので所有者の決定が要る)
+evidence: 上の各項の実測による。どちらの案も処理系には実装していない。
+cause: 変更箇所は elab.ml:2979-2996 と elab.rs:2492-2530 の分岐。
+recommendation: 案 s を推す。理由: (1) 受理と解決先が、見える宣言だけで決まり、推論の順序にも注釈の有無にもよらない。(2) 案 d に残る閉じた行の反例も消える。(3) §13.3 の手順 2 と順序依存の段落、§18.2 の条件 4、§18.3 の 3 番目の項を削れる見込み【推定】。(4) import を足したときに黙って意味が変わる形が、型エラーになる。(5) 測った範囲で、規則の試験以外の影響は 3 ファイル。
+代償: File のように write を持つエフェクトを宣言または import したファイルでは、注釈で一意に決まる位置や handle の本体でも、すべての perform write に修飾が要る。sample.kel の 551 行と 662 行、521 行以降の規則の説明、写しの同期も要る。
+大きさ: 処理系は両実装とも小さい(行を読む分岐を除き、診断を 1 つにまとめる)。仕様、試験の期待値、コーパス、elab.ml の記事の更新のほうが多い。ir_run.t の hw は KIR のバイト位置を書き換える試験なので、修飾した後に位置を確かめる必要がある。
+案 d を選ぶなら、handle の例外を足すかを決め、条件 4 は残す。
+変えない場合も、仕様に書かれた性質であり誤動作ではない。その場合は、解決が推論の途中の行に頼ったときに警告を出す案がある(案 d の判定を警告に使う。未検証)。
+notes: D246 が案 s を退けた理由は sample.kel の 2 行に修飾が要ることだけで、意味が順序で変わる 38 組と import の例が分かる前の判断だった。再検討の材料は増えている。材料は ~/keleut-runs/261216-review/opname/(t/ と scan/)。リポジトリは変更していない。
+

@@ -1,0 +1,2 @@
+from "./blk" import M
+let f(x: M.H): Int32 = 1

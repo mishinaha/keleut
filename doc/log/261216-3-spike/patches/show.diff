@@ -1,0 +1,188 @@
+diff --git a/lib/ir_eval.ml b/lib/ir_eval.ml
+index 40e9324..2e05dfc 100644
+--- a/lib/ir_eval.ml
++++ b/lib/ir_eval.ml
+@@ -256,30 +256,52 @@ let builtin_name = function
+ 
+ let all_builtins = [ BRef_new; BRef_get; BRef_set; BArray_length; BArray_get; BArray_each; BMut_new; BMut_length; BMut_get; BMut_set; BMut_freeze; BPinned ]
+ 
+-let rec show v =
++let rec show_to put v =
++  let go x = show_to put x in
+   match v with
+-  | VBool b -> string_of_bool b
+-  | VI32 n -> Int32.to_string n
+-  | VI64 n -> Int64.to_string n
+-  | VF64 f -> Value.float_repr f
+-  | VStr s -> "\"" ^ String.escaped s ^ "\""
++  | VBool b -> put (string_of_bool b)
++  | VI32 n -> put (Int32.to_string n)
++  | VI64 n -> put (Int64.to_string n)
++  | VF64 f -> put (Value.float_repr f)
++  | VStr s -> Value.put_text put s
++  | VRec [] -> put "()"
++  | VRec fs when List.for_all (fun (l, _) -> l = "_item") fs ->
++      put "(";
++      Value.put_list put (fun (_, x) -> go x) fs;
++      put (match fs with [ _ ] -> ",)" | _ -> ")")
+   | VRec fs ->
+-      if fs = [] then "()"
+-      else if List.for_all (fun (l, _) -> l = "_item") fs then
+-        "(" ^ String.concat ", " (List.map (fun (_, x) -> show x) fs) ^ (match fs with [ _ ] -> ",)" | _ -> ")")
+-      else "{" ^ String.concat ", " (List.map (fun (l, x) -> Type.display l ^ " = " ^ show x) fs) ^ "}"
+-  | VVariant (l, VRec []) -> "#" ^ Type.display l
+-  | VVariant (l, p) -> "#" ^ Type.display l ^ "(" ^ show p ^ ")"
++      put "{";
++      Value.put_list put (fun (l, x) -> put (Type.display l); put " = "; go x) fs;
++      put "}"
++  | VVariant (l, VRec []) -> put ("#" ^ Type.display l)
++  | VVariant (l, p) ->
++      put ("#" ^ Type.display l);
++      put "(";
++      go p;
++      put ")"
+   | VData (c, fs) ->
+-      if Array.length fs = 0 then Type.display c else Type.display c ^ "(" ^ String.concat ", " (Array.to_list (Array.map show fs)) ^ ")"
+-  | VClo _ | VDabs _ -> "<fn>"
+-  | VMeth m -> "<prim " ^ display_of_symbol m.m_cls ^ "." ^ m.m_name ^ ">"
+-  | VBuiltin b -> "<prim " ^ builtin_name b ^ ">"
+-  | VExtern x -> "<prim " ^ x.x_display ^ ">"
+-  | VRef _ -> "<ref>"
+-  | VArray a -> "[" ^ String.concat ", " (Array.to_list (Array.map show a)) ^ "]"
+-  | VMutArray a -> "<mutable [" ^ String.concat ", " (Array.to_list (Array.map show a)) ^ "]>"
+-  | VDict _ -> "<dict>"
++      put (Type.display c);
++      if Array.length fs > 0 then begin
++        put "(";
++        Value.put_array put go fs;
++        put ")"
++      end
++  | VClo _ | VDabs _ -> put "<fn>"
++  | VMeth m -> put ("<prim " ^ display_of_symbol m.m_cls ^ "." ^ m.m_name ^ ">")
++  | VBuiltin b -> put ("<prim " ^ builtin_name b ^ ">")
++  | VExtern x -> put ("<prim " ^ x.x_display ^ ">")
++  | VRef _ -> put "<ref>"
++  | VArray a ->
++      put "[";
++      Value.put_array put go a;
++      put "]"
++  | VMutArray a ->
++      put "<mutable [";
++      Value.put_array put go a;
++      put "]>"
++  | VDict _ -> put "<dict>"
++
++let show v = Value.show_limited (fun put -> show_to put v)
+ 
+ let runtime_error = Value.runtime_error
+ 
+diff --git a/lib/value.ml b/lib/value.ml
+index 4c8f294..c2881d6 100644
+--- a/lib/value.ml
++++ b/lib/value.ml
+@@ -496,32 +496,79 @@ let float_repr f =
+     in
+     if String.exists (fun c -> c = '.' || c = 'e' || c = 'E') s then s else s ^ ".0"
+ 
+-  (* ---- 値の表示(実行時エラーと対話的な実行の表示用) ----
+-     fn_name が偽なら、組み込み関数も <fn> と表示する(対話的な実行の表示) *)
+-
+-let rec show ?(fn_name = true) v =
+-  let show v = show ~fn_name v in
++  (* ---- 値の表示(実行時エラーと対話的な実行の表示用) ---- *)
++
++(* 値の表記の上限(バイト数)と、上限で打ち切った表記の末尾に書く印(IRSpec 付録 B)。
++   印は、打ち切らない表記の末尾には現れない。
++   文字列の中の ASCII でないバイトはエスケープになり、識別子には … を書けないからである *)
++let show_limit = 32768
++let show_cut = "…(以下省略)"
++
++exception Show_full
++
++(* f に、字句を 1 つ書く関数 put を渡し、書いた字句をつないだ文字列を返す。
++   書くと上限を超える字句が来たら、その字句から後ろを書かずに印を付けて終わる。
++   値をたどる処理は、子に進む前に必ず字句を書くので、循環する値でも止まり、
++   たどる深さも上限を超えない *)
++let show_limited f =
++  let b = Buffer.create 256 in
++  let put s = if Buffer.length b + String.length s > show_limit then raise_notrace Show_full else Buffer.add_string b s in
++  (try f put with Show_full -> Buffer.add_string b show_cut);
++  Buffer.contents b
++
++(* 文字列を、引用符と、1 バイトごとの表記(エスケープは 1 つで 1 字句)に分けて書く *)
++let put_text put s =
++  put "\"";
++  String.iter (fun c -> put (String.escaped (String.make 1 c))) s;
++  put "\""
++
++(* 要素をカンマと空白で区切って書く *)
++let put_array put write a = Array.iteri (fun i x -> if i > 0 then put ", "; write x) a
++let put_list put write l = List.iteri (fun i x -> if i > 0 then put ", "; write x) l
++
++(* fn_name が偽なら、組み込み関数も <fn> と表示する(対話的な実行の表示) *)
++let rec show_to put fn_name v =
++  let go x = show_to put fn_name x in
+   match v with
+-  | VBool b -> string_of_bool b
+-  | VInt32 n -> Int32.to_string n
+-  | VInt64 n -> Int64.to_string n
+-  | VFloat64 f -> float_repr f
+-  | VText s -> "\"" ^ String.escaped s ^ "\""
++  | VBool b -> put (string_of_bool b)
++  | VInt32 n -> put (Int32.to_string n)
++  | VInt64 n -> put (Int64.to_string n)
++  | VFloat64 f -> put (float_repr f)
++  | VText s -> put_text put s
++  | VRecord [] -> put "()"
++  | VRecord fs when List.for_all (fun (l, _) -> l = Type.l_item) fs ->
++      (* 1 要素は (x,) と表示する。(x) は式でもパターンでもグループ化なので、タプルとして書けない(sample.kel §4) *)
++      put "(";
++      put_list put (fun (_, x) -> go x) fs;
++      put (match fs with [ _ ] -> ",)" | _ -> ")")
+   | VRecord fs ->
+-      if fs = [] then "()"
+-      else if List.for_all (fun (l, _) -> l = Type.l_item) fs then
+-        (* 1 要素は (x,) と表示する。(x) は式でもパターンでもグループ化なので、タプルとして書けない(sample.kel §4) *)
+-        "(" ^ String.concat ", " (List.map (fun (_, x) -> show x) fs) ^ (match fs with [ _ ] -> ",)" | _ -> ")")
+-      else "{" ^ String.concat ", " (List.map (fun (l, x) -> Type.display_of l ^ " = " ^ show x) fs) ^ "}"
+-  | VVariant (l, VRecord []) -> "#" ^ Type.display_of l
+-  | VVariant (l, p) -> "#" ^ Type.display_of l ^ "(" ^ show p ^ ")"
++      put "{";
++      put_list put (fun (l, x) -> put (Type.display_of l); put " = "; go x) fs;
++      put "}"
++  | VVariant (l, VRecord []) -> put ("#" ^ Type.display_of l)
++  | VVariant (l, p) ->
++      put ("#" ^ Type.display_of l);
++      put "(";
++      go p;
++      put ")"
+   | VData { d_ctor; d_fields; _ } ->
+-      if Array.length d_fields = 0 then Type.display_of d_ctor
+-      else Type.display_of d_ctor ^ "(" ^ String.concat ", " (Array.to_list (Array.map show d_fields)) ^ ")"
+-  | VClosure _ -> "<fn>"
+-  | VPrim p -> if fn_name then "<prim " ^ Type.display p.p_name ^ ">" else "<fn>"
+-  | VRef _ -> "<ref>"
+-  | VArray a -> "[" ^ String.concat ", " (Array.to_list (Array.map show a)) ^ "]"
+-  | VMutArray a -> "<mutable [" ^ String.concat ", " (Array.to_list (Array.map show a)) ^ "]>"
+-  | VDict _ -> "<dict>"
+-  | VDictAbs _ -> "<fn>"
++      put (Type.display_of d_ctor);
++      if Array.length d_fields > 0 then begin
++        put "(";
++        put_array put go d_fields;
++        put ")"
++      end
++  | VClosure _ | VDictAbs _ -> put "<fn>"
++  | VPrim p -> put (if fn_name then "<prim " ^ Type.display p.p_name ^ ">" else "<fn>")
++  | VRef _ -> put "<ref>"
++  | VArray a ->
++      put "[";
++      put_array put go a;
++      put "]"
++  | VMutArray a ->
++      put "<mutable [";
++      put_array put go a;
++      put "]>"
++  | VDict _ -> put "<dict>"
++
++let show ?(fn_name = true) v = show_limited (fun put -> show_to put fn_name v)

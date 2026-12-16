@@ -1,0 +1,2 @@
+! r13_never.kel:3:23: 型エラー: 操作 throw は複数のエフェクト(F1, F2)に属します。F1.throw、F2.throw のどれかに修飾してください
+exit: 1

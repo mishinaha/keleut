@@ -1,0 +1,2 @@
+! d07_diamond.kel:3:11: 型エラー: 操作 op は複数のエフェクト(Zed, Xx)に属します。Zed.op、Xx.op のどれかに修飾してください
+exit: 1

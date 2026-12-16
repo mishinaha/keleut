@@ -1,0 +1,2 @@
+from "./priv" import M
+let f(): Int32 @ {M.Row} = 1

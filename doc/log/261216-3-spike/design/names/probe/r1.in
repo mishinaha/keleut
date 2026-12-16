@@ -1,0 +1,5 @@
+module M { pub let test(x: Int32): String = "module" }
+M.test(1)
+type class M[A] { val test: (A) => String }
+type instance M[Int32] { let test(x) = "class" }
+M.test(1)

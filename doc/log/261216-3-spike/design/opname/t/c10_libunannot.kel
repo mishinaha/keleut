@@ -1,0 +1,4 @@
+from "./libp" import hc
+from "./libz" import Zed
+effect Mine = { op: () => Int32 }
+echoln(show(hc()))

@@ -1,0 +1,112 @@
+diff --git a/lib/exhaust.ml b/lib/exhaust.ml
+index 9149570..b021e29 100644
+--- a/lib/exhaust.ml
++++ b/lib/exhaust.ml
+@@ -106,7 +106,14 @@ module T = Tree.Tree
+    `ICtor` の第 2 引数は、フィールドの宣言順に並んでいる。
+    `IRecord` の第 2 引数は閉じたパターンかどうかを表し、反例の表示にだけ使う。 *)
+ 
+-type lit = LBool of bool | LText of string | LNum of string
++(* 数値リテラルの比較に使うキー(§10.3)。
++   整数の形は、Int32 と Int64 のそれぞれで読んだ値を持つ。
++   浮動小数の形は、Float64 で読んだ値を持つ。読めなければ None にする *)
++type num_key = KInt of int32 option * int64 option | KFloat of float option
++
++(* LNum はパターンの数値リテラルのキーである。
++   LShown は、反例として表示する数値の表記で、§10.10 だけが作る。パターンの変換からは作らない *)
++type lit = LBool of bool | LText of string | LNum of num_key | LShown of string
+ 
+ type ipat =
+   | IWild
+@@ -200,24 +207,23 @@ type ipat =
+    これはユーザのプログラムの誤りではなく第11章の実装のバグなので、
+    型エラーではなく内部エラーとして報告する。 *)
+ 
+-(* Float64 で読んだ値を正規化する。±0.0 は、実行時の照合が使う IEEE の = に合わせて 1 つにまとめる。
+-   %.17g は binary64 の値を一意に決める。このキーは表示しないので、桁数が多くてもよい *)
+-let norm_float f = if f = 0.0 then "0" else Printf.sprintf "%.17g" f
+-
+-(* キーは、Int32、Int64、Float64 の 3 通りで読んだ結果を並べたものである(§10.3)。
+-   検査は列の型を知らないので、3 つの成分がすべて等しい表記だけを同じキーにする。
+-   こうすれば、列の型がどれであっても違う値が同じキーになることはない。
+-   誤るとすれば、冗長な節を見逃す方向に誤る。
+-   §10.10 の反例の候補も同じ norm_text で読むので、キーの形式を決めるのはこの関数だけである *)
+-let norm_text s =
+-  let read f to_s = match f s with Some v -> to_s v | None -> "X" in
+-  read Int32.of_string_opt Int32.to_string
+-  ^ "|"
+-  ^ read Int64.of_string_opt Int64.to_string
+-  ^ "|"
+-  ^ read float_of_string_opt norm_float
+-
+-let norm_num (n : number) = norm_text n.n_text
++(* 数値リテラルのキーを作る(§10.3)。
++   整数の形か浮動小数の形かは、字句解析が決めた n_is_float で選ぶ。本文の文字からは決めない。
++   0x1f64 は 16 進の整数 8036 であり、f64 は接尾辞ではないからである。
++   多相の比較は ±0.0 を等しいとみなすので、Float64 の値はそのまま持てばよい *)
++let norm_num (n : number) =
++  if n.n_is_float then KFloat (float_of_string_opt n.n_text)
++  else KInt (Int32.of_string_opt n.n_text, Int64.of_string_opt n.n_text)
++
++(* 反例の候補 i の値が、キーの集まり keys のどれかに一致しうるなら真を返す(§10.10)。
++   整数の形では、Int32 と Int64 のどちらかの読みが i に等しければ、一致しうるとみなす。
++   キー全体の等しさで比べると、Int32 の列の -0xFFFFFFFF(値は 1)に対して、候補 1 を反例に選んでしまう *)
++let may_match i keys =
++  List.exists
++    (function
++      | KInt (a, b) -> a = Some (Int32.of_int i) || b = Some (Int64.of_int i)
++      | KFloat f -> f = Some (float_of_int i))
++    keys
+ 
+ let rec convert ((_, p) as node : T.pat) : ipat =
+   match p with
+@@ -718,29 +724,13 @@ let rec missing rows tys =
+                     ILit (LText (fresh 0))
+                   else if used_num = [] then IWild
+                   else
+-                    (* 列の型が、まだ既定化されていない弱い型変数のとき(注釈のない引数)は、
+-                       組み込みの制約 Fractional が付いていれば浮動小数の列である。
+-                       整数の表記を出すと、その列には書けない反例になる *)
+-                    let is_float_col =
+-                      match ty with
+-                      | TCon (n, []) -> n = intern "Float64"
+-                      | TVar { contents = Unbound i } -> List.mem cls_fractional i.vcls
+-                      | _ -> false
+-                    in
+-                    if is_float_col then
+-                      (* 候補は 0.0, 1.0, 2.0, …。roots とは §10.3 と同じキー(norm_text)で
+-                         比べ、表示するのは候補の表記のほうにする *)
+-                      let rec fresh i =
+-                        let s = Printf.sprintf "%.1f" (float_of_int i) in
+-                        if List.mem (norm_text s) used_num then fresh (i + 1) else s
+-                      in
+-                      ILit (LNum (fresh 0))
+-                    else
+-                      let rec fresh i =
+-                        let s = string_of_int i in
+-                        if List.mem (norm_text s) used_num then fresh (i + 1) else s
+-                      in
+-                      ILit (LNum (fresh 0)))
++                    (* 整数の形と浮動小数の形は型検査で同じ列に混ざらないので、列の型を見なくても、
++                       キーの種別で候補の表記を選べる。
++                       整数の候補は 0, 1, 2, …、浮動小数の候補は 0.0, 1.0, 2.0, … である *)
++                    let rec fresh i = if may_match i used_num then fresh (i + 1) else i in
++                    let i = fresh 0 in
++                    let is_float = List.exists (function KFloat _ -> true | KInt _ -> false) used_num in
++                    ILit (LShown (if is_float then Printf.sprintf "%.1f" (float_of_int i) else string_of_int i)))
+             in
+             Some (head :: w))
+ 
+@@ -826,7 +816,11 @@ let rec useful rows q tys =
+    型を単純にした分、表示するときにタプルの表記へ戻す処理が必要になり、
+    本章と第9章と第12章がそれぞれ行う。 *)
+ 
+-let show_lit = function LBool b -> string_of_bool b | LText s -> "\"" ^ String.escaped s ^ "\"" | LNum n -> n
++let show_lit = function
++  | LBool b -> string_of_bool b
++  | LText s -> "\"" ^ String.escaped s ^ "\""
++  | LShown s -> s
++  | LNum _ -> bug "反例に数値のキーが現れました(§10.10 は LShown を使う)"
+ 
+ let rec show_ipat = function
+   | IWild -> "_"

@@ -1,0 +1,4 @@
+newtype W[E] = W(() => Int32 @ E)
+type instance [E: Show] Show[W[_]] { let show(x) = "w" }
+let k: W[{}] = W(fn() => 1)
+echoln(show(k))

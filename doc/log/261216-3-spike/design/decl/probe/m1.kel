@@ -1,0 +1,5 @@
+let xs = [1]
+let f(a: Int32): Int32 = a
+let r = f(
+  x = 1
+)

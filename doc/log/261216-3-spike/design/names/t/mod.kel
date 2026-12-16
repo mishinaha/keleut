@@ -1,0 +1,4 @@
+pub module M {
+  pub let test(x: Int32): String = "module"
+  pub let other(x: Int32): String = "other"
+}

@@ -1,0 +1,2 @@
+from "./cls" import M
+module M { let rec test(x: Int32): String = test(x) }

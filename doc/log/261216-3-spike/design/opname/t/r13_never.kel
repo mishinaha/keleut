@@ -1,0 +1,4 @@
+effect F1 = { throw: (String) => Never }
+effect F2 = { throw: (String) => Never }
+let f(): Int32 @ F1 = perform throw("x")
+echoln(show(f() handle { case F1.throw(e) => 7 }))

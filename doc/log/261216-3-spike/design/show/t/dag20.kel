@@ -1,0 +1,5 @@
+newtype T = L | N(T, T)
+let rec mk(n: Int32, t: T): T = if n == 0 then t else mk(n - 1, N(t, t))
+let go(): Int32 =
+  finally_(fn() => echoln("cleanup"), fn() => mk(20, L) match { case L => 1 })
+echoln(show(go()))

@@ -1,0 +1,5 @@
+from "./lib3" import { g, hb, B }
+effect A = { ask: () => Int32 }
+let f() = { g(); let n = perform ask(); if false then perform A.ask() else 0; n }
+let r = hb(fn() => f()) handle { case A.ask() => resume(1) }
+echoln(show(r))

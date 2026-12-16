@@ -1,0 +1,4 @@
+from "./modo" import M
+pub type V = M.T
+pub module N { pub type W = M.T
+  pub let mk(): W = M.Mk(6) }

@@ -1,0 +1,83 @@
+===== cycle
+claim: ③ 可変配列で循環する値のパターン照合に失敗すると、診断用の値の表示が終わらず、finally_ の後始末も観測できない(レビューは Rust インタプリタについて述べている)
+reproduced: yes
+classification: 不具合。LangSpec §15.5(1900 行からの節)は、実行時エラーで cancel 節を実行してから終了コード 3 で終わり、標準出力に書いた内容をすべて書き出すと定める。RustKeleut の 3 バックエンドはどれも満たさない。Diktor は 3 で終わり後始末も出るので『終わらない』には当たらないが、メッセージが『スタックオーバーフロー』に化ける(付録 B の表にない文言)。IRSpec 1 節は、予備領域を使い切った後の 134 と V8 ヒープ枯渇の 70 を保証の対象外としているので、終了コードだけなら既知の相違の範囲。しかし引き金の『表記が有限にならない値』は LangSpec も IRSpec 付録 B も想定しておらず、この点は仕様が沈黙している。付録 B(1949 行)は `<値>` を『diktor/lib/value.ml の show で書いた値』とだけ定め、循環、長さ、深さに触れない。
+evidence: 【実測】~/keleut-runs/261216-review/cycle/cyc.kel(main/cyc.kel と同じ)。記録は r1.log、r2.log。
+- D(無制限と ulimit -v 12000000): 約 25 秒、最大 RSS 1.75GB、rc=3、stdout に cleanup、stderr に『実行時エラー: スタックオーバーフロー(再帰が深すぎます)』。10 秒の打ち切りでは短すぎただけで、終わる。ulimit -v 2000000 では 7.5 秒で同じ結果。
+- D --run-ir: 12000000 で 3.5 秒/4.2GB、2000000 で 0.9 秒。rc=3、cleanup あり。
+- K interp / jit: RSS が毎秒約 700MB で増え続ける。2000000 では 1.4 秒、12000000 では約 12 秒で『memory allocation of … bytes failed』、SIGABRT(134)。cleanup は出ない。
+- K wasm(ulimit なし): 23 秒、RSS 4.7GB で V8 のヒープが尽き、Node が SIGABRT、keleut は 70。cleanup は出ない。
+- before.kel: 失敗より前に echoln した 'before' も、K interp(134)と wasm(70)では失われる。D では出る。
+K の interp/jit を ulimit なしで最後まで走らせる測定はしていない(この増え方なら OS の OOM killer で 137 になると推定)。
+cause: 展開する場所: rustkeleut/crates/keleut-rt/src/ctx.rs:974-1112 の Rt::show(MArray の枝は 1106-1109)、rustkeleut/host/keleut-host.mjs:553-657 の show(648-650)、diktor/lib/value.ml:525、diktor/lib/ir_eval.ml:281。
+後始末が出ない理由: メッセージを、巻き戻しの前に作る(keleut-interp/src/interp.rs:2674 runtime_error、diktor/lib/interp.ml:402、host の err())。Rt::show の Vec の確保は失敗を返さない書き方なので、尽きると abort する。Diktor は再帰で書くので、スタックの上限の例外になり、巻き戻しに進める。
+いつからか: git log -S では Diktor 9d34efb(2026-09-13)、ir_eval 13cdf1d(10-24)、ctx.rs 8b4f526 と host 18096d7(10-25)。【実測】finally_ のない nofin.kel で、snap-m118、261211-plan/snap-base、261216-v285/snap の 3 版とも今と同じ(D は 3、interp は 134)。最近の変更による後退ではない(r6.log)。
+recommendation: 直す。第一段として `<mutable [...]>` の中身を書かず `<mutable>` とする。`<ref>` と同じ扱いで、循環はこれですべて消える(循環の種類の項を参照)。変えるのは value.ml、ir_eval.ml、ctx.rs、repl_cmd.rs:1235、keleut-host.mjs の各 1 か所と、kconform の fieldsort.rs:353-354 の単体試験、IRSpec 付録 B に 1 文。小さい。あわせて cyc、letpat、supp の形の回帰試験を足す。第二段(量の上限)は DAG の項に書く。
+notes: レビューの『終わらない』は K については実用上正しいが、正確には『メモリが尽きるまで増え、異常終了する』。レビューは Rust インタプリタだけを挙げているが、JIT、wasm、Diktor の 2 経路にも及ぶ。cycno.kel の対照は main 側の結果(Link(<mutable [End]>) と cleanup)を見ただけで、本群では実行していない。`<mutable [...]>` の形は diktor/doc/log/260912-1-plan.md:502-505 で、中身を伏せる案と比べて選ばれている。ただしその時点では『この経路に到達するプログラムを型検査が通さない(実測で到達させられず)』と書かれていて、循環は検討されていない。
+
+claim: 循環の種類と、循環を表示に持ち込む経路の範囲
+reproduced: partly
+classification: 起きるのは、可変配列の中身を通る循環だけ。Ref と関数を通る循環では起きない。REPL の値の表示には循環を持ち込めない(型エラー)。
+evidence: 【実測】r1.log、r5.log、rc.D.out。
+- Ref の循環(ref.kel): 全経路で `Link(<ref>)`、rc=3、cleanup あり。
+- 関数を通す循環(clo.kel): `Link(<mutable [<fn>]>)`、rc=3、正常。
+- レコードと構造的ヴァリアントを挟む循環(rec.kel)、双方向リスト(dll.kel): 起きる。
+- freeze した不変配列の中に元の可変配列が入る形(freeze.kel): 起きる。
+- let のパターンの失敗(letpat.kel): 起きる。
+- cancel の抑制の記録(supp.kel): 起きる。D は『cancel 節で例外が抑制されました: Stack overflow』と OCaml の例外名を書いて続行し rc=3、cleanup と outer が出る。K は 134 で、失敗の前に書いた cleanup も失われる。
+- 直接循環する不変データ(recval.kel、recval2.kel): 『let rec の右辺は関数でなければなりません』で作れない。
+- REPL での束縛(replcyc.in): トップレベルの MutableArray.new は Heap がないので型エラー。run から値、Link、freeze した配列、捕捉した関数を返す形はすべて『スコープ付きの型 ς1 がスコープの外に漏れています』。D と K の出力は一致。
+cause: Ref は value.ml:523 付近の `VRef _ -> "<ref>"`、ctx.rs の Kind::Ref、host の VK.REF で中身を書かない。クロージャも `<fn>` だけ。run のスコープの検査が h を含む値を外へ出さないので、REPL の表示には届かない。
+recommendation: この範囲から、`<mutable>` と書くだけで循環の問題は閉じると言える(試した形とコードの読みによる判断で、証明ではない)。REPL の表示専用の関数(repl_cmd.rs の show_value)も同じ表記にそろえるが、循環の防止としては必須でない。
+notes: 『handle のどの節にも一致しません』(付録 B の 9 番)は、ソースからは作れなかった。ガードのない受けの節がないハンドラを型検査が拒否する(hdag.kel)。effect 宣言は型パラメータを取れないので、h を含む値を操作の引数にする経路も見つからなかった(op.kel)。
+
+claim: 構造的な == は循環する値で終わらなくなるか
+reproduced: no
+classification: 起きない(仕様どおり)。LangSpec §12.4 付近(1228-1254 行)の Eq は Ref、Array、MutableArray を含まず、名目的な型はユーザのインスタンスを要する。
+evidence: 【実測】MutableArray、Ref を含むタプル、Node、Array の == と、MutableArray の show は、どれも D と K で『… は Eq(Show)のインスタンスではありません』という型エラー(eqm、eqr、eqn、eqarr、showm)。共有のある DAG では、ユーザが書いた Eq が指数時間になる: eqdag.kel(24 段)は D 13.6 秒、interp 3.3 秒、jit 0.6 秒で true。
+cause: 該当なし。DAG の時間は、ユーザの再帰関数が共有を見ないためで、言語の通常の意味。
+recommendation: 変更不要。
+notes: ユーザが自分で書いた Eq や Show が循環をたどって終わらないことはありうるが、ユーザのプログラムの問題で、処理系の診断とは別。
+
+claim: 循環がなくても、共有を重ねた小さな DAG の表示が指数的に大きくなり、同じように落ちる(レビューにない)
+reproduced: yes
+classification: ③ と同じ根の不具合。仕様は沈黙(付録 B に量の上限がない)。`<mutable>` の案では直らない。
+evidence: 【実測】newtype T = L | N(T, T) を n 段重ねて match に失敗(dag16、20、24、30.kel。r3.log、r4.log)。
+- 16 段 393KB、20 段 6.3MB、24 段 100MB の stderr。D と K interp/jit は rc=3 で cleanup も出る(24 段で 1〜3 秒)。
+- 24 段の wasm は V8 のヒープが尽きて 70、cleanup なし。ほかのバックエンドと結果が食い違う(20 段の wasm は 3 で正常)。
+- 30 段: interp/jit は ulimit -v 12000000 で約 60 秒、2000000 で約 10 秒かけて 134、cleanup なし。wasm は『内部エラー: RangeError: Invalid array length』で 70。D は 2000000 で『メモリ不足です』の 3、cleanup あり。D --run-ir は 12000000 でも 88 秒で同じ。D の 12000000 は 90 秒で打ち切った。
+- REPL でも 20 段の束縛 1 つで 6.3MB を表示する(両処理系)。
+cause: 上と同じ 4 つの show。訪れた値の数にも出力の長さにも上限がない。wasm が先に落ちるのは、host の show が断片を JS の配列 parts に 1 個ずつ積むためと推定(keleut-host.mjs:553-657)。
+recommendation: 第二段として、診断の `<値>` に量の上限を入れ、超えたら『…』で打ち切る。上限は先行順に訪れた値の数で数えるのがよい(たとえば数千個)。共通の数え方にしやすく、循環も DAG も長い列もこれ 1 つで止まる。中規模: 4 つの show に計数と打ち切りを入れ、Diktor は String.concat の再帰を Buffer への書き出しに改める。IRSpec 付録 B に上限と印を書く。レコードのフィールドの順はリーダ任せなので、打ち切った文面は D と K で一致しないことがあり、kconform の並べ替え(fieldsort.rs)は打ち切った値を扱えない恐れがある。REPL の表示にも掛けるかは別に決める。
+notes: 案の比較。
+(1) `<mutable>`: 最小の変更で循環だけ直る。可変配列の中身が診断から消える。
+(2) 循環の印: たどっている途中の配列の集合が要り、worklist で書いた K と host では『抜けた』印も要る。中身は残るが、DAG と長い値は直らない。費用のわりに得るものが少ない。
+(3) 量の上限: すべて直る。単独でも循環は止まるが、`Link(<mutable [Link(<mutable [` が上限まで並ぶ。
+推奨は (1) を先に入れ、(3) を続ける。
+IRSpec 14 節は『リーダの動作が変わらない』か『診断のメッセージについてリーダに許す範囲を広げる』改訂なら版を変えないとする。上限を必須にするとリーダの動作が変わるので、1.0 のままにするには『リーダは省略してよい』という許可の形で書くのが安全。この読みは所有者の確認が要る。
+
+claim: Diktor は、循環も共有もない長いリストでも、照合の失敗の診断に二乗の時間がかかる(レビューにない)
+reproduced: yes
+classification: 性能の不具合(参照実装だけ)。仕様違反ではないが、ふつうのプログラムで起きる点では循環より届きやすい。
+evidence: 【実測】List[Int32] を作って Nil だけの match に失敗(lin*.kel)。Diktor: 1 万要素 0.7 秒、2 万 2.9 秒、4 万 12.8 秒(倍で約 4 倍)、10 万は 60 秒で打ち切り。--run-ir もほぼ同じ(4 万で 13.3 秒)。K は 10 万要素で 0.1 秒、100 万要素で interp 0.3 秒、wasm 1.9 秒、rc=3、cleanup あり。
+照合に成功する対照(linok.kel、4 万)は D で 0.1 秒、finally_ なしで失敗する linnofin.kel は 13.2 秒なので、時間は失敗の診断の側にある。
+cause: diktor/lib/value.ml の show(501-527)と ir_eval.ml:259-283。段ごとに子の文字列を `^` と String.concat で写し直すためと推定(コードの読み。プロファイルは取っていない)。
+recommendation: 値の数の上限を入れるときに、Buffer に書く形へ改めれば一緒に直る。単独で直すなら 2 ファイルの小さな変更。
+notes: REPL の `let xs = …`(List)は速い(4 万要素で 0.06 秒)。Show のインスタンスがある型は Show.show で表示し、Value.show を通らないため(driver.ml:1276-1280、1386-1402)。
+
+claim: keleut repl は、循環する値の照合の失敗でセッションごと異常終了する(レビューにない)
+reproduced: yes
+classification: 仕様違反の不具合。LangSpec §15.5 の末尾『対話的な実行(§6.6)は…入力の評価が実行時エラーで止まったときも続く』に反する。
+evidence: 【実測】repl.in を replrun.sh で ulimit -v 2000000 の下で実行。go() が循環する値の match に失敗すると、Diktor は『実行時エラー: スタックオーバーフロー(再帰が深すぎます)』と書いて続け、次の 2 + 2 に 4 と答えて rc=0。keleut repl は『memory allocation of 805306368 bytes failed』で 134、次の入力は評価されない。
+cause: ③ と同じ Rt::show の、失敗を返さない確保。
+recommendation: `<mutable>` と量の上限で直る。保険として Rt::show の確保を try_reserve にし、失敗したら値を省いたメッセージかメモリ不足(rc=3)に落とすと、cancel 節も実行できる。小さな変更だが、ulimit がなければ先に物理メモリを使い尽くすので、これだけでは足りない。
+notes: 測ったのは 2000000 の制限の下だけ。
+
+claim: 既存の試験と期待値への影響
+reproduced: not_tested
+classification: 調査(grep)。変更案は試していない。
+evidence: 【実測、chk.sh】diktor/test と rustkeleut/conformance の .t と .kel に `<mutable` は 1 件もない。診断の行『一致しません: 』を含む .t の行は最長 205 バイトで、千個単位の上限を入れても、記録済みの期待値には掛からない見込み。
+cause: 該当なし
+recommendation: `<mutable>` への変更で書き直す期待値は、kconform の fieldsort.rs:353-354 の単体試験だけと見込む。
+notes: grep は .t、.kel と crates/*/tests を対象にした。リポジトリは読むだけで、編集も git の書き込みもしていない。再現例、測定の道具(m.py、run.sh)、記録はすべて ~/keleut-runs/261216-review/cycle/ にある。
+

@@ -1,0 +1,2 @@
+extern "prim" let foo[R: Show](x: {a: Int32 extends R}): Int32
+echoln("ok")

@@ -1,0 +1,2 @@
+from "./libz" import Zed
+pub effect Xx = { op: () => Int32 }

@@ -1,0 +1,2 @@
+! k15_inst_method.kel:2:30: 型エラー: 型パラメータ E に Show 制約を付けられません(クラス Show は Type のクラスですが、E のカインドは Row です)
+[exit 1]

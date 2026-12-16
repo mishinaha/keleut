@@ -1,0 +1,3 @@
+from "./co2lib" import C
+module C { extern "prim" let tag(x: Int32): String = "show_int" }
+echoln(C.tag(1))

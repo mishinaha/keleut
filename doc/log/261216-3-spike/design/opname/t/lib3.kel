@@ -1,0 +1,3 @@
+pub effect B = { ask: () => Int32 }
+pub let g(): Int32 @ {B} = 0
+pub let hb[T, E](k: () => T @ {B extends E}): T @ E = k() handle { case B.ask() => resume(2) }

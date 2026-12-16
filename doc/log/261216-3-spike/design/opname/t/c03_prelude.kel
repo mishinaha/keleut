@@ -1,0 +1,7 @@
+effect File = { write: (String) => Unit }
+effect P2 = { print: (String) => Unit }
+echoln("a")
+println("b") handle { case Print.print(s) => { echo(s); resume() } }
+with_stdout { println("c") }
+let r = finally_(fn() => echoln("d"), fn() => 3)
+echoln(show(r))

@@ -1,0 +1,183 @@
+diff --git a/lib/elab.ml b/lib/elab.ml
+index a6a3629..78b18b3 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -2041,6 +2041,28 @@ let check_tparam_constraints ~rigids dps =
+         i.vcls)
+     rigids
+ 
++(* 型パラメータ name に付けた制約のクラス c が、name のカインド kind を取ることを検査する。
++   kind は既定化した後のカインドなので、same_kind は比較だけを行う。
++   行変数に付けた型クラスの制約(LangSpec §12.1)も、この検査でエラーになる。
++   クラスパラメータのカインドは Row にならないからである(§11.33)。
++   who は、診断で name の前に置く語である *)
++let check_constraint_kind ~who name c kind =
++  match Decls.find_class c with
++  | Some ci when not (same_kind ci.Decls.ci_param_kind kind) ->
++      type_error
++        (who ^ " " ^ name ^ " に " ^ display_of c ^ " 制約を付けられません(クラス " ^ display_of c ^ " は "
++       ^ show_kind ci.Decls.ci_param_kind ^ " のクラスですが、" ^ name ^ " のカインドは " ^ show_kind kind ^ " です)")
++  | _ -> ()
++
++(* 束縛の型パラメータの制約のカインドを検査する。release_rigids の直後に呼ぶ。
++   カインドは本体の中の注釈で決まることがあるので、本体の推論より前には検査できない(§11.27) *)
++let check_tparam_kinds rigids =
++  List.iter
++    (fun (name, _, r) ->
++      let i = Unify.var_info_of r in
++      List.iter (fun c -> check_constraint_kind ~who:"型パラメータ" name c i.vkind) i.vcls)
++    rigids
++
+ (* 型の中に、予約述語以外の制約が付いた単一化変数があれば真を返す。
+    式文を一般化するかどうかの判定に使う(§11.40)。
+    予約述語の付いた変数は、既定化で Int32 か Float64 に決まり、
+@@ -3977,6 +3999,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+         reclose_opened_tail lvl fn_ty;
+         Unify.lower_levels ~since:mark level fn_ty);
+       release_rigids rigids;
++      check_tparam_kinds rigids;
+       finish_binding_dicts node ~gen ~rigids hmark fn_ty;
+       add_local env x fn_ty
+   | T.PWildcard ->
+@@ -3988,6 +4011,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+         reclose_opened_tail lvl fn_ty;
+         Unify.lower_levels ~since:mark level fn_ty);
+       release_rigids rigids;
++      check_tparam_kinds rigids;
+       finish_binding_dicts node ~gen ~rigids hmark fn_ty;
+       env
+   | _ ->
+@@ -4006,6 +4030,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+       Exhaust.queue [ (b.T.lb_name, false) ] fn_ty;
+       List.iter warn (Exhaust.drain ~level:level ~tys:[ fn_ty ] ~gen:false ());
+       release_rigids rigids;
++      check_tparam_kinds rigids;
+       finish_binding_dicts node ~gen:false ~rigids hmark fn_ty;
+       env'
+ 
+@@ -4528,12 +4553,14 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+            List.partition (fun (_, _, r) -> List.exists (fun (_, other) -> other != pre && mentions r other) names) rigids
+          in
+          release_rigids own;
++         check_tparam_kinds own;
+          group_rigids := shared @ !group_rigids
+        with Type_error_at (loc, msg) when clash msg -> (
+          match group_note ~at_pre:false bnode with Some note -> raise (Type_error_at (loc, msg ^ note)) | None -> raise (Type_error_at (loc, msg)))))
+     bs
+     (List.combine (List.combine names sigs) tps);
+   release_rigids !group_rigids;
++  List.iter2 (fun (bn : T.let_binding) rigids -> at_node bn (fun () -> check_tparam_kinds rigids)) bs tps;
+   List.iter
+     (fun (params, param_tys) ->
+       List.iter2 (fun p t -> if not (irrefutable_pat p) then Exhaust.queue [ (p, false) ] t) params param_tys)
+@@ -5281,6 +5308,7 @@ let register_class env (c : T.class_decl') =
+                   let i = Unify.var_info_of r in
+                   List.iter
+                     (fun c ->
++                      check_constraint_kind ~who:("メソッド " ^ v.T.cv_name ^ " の型パラメータ") name c i.vkind;
+                       if (not (Unify.is_predicate c)) && not (List.mem (i.vid, c) dks) then
+                         type_error
+                           ("曖昧な制約: メソッド " ^ v.T.cv_name ^ " の型パラメータ " ^ name ^ " の制約 " ^ display_of c
+@@ -5496,6 +5524,15 @@ let register_instance (i : T.instance_decl') =
+   let premises =
+     List.concat (List.mapi (fun i tp -> List.map (fun c -> (i, c)) (class_names_of tp)) i.T.ins_tparams)
+   in
++  (* 前提のクラスのカインドを、束縛子が対応する引数位置のカインドと照合する。
++     型構成子のカインドは、1b の後処理で既定化されている *)
++  let rec arg_kinds k = match kind_repr k with KArrow (a, r) -> a :: arg_kinds r | _ -> [] in
++  let con_args = arg_kinds (Decls.con_kind con holes) in
++  List.iter
++    (fun (n, c) ->
++      let tp = List.nth i.T.ins_tparams n in
++      check_constraint_kind ~who:"インスタンスの型パラメータ" tp.tp_name c (List.nth con_args n))
++    premises;
+   let methods =
+     List.concat_map
+       (fun ((_, d) : T.decl) ->
+@@ -6597,6 +6634,17 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+           let lvl = 1 in
+           let rigids = make_rigids lvl ex.T.ex_tparams in
+           let env_ty = { env with types = List.fold_left (fun m (n, ty, _) -> SMap.add n ty m) env.types rigids } in
++          (* 外部関数には本体がないので、引数のパターンは照合にも束縛にも使わない。
++             変数と _(どちらも型注釈を付けてよい)のほかは、照合されると誤解されないように拒否する *)
++          let rec plain_param ((_, p) : T.pat) =
++            match p with T.PVar _ | T.PWildcard -> true | T.PAnnot (q, _) -> plain_param q | _ -> false
++          in
++          List.iter
++            (fun p ->
++              if not (plain_param p) then
++                at_node p (fun () ->
++                    type_error "extern の引数に書けるパターンは、変数か _ だけです(外部関数には本体がないので、パターンを照合しません)"))
++            ex.T.ex_params;
+           let seen = ref [] in
+           let param_tys = List.map (fun _ -> new_var lvl) ex.T.ex_params in
+           ignore (List.fold_left2 (fun env p t -> elab_pat env lvl seen t p) env_ty ex.T.ex_params param_tys);
+@@ -6653,6 +6701,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+           let ty = TArrow (TRecord (closed_item_row param_tys), ret_ty, fn_eff) in
+           Unify.generalize 0 ty;
+           release_rigids rigids;
++          check_tparam_kinds rigids;
+           (* 制約を付けた型パラメータは、束縛の型に現れなければならない。
+              extern の実装は辞書を使わないので、
+              評価器は、この束縛が受け取った辞書を捨てて実装を返す(第14章) *)
+diff --git a/lib/parser.mly b/lib/parser.mly
+index 8542ec6..4933334 100644
+--- a/lib/parser.mly
++++ b/lib/parser.mly
+@@ -244,6 +244,16 @@ let variant_payload sloc = function
+         syntax_error_at (fst sloc) "#Foo(...) にラベル付き引数は使えません"
+       else tuple_exp sloc (List.map snd args)
+ 
++(* 関数適用と perform の引数リストを行にする。
++   名前付き引数はコンストラクタでだけ使える(LangSpec §5.3)ので、ラベルの付いた引数を拒否する。
++   この検査は record_of_args には置けない。
++   レコード式(§3.20)も同じ関数を使い、そこでは `{_item = 1}` が正しいからである。
++   行に変換した後では、ユーザの書いた `_item = 1` を位置引数と区別できないので、変換の前に調べる *)
++let positional_args sloc what args =
++  if List.exists (fun (l, _) -> l <> None) args then
++    syntax_error_at (fst sloc) (what ^ "に名前付き引数は使えません(名前付き引数を使えるのはコンストラクタだけです)")
++  else record_of_args sloc args
++
+ (* ## 3.6 `call` は先頭が大文字なら構築、小文字なら適用にする
+ 
+    呼び出しの `(` を読んだ時点で、それが何であるかは 3 通りある。
+@@ -271,7 +281,7 @@ let call sloc callee args =
+   | (_, Variant (s, (_, RecordEmpty))) -> mk sloc (Variant (s, variant_payload sloc args))
+   | (_, Ident (LongId comps)) when is_upper (List.nth comps (List.length comps - 1)) ->
+       mk sloc (Construct (LongId comps, List.map (fun (l, e) -> { ca_label = l; ca_exp = e }) args))
+-  | _ -> mk sloc (Apply (callee, record_of_args sloc args))
++  | _ -> mk sloc (Apply (callee, positional_args sloc "関数の呼び出し" args))
+ 
+ (* ## 3.7 `block_of_items` で宣言の並びを式にする
+ 
+@@ -1137,7 +1147,7 @@ atom:
+   | lower_id                                   { mk $sloc (Ident (LongId [ $1 ])) }
+   | upper_id                                   { mk $sloc (Ident (LongId [ $1 ])) }
+   | HASH_IDENT                                 { mk $sloc (Variant ($1, mk $sloc RecordEmpty)) }
+-  | PERFORM perform_op LPAREN call_args RPAREN { mk $sloc (Perform ($2, record_of_args $sloc $4)) }
++  | PERFORM perform_op LPAREN call_args RPAREN { mk $sloc (Perform ($2, positional_args $sloc "perform " $4)) }
+   | RESUME LPAREN call_args RPAREN
+       { (* 引数を record_of_args に通さない。ペイロードは操作の返り値である *)
+         match $3 with
+diff --git a/lib/unify.ml b/lib/unify.ml
+index 5f6f000..6cc3307 100644
+--- a/lib/unify.ml
++++ b/lib/unify.ml
+@@ -610,10 +610,15 @@ let rec rewrite_row row label =
+       (* カインドは構造の比較でなく same_kind で調べる。[R] のような arity 0 の
+          型パラメータは new_kind_var() を受け取り、行の位置で使われると
+          KVar{→KRow} になるので、KRow との構造の比較では行変数と判定できない *)
+-      | Unbound { vlevel; vkind; _ } when same_kind vkind KRow ->
++      | Unbound { vlevel; vkind; vcls; _ } when same_kind vkind KRow ->
+           let f2 = new_var vlevel in
+           let rest2 = new_row_var vlevel in
+-          set_tv v (Link (TRowExtend (label, f2, rest2)));
++          let ext = TRowExtend (label, f2, rest2) in
++          (* 変数に付いた制約は、bind(§8.5)と同じく、Link を張る前に代入する行へ伝播する。
++             行をパラメータに取るクラスはないので、制約があれば add_class が必ずエラーにする。
++             捨てると、証拠を作る段階(§8.11)で内部エラーになる *)
++          List.iter (fun c -> add_class ext c) vcls;
++          set_tv v (Link ext);
+           (f2, rest2)
+       | Rigid { vkind; _ } when same_kind vkind KRow ->
+           (* 注釈で固定された行にはラベルを追加できない。高階のエフェクト

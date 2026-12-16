@@ -1,0 +1,4 @@
+from "./class" import M
+from "./mod2" import M
+echoln(M.test(42))
+echoln(M.other(42))

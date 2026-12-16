@@ -1,0 +1,6 @@
+from "./std1" import { Array, Show, Ref }
+let arr: Array[Int32] = run h { MutableArray.freeze(MutableArray.new(3, 7)) }
+echoln(show(Array.second(arr)) + " " + show(Array.length(arr)) + " " + show(Array.get(arr, 0)))
+echoln(Show.extra(1) + " " + Show.show(2))
+let f(): Int32 = run h { let r = Ref.new(1); Ref.get(r) }
+echoln(Ref.extra(1) + " " + show(f()))

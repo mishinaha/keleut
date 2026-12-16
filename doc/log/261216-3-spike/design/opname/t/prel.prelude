@@ -1,0 +1,2 @@
+pub effect Console = { write: (String) => {} }
+let pe() = perform write("p")

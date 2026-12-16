@@ -1,0 +1,2 @@
+! k13_extern.kel:1:1: 型エラー: 型パラメータ R に Show 制約を付けられません(クラス Show は Type のクラスですが、R のカインドは Row です)
+[exit 1]

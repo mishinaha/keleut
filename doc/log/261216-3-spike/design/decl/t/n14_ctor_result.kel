@@ -1,0 +1,2 @@
+newtype P = P(a: Int32)
+let r = P(1)(a = 2)

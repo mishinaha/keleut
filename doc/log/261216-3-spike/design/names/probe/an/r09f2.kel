@@ -1,0 +1,3 @@
+type class Z[A] { val z: (A) => Int32 }
+type instance Z[Nope] { let z(x) = 1 }
+echoln("accepted")

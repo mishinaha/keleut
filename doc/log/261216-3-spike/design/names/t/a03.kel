@@ -1,0 +1,2 @@
+from "./both" import M
+echoln(M.other(1) + " " + M.test(1))

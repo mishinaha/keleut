@@ -1,0 +1,9 @@
+module M { pub let test(x: Int32): String = "module" }
+type class M[A] { val test: (A) => String }
+M.test(1)
+type class M[A] { val meth: (A) => String }
+type instance M[Int32] { let meth(x) = "meth" }
+M.meth(1) + M.test(1)
+module Array { pub let extra(x: Int32): Int32 = x }
+Array.extra(1)
+type class Ref[A] { val get: (A) => String }

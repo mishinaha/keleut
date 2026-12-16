@@ -1,0 +1,3 @@
+let f[E: Show](g) = { let h: () => Int32 @ E = g
+ h() }
+echoln("ok")

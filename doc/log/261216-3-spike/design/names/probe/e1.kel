@@ -1,0 +1,2 @@
+from "./b3lib" import M
+let r = 1 handle { case M.T.op() => resume(5) }

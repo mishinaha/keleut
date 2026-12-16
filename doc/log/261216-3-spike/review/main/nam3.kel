@@ -1,0 +1,3 @@
+echoln(show(zzz = 3))
+let g = fn() => 1
+echoln(show(Some(zzz = 3)))

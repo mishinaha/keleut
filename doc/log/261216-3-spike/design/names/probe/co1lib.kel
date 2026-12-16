@@ -1,0 +1,5 @@
+pub module C {
+  pub newtype C = Cc(Int32)
+  pub let mk(): C = Cc(7)
+  pub let get(c: C): Int32 = c match { case Cc(x) => x }
+}

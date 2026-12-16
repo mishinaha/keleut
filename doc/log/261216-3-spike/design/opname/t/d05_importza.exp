@@ -1,0 +1,2 @@
+! d05_importza.kel:3:11: 型エラー: 操作 op は複数のエフェクト(Zed, Abc)に属します。Zed.op、Abc.op のどれかに修飾してください
+exit: 1

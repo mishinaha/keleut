@@ -1,0 +1,3 @@
+from "./priv" import { M, get }
+let g = get()
+echoln("ok")

@@ -1,0 +1,78 @@
+-  f : (Int32) => Int32
+-  ! label.kel:2:18: 型エラー: ラベル x がありません(行は閉じています)
+-  [1]
++  label.kel:2:18: 構文エラー: 関数の呼び出しに名前付き引数は使えません(名前付き引数を使えるのはコンストラクタだけです)
++  [2]
+-  f : (Int32) => Int32
+-  ! labelmore.kel:2:18: 型エラー: ラベル y がありません(行は閉じています)
+-  [1]
++  labelmore.kel:2:18: 構文エラー: 関数の呼び出しに名前付き引数は使えません(名前付き引数を使えるのはコンストラクタだけです)
++  [2]
+-  ! fin16.kel:2:11: 型エラー: 操作 finally_mark は複数のエフェクト(Finally, Mine)に属します。Finally.finally_mark のように修飾してください
++  ! fin16.kel:2:11: 型エラー: 操作 finally_mark は複数のエフェクト(Finally, Mine)に属します。Finally.finally_mark、Mine.finally_mark のどれかに修飾してください
+-  f : () => {} @ {Mine}
+-  ! fin16b.kel:3:9: 型エラー: handle の対象エフェクトが曖昧です(Finally, Mine)。Finally.finally_mark のように修飾してください
++  ! fin16b.kel:2:24: 型エラー: 操作 finally_mark は複数のエフェクト(Finally, Mine)に属します。Finally.finally_mark、Mine.finally_mark のどれかに修飾してください
+-  differ: exit 0 / 1
++  same: exit 1
+-  differ: exit 0 / 0
++  same: exit 1
+-  differ: exit 0 / 1
++  same: exit 1
+-  differ: exit 0 / 1
++  same: exit 1
+-  differ: exit 0 / 0
++  same: exit 1
+-  differ: exit 0 / 0
++  same: exit 1
+-  differ: exit 0 / 0
++  same: exit 1
+-  main : () => {} @ {Console}
+-  _ : {}
++  ! lamperform.kel:4:23: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  [1]
+-  x
++  ! lamperform.kel:4:23: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  [1]
+-  use : () => {} @ {File, Console}
++  ! lamresume.kel:7:32: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  [1]
+-  use : () => {} @ {Reg, Console}
+-  use2 : () => {} @ {Reg2, Console}
++  ! lamnest.kel:4:57: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  [1]
+-  ! lamambig.kel:3:47: 型エラー: 操作 write は、この位置の行に現れる複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  ! lamambig.kel:3:47: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
+-  ! lamambigq.kel:3:77: 型エラー: 操作 write は、この位置の行に現れる複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  ! lamambigq.kel:3:77: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
+-  ! lamambigqr.kel:3:102: 型エラー: 操作 write は、この位置の行に現れる複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  ! lamambigqr.kel:3:102: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
+-  ! lamambigqc.kel:3:62: 型エラー: 操作 write は、この位置の行に現れる複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
++  ! lamambigqc.kel:3:62: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください
+-  2526
++  2530
+-  ! ambig.kel:4:19: 型エラー: 操作 op1 は複数のエフェクト(A1, A2)に属します。A1.op1 のように修飾してください
++  ! ambig.kel:4:19: 型エラー: 操作 op1 は複数のエフェクト(A1, A2)に属します。A1.op1、A2.op1 のどれかに修飾してください
+-  ! twocand.kel:4:11: 型エラー: 操作 op1 は複数のエフェクト(A1, A2)に属します。A1.op1 のように修飾してください
++  ! twocand.kel:4:11: 型エラー: 操作 op1 は複数のエフェクト(A1, A2)に属します。A1.op1、A2.op1 のどれかに修飾してください
+-  prog : () => {} @ {Sink}
+-  h : () => {}
++  ! qual2.kel:4:29: 型エラー: 操作 write は複数のエフェクト(File, Sink)に属します。File.write、Sink.write のどれかに修飾してください
++  [1]
+-  ! ambigrow.kel:4:28: 型エラー: 操作 op は、この位置の行に現れる複数のエフェクト(E1, E2)に属します。E1.op、E2.op のどれかに修飾してください
++  ! ambigrow.kel:4:28: 型エラー: 操作 op は複数のエフェクト(E1, E2)に属します。E1.op、E2.op のどれかに修飾してください
+-  ! ambigrow2.kel:4:28: 型エラー: 操作 op は、この位置の行に現れる複数のエフェクト(E1, E2)に属します。E1.op、E2.op のどれかに修飾してください
++  ! ambigrow2.kel:4:28: 型エラー: 操作 op は複数のエフェクト(E1, E2)に属します。E1.op、E2.op のどれかに修飾してください
+-  ! ambigrow3.kel:5:28: 型エラー: 操作 op は、この位置の行に現れる複数のエフェクト(E1, E3)に属します。E1.op、E3.op のどれかに修飾してください
++  ! ambigrow3.kel:5:28: 型エラー: 操作 op は複数のエフェクト(E1, E2, E3)に属します。E1.op、E2.op、E3.op のどれかに修飾してください
+-  g : () => {} @ {E1, E1}
+-  h : () => {} @ {E2 extends R1}
++  ! onerow.kel:5:28: 型エラー: 操作 op は複数のエフェクト(E1, E2)に属します。E1.op、E2.op のどれかに修飾してください
++  [1]
+-  exit: 0
++  ! hw.kel:2:18: 型エラー: 操作 write は複数のエフェクト(Console, W)に属します。Console.write、W.write のどれかに修飾してください
++  exit: 1
+-  diktor: KIR の検証に失敗しました: 関数 main/g: runtime の印の付いた操作を持つエフェクト prelude/Console を handle します
+-  exit: 65
++  cp: cannot stat 'hw.kir': No such file or directory
++  exit: 1

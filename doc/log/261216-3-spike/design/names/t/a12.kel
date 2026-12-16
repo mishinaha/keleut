@@ -1,0 +1,5 @@
+from "./a12mid" import { V, N }
+from "./modo" import M
+let v: V = N.mk()
+let w: N.W = v
+echoln(w match { case M.Mk(x) => show(x) })

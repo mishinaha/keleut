@@ -1,0 +1,3 @@
+pub effect Abc = { op: () => Int32 }
+let h0() = perform op()
+pub let hc(): Int32 = h0() handle { case op() => resume(9) }

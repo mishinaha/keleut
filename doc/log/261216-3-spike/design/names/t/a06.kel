@@ -1,0 +1,5 @@
+from "./modo" import M
+type class M[A] { val meth: (A) => String }
+type instance M[Int32] { let meth(x) = "meth" }
+let t: M.T = M.Mk(5)
+echoln(M.meth(1) + " " + M.other(1) + " " + (t match { case M.Mk(x) => show(x) }))

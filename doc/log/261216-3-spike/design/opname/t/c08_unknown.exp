@@ -1,0 +1,2 @@
+! c08_unknown.kel:2:11: 型エラー: 未知の操作: opp
+exit: 1

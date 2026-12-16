@@ -1,0 +1,1 @@
+let f[E: Show](g: () => Int32): Int32 = g()

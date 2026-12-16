@@ -1,0 +1,2 @@
+let twice(a: Int32, f: () => Int32): Int32 = a + f()
+echoln(show(twice(_item = 1) { 2 }))

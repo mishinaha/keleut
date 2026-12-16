@@ -1,0 +1,2 @@
+! k11_rec_second.kel:2:5: 型エラー: 型パラメータ E に Show 制約を付けられません(クラス Show は Type のクラスですが、E のカインドは Row です)
+[exit 1]

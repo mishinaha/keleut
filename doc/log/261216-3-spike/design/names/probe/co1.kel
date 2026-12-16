@@ -1,0 +1,8 @@
+from "./co1lib" import C
+from "./co2lib" import C
+let a: C = C.mk()
+let b: C.C = C.Cc(3)
+echoln(show(C.get(a) + C.get(b)))
+echoln(C.tag(1))
+let s[A: C](x: A): String = C.tag(x)
+echoln(s(1))

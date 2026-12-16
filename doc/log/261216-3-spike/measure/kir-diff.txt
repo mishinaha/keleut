@@ -1,0 +1,29 @@
+rc rustkeleut/conformance/corpus/annot_rows/0077-lamperform.kel 0 1 ! 0077-lamperform.kel:4:23: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/annot_rows/0078-lamresume.kel 0 1 ! 0078-lamresume.kel:7:32: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/annot_rows/0079-lamnest.kel 0 1 ! 0079-lamnest.kel:4:57: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/annot_rows/0080-lamambig.kel 1 1 ! 0080-lamambig.kel:3:47: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/annot_rows/0081-lamambigq.kel 1 1 ! 0081-lamambigq.kel:3:77: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/annot_rows/0082-lamambigqr.kel 1 1 ! 0082-lamambigqr.kel:3:102: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/annot_rows/0083-lamambigqc.kel 1 1 ! 0083-lamambigqc.kel:3:62: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/arity/0007-label.kel 1 2 0007-label.kel:2:18: 構文エラー: 関数の呼び出しに名前付き引数は使えません(名前付き引数を使えるのはコンストラクタだけです)|
+rc rustkeleut/conformance/corpus/arity/0008-labelmore.kel 1 2 0008-labelmore.kel:2:18: 構文エラー: 関数の呼び出しに名前付き引数は使えません(名前付き引数を使えるのはコンストラクタだけです)|
+diag rustkeleut/conformance/corpus/finally/0016-fin16.kel 1 1 ! 0016-fin16.kel:2:11: 型エラー: 操作 finally_mark は複数のエフェクト(Finally, Mine)に属します。Finally.finally_mark、Mine.finally_mark のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/finally/0017-fin16b.kel 1 1 ! 0017-fin16b.kel:2:24: 型エラー: 操作 finally_mark は複数のエフェクト(Finally, Mine)に属します。Finally.finally_mark、Mine.finally_mark のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/invariants/0027-labelrow_a.kel 1 1 ! 0027-labelrow_a.kel:3:27: 型エラー: 操作 ask は複数のエフェクト(A, B)に属します。A.ask、B.ask のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/invariants/0028-labelrow_b.kel 1 1 ! 0028-labelrow_b.kel:3:27: 型エラー: 操作 ask は複数のエフェクト(A, B)に属します。A.ask、B.ask のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0045-ordfield_op_a.kel 0 1 ! 0045-ordfield_op_a.kel:4:36: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/invariants/0046-ordfield_op_b.kel 1 1 ! 0046-ordfield_op_b.kel:4:16: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0049-ordfield_res_a.kel 0 1 ! 0049-ordfield_res_a.kel:5:58: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0050-ordfield_res_b.kel 0 1 ! 0050-ordfield_res_b.kel:5:58: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0055-ordstmt_op_a.kel 0 1 ! 0055-ordstmt_op_a.kel:5:25: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/invariants/0056-ordstmt_op_b.kel 1 1 ! 0056-ordstmt_op_b.kel:4:25: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0057-ordstmt_lam_a.kel 0 1 ! 0057-ordstmt_lam_a.kel:6:27: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+diag rustkeleut/conformance/corpus/invariants/0058-ordstmt_lam_b.kel 1 1 ! 0058-ordstmt_lam_b.kel:5:27: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0063-ordstmt_res_a.kel 0 1 ! 0063-ordstmt_res_a.kel:6:60: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0064-ordstmt_res_b.kel 0 1 ! 0064-ordstmt_res_b.kel:7:60: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0065-ordstmt_res2_a.kel 0 1 ! 0065-ordstmt_res2_a.kel:10:40: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0066-ordstmt_res2_b.kel 0 1 ! 0066-ordstmt_res2_b.kel:10:40: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0069-ordrec_res_a.kel 0 1 ! 0069-ordrec_res_a.kel:6:70: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/invariants/0070-ordrec_res_b.kel 0 1 ! 0070-ordrec_res_b.kel:6:70: 型エラー: 操作 op は複数のエフェクト(A, B)に属します。A.op、B.op のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/ir_run/0004-vrules.kel 0 1 ! 0004-vrules.kel:10:26: 型エラー: 操作 write は複数のエフェクト(Console, Out)に属します。Console.write、Out.write のどれかに修飾してください|
+rc rustkeleut/conformance/corpus/ir_run/0005-hw.kel 0 1 ! 0005-hw.kel:2:18: 型エラー: 操作 write は複数のエフェクト(Console, W)に属します。Console.write、W.write のどれかに修飾してください|

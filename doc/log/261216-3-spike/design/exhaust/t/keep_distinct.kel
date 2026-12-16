@@ -1,0 +1,22 @@
+let a(x: Int64): Int32 = x match { case 0xFFFFFFFF => 1 case -1 => 2 case _ => 3 }
+let b(x: Int64): Int32 = x match { case 0x7FFFFFFFFFFFFFFF => 1 case -1 => 2 case _ => 3 }
+let c(x: Int64): Int32 = x match { case 9007199254740993 => 1 case 9007199254740992 => 2 case _ => 3 }
+let d(x: Int64): Int32 = x match { case 0x80000000 => 1 case -2147483648 => 2 case _ => 3 }
+let e(x: Float64): Int32 = x match { case 0.1 => 1 case 0.10000000000000002 => 2 case _ => 3 }
+let f(x: Float64): Int32 = x match { case 5e-324 => 1 case 0.0 => 2 case _ => 3 }
+let g(x: Int64): Int32 = x match { case 0x1f64 => 1 case 1 => 2 case _ => 3 }
+let h(x: Int32): Int32 = x match { case 0b0 if x < 0 => 1 case 0 => 2 case _ => 3 }
+let id[A](y: A): A = y
+let i(n: Int64): Int32 = {
+  let k = id(fn(x) => x match { case 0xFFFFFFFF => 1  case -1 => 2  case _ => 3 })
+  k(n)
+}
+echoln(show(a(-1i64)))
+echoln(show(b(-1i64)))
+echoln(show(c(9007199254740992i64)))
+echoln(show(d(-2147483648i64)))
+echoln(show(e(0.10000000000000002)))
+echoln(show(f(0.0)))
+echoln(show(g(1i64)))
+echoln(show(h(0)))
+echoln(show(i(-1i64)))

@@ -1,0 +1,3 @@
+type class Ref[A] { val get: (A) => String }
+let f(): Int32 = run h { let r = Ref.new(1); Ref.get(r) }
+echoln(show(f()))

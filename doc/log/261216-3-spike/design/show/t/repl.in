@@ -1,0 +1,14 @@
+newtype T = L | N(T, T)
+let rec mk(n: Int32, t: T): T = if n == 0 then t else mk(n - 1, N(t, t))
+mk(3, L)
+let x = mk(30, L)
+1 + 1
+newtype Node[h] = End | Link(MutableArray[h, Node[h]])
+let go(): Int32 = run h { let a = MutableArray.new(1, End); let n = Link(a); MutableArray.set(a, 0, n); n match { case End => 1 } }
+go()
+2 + 2
+let rec dbl(n: Int32, s: String): String = if n == 0 then s else dbl(n - 1, s + s)
+let s = dbl(16, "s")
+let rec li(n: Int32, t: List[Int32]): List[Int32] = if n == 0 then t else li(n - 1, Cons(n, t))
+let l = li(20000, Nil)
+3 + 3

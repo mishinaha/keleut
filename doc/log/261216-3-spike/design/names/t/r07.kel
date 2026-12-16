@@ -1,0 +1,2 @@
+from "./mod" import M
+type class M[A] { val test: (A) => String }

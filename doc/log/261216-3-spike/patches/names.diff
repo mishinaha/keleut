@@ -1,0 +1,303 @@
+diff --git a/lib/decls.ml b/lib/decls.ml
+index c94e19d..2e1c74a 100644
+--- a/lib/decls.ml
++++ b/lib/decls.ml
+@@ -458,8 +458,15 @@ let check_std_type_twin kind name =
+    `unit_synonyms`(型の名前空間)、`unit_ctors`(コンストラクタ)、`unit_classes`(クラス)は、
+    (単位, 接頭辞のない名前)から内部名を引く。
+    型とコンストラクタは同じ名前を持てるので、表を分ける。
+-   `unit_qualifiers` は、修飾名 `M.x` の先頭にある module 名かクラス名を、
+-   内部名に置き換えるための表である。
++   `unit_synonyms` は、module の型の修飾名 `M.T` も引く。
++   項目を持つのは、その単位の module の型と、import した module の公開の型だけである。
++   `unit_modules` は、修飾名 `M.x` の先頭にある module 名から内部名を引く表である。
++   クラスと module は同じ名前を持てるので、クラスの名前はこの表に入れず、`unit_classes` から引く。
++   値の修飾名 `M.x` は、module `M` の値、クラス `M` のメソッド、接頭辞のない名前の順に、
++   値の環境にあるものを探す(`resolve_value`)。
++   接頭辞のない名前は、標準環境の値か、起点の宣言である。
++   同じ修飾名を持つ宣言が 2 個以上あればエラーにするので、探す順は結果に影響しない。
++   その検査は、平坦化(§11.42)と import の処理(§11.45)が行う。
+    `resolve_con` は、module スコープの別名、単位の別名、グローバルな別名の順に引く。
+    `op_candidates` は、`op_index` の候補を、現在の単位から見えるエフェクトに絞る。
+    現在の単位は、`with_decl_scope` が、宣言した単位の記録(`decl_unit`)から設定する。
+@@ -491,8 +498,8 @@ let unit_ctors : (unit_id * oid, oid) Hashtbl.t = Hashtbl.create 16
+ 
+ let unit_classes : (unit_id * oid, oid) Hashtbl.t = Hashtbl.create 16
+ 
+-(* 修飾名の先頭の要素。(単位, module 名かクラス名) → 内部名 *)
+-let unit_qualifiers : (unit_id * string, string) Hashtbl.t = Hashtbl.create 16
++(* 修飾名の先頭の要素。(単位, module 名) → 内部名 *)
++let unit_modules : (unit_id * string, string) Hashtbl.t = Hashtbl.create 16
+ 
+ let marks_unit u = u > root_unit
+ 
+@@ -514,16 +521,21 @@ let resolve_ctor c = resolve_in unit_ctors c
+ 
+ let resolve_class c = resolve_in unit_classes c
+ 
+-(* 修飾名 M.x の先頭の要素を、現在の単位での内部名に置き換える *)
+-let qualify name =
+-  if String.length name > 0 && name.[0] = '%' then name
+-  else
+-    match String.index_opt name '.' with
+-    | Some i -> (
+-        match Hashtbl.find_opt unit_qualifiers (!current_unit, String.sub name 0 i) with
+-        | Some h -> h ^ String.sub name i (String.length name - i)
+-        | None -> name)
+-    | None -> name
++(* 値の修飾名 M.x を、現在の単位での内部名に置き換える。
++   module M の値、クラス M のメソッド、接頭辞のない名前の順に、`bound` が真を返すものを探す。
++   どれも真を返さなければ、name をそのまま返す。
++   修飾のない名前も、そのまま返す *)
++let resolve_value ~(bound : string -> bool) name =
++  match String.index_opt name '.' with
++  | None -> name
++  | Some i ->
++      let head = String.sub name 0 i and rest = String.sub name i (String.length name - i) in
++      let in_module = Option.map (fun h -> h ^ rest) (Hashtbl.find_opt unit_modules (!current_unit, head)) in
++      let in_class =
++        Option.map (fun c -> Type.name_of c ^ rest) (Hashtbl.find_opt unit_classes (!current_unit, Type.intern head))
++      in
++      let candidates = List.filter_map Fun.id [ in_module; in_class ] in
++      Option.value ~default:name (List.find_opt bound candidates)
+ 
+ (* 現在の単位から見える宣言なら真を返す。
+    接頭辞のない名前は標準環境か起点のもので、どの単位からも見える。
+@@ -554,11 +566,9 @@ let module_val_synonyms : (string * oid, oid) Hashtbl.t = Hashtbl.create 16
+ let resolve_con_global_only c = match Hashtbl.find_opt con_synonyms c with Some [ c' ] -> c' | _ -> c
+ 
+ let resolve_con_global c =
+-  let c = Type.intern (qualify (Type.name_of c)) in
+   match Hashtbl.find_opt unit_synonyms (!current_unit, c) with Some q -> q | None -> resolve_con_global_only c
+ 
+ let resolve_con c =
+-  let c = Type.intern (qualify (Type.name_of c)) in
+   match !current_module with
+   | Some m -> ( match Hashtbl.find_opt module_con_synonyms (m, c) with Some q -> q | None -> resolve_con_global c)
+   | None -> resolve_con_global c
+@@ -637,7 +647,7 @@ let check_ctor_visible ctor owner =
+    `Q.C` と書けるのは、`Q` が、コンストラクタ `C` を持つ newtype を宣言した module の名前のときだけである。
+    所有する型が module の宣言であることと、その module の内部名は、可視性の表から分かる。
+    トップレベルの型と標準環境の型は可視性の表に項目を持たないので、それらのコンストラクタは修飾できない。
+-   修飾子は、`qualify` と同じく、現在の単位の修飾子の表で内部名に置き換えてから比較する。
++   修飾子は、現在の単位の module の表で内部名に置き換えてから比較する。
+    型の名前、クラスの名前、エフェクトの名前は module の内部名と一致しないので、拒否される。
+    module は入れ子にできないので、成分が 3 つ以上の名前はつねに拒否する。
+    この検査は可視性の検査の後に呼ぶ。
+@@ -650,7 +660,7 @@ let check_ctor_qualifier comps owner =
+         match rev_quals with
+         | [ q ] -> (
+             match Hashtbl.find_opt con_visibility owner with
+-            | Some v -> Option.value ~default:q (Hashtbl.find_opt unit_qualifiers (!current_unit, q)) = v.vis_module
++            | Some v -> Option.value ~default:q (Hashtbl.find_opt unit_modules (!current_unit, q)) = v.vis_module
+             | None -> false)
+         | _ -> false
+       in
+@@ -1452,7 +1462,7 @@ let reset () =
+   Hashtbl.reset unit_synonyms;
+   Hashtbl.reset unit_ctors;
+   Hashtbl.reset unit_classes;
+-  Hashtbl.reset unit_qualifiers;
++  Hashtbl.reset unit_modules;
+   current_module := None;
+   current_unit := root_unit;
+   in_prelude := false;
+@@ -1505,7 +1515,7 @@ let snapshot () =
+       snapshot_tbl unit_synonyms;
+       snapshot_tbl unit_ctors;
+       snapshot_tbl unit_classes;
+-      snapshot_tbl unit_qualifiers;
++      snapshot_tbl unit_modules;
+       snapshot_tbl aliases;
+       snapshot_tbl datas;
+       snapshot_tbl ctor_owner;
+diff --git a/lib/elab.ml b/lib/elab.ml
+index a6a3629..0ba9462 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -2154,7 +2154,7 @@ and elab_exp' env level eff node e =
+    呼び出しの扱いは §11.12 で述べる。 *)
+ 
+   | T.Ident li -> (
+-      let name = Decls.qualify (show_long_id li) in
++      let name = Decls.resolve_value ~bound:(fun x -> SMap.mem x env.values) (show_long_id li) in
+       let own =
+         match (li, !Decls.current_module) with
+         | LongId [ _ ], Some m -> Hashtbl.find_opt Decls.module_val_synonyms (m, intern name)
+@@ -6883,6 +6883,13 @@ let type_check_decls ?(prelude = []) decls =
+    その単位が import した型の名前も対象にする。
+    この規則の範囲がソースファイルだからである(LangSpec §15.3)。 *)
+ 
++(* module M の値 x と型クラス M のメソッド x が、同じ修飾名 M.x を持つときの診断。
++   平坦化と、import した名前との衝突の検査(§11.45)が使う *)
++let qualified_clash m x =
++  type_error
++    ("module " ^ m ^ " の " ^ x ^ " は型クラス " ^ m ^ " のメソッド " ^ x
++   ^ " と修飾名が衝突します(module か メソッドを改名してください)")
++
+ let flatten_modules ?(imported_types = []) ?(unit = Decls.root_unit) (decls : T.decl list)
+     : T.decl list =
+   (* 起点でない単位では、型、コンストラクタ、エフェクト、クラス、module の名前に単位の接頭辞を付け、
+@@ -6895,9 +6902,9 @@ let flatten_modules ?(imported_types = []) ?(unit = Decls.root_unit) (decls : T.
+     if marked then Hashtbl.replace tbl (unit, intern name) (intern q);
+     q
+   in
+-  let qualifier name =
++  let module_spelling name =
+     let q = Decls.mark_spelling unit name in
+-    if marked then Hashtbl.replace Decls.unit_qualifiers (unit, name) q;
++    if marked then Hashtbl.replace Decls.unit_modules (unit, name) q;
+     q
+   in
+   let spell_ctors (n : T.newtype') =
+@@ -6949,11 +6956,23 @@ let flatten_modules ?(imported_types = []) ?(unit = Decls.root_unit) (decls : T.
+       | T.DType t -> [ (bdata0, T.DType { t with T.ta_name = spell Decls.unit_synonyms t.T.ta_name }) ]
+       | T.DEffect e -> [ (bdata0, T.DEffect { e with T.ef_name = spell Decls.unit_synonyms e.T.ef_name }) ]
+       | T.DClass c ->
+-          ignore (qualifier c.T.cls_name);
++          let cname = c.T.cls_name in
++          List.iter
++            (fun (v : T.class_val) ->
++              let x = v.T.cv_name in
++              (* 組み込みの修飾名(Ref.get など)は、module の値と同じく、クラスのメソッドでも宣言できない *)
++              if (not !Decls.in_prelude) && List.mem_assoc (cname ^ "." ^ x) !Decls.builtin_ops then
++                type_error
++                  ("型クラス " ^ cname ^ " の " ^ x ^ " は組み込みの " ^ cname ^ "." ^ x
++                 ^ " と同名です(組み込みの名前は宣言できません)");
++              (* 対話的な実行の前の入力で、同じ修飾名の値を module が宣言している *)
++              if Hashtbl.mem Decls.module_val_synonyms (Decls.mark_spelling unit cname, intern x) then
++                qualified_clash cname x)
++            c.T.cls_vals;
+           [ (bdata0, T.DClass { c with T.cls_name = spell Decls.unit_classes c.T.cls_name }) ]
+       | T.DModule (_, mname, body) ->
+           (* mname は表示名、sname は表のキーに使う内部名である *)
+-          let sname = qualifier mname in
++          let sname = module_spelling mname in
+           List.concat_map
+             (fun ((bdata, bd) as bnode : T.decl) ->
+               at_node bnode @@ fun () ->
+@@ -6961,9 +6980,7 @@ let flatten_modules ?(imported_types = []) ?(unit = Decls.root_unit) (decls : T.
+                 if match Hashtbl.find_opt class_methods mname with Some ms -> List.mem x ms | None -> false then
+                   (* 修飾名 M.x が、クラス M のメソッド x の修飾名と同じ名前になり、
+                      値環境で区別できない *)
+-                  type_error
+-                    ("module " ^ mname ^ " の " ^ x ^ " は型クラス " ^ mname ^ " のメソッド " ^ x
+-                   ^ " と修飾名が衝突します(module か メソッドを改名してください)")
++                  qualified_clash mname x
+                 else if (not !Decls.in_prelude) && Decls.is_builtin_value (mname ^ "." ^ x) then
+                   (* 組み込みの修飾名(Ref.new / MutableArray.set など)は宣言できない。
+                      予約型名を newtype で宣言できない(§6.6)のと同じ規則である。
+@@ -6977,6 +6994,10 @@ let flatten_modules ?(imported_types = []) ?(unit = Decls.root_unit) (decls : T.
+               let claim_con name pub =
+                 let qual = sname ^ "." ^ name in
+                 Decls.(Hashtbl.replace module_con_synonyms (sname, intern name) (intern qual));
++                (* 起点でない単位では、修飾名 M.T を単位の別名から引く *)
++                (if marked then
++                   let short = intern (mname ^ "." ^ name) in
++                   Hashtbl.replace Decls.unit_synonyms (unit, short) (intern qual));
+                 Decls.add_con_hint (intern name) (intern qual);
+                 (* コンパニオン型(module と同名の型)がトップレベルの型名と衝突するときは、
+                    ここで拒否する。
+@@ -7362,7 +7383,8 @@ let resolve_import_names (tbl : unit_table) (im : Syntax.import_decl) =
+       | _ -> bug "import の名前に含まれる . は 1 個まで")
+     im.Syntax.im_names
+ 
+-type import_kind = KValue | KType | KCtor | KClass | KModule
++(* KQual は値の修飾名 M.x で、module の公開の値と型クラスのメソッドを数える *)
++type import_kind = KValue | KType | KCtor | KClass | KModule | KQual
+ 
+ let gref_key = function
+   | Tree.GBuiltin s -> "b:" ^ s
+@@ -7371,7 +7393,8 @@ let gref_key = function
+ 
+ (* import した名前を種類ごとに記録し、import どうしの衝突を検査する。
+    表は、(種類, 名前) から (宣言のキー, import 元, 所属) を引く。
+-   所属は、コンストラクタでは型の名前、クラスのメソッドでは method で、それ以外は空である *)
++   所属は、コンストラクタでは型の名前、クラスのメソッドの非修飾名では method、
++   修飾名では class か module で、それ以外は空である *)
+ let import_claims binds =
+   let seen : (import_kind * string, string * string * string) Hashtbl.t = Hashtbl.create 16 in
+   let claim loc src kind name key owner =
+@@ -7396,7 +7419,8 @@ let import_claims binds =
+              別々のクラスの同名のメソッドや、メソッドと同名の値は import できない。
+              トップレベルの宣言は、同じファイルで宣言したクラスのメソッドの場合と同じく、
+              import したクラスのメソッドの非修飾名を隠せる *)
+-          List.iter (fun (m, _) -> claim loc src KValue m ("m:" ^ name_of o ^ "." ^ m) "method") methods
++          List.iter (fun (m, _) -> claim loc src KValue m ("m:" ^ name_of o ^ "." ^ m) "method") methods;
++          List.iter (fun (m, _) -> claim loc src KQual (x ^ "." ^ m) ("m:" ^ name_of o ^ "." ^ m) "class") methods
+       | PModule (sm, members, _) ->
+           claim loc src KModule x sm "";
+           List.iter
+@@ -7406,6 +7430,9 @@ let import_claims binds =
+                   (* module と同名の型(コンパニオン型)は、module 名で型として引ける *)
+                   if y = x then claim loc src KType x (name_of o) "";
+                   claim_ctors loc src y cs
++              (* キーは宣言ごとでなく修飾名ごとに作る。
++                 1 個の module は同じ名前の値を 2 回以上宣言でき、それは衝突ではない *)
++              | PValue _ -> claim loc src KQual (x ^ "." ^ y) ("v:" ^ sm ^ "." ^ y) "module"
+               | _ -> ())
+             members)
+     binds;
+@@ -7419,6 +7446,13 @@ let check_own_clashes seen (raw : T.decl list) =
+     | Some _ -> type_error (name ^ " は import した名前と同じです")
+     | None -> ()
+   in
++  (* 自分の module の値(pub のないものも含む)と import したクラスのメソッド、
++     自分のクラスのメソッドと import した module の公開の値が、同じ修飾名を持つことを拒否する *)
++  let clash_qual owner m x =
++    match Hashtbl.find_opt seen (KQual, m ^ "." ^ x) with
++    | Some (_, _, o) when o = owner -> qualified_clash m x
++    | _ -> ()
++  in
+   let clash_ctors (n : T.newtype') =
+     match n.T.nt_rhs with
+     | T.NtCtors cs ->
+@@ -7442,9 +7476,21 @@ let check_own_clashes seen (raw : T.decl list) =
+           clash_ctors n
+       | T.DType t -> clash KType t.T.ta_name
+       | T.DEffect e -> clash KType e.T.ef_name
+-      | T.DClass c -> clash KClass c.T.cls_name
++      | T.DClass c ->
++          clash KClass c.T.cls_name;
++          List.iter (fun (v : T.class_val) -> clash_qual "module" c.T.cls_name v.T.cv_name) c.T.cls_vals
+       | T.DModule (_, m, body) ->
+           clash KModule m;
++          List.iter
++            (fun ((_, d) as member : T.decl) ->
++              at_node member @@ fun () ->
++              match d with
++              | T.DLet (_, b) -> List.iter (clash_qual "class" m) (pat_var_names b.T.lb_name)
++              | T.DLetRec bs ->
++                  List.iter (fun ((_, b) : T.let_binding) -> List.iter (clash_qual "class" m) (pat_var_names b.T.lb_name)) bs
++              | T.DExtern ex -> clash_qual "class" m ex.T.ex_name
++              | _ -> ())
++            body;
+           List.iter (fun ((_, d) : T.decl) -> match d with T.DNewtype n -> clash_ctors n | _ -> ()) body
+       | T.DInstance _ | T.DExp _ -> ())
+     raw
+@@ -7467,7 +7513,6 @@ let apply_imports ~unit env binds =
+       | PClass (o, methods) ->
+           let q = name_of o in
+           syn Decls.unit_classes x o;
+-          Hashtbl.replace Decls.unit_qualifiers (unit, x) q;
+           (* メソッドは修飾名と非修飾名の両方で引ける。
+              非修飾名は、同じ名前が環境になければ登録する(§11.39 のパス 1b と同じ) *)
+           List.fold_left
+@@ -7477,7 +7522,7 @@ let apply_imports ~unit env binds =
+               if SMap.mem m env.values then env else add_top env m t g)
+             env methods
+       | PModule (sm, members, _) ->
+-          Hashtbl.replace Decls.unit_qualifiers (unit, x) sm;
++          Hashtbl.replace Decls.unit_modules (unit, x) sm;
+           List.fold_left
+             (fun env (y, e) ->
+               match e with
+@@ -7485,6 +7530,8 @@ let apply_imports ~unit env binds =
+               | PType (o, cs) ->
+                   (* module と同名の型(コンパニオン型)は、module 名だけで型として引ける *)
+                   if y = x then syn Decls.unit_synonyms x o;
++                  (* 修飾名 M.T で引けるのは、公開表に入った型だけである *)
++                  syn Decls.unit_synonyms (x ^ "." ^ y) o;
+                   ctors cs;
+                   env
+               | _ -> env)

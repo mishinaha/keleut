@@ -1,0 +1,7 @@
+pub module M {
+  pub let other(x: Int32): String = "other"
+  pub newtype T = Mk(Int32)
+  pub type Al = Int32
+  let test(x: Int32): String = "hidden"
+  newtype H = Hx(Int32)
+}

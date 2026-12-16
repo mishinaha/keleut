@@ -1,0 +1,3 @@
+from "./cls" import M
+module M { pub let test(x: Int32): String = "own" }
+echoln(M.test(1))

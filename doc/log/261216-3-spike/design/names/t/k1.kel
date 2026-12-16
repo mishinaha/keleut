@@ -1,0 +1,2 @@
+type class M[A] { val test: (A) => String }
+module M { let test(x: Int32): String = "m" }

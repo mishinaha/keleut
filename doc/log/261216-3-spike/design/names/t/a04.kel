@@ -1,0 +1,8 @@
+from "./cls" import M
+module M {
+  let own(x: Int32): String = "own"
+  pub newtype T = Mk(Int32)
+  pub let z(): String = M.own(1) + M.test(1)
+}
+let t: M.T = M.Mk(4)
+echoln(M.z() + " " + M.test(1) + " " + (t match { case M.Mk(x) => show(x) }))

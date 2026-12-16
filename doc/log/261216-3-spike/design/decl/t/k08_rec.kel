@@ -1,0 +1,2 @@
+let rec f[E: Show](n: Int32, g: () => Int32 @ E): Int32 = if n == 0 then 0 else f(n - 1, g)
+echoln("ok")

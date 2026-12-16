@@ -1,0 +1,54 @@
+diff --git a/lib/elab.ml b/lib/elab.ml
+index a6a3629..c61dd3d 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -2567,7 +2567,7 @@ and elab_exp' env level eff node e =
+    操作の型は `elab_type` が展開済みなので、`is_never` は返り値の型の型構成子を調べるだけでよい。 *)
+ 
+   | T.Perform (li, arg) ->
+-      let eff_name, op, scheme = resolve_perform eff li in
++      let eff_name, op, scheme = resolve_perform li in
+       Tree.set_resolved node (Tree.ROp (intern (name_of eff_name ^ "." ^ name_of op)));
+       let args_row, op_ret =
+         match repr (Unify.instantiate level scheme) with
+@@ -2962,7 +2962,7 @@ and elab_check ?row_note env level eff ((_, e) as node : T.exp) expected =
+    行の中のラベルの順序は、操作名の解決にも型の等価性にも使わない。
+    順序だけが違う行どうしは単一化できる(`test/typecheck_m6.t` の roworder)。 *)
+ 
+-and resolve_perform eff li =
++and resolve_perform li =
+   match li with
+   | LongId [ ename; op ] -> (
+       let e = Decls.resolve_unit (intern ename) in
+@@ -2977,23 +2977,14 @@ and resolve_perform eff li =
+       match Decls.op_candidates opo with
+       | [] -> type_error ("未知の操作: " ^ op)
+       | [ e ] -> (e, opo, List.assoc opo (Option.get (Decls.find_effect e)).Decls.ef_ops)
+-      | many -> (
+-          (* 現在の eff 行に現れる候補が 1 つだけなら、それに解決する。行の中の位置は使わない(§11.20) *)
+-          let labels = List.map fst (fst (row_fields eff)) in
+-          match List.filter (fun e -> List.mem e labels) many with
+-          | [ e ] -> (e, opo, List.assoc opo (Option.get (Decls.find_effect e)).Decls.ef_ops)
+-          | [] ->
+-              type_error
+-                ("操作 " ^ op ^ " は複数のエフェクト("
+-                ^ String.concat ", " (List.map display_of many)
+-                ^ ")に属します。" ^ display_of (List.hd many) ^ "." ^ op ^ " のように修飾してください")
+-          | in_row ->
+-              type_error
+-                ("操作 " ^ op ^ " は、この位置の行に現れる複数のエフェクト("
+-                ^ String.concat ", " (List.map display_of in_row)
+-                ^ ")に属します。"
+-                ^ String.concat "、" (List.map (fun e -> display_of e ^ "." ^ op) in_row)
+-                ^ " のどれかに修飾してください")))
++      | many ->
++          (* 2 つ以上のエフェクトが宣言していれば、エフェクト行によらず修飾を求める。候補は宣言の順に並べる(§11.20) *)
++          type_error
++            ("操作 " ^ op ^ " は複数のエフェクト("
++            ^ String.concat ", " (List.map display_of many)
++            ^ ")に属します。"
++            ^ String.concat "、" (List.map (fun e -> display_of e ^ "." ^ op) many)
++            ^ " のどれかに修飾してください"))
+   | li -> type_error ("不正な操作名です: " ^ show_long_id li)
+ 
+ (* ## 11.21 resume の第二級性

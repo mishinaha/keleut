@@ -1,0 +1,2 @@
+type class M[A] { val m[E: Show]: (A) => Int32 @ E }
+echoln("ok")

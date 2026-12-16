@@ -1,0 +1,2 @@
+effect File = { write: (String) => Unit }
+perform write("x\n")

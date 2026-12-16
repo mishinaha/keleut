@@ -1,0 +1,2 @@
+! r08_finally.kel:2:24: 型エラー: 操作 finally_mark は複数のエフェクト(Finally, Mine)に属します。Finally.finally_mark、Mine.finally_mark のどれかに修飾してください
+exit: 1

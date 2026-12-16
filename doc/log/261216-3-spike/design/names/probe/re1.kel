@@ -1,0 +1,4 @@
+from "./re1mid" import { V, start, N }
+let v: V = start()
+let w: N.W = v
+echoln(show(N.un(w)))

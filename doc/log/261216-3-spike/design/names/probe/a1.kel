@@ -1,0 +1,4 @@
+from "./a1lib" import A
+module Nope { pub newtype N = Mk(Int32) }
+let f(x: A): Int32 = 1
+echoln(show(f(Mk(1))))

@@ -1,0 +1,5 @@
+type class Ref[A] { val peek: (A) => String }
+type instance Ref[Int32] { let peek(x) = "class" }
+let f(): Int32 = run h { let r = Ref.new(1); Ref.get(r) }
+echoln(show(f()))
+echoln(Ref.peek(1))

@@ -1,0 +1,5 @@
+from "./eff" import M
+from "./modo" import M
+from "./cls" import M
+let r: Int32 = perform M.ask() handle { case M.ask() => resume(5) }
+echoln(show(r) + " " + M.other(1) + " " + M.test(1))

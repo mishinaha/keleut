@@ -1,0 +1,6 @@
+from "./modo" import M
+from "./cls" import M
+echoln(M.test(1) + " " + M.other(1) + " " + test(1))
+let t: M.T = M.Mk(3)
+let n: M.Al = t match { case M.Mk(x) => x }
+echoln(show(n))

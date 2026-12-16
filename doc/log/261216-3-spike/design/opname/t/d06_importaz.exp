@@ -1,0 +1,2 @@
+! d06_importaz.kel:3:11: 型エラー: 操作 op は複数のエフェクト(Abc, Zed)に属します。Abc.op、Zed.op のどれかに修飾してください
+exit: 1

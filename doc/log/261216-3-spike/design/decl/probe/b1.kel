@@ -1,0 +1,3 @@
+let f[A: Show, R](x: {a: A extends R}): String = { let g[B: Show](y: B, z: {b: B extends R}): String = show(y)
+ g(1, {b = 1 extends x}) + show(x.a) }
+echoln(f({a = "s"}))

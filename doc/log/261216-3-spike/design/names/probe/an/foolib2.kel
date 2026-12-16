@@ -1,0 +1,1 @@
+pub module Foo { pub let bar(x: Int32): Int32 = x }

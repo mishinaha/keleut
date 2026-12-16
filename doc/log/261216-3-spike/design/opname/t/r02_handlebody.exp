@@ -1,0 +1,2 @@
+! r02_handlebody.kel:2:18: 型エラー: 操作 write は複数のエフェクト(Console, W)に属します。Console.write、W.write のどれかに修飾してください
+exit: 1

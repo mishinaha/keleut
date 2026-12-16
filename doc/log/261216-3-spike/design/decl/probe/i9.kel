@@ -1,0 +1,5 @@
+type class M[A] { val m: (A, {a: Int32}) => Int32 }
+newtype W[E] = W(() => Int32 @ E)
+type instance [E: M] M[W[_]] { let m(x, r) = r.a }
+let f() = m(W(fn() => 1), {a = 1})
+echoln("ok")

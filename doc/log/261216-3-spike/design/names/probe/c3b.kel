@@ -1,0 +1,4 @@
+from "./c3lib" import { Ref, g }
+echoln(g())
+let f(): Int32 = run h { let r = Ref.new(1); 1 }
+echoln(show(f()))

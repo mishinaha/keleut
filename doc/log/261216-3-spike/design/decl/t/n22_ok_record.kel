@@ -1,0 +1,3 @@
+let f(r: {_item: Int32}): Int32 = r._item
+let g(r: {x: Int32}): Int32 = r.x
+echoln(show(f({_item = 1}) + g({x = 2})))

@@ -1,0 +1,10 @@
+pub module M {
+  pub let test(x: Int32): String = "module"
+}
+pub type class M[A] {
+  val test: (A) => String
+}
+type instance M[Int32] {
+  let test(x) = "class"
+}
+echoln(M.test(42))

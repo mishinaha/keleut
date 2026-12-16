@@ -1,0 +1,3 @@
+from "./std2" import { Array, P }
+let arr: Array[Int32] = run h { MutableArray.freeze(MutableArray.new(3, 7)) }
+echoln(show(Array.length(arr)) + " " + Array.peek(P(1)))

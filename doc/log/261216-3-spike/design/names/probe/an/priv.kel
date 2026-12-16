@@ -1,0 +1,9 @@
+pub type class M[A] { val test: (A) => String }
+module M {
+  pub newtype Secret = Mk(Int32)
+  pub type Al = Int32
+  pub type Row: EffectRow = {Console}
+  pub newtype M = MM(Int32)
+  pub let mk(): Secret = Mk(1)
+}
+pub let get(): M.Secret = M.mk()

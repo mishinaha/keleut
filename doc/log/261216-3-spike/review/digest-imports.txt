@@ -1,0 +1,73 @@
+===== imports
+claim: ①a 同じメンバ名を持つ型クラス M とモジュール M を別々のファイルから import すると、M.test(42) の指す先が import の順で黙って変わる
+reproduced: yes
+classification: 不具合と判断する。ただし、明文の規定に直接反するわけではない。§15.4「名前の衝突」の種類は値、型、コンストラクタ、型クラス、モジュールで、型クラス M とモジュール M は別の種類なので、両方を束縛できる。そのとき M.test がどちらを指すかを、仕様は別ファイルの場合も同じファイルの場合も書いていない。§15.3(1785 行)が禁じているのは、標準環境のメソッドと同じ修飾名だけである。同じファイルでの拒否「修飾名が衝突します」は実装の規則で、eval.t:886 と visibility.t:519 が記録している。先例として、非修飾名が import の順で決まる形は V79 で不具合と扱い、import の衝突にした(doc/log/261002-3-m39.md:558)。修飾名の側はそのとき直っていない。
+evidence: 【実測】main/imp1.kel(クラス、モジュールの順)は module、imp2.kel(逆順)は class。D、K の interp、jit、wasm が一致した。same1.kel と same2.kel は、D と K(interp、jit)が「module M の test は型クラス M のメソッド test と修飾名が衝突します」で拒否した。両方を 1 つのファイルで pub にしてメンバ名が違う形(imports/t/s1_both.kel)は、other と class を出して正しく動く。
+cause: 【コード】修飾子の表 unit_qualifiers が (単位, 名前) から内部名を 1 個だけ引く形で、クラスとモジュールが同じキーに上書きする。Rust は units.rs:499(クラス)と :511(モジュール)、表は types/decls.rs:99、引くのは decls.rs:377 の qualify。Diktor は elab.ml:7470 と 7480、表は decls.ml:495、引くのは decls.ml:518。衝突の検査 import_claims(elab.ml:7375、units.rs:198)は KClass と KModule を別の種類として数え、修飾名 M.x の重なりを見ない。レビューの原因分析は正しい。【実測】snap-m118、snap-base、v285/snap の D と K でも同じ結果。【履歴からの推定】import を入れた diktor 4a31dbc(2026-10-02)と keleut-front b280593(2026-10-25)から。
+recommendation: 直す。メンバ名が衝突するときは、型クラスのメソッドとモジュールの公開の値の修飾名 M.x を import_claims で数え、import エラーにする。同じファイルの規則とも V79 とも合う。§15.4 に 1 文足す。大きさは両実装で小から中(表の分割と合わせて、それぞれ数十行とテスト。推定)。
+notes: レビューの記述は正確。リテラル 42 やインスタンスの有無によらず、名前の解決の段階で決まる。
+
+claim: ①b メンバ名が衝突しなくても、先に import した側の修飾名が使えなくなる
+reproduced: yes
+classification: 仕様違反の不具合。§15.4 は「モジュールを束縛すると、その中の公開した宣言を修飾名で参照でき」、隠れたメソッドは「C.m と型クラスの名前で修飾して呼べる」と定める。別の種類なので両方の束縛が有効で、両方の修飾名が使えなければならない。誤って拒否する方向の誤りである。
+evidence: 【実測】imp3.kel は「未束縛の変数: M.test」、imp4.kel は「未束縛の変数: M.other」。D、K interp、K jit が一致。値だけでなく、クラスを後に import すると型も消える。imports/t/q_mc_type.kel と q_mc_al.kel は「未知の型: M.T」「未知の型: M.Al」、q_mc_ctor.kel と q_mc_pat.kel は「未知のコンストラクタ: M.Mk(…M の宣言ではありません)」。逆順の q_cm_* は通る。非修飾のメソッド test(1) はどちらの順でも使える。
+cause: ①a と同じ上書き。コンストラクタの修飾は check_ctor_qualifier(decls.ml:645、types/decls.rs:578)も同じ表を引く。【実測】値と型の形は 3 つの古い版すべてで同じ。コンストラクタ M.Mk の拒否だけは新しい。snap-m118 と snap-base では通り、v285/snap と現行では拒否する。0308e9e(2026-12-12、コンストラクタの修飾子の検査)で広がったと推定する。
+recommendation: 直す。修飾子の表をモジュール用とクラス用に分ける。型とコンストラクタはモジュールの表だけを引く。値は両方の候補を引き、環境にあるほうを採る(両方にある場合は ①a のエラーが先に出る)。
+notes: 表を分けるだけでは、値の M.x が決まらない。両方の候補を調べる処理が要る。
+
+claim: ② 公開の型クラス M を import すると、同じファイルの非公開モジュール M の型を M.Secret と書ける
+reproduced: yes
+classification: 仕様違反の不具合。§15.1 と §15.4 の「pub を付けないモジュールは、ファイルの外から参照できない」に反する。誤って受理する方向の誤りである。
+evidence: 【実測】D と K が一致。漏れるもの: pub newtype の型名(main/privA.kel、p01)、pub 型エイリアス(p03)、非公開モジュールの公開型を指すエイリアス(p04)、非公開の newtype を指す公開エイリアス(p04b_AH)、M.M と書いたコンパニオン型(p05b)、EffectRow のエイリアス(p11_row)。M.Secret を使って注釈した型を自分の公開エイリアスで再公開し、別のファイルから使うこともできる(p12_mid、p12_reexport)。漏れないもの: 値 M.mk(main/privC.kel、p08)、コンストラクタ M.Mk と Mk(p06、p06b)、パターン(p07、p07b)、M だけで書いたコンパニオン型(p05)、pub のない型(p02 は「module M の外からは参照できません」。存在は分かる)。直接の import M.Secret は「M は公開されていません」で拒否(privB)。
+cause: 【コード】型の名前は、修飾子を内部名 %N.M に置き換えた綴りで大域の宣言表をそのまま引く(resolve_con: decls.ml:560、types/decls.rs:439)。クラスとモジュールの内部名がどちらも %N.M なので、クラスの修飾子がモジュールの型に届く。可視性の検査 check_con_visible(decls.ml:615 付近)は型の pub だけを見て、モジュールの pub を見ない。値とコンストラクタは apply_imports が登録したものしか見えないので漏れない。【実測】3 つの古い版でも同じ。【推定】import の導入時から。
+recommendation: 直す。型の修飾をモジュールの修飾子だけで引けば、この形は塞がる。ただし「pub のブロックと pub のないブロックの混在」は塞がらないので、根本の直し方は、import したモジュールの公開メンバの型を(単位, M.x)の表に登録し、修飾した型名をその表から引くこと。値と同じ形になる。
+notes: 実害は名前が書けることに限られる。測った範囲では、値を作ることも中身を取り出すこともできなかった。抽象の破れとしては軽い。
+
+claim: ② の広がり: 型クラスではなく、コンパニオン型(トップレベルの pub newtype M と非公開の module M)、エフェクト、型エイリアスの import でも漏れるか
+reproduced: no
+classification: 漏れない。仕様どおり。
+evidence: 【実測】pcomp(pub newtype M)、peff(pub effect M)、palias(pub type M)のどれを import しても、M.Secret は「未知の型」、M.mk は「未束縛の変数」、Mk は「未知のコンストラクタ」(imports/t/p20_*、p21_*、p22_*)。逆向きの、公開モジュール M を import して非公開の型クラス M のメソッドを呼ぶ形も「未束縛の変数: M.test」で漏れない(p25_pmod_meth)。
+cause: 【コード】型とエフェクトの import は unit_synonyms だけに登録し、unit_qualifiers に書かない(units.rs:487〜494、elab.ml:7459〜7466)。修飾子の表に書くのは、import では型クラスとモジュールだけである。
+recommendation: この形は変更不要。②の修正のテストに対照として入れる。
+notes: 
+
+claim: 【追加】同じ名前のモジュールを pub のブロックと pub のないブロックに分けると、import M で pub のないブロックの型が見える
+reproduced: yes
+classification: 仕様が沈黙している点を含む不整合。§15.3 は「それらは 1 個のモジュール」とするが、pub が混ざるときの公開範囲を書いていない。どちらに読んでも、型は見えて値とコンストラクタは見えない現状は一貫しない。
+evidence: 【実測】imports/t/pblk.kel(pub module M と module M)を import すると、M.Secret と M.Al は使え(p20_pblk_type は ok、p24_pblk_al は 3)、M.mk は未束縛、Mk は未知(p21_pblk_val、p22_pblk_ctor)。直接の import M.Secret は「公開の宣言はありません」(p23)。D と K が一致。
+cause: ②と同じで、型だけが import の公開表を通らない。公開表は pub のブロックのメンバだけを項目に持つ(public_table: elab.ml:7283 付近、units.rs の scan_public)。【実測】3 つの古い版でも同じ。
+recommendation: 所有者の判断を 1 つ求める。推奨は「pub はブロックごとに効き、pub のないブロックの宣言は公開しない」で、値と直接 import の現状に合う。②を型の公開表で直せば同時に直る。§15.3 に 1 文足す。
+notes: 修飾子の表を種類ごとに分けるだけでは直らない。
+
+claim: 【追加】import した型クラス M と、自分のファイルで宣言したモジュール M(またはその逆)でも同じ上書きが起き、自分の宣言が負ける
+reproduced: yes
+classification: 不具合。メンバ名が違う形は ①b と同じく仕様違反。メンバ名が同じ形は、仕様に規定がないが、自分の宣言を黙って無視するので ①a より紛らわしい。レビューにはない。
+evidence: 【実測】D と K が一致。クラス M を import して自分で module M を書くと、M.own は「未束縛の変数」(o1_rootmod)、M.T は「未知の型」(o1b)、M.Tc は「未知のコンストラクタ」(o1c)。両方に test があると、自分のモジュールの値でなく class が黙って選ばれる(o2_rootmodsame。jit、wasm も class)。逆に自分のクラス M と import したモジュール M では、M.meth が未束縛(o3)、同名なら module が黙って選ばれる(o3b。jit、wasm も module)。起点でないファイルでも同じ(r4mid、r5mid)。②と重なると、自分の module M の M.Secret が、import 元の非公開モジュールの M.Secret を指す(o4_secretown は受理、o4b は「M.Secret(o4b.kel) と M.Secret(priv0.kel)」の不一致)。
+cause: 【コード】起点のファイルの宣言は修飾子の表に項目を持たない(flatten.rs:36、elab.ml:6898 は起点でない単位だけ登録)ので、import の項目が勝つ。起点でないファイルでは、平坦化で登録した後に apply_imports が上書きする(check.rs:515〜517、elab.ml:7529〜7531)。同名の検査 class_methods(elab.ml:6915 付近、flatten.rs:64)は、接頭辞のないクラスと自分の単位のクラスだけを数え、import したクラスを数えない。【実測】3 つの古い版でも o1c 以外は同じ。o1c は snap-m118 と snap-base では通った。
+recommendation: ①と同じ修正に含める。自分のファイルの宣言も候補に数え、メンバ名が衝突するときは同じファイルの場合と同じ「修飾名が衝突します」の型エラーにする。
+notes: ①を import どうしの検査だけで直すと、この形が残る。
+
+claim: 【追加】標準環境の型クラスや Array、Ref と同じ名前のモジュールがあると、標準環境の修飾名が使えなくなる。同じファイルが、起点なら通り、import されると型エラーになる
+reproduced: yes
+classification: 仕様違反の不具合。§15.3 は「Array という名前のモジュールに標準環境にない名前を追加することはできる」と定め、標準環境はすべてのファイルに暗黙に import される(§15.4)。今回の中で実用上の影響が最も大きいと見る。レビューにはない。
+evidence: 【実測】D と K が一致。imports/t/u3_lib.kel(pub module Array の中で Array.get を使う)は、起点として実行すると rc=0、import すると「u3_lib.kel:1:61: 未束縛の変数: Array.get」で rc=1(u3_use。K の jit と wasm も同じ)。1 ファイルの u1_root は 7 と 3 で正常。import する側でも、Array を import すると Array.length が未束縛(u2b_imp)、Ref を import すると Ref.new が未束縛(r3_ref。対照 r3_ctl は 1)、Show を import すると Show.show が未束縛(r1_std。1 ファイルの対照 r1c_ctl は正常)。
+cause: 【コード】qualify は、表に項目があれば Array.get を必ず %N.Array.get に置き換え、元の綴りに戻って引き直さない(decls.ml:518、types/decls.rs:377、使う場所は elab.ml:2157 と types/elab.rs:1884)。起点は接頭辞が付かないので通る。【実測】3 つの古い版でも同じ。【推定】import の導入時から。
+recommendation: 直す。値の修飾名で、モジュールとクラスの候補に見つからなければ元の綴りで引く。標準環境と同じ修飾名のモジュール宣言は §15.3 の検査が拒否するので、紛れは起きない。
+notes: doc/log の主な綴りを検索した範囲では既知の項目が見つからなかったが、網羅した検索ではない。新しい台帳番号を付ける候補(次は V289)。
+
+claim: 直し方の全体(修飾子の表を種類ごとに分ける、メンバが衝突するときだけエラーにする、など)
+reproduced: not_tested
+classification: 設計の推奨。試作はしていない。
+evidence: 上の各項目の実測に照らした机上の検討。再現例は ~/keleut-runs/261216-review/imports/t/、実行スクリプトは imports/run.sh、現行の出力は imports/cur.txt、古い版は imports/old-*.txt(71 件。その後に足した p04b_AH、r3_ref の書き直し、ver などは画面の出力だけで、cur.txt にはない)。
+cause: 根は 2 つ。修飾子が 1 個の内部名にしか対応しないことと、修飾した型名だけが import の公開表を通らないこと。
+recommendation: 4 点を 1 つの修正として両実装に入れる。(1) 修飾子の表をモジュール用とクラス用に分け、型とコンストラクタはモジュール用だけを引く。(2) 値の M.x は、自分の宣言、import したモジュール、import したクラス、標準環境の候補から環境にあるものを採る。(3) 標準環境以外の候補が 2 つ以上あれば、import どうしは import エラー、自分の宣言とは型エラーにする。(4) import したモジュールの型は、公開メンバの表から引く。(1) だけでは、標準環境の名前、自分の宣言との重なり、ブロックの混在が残る。同名のクラスとモジュールの import を一律に禁じる案は簡単だが、1 つのファイルで両方を pub にして import M する形(s1_both。いま正しく動く)を壊すか、例外を要し、§15.4 の種類の規則の変更にもなるので勧めない。規模は両実装と import.t のテスト、LangSpec §15.3〜15.4 の 2、3 文で、中程度と見積もる(推定)。
+notes: KIR の形式は変わらない見込み(推定)。新しくエラーになるのは、いま import の順や上書きで黙って決まっている形と、②で漏れている形だけの見込み。
+
+claim: 古い版 3 つの同定と「いつから」
+reproduced: partly
+classification: 検証の前提の訂正
+evidence: 【実測】MD5 は 3 版と現行ですべて違う。--version はどれも同じ表示で、区別に使えない。2 つの pub ブロックに a がある module から import M.a する対照(ver.kel)は、snap-m118 と snap-base が 1、v285/snap と現行が 2。import M.test の診断(ver2.kel)は、v285/snap が「公開されていません」、現行が「module ではありません」。
+cause: ~/keleut-runs/261216-v285/snap は、依頼文の「V285 修正の前」ではなく、V285 の修正が入った後で V288 の修正の前の版である。V285 修正前の挙動は snap-base と snap-m118 で確かめた。
+recommendation: 報告では「2026-12-11 の版で既にある(実測)。import を入れた 2026-10-02 の diktor 4a31dbc と 2026-10-25 の keleut-front b280593 から(履歴からの推定)」と書き分ける。
+notes: 10 月のビルドは手元になく、導入時の実測はしていない。直近の計画 261211-2 と V285〜V288 の修正が持ち込んだものではない。例外は、修飾したコンストラクタ M.Mk が拒否される範囲の拡大だけである。
+

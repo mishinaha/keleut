@@ -1,0 +1,8 @@
+type class M[A] { val test: (A) => String }
+module M { pub let test(x: Int32): String = "module" }
+from "./b3lib" import M
+module M { pub newtype T = Mk(Int32) }
+M.Mk(1)
+module Array { pub let extra(x: Int32): Int32 = x }
+Array.extra(1)
+run h { Ref.get(Ref.new(3)) }

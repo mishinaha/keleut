@@ -1,0 +1,3 @@
+newtype H[F[_]] = MkH(F[Int32])
+type instance [F: Show] Show[H[_]] { let show(x) = "w" }
+echoln(show(MkH(Some(1))))

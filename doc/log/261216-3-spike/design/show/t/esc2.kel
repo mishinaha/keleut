@@ -1,0 +1,3 @@
+let rec dbl(n: Int32, s: String): String = if n == 0 then s else dbl(n - 1, s + s)
+let go(): Int32 = finally_(fn() => echoln("cleanup"), fn() => "a" + dbl(15, "\n") match { case "x" => 1 })
+echoln(show(go()))

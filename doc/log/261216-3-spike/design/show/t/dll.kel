@@ -1,0 +1,13 @@
+newtype Dl[h] = Non | Cell({prev: MutableArray[h, Dl[h]], next: MutableArray[h, Dl[h]], v: Int32})
+let go(): Int32 = run h {
+  finally_(fn() => echoln("cleanup"), fn() => {
+    let a = Cell({prev = MutableArray.new(1, Non), next = MutableArray.new(1, Non), v = 1})
+    let b = Cell({prev = MutableArray.new(1, a), next = MutableArray.new(1, Non), v = 2})
+    a match {
+      case Cell(r) => MutableArray.set(r.next, 0, b)
+      case Non => ()
+    }
+    b match { case Non => 1 }
+  })
+}
+echoln(show(go()))

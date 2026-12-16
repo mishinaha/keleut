@@ -1,0 +1,10 @@
+module M { pub newtype T = Mk(Int32); pub type Al = Int32; pub let a: Int32 = 9 }
+pub module M {
+  pub let a: Int32 = 1
+  pub let mk(): T = Mk(1)
+  pub let un(t: T): Int32 = t match { case Mk(x) => x }
+  pub type U = T
+  newtype H = Hx(Int32)
+}
+module M { pub let a: Int32 = 2 }
+pub let r(): Int32 = M.a

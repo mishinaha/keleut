@@ -1,0 +1,2 @@
+from "./b3lib" import M
+let t(x: M.H): Int32 = 1

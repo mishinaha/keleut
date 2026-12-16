@@ -1,0 +1,3 @@
+effect A = { op: () => Int32 }
+effect B = { op: () => Int32 }
+let f(): Int32 @ A = perform B.op()

@@ -1,0 +1,2 @@
+from "./priv" import M
+let f(x: M.Al): Int32 = 1
