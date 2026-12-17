@@ -9,7 +9,8 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 /// 型が値を持つかどうかの 1 回の判定で調べる、型の延べ数の上限である。
-/// データ型のほかに、その型引数、行のフィールドの型、コンストラクタの引数の型も数えるので、判定の時間の目安になる。
+/// データ型のほかに、その型引数、行のフィールドの型、コンストラクタの引数の型と、キーを作るために調べる型のノードも数える。
+/// 型構成子を取る型引数は縮めないので、キーのノードを数えないと、大きな型構成子で時間とメモリが抑えられない。
 /// Diktor の `max_steps` と同じ値にする。違う値にすると、2 つの実装で警告の有無が変わることがある。
 const MAX_STEPS: usize = 30000;
 
@@ -823,8 +824,16 @@ impl Tc {
                 }
                 let ty = self.con(n, small);
                 let mut k = String::new();
-                // 型構成子を取る引数は縮めないので、キーは長くなりうる。違う型を同じキーにしないように、制限しない。
-                self.ty_key(ty, &mut k, &mut Some(usize::MAX))?;
+                let mut left = MAX_STEPS.checked_sub(st.steps);
+                if left.is_some() {
+                    self.ty_key(ty, &mut k, &mut left)?;
+                }
+                // 途中でやめたキーは使わない。
+                let Some(left) = left else {
+                    st.steps = MAX_STEPS + 1;
+                    return Ok(true);
+                };
+                st.steps = MAX_STEPS - left;
                 if !st.visited.contains(&k) && !st.empty.contains(&k) {
                     st.visited.insert(k.clone());
                     if !self.has_value(ty, &mut |tc, t| tc.inhabited_go(st, t))? {
