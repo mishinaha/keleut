@@ -9,6 +9,8 @@ use super::{Fail, KView, Oid, R, TVar, Tc, Ty, TyNode, VarInfo, guard};
 struct St {
     seen: HashMap<String, Vec<Oid>>,
     regions: HashSet<Oid>,
+    /// 変数ごとの、表示する型の全体での出現の回数。
+    uses: HashMap<Oid, usize>,
     names: HashMap<Oid, String>,
     constrained: Vec<(String, Vec<Oid>)>,
     star_count: usize,
@@ -35,6 +37,13 @@ impl Tc {
         if !prev.contains(&n) {
             prev.insert(0, n);
         }
+    }
+
+    /// 変数 `v` が、表示する型の全体に現れた回数を 1 増やす。
+    fn show_use(&mut self, st: &mut St, v: super::Cell) -> R<()> {
+        let vid = self.var_info_of(v)?.vid;
+        *st.uses.entry(vid).or_default() += 1;
+        Ok(())
     }
 
     fn show_region(&mut self, st: &mut St, t: Ty) {
@@ -77,7 +86,8 @@ impl Tc {
                 self.show_collect(st, false, f)?;
                 self.show_collect(st, structural, rest)?;
             }
-            TyNode::RowEmpty | TyNode::Var(_) => {}
+            TyNode::Var(v) => self.show_use(st, v)?,
+            TyNode::RowEmpty => {}
         }
         Ok(())
     }
@@ -315,9 +325,17 @@ impl Tc {
 
     fn show_eff_suffix(&mut self, st: &mut St, e: Ty) -> R<String> {
         let e = self.repr(e);
-        match self.node_ref(e) {
+        match self.node(e) {
             TyNode::RowEmpty => Ok(" @ {}".to_string()),
-            TyNode::Var(_) => Ok(String::new()),
+            // 表示の中に 1 回しか現れない行変数だけの行は、`@` ごと省く(LangSpec §13.1)。
+            TyNode::Var(v) => {
+                let vid = self.var_info_of(v)?.vid;
+                if st.uses.get(&vid).is_some_and(|n| *n > 1) {
+                    Ok(format!(" @ {}", self.show_go(st, e)?))
+                } else {
+                    Ok(String::new())
+                }
+            }
             _ => Ok(format!(" @ {}", self.show_eff_row(st, e)?)),
         }
     }
@@ -331,6 +349,7 @@ impl Tc {
         let mut st = St {
             seen: HashMap::default(),
             regions: HashSet::default(),
+            uses: HashMap::default(),
             names: HashMap::default(),
             constrained: Vec::new(),
             star_count: 0,
