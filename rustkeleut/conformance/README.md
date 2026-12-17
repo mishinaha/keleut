@@ -10,6 +10,7 @@ RustKeleut の差分テストのテストデータである。
 | --- | --- |
 | `known-diffs.toml`、`known-diffs-*.toml` | 既知の差分の一覧。`kconform` は `known-diffs.toml` と、同じディレクトリの `known-diffs-*.toml` を読み、どれにも登録のない差分が 1 件でもあれば失敗する。`known-diffs-*.toml` は一時的な登録に使うファイルで、現在は 1 つもない |
 | `corpus/` | `kconform extract-corpus` が `diktor/test/*.t` のヒアドキュメントから抽出した `.kel` と、その一覧 `index.tsv` |
+| `transform.py` | `corpus/` に LangSpec §18 の変換を施し、前と後の結果を比べる台本(「意味を変えない変換」の節) |
 | `kir-bad/` | 不正な KIR。`keleut kir` がどれも終了コード 65 で拒否することを確かめる |
 | `kir-fixtures/` | KIR の各バージョンのフィクスチャ(IRSpec 14 節)。マイナーバージョンごとのディレクトリ(現在は `1.0/`)に、Diktor と RustKeleut の両方のリーダが読む正しい `.kir` と `.kirt` を置く。`--suite all` のペア `dk`、`dk-ir`、`kf`、`x-ir` では `keleut run FILE.kir` が `diktor --run-ir` になるので、Diktor のリーダも同じフィクスチャを読む。`kconform kir-roundtrip` もフィクスチャを両方のリーダで読む |
 | `init/`、`prim/`、`bytes/` | `keleut run` のテスト(初期化、プリミティブ、標準出力への出力の規則)。期待出力は `keleut run` の結果である |
@@ -333,6 +334,30 @@ kconform も、これらの行を期待出力との差分として報告する�
 `--suite all` は、各ファイルを `diktor オプション FILE` の 1 つのコマンドとして実行する(`オプション` は `index.tsv` のそのファイルの行のオプションで、`?` なら何も付けない)。
 `kir-roundtrip` は、各ファイルを `index.tsv` のオプションで KIR に書き出す。
 オプションが `?` のファイルは、オプションなしで書き出し、失敗すれば(終了コードが 0 でなければ)`--no-prelude` を付けてやり直す。
+
+## 意味を変えない変換
+
+`transform.py` は、`corpus/` のプログラムに LangSpec §18 の変換を施し、変換の前と後で受理と評価の結果を比べる。
+変換は、改名、フィールドの省略記法の展開、隣り合う文と再帰群の並べ替え、ラベルの並べ替え、型エイリアスへの置き換えである。
+処理系どうしの比較ではないので、1 つのコマンドだけでも検査できる。
+
+```sh
+cargo build --release
+python3 conformance/transform.py \
+  --impl ../diktor/_build/install/default/bin/diktor \
+  --impl 'target/release/keleut run' \
+  --work ~/keleut-transform
+```
+
+- 違いがあれば、その組を `--work` のディレクトリに残し、終了コード 1 で終わる。
+- 変換した組と、両方とも受理された組の数を、種類ごとに表示する。
+- 乱数の種は `--seed`、変換の種類は `--only`、並列の数は `--jobs`(既定は 6)で選ぶ。
+- `--fault` は、§18 の条件を 1 つ外して変換する。違いを検出できることの確認に使う。
+- 変換の場所を字句から判別できないときは変換しない。複数のファイルからなるプログラムと、`--prelude` や `--import-path` を使うプログラムの大半は対象にならない。
+
+この検査は `kconform` にも `cargo test` にも入っていない。
+LangSpec §18 か、型検査を変えたときに実行する。
+`diktor/test/gen_rename.t`、`gen_reorder.t`、`gen_labels.t`、`gen_alias.t` は、生成したプログラムで同じ保証を検査する。
 
 ## 主な使い方
 
