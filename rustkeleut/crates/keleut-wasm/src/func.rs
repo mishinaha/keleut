@@ -456,10 +456,15 @@ struct Tr<'a, 'p> {
 /// [`frame_estimate`] はローカルと引数だけを数えるので、この分は、レジスタを構造体に置くかどうかを決めるときに上限から引く。
 /// 配列にまとめる値は、一度に [`NEW_FIXED_MAX`] 個までしか積まない。
 /// メソッド自身の制約の辞書は、配列にまとめずにすべて積む。
+/// ハンドラを作る命令は、節の配列より前に、番号 2 個、引数 2 個、操作の番号と分類の配列を積む。
 /// 最後に足す 4 個は、呼び出し先、辞書、まとめた配列、フレームの記録の分である。
 fn pushed_max(f: &keleut_lir::Func) -> u64 {
     let inst = |i: &Inst| match i {
         Inst::CallMethod { own, args, .. } => own.len() + args.len().min(NEW_FIXED_MAX),
+        Inst::Fx {
+            op: FxOp::HandlerNew { .. },
+            ..
+        } => i.uses().len().min(NEW_FIXED_MAX) + 2,
         _ => i.uses().len().min(NEW_FIXED_MAX),
     };
     let term = |t: &Term| match t {
