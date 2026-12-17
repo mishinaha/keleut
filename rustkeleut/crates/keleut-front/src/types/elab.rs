@@ -438,16 +438,13 @@ impl Tc {
                 && let TVar::Unbound(i) = self.cell(r).clone()
                 && i.vlevel >= lvl
             {
-                let opened = self.opened_rows.clone();
-                let mut found = false;
-                for rv in opened {
-                    let t = self.tvar(rv);
-                    let t = self.repr(t);
-                    if self.var_cell(t) == Some(r) {
-                        found = true;
-                        break;
-                    }
-                }
+                // 一覧は宣言の中の適用の数だけ長くなるので、型ノードを作らずに後ろから調べる。
+                // 求めるのは一致の有無だけなので、調べる順序は結果に影響しない。
+                let found = self
+                    .opened_rows
+                    .iter()
+                    .rev()
+                    .any(|rv| self.root_cell(*rv) == Some(r));
                 if found {
                     let t = self.tvar(r);
                     let e = self.row_empty;
