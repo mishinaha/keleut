@@ -1,0 +1,5 @@
+module M {
+  type O: EffectRow = {Print}
+  pub type V = Int32
+}
+type X = #A | M.O

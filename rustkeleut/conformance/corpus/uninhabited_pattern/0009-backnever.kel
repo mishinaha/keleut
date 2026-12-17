@@ -1,0 +1,2 @@
+newtype R[A] = MkR(R[Never], A)
+let f(MkR(_, 1): R[Int32]) = 0

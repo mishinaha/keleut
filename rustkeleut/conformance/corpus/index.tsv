@@ -257,6 +257,8 @@ class_defer/0034-loc5.kel	class_defer.t:517
 class_defer/0035-lib.kel	class_defer.t:531	?
 class_defer/0036-use.kel	class_defer.t:534	
 class_defer/0037-pre.kel	class_defer.t:544	?
+class_defer/0038-recparam.kel	class_defer.t:592	
+class_defer/0039-litapp.kel	class_defer.t:602	
 classes/0001-ml9b.kel	classes.t:12	--no-prelude
 classes/0002-ml9c.kel	classes.t:23	--no-prelude
 classes/0003-ml9d.kel	classes.t:35	--no-prelude
@@ -1227,6 +1229,7 @@ row_position/0021-twice1.kel	row_position.t:177
 row_position/0022-twice2.kel	row_position.t:183	
 row_position/0023-twice3.kel	row_position.t:189	
 row_position/0024-once.kel	row_position.t:196	
+row_position/0025-rowhidden.kel	row_position.t:208	
 run_exit/0001-exitok.kel	run_exit.t:10	
 run_exit/0002-exittype.kel	run_exit.t:23	
 run_exit/0003-exitrt.kel	run_exit.t:68	
@@ -1455,10 +1458,11 @@ uninhabited_pattern/0001-params.kel	uninhabited_pattern.t:13	--no-prelude
 uninhabited_pattern/0002-single.kel	uninhabited_pattern.t:37	--no-prelude
 uninhabited_pattern/0003-elim.kel	uninhabited_pattern.t:58	
 uninhabited_pattern/0004-keep.kel	uninhabited_pattern.t:77	--no-prelude
-uninhabited_pattern/0005-rec.kel	uninhabited_pattern.t:106	--no-prelude
-uninhabited_pattern/0006-valued.kel	uninhabited_pattern.t:131	
-uninhabited_pattern/0007-nested.kel	uninhabited_pattern.t:170	
-uninhabited_pattern/0008-growrow.kel	uninhabited_pattern.t:197	
+uninhabited_pattern/0005-rec.kel	uninhabited_pattern.t:105	--no-prelude
+uninhabited_pattern/0006-valued.kel	uninhabited_pattern.t:130	
+uninhabited_pattern/0007-nested.kel	uninhabited_pattern.t:169	
+uninhabited_pattern/0008-growrow.kel	uninhabited_pattern.t:196	
+uninhabited_pattern/0009-backnever.kel	uninhabited_pattern.t:285	
 verify_fixes/0001-rowvar.kel	verify_fixes.t:6	
 verify_fixes/0002-vr.kel	verify_fixes.t:28	
 verify_fixes/0003-vrgen.kel	verify_fixes.t:45	

@@ -1,0 +1,1 @@
+let rec f[T: Eq](k: T, h) = h(0) == #A(k)
