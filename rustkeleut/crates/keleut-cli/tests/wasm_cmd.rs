@@ -11,6 +11,8 @@
 //! - 環境変数 `KELEUT_DIKTOR` を指定すると、大きなフレーム方式になる関数、ブロックの多い関数、引数の多い関数を、
 //!   インタプリタと WasmGC バックエンドで実行して比較する。
 //!   何度も呼ぶ大きな関数(分割関数に分ける関数)と、多くの型のクロージャを呼ぶ関数も比較する。
+//! - 幅の広い組、コンストラクタ、引数、`perform` を使う関数を、論理的な深さの限度の近くまで再帰させる。
+//!   配列の作り方が変わる個数の前後と、1 つの呼び出しに渡せる個数の限度も確かめる。
 //! - スタックを確保できない深さの上限を指定したとき、仮想メモリを制限しているとき、シグナルを受けたときに、
 //!   型エラーの終了コード 1 で終了したり、止まったままになったり、一時ディレクトリや Node のプロセスを残したりしない。
 
@@ -1569,6 +1571,274 @@ fn 打ち切った値の表記はバックエンドによらない() {
             }
             assert_eq!(got.status.code(), Some(3), "{name} {b}");
             assert!(got.stderr == want.stderr, "{name} {b}: 診断が違う");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// 幅の広い値を作る場所である([`wide_src`])。
+#[derive(Clone, Copy)]
+enum Wide {
+    /// `w` 要素の組。
+    Tuple,
+    /// `w` 個のフィールドを持つコンストラクタ。
+    Ctor,
+    /// 引数 `w` 個の関数の呼び出し。
+    Call,
+    /// 引数 `w` 個の操作の `perform`。
+    Perform,
+}
+
+/// `live` 個の値を生かしたまま非末尾の再帰を `n` 段行い、最後の 50 段だけで幅 `w` の値を作る `.kel`。
+///
+/// 出力は `n` である(`Wide::Perform` のハンドラは引数の 1 つ目を返す)。
+/// 幅の広い値を最後の段だけで作るのは、V8 のヒープを先に使い尽くさないためである。
+fn wide_src(live: usize, w: usize, wide: Wide, n: u32) -> String {
+    let join = |v: Vec<String>| v.join(", ");
+    let vs = |f: &dyn Fn(usize) -> String| join((0..w).map(f).collect());
+    let args = vs(&|i| format!("v{}", i % live));
+    let anys = vec!["_"; w - 1].join(", ");
+    let mut s = String::from(
+        "newtype B = B(Int32)\nlet un(b: B): Int32 @ {} = b match { case B(n) => n }\n",
+    );
+    let (wide_e, eff) = match wide {
+        Wide::Tuple => (format!("{{ let t = ({args}); un(t._0) }}"), "{}"),
+        Wide::Ctor => {
+            s.push_str(&format!("newtype K = K({})\n", vec!["B"; w].join(", ")));
+            (
+                format!("K({args}) match {{ case K(a, {anys}) => un(a) }}"),
+                "{}",
+            )
+        }
+        Wide::Call => {
+            s.push_str(&format!(
+                "let g({}): Int32 @ {{}} = un(a0) + un(a{}) - 1\n",
+                vs(&|i| format!("a{i}: B")),
+                w - 1
+            ));
+            (format!("g({args})"), "{}")
+        }
+        Wide::Perform => {
+            s.push_str(&format!(
+                "effect E = {{ op: ({}) => Int32 }}\n",
+                vec!["B"; w].join(", ")
+            ));
+            (format!("perform E.op({args})"), "{E}")
+        }
+    };
+    let pats = join((0..live).map(|i| format!("v{i}")).collect());
+    let sum = (0..live)
+        .map(|i| format!("un(v{i})"))
+        .collect::<Vec<_>>()
+        .join(" + ");
+    s.push_str(&format!("newtype C = C({})\n", vec!["B"; live].join(", ")));
+    s.push_str(&format!(
+        "let f(x: Int32, b: C): Int32 @ {eff} = if x == 0 then 0 else {{\n  let C({pats}) = b\n  let t = if x < 50 then {wide_e} else 1\n  let r = f(x - 1, b)\n  r + t + {sum} - {live}\n}}\n"
+    ));
+    let call = format!("f({n}, C({}))", vec!["B(1)"; live].join(", "));
+    match wide {
+        Wide::Perform => s.push_str(&format!(
+            "let r = {call} handle {{ case E.op(a, {anys}) => resume(un(a)) }}\necholn(show(r))\n"
+        )),
+        _ => s.push_str(&format!("echoln(show({call}))\n")),
+    }
+    s
+}
+
+/// `src` を WasmGC バックエンドで実行し、終了コード、標準出力、標準エラーを返す。
+fn run_wasm(d: &Path, name: &str, src: &str, extra: &[&str]) -> (Option<i32>, String, String) {
+    let p = d.join(format!("{name}.kel"));
+    std::fs::write(&p, src).unwrap();
+    let mut args = vec!["run", "--backend", "wasm"];
+    args.extend_from_slice(extra);
+    args.push(p.to_str().unwrap());
+    let o = keleut_in(d, &args);
+    (
+        o.status.code(),
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+    )
+}
+
+#[test]
+fn 幅の広い値を作る関数を限度の近くまで再帰させる() {
+    if !have_node() {
+        return;
+    }
+    // 命令が積む値を 1 段のバイト数に数えないと、どの例も論理的な深さの限度より前に V8 のスタックを使い尽くす。
+    let d = scratch("wide");
+    for (name, live, w, wide, n) in [
+        ("tuple", 150, 64, Wide::Tuple, 1_000_000),
+        ("ctor", 154, 48, Wide::Ctor, 1_040_000),
+        ("call", 154, 33, Wide::Call, 1_040_000),
+        ("perform", 150, 64, Wide::Perform, 1_000_000),
+        // 配列にまとめる分が `NEW_FIXED_MAX` を超える呼び出し。
+        ("call130", 154, 130, Wide::Call, 1_040_000),
+    ] {
+        let (code, out, err) = run_wasm(&d, name, &wide_src(live, w, wide, n), &[]);
+        assert_eq!((code, out), (Some(0), format!("{n}\n")), "{name}: {err}");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// メソッド自身の制約の辞書を `own` 個持つメソッドを、引数 `n` 個で呼ぶ再帰を `depth` 段行う `.kel`。出力は `depth` である。
+fn own_dicts_src(own: usize, n: usize, depth: u32) -> String {
+    let each = |f: &dyn Fn(usize) -> String| (0..own).map(f).collect::<Vec<_>>().join(", ");
+    let (cs, ts) = (each(&|i| format!("T{i}: Show")), each(&|i| format!("T{i}")));
+    let b = ", B".repeat(n);
+    let ps: String = (0..n).map(|i| format!(", a{i}")).collect();
+    format!(
+        "newtype B = B(Int32)\nlet un(b: B): Int32 @ {{}} = b match {{ case B(n) => n }}\n\
+         newtype P[{ts}] = P({ts})\n\
+         type class Q[A] {{ val q[{cs}]: (A, P[{ts}]{b}) => Int32 }}\n\
+         type instance Q[B] {{ let q[{cs}](a, p: P[{ts}]{ps}) = un(a) }}\n\
+         let f[Z: Q, {cs}](x: Int32, v: B, z: Z, p: P[{ts}]): Int32 @ {{}} = if x == 0 then 0 else {{\n\
+         let t = if x < 50 then q(z, p{}) else 1\nlet r = f(x - 1, v, z, p)\nr + t + un(v) - 1\n}}\n\
+         echoln(show(f({depth}, B(1), B(1), P({}))))\n",
+        ", v".repeat(n),
+        each(&|_| "1".to_string()),
+    )
+}
+
+#[test]
+fn 辞書と引数の多い呼び出しを限度の近くまで再帰させる() {
+    if !have_node() {
+        return;
+    }
+    let d = scratch("wide-call");
+    // メソッド自身の制約の辞書は、配列にまとめずにすべて積む。
+    let (code, out, err) = run_wasm(&d, "own80", &own_dicts_src(80, 30, 1_040_000), &[]);
+    assert_eq!((code, out), (Some(0), "1040000\n".into()), "{err}");
+    // 既定の深さでは V8 のヒープか時間が先に尽きるので、深さの上限を下げる。
+    let ps: Vec<String> = (0..300).map(|i| format!("a{i}: Int32")).collect();
+    let rot: Vec<String> = (2..300).chain([1]).map(|i| format!("a{i}")).collect();
+    let src = format!(
+        "let rec f({}): Int32 = if a0 == 0 then a1 else a299 + f(a0 - 1, {}) - a299\necholn(show(f(190000{})))\n",
+        ps.join(", "),
+        rot.join(", "),
+        ", 1".repeat(299)
+    );
+    let (code, out, err) = run_wasm(&d, "args300", &src, &["--max-depth", "200000"]);
+    assert_eq!((code, out), (Some(0), "1\n".into()), "{err}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn 幅の広い値を作る無限の再帰は深さの限度で止まる() {
+    if !have_node() {
+        return;
+    }
+    let d = scratch("wide-inf");
+    let src = format!(
+        "effect E = {{ op: () => Int32 }}\n\
+         let f(x: Int32): Int32 @ {{}} = {{ let t = ({}); let r = f(x + 1); r + t._0 }}\n\
+         let g() = f(0) handle {{\ncase E.op() => resume(0)\ncase cancel => echoln(\"cancel\")\n}}\n\
+         echoln(show(g()))\n",
+        vec!["x"; 110].join(", ")
+    );
+    let (code, out, err) = run_wasm(&d, "inf", &src, &[]);
+    assert_eq!((code, out.as_str()), (Some(3), "cancel\n"), "{err}");
+    assert!(
+        err.contains("論理的な深さが限度 1048576 を超えました"),
+        "{err}"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn 配列の作り方が変わる個数の前後で値が変わらない() {
+    if !have_node() {
+        return;
+    }
+    let d = scratch("wide-edge");
+    let mut src = String::new();
+    let mut want = String::new();
+    // 組、コンストラクタ、引数の値をすべて読み出し、番号の重みを付けて足す。
+    for n in [32usize, 33, 64, 65, 96, 97, 130] {
+        let list =
+            |f: &dyn Fn(usize) -> String, sep: &str| (0..n).map(f).collect::<Vec<_>>().join(sep);
+        let vals = list(&|i| (i * 7 + 1).to_string(), ", ");
+        let pats = list(&|i| format!("x{i}"), ", ");
+        let sum = list(&|i| format!("x{i} * {}", i + 1), " + ");
+        src.push_str(&format!(
+            "newtype K{n} = K{n}({})\nlet f{n}({}): Int32 = {sum}\n\
+             type class M{n}[A] {{ val m{n}: (A, {}) => Int32 }}\n\
+             type instance M{n}[Int32] {{ let m{n}(a, {pats}) = a + {sum} }}\n\
+             let ap{n}(g: ({}) => Int32): Int32 = g({vals})\n\
+             let t{n} = ({vals}) match {{ case ({pats}) => {sum} }}\n\
+             let k{n} = K{n}({vals}) match {{ case K{n}({pats}) => {sum} }}\n\
+             effect E{n} = {{ op{n}: ({}) => Int32 }}\n\
+             let p{n} = perform E{n}.op{n}({vals}) handle {{ case E{n}.op{n}({pats}) => resume({sum}) }}\n\
+             echoln(show(t{n}) + \" \" + show(k{n}) + \" \" + show(f{n}({vals})) + \" \" + show(ap{n}(f{n})) + \" \" + show(m{n}(1, {vals})) + \" \" + show(p{n}))\n",
+            vec!["Int32"; n].join(", "),
+            list(&|i| format!("x{i}: Int32"), ", "),
+            vec!["Int32"; n].join(", "),
+            vec!["Int32"; n].join(", "),
+            vec!["Int32"; n].join(", "),
+        ));
+        let s: usize = (0..n).map(|i| (i * 7 + 1) * (i + 1)).sum();
+        want.push_str(&format!("{s} {s} {s} {s} {} {s}\n", s + 1));
+    }
+    let (code, out, err) = run_wasm(&d, "edge", &src, &[]);
+    assert_eq!((code, out), (Some(0), want), "{err}");
+    // V8 は `array.new_fixed` の要素を 10,000 個までに制限している。
+    let n = 10_001usize;
+    let last = n - 1;
+    let list = |f: &dyn Fn(usize) -> String, sep: &str| (0..n).map(f).collect::<Vec<_>>().join(sep);
+    let src = format!(
+        "let r = {{{}}}\necholn(show(r.a{last}) + \" \" + show(r == r))\n\
+         let v: {} = #C{last}(7)\necholn(show(v == #C{last}(7)) + \" \" + show(v == #C0(7)))\n\
+         effect E = {{ {} }}\n\
+         let p = perform E.o{last}(5) handle {{\n{}\n}}\necholn(show(p))\n",
+        list(&|i| format!("a{i} = {i}"), ", "),
+        list(&|i| format!("#C{i}(Int32)"), " | "),
+        list(&|i| format!("o{i}: (Int32) => Int32"), ", "),
+        list(&|i| format!("case E.o{i}(x) => resume(x + {i})"), "\n"),
+    );
+    let (code, out, err) = run_wasm(&d, "big", &src, &[]);
+    let want = format!("{last} true\ntrue false\n{}\n", last + 5);
+    assert_eq!((code, out), (Some(0), want), "{err}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn 引数と辞書が多すぎる呼び出しは実行の前に_70_になる() {
+    if !have_node() {
+        return;
+    }
+    let d = scratch("wide-over");
+    let call = |n: usize| {
+        format!(
+            "let f({}): Int32 = a{}\necholn(\"start\")\necholn(show(f({})))\n",
+            (0..n)
+                .map(|i| format!("a{i}: Int32"))
+                .collect::<Vec<_>>()
+                .join(", "),
+            n - 1,
+            vec!["3"; n].join(", ")
+        )
+    };
+    for (name, src, want) in [
+        ("args1032", call(1032), Ok("start\n3\n")),
+        (
+            "args1033",
+            call(1033),
+            Err("引数が 1033 個の呼び出しは扱えません(上限は 1032 個)"),
+        ),
+        ("own996", own_dicts_src(996, 1, 3), Ok("3\n")),
+        (
+            "own997",
+            own_dicts_src(997, 1, 3),
+            Err("メソッド自身の制約の辞書が 997 個の呼び出しは扱えません"),
+        ),
+    ] {
+        let (code, out, err) = run_wasm(&d, name, &src, &[]);
+        match want {
+            Ok(o) => assert_eq!((code, out.as_str()), (Some(0), o), "{name}: {err}"),
+            Err(m) => {
+                assert_eq!((code, out.as_str()), (Some(70), ""), "{name}: {err}");
+                assert!(err.contains(m), "{name}: {err}");
+            }
         }
     }
     let _ = std::fs::remove_dir_all(&d);
