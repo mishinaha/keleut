@@ -589,15 +589,15 @@ impl Tc {
 
     /// セル `c` から代表のセルまでたどる。代表が型変数でなければ `None` を返す。
     ///
-    /// [`Tc::repr`] と違い、型ノードを作らず、経路圧縮もしない。
-    pub(crate) fn root_cell(&self, mut c: Cell) -> Option<Cell> {
-        while let TVar::Link(t) = self.cell(c) {
-            match self.node_ref(*t) {
-                TyNode::Var(c2) => c = *c2,
-                _ => return None,
-            }
-        }
-        Some(c)
+    /// `c` を指す型ノードを作らない。途中のリンクは [`Tc::repr`] が圧縮するので、
+    /// 同じセルを何度も調べても、長いリンクの列をたどり直すことはない。
+    pub(crate) fn root_cell(&mut self, c: Cell) -> Option<Cell> {
+        let TVar::Link(t) = self.cell(c) else {
+            return Some(c);
+        };
+        let t = *t;
+        let root = self.repr(t);
+        self.var_cell(root)
     }
 
     /// 型を代表までたどる(Diktor の `Type.repr`)。途中のリンクは、代表を直接指すように書き換える(経路圧縮)。

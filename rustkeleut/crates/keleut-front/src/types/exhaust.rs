@@ -8,9 +8,10 @@ use crate::escape::ocaml_escaped;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-/// 型が値を持つかどうかの 1 回の判定で調べる、データ型の延べ数の上限である。
+/// 型が値を持つかどうかの 1 回の判定で調べる、型の延べ数の上限である。
+/// データ型のほかに、その型引数、行のフィールドの型、コンストラクタの引数の型も数えるので、判定の時間に比例する。
 /// Diktor の `max_steps` と同じ値にする。違う値にすると、2 つの実装で警告の有無が変わることがある。
-const MAX_STEPS: usize = 10000;
+const MAX_STEPS: usize = 30000;
 
 /// 型が値を持つかどうかの判定の状態である([`Tc::inhabited`])。
 #[derive(Default)]
@@ -21,7 +22,7 @@ struct Inhabited {
     visited: HashSet<String>,
     /// いまの巡で `empty` に追加したかどうか。
     changed: bool,
-    /// 調べたデータ型の延べ数。
+    /// 調べた型の延べ数。
     steps: usize,
 }
 
@@ -782,6 +783,7 @@ impl Tc {
 
     fn inhabited_go(&mut self, st: &mut Inhabited, ty: Ty) -> R<bool> {
         guard()?;
+        st.steps += 1;
         if st.steps > MAX_STEPS {
             return Ok(true);
         }
@@ -796,10 +798,6 @@ impl Tc {
                 let mut k = String::new();
                 self.ty_key(ty, &mut k)?;
                 if !st.visited.contains(&k) && !st.empty.contains(&k) {
-                    st.steps += 1;
-                    if st.steps > MAX_STEPS {
-                        return Ok(true);
-                    }
                     st.visited.insert(k.clone());
                     if !self.has_value(ty, &mut |tc, t| tc.inhabited_go(st, t))? {
                         st.empty.insert(k.clone());

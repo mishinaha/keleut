@@ -440,11 +440,14 @@ impl Tc {
             {
                 // 一覧は宣言の中の適用の数だけ長くなるので、型ノードを作らずに後ろから調べる。
                 // 求めるのは一致の有無だけなので、調べる順序は結果に影響しない。
-                let found = self
-                    .opened_rows
-                    .iter()
-                    .rev()
-                    .any(|rv| self.root_cell(*rv) == Some(r));
+                let mut found = false;
+                for i in (0..self.opened_rows.len()).rev() {
+                    let c = self.opened_rows[i];
+                    if self.root_cell(c) == Some(r) {
+                        found = true;
+                        break;
+                    }
+                }
                 if found {
                     let t = self.tvar(r);
                     let e = self.row_empty;
@@ -917,10 +920,11 @@ impl Tc {
                 let tail = match ext {
                     None => self.row_empty,
                     Some(e) => {
+                        // 名前の解決と可視性の誤りを先に報告するので、型を読んだ後で調べる。
+                        let tt = self.ty_elab(env, level, expanding, false, e)?;
                         if self.is_row_alias(env, e) {
                             return terr("extends の右に EffectRow の型エイリアスは書けません");
                         }
-                        let tt = self.ty_elab(env, level, expanding, false, e)?;
                         let r = self.repr(tt);
                         match self.node(r) {
                             TyNode::Record(row) => row,
@@ -1003,12 +1007,12 @@ impl Tc {
                             self.extend(l, pty, e)
                         }
                         _ => {
+                            let tt = self.ty_elab(env, level, expanding, false, te)?;
                             if self.is_row_alias(env, te) {
                                 return terr(
                                     "ヴァリアント型の要素に EffectRow の型エイリアスは書けません",
                                 );
                             }
-                            let tt = self.ty_elab(env, level, expanding, false, te)?;
                             let r = self.repr(tt);
                             match self.node(r) {
                                 TyNode::Variant(row) => {

@@ -2,6 +2,7 @@
 //!
 //! 辞書の穴(Diktor の `unify.ml` の §8.11 では「証拠の穴」)は、`instantiate_ev` が型スキームを具体化するときに、予約述語を除く制約ごとに 1 つ作る。
 //! 証拠を作る途中で、型がまだ決まっていない単一化変数か、囲む束縛の辞書パラメータにキーのないスコーレム定数に行き当たったときにも、`evidence_of` が穴を作る。
+//! 行の末尾か、型の適用の先頭がまだ決まっていない型に行き当たったときも同じである。
 //! 穴の型が決まった後で、`solve_holes` が証拠(どのインスタンスの辞書を使うかを表す項)を穴に入れる。
 
 use super::fx::{HashMap, HashSet};
@@ -38,7 +39,7 @@ enum Shape {
 pub(crate) struct Deferred {
     /// 通し番号。
     seq: i64,
-    /// 要求を生じたノードの位置。[`Tc::locate`] が付けるまでは `None` である。
+    /// 要求を生じたノードの位置。[`Tc::locate_deferred`] が付けるまでは `None` である。
     loc: Option<Span>,
     ty: Ty,
     cls: Oid,
@@ -361,7 +362,8 @@ impl Tc {
                     })
                 }
             }
-            TyNode::App(..) if self.can_defer(rt)? => {
+            // 数値型は型の適用の形にならないので、数値リテラルの制約は待たずにエラーにする。
+            TyNode::App(..) if !self.is_predicate(c) && self.can_defer(rt)? => {
                 self.defer_class(via, t, c);
                 Ok(())
             }
