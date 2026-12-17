@@ -1,0 +1,6 @@
+let id[T](x: T): T = x
+module M {
+  let o = id(#A)
+  let g() = o == o
+  let d: #A = o
+}

@@ -1,0 +1,7 @@
+let id[T](x: T): T = x
+let k[A, E](f: (Int32) => A @ E): A @ E = f(1)
+with n = k
+let o = id(#A)
+let e = o == o
+let d: #A = o
+echoln(show(e))

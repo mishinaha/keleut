@@ -1,0 +1,9 @@
+type class Fu[F[_]] { val pu[A]: (A) => F[A] }
+type instance Fu[Option[_]] { let pu(x) = Some(x) }
+newtype N = MkN(Int32)
+let f() = {
+  let x = pu(1)
+  let r = { let s = show(x); let b: Option[Int32] = x; s }
+  r
+}
+echoln(f())

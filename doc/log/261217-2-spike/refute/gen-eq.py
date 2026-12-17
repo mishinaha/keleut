@@ -1,6 +1,6 @@
 import random,sys,subprocess,os
 from concurrent.futures import ThreadPoolExecutor
-P=os.path.expanduser('~/keleut-runs'); OLD=P+'/261216-plan/bin-v5/diktor'; NEW=P+'/261217-plan/bin-eq/diktor'
+P=os.path.expanduser('~/keleut-runs'); OLD=P+'/261216-plan/bin-v5/diktor'; NEW=os.environ.get('NEW') or P+'/261217-plan/bin-v3/diktor'
 seed,N=int(sys.argv[1]),int(sys.argv[2]); 
 # types: ('i',)('s',)('b',) ('v',{label:ty|None}) ('r',{l:ty}) ('o',t) ('l',t) ('t',a,b) ('w',t)
 def ty(R,d):

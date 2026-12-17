@@ -1,40 +1,18 @@
-26a27,34
-> -  h : (() => Int32) => () => Int32
-> +  h : (() => Int32 @ R1) => () => Int32 @ R1
-> -  f : (() => Int32) => Int32
-> +  f : (() => Int32 @ R1) => Int32 @ R1
-> -  ap : (() => Int32) => Int32
-> -  f : (() => Int32) => Int32
-> +  ap : (() => Int32 @ R1) => Int32 @ R1
-> +  f : (() => Int32 @ R1) => Int32 @ R1
-39,50d46
-< -  h : (() => Int32) => () => Int32
-< +  h : (() => Int32 @ R1) => () => Int32 @ R1
-< -  f : (() => Int32) => Int32
-< +  f : (() => Int32 @ R1) => Int32 @ R1
-< -  ap : (() => Int32) => Int32
-< -  f : (() => Int32) => Int32
-< +  ap : (() => Int32 @ R1) => Int32 @ R1
-< +  f : (() => Int32 @ R1) => Int32 @ R1
+47,50d46
 < -  call0 : (() => A) => A
 < +  call0 : (() => A @ R1) => A @ R1
 < -  call0 : (() => A) => A
 < +  call0 : (() => A @ R1) => A @ R1
-57,58d52
-< -  map2 : ((A) => B, List[A]) => List[B]
-< +  map2 : ((A) => B @ R1, List[A]) => List[B] @ R1
-71,72d64
+71,72d66
 < -  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B) => _B と Boolean
 < +  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B @ _R1) => _B @ _R1 と Boolean
-74a67,74
+74a69,74
 > -  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B) => _B と Boolean
 > +  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B @ _R1) => _B @ _R1 と Boolean
 > -  call0 : (() => A) => A
 > +  call0 : (() => A @ R1) => A @ R1
 > -  call0 : (() => A) => A
 > +  call0 : (() => A @ R1) => A @ R1
-> -  map2 : ((A) => B, List[A]) => List[B]
-> +  map2 : ((A) => B @ R1, List[A]) => List[B] @ R1
 全体 1480、同じ 1480(うち KIR を書き出せたもの 785)、違う 0
 box: 
 box_guard: 

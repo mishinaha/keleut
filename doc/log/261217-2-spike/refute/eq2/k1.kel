@@ -1,0 +1,7 @@
+let f(a) = {
+  let w = a.x
+  let g[T: Eq](k: T): Boolean = Some((a, k)) == Some((a, k))
+  let b: {x: Int32} = a
+  g(1)
+}
+echoln(show(f({x = 1})))

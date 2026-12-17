@@ -1,0 +1,8 @@
+type class Fu[F[_]] { val pu[A]: (A) => F[A] }
+newtype Q[A] = MkQ(A)
+type instance Fu[Q[_]] { let pu(x) = MkQ(x) }
+let f() = {
+  let x = pu(1)
+  let r = { let s = show(x); let b: Q[Int32] = x; s }
+  r
+}

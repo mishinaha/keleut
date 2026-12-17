@@ -1,5 +1,5 @@
 diff --git a/lib/elab.ml b/lib/elab.ml
-index b25a1de..09354f7 100644
+index b25a1de..b81edff 100644
 --- a/lib/elab.ml
 +++ b/lib/elab.ml
 @@ -185,9 +185,11 @@ let closed_item_row tys = List.fold_right (fun t acc -> TRowExtend (l_item, t, a
@@ -41,7 +41,7 @@ index b25a1de..09354f7 100644
 +  match snd t with
 +  | T.EIdent li | T.EApply ((_, T.EIdent li), _) -> (
 +      let n = show_long_id li in
-+      (not (SMap.mem n env.types)) && match find_alias n with Some i -> i.Decls.al_kind = Some "EffectRow" | None -> false)
++      (not (SMap.mem n env.types)) && match Hashtbl.find_opt Decls.aliases (Decls.resolve_con (intern n)) with Some i -> i.Decls.al_kind = Some "EffectRow" | None -> false)
 +  | _ -> false
 +
  and find_row_alias n =
@@ -106,7 +106,7 @@ index b25a1de..09354f7 100644
    match snd b.T.lb_name with
    | T.PVar x ->
        List.iter warn (Exhaust.drain ~level:level ~tys:[ fn_ty ] ~gen ());
-+      if gen then Unify.settle_deferred ~level ~since:dmark ();
++      Unify.settle_deferred ~level:(if gen then level else max_int) ~since:dmark ();
        if gen then (
          (* 一般化の直前に曖昧性を調べる。
             generalize より前でなければならない。
@@ -114,11 +114,19 @@ index b25a1de..09354f7 100644
        add_local env x fn_ty
    | T.PWildcard ->
        List.iter warn (Exhaust.drain ~level:level ~tys:[ fn_ty ] ~gen ());
-+      if gen then Unify.settle_deferred ~level ~since:dmark ();
++      Unify.settle_deferred ~level:(if gen then level else max_int) ~since:dmark ();
        if gen then (
          Unify.check_ambiguity ~all:false ~level [ fn_ty ];
          Unify.generalize level fn_ty)
-@@ -4245,6 +4262,7 @@ and finish_binding_dicts node ~gen ~rigids hmark fn_ty =
+@@ -4005,6 +4022,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+       let env' = elab_pat env level seen fn_ty b.T.lb_name in
+       Exhaust.queue [ (b.T.lb_name, false) ] fn_ty;
+       List.iter warn (Exhaust.drain ~level:level ~tys:[ fn_ty ] ~gen:false ());
++      Unify.settle_deferred ~level:max_int ~since:dmark ();
+       release_rigids rigids;
+       check_tparam_kinds rigids;
+       finish_binding_dicts node ~gen:false ~rigids hmark fn_ty;
+@@ -4245,6 +4263,7 @@ and finish_binding_dicts node ~gen ~rigids hmark fn_ty =
     `test/annot_rows.t` の recandtp が前者を、recandpoly / recandeff が後者を確かめる。 *)
  
  and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env level eff bs : env =
@@ -126,7 +134,7 @@ index b25a1de..09354f7 100644
    (* 再帰群の束縛は同時に束縛するので、同じ名前を 2 回束縛できない。
       位置は、2 回目の束縛の名前にする *)
    ignore
-@@ -4542,6 +4560,7 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+@@ -4542,6 +4561,7 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
        List.iter2 (fun p t -> if not (irrefutable_pat p) then Exhaust.queue [ (p, false) ] t) params param_tys)
      (List.rev !rec_arg_queue);
    List.iter warn (Exhaust.drain ~level:level ~tys:(List.map snd names) ());
@@ -134,7 +142,7 @@ index b25a1de..09354f7 100644
    (* 曖昧性は、再帰群の全体について一度に調べる。
       相互再帰の制約は、再帰群のどれかの束縛の型から到達できればよい *)
    Unify.check_ambiguity ~all:false ~level (List.map snd names);
-@@ -5891,6 +5910,7 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+@@ -5891,6 +5911,7 @@ let check_instance_bodies env inode (i : T.instance_decl') =
    let cls, con, _holes = instance_head i in
    let ci = match Decls.find_class cls with Some ci -> ci | None -> bug "instance: class 未登録" in
    let imark = Unify.hole_mark () in
@@ -142,7 +150,7 @@ index b25a1de..09354f7 100644
    (* 前提付きインスタンスの対象の型は、型構成子を束縛子に適用した形である。
       束縛子はスコーレム定数にし、前提をその vcls に入れる。
       束縛子が 0 個なら、対象の型は TCon (con, []) である。
-@@ -5948,8 +5968,10 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+@@ -5948,8 +5969,10 @@ let check_instance_bodies env inode (i : T.instance_decl') =
          (Unify.constraints_of expected)
      in
      let amark = Unify.hole_mark () in
@@ -153,7 +161,7 @@ index b25a1de..09354f7 100644
        solve_holes_at ~since:amark ~params:(mk @ pk);
        let own = match Tree.get_dict bnode with Tree.DAbs ks -> ks | _ -> [] in
        Tree.set_dict bnode (Tree.DMethod (own, mk, adapter))
-@@ -6037,6 +6059,7 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+@@ -6037,6 +6060,7 @@ let check_instance_bodies env inode (i : T.instance_decl') =
        | _ -> type_error "インスタンス本体には let だけが書けます")
      i.T.ins_body;
    (* 本体の穴のうち、型が束縛子のスコーレム定数であるものは、前提の辞書パラメータで解く *)
@@ -161,7 +169,22 @@ index b25a1de..09354f7 100644
    solve_holes_at ~since:imark ~params:pk;
    release_rigids head_rigids
  
-@@ -6586,10 +6609,12 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+@@ -6569,12 +6593,14 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+              既定化の直前に行う。
+              順序を逆にすると、予約述語の付いた変数が先になくなるので、
+              それを対象外にする判定は不要になるが、Eq や Show だけが付いた変数の検出が遅れる *)
++          Unify.settle_deferred ~since:0 ();
+           Unify.check_ambiguity ~all:true ~level:0 [ Tree.get_ty b ];
+           Unify.default_numerics () (* 表示の前に、予約述語の付いた弱い型変数を既定化する *);
+           show_binding env' b;
+           env'
+       | T.DLetRec bs ->
+           let env' = elab_rec_bindings ~top:true env 0 eff0 bs in
++          Unify.settle_deferred ~since:0 ();
+           Unify.check_ambiguity ~all:true ~level:0 (List.map Tree.get_ty bs);
+           Unify.default_numerics ();
+           List.iter (show_binding env') bs;
+@@ -6586,10 +6612,12 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
               それ以外の式文は一般化しない。
               値を捨てる式の制約は、この後どの処理でも型が決まらない *)
            let hmark = Unify.hole_mark () in
@@ -174,7 +197,7 @@ index b25a1de..09354f7 100644
            if value && has_constrained_unbound t then (
              Unify.check_ambiguity ~all:false ~level:0 [ t ];
              Unify.generalize 0 t;
-@@ -6727,6 +6752,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+@@ -6727,6 +6755,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
        check_number_ranges ();
        (* 宣言の終わりに、穴の一覧に残っている穴をすべて解き直す。
           前の宣言で型の決まらなかった穴も、この宣言で型が決まれば解ける *)
@@ -182,7 +205,7 @@ index b25a1de..09354f7 100644
        solve_holes_at ~since:0 ~params:[];
        opened_rows := [];
        env'
-@@ -6805,7 +6831,8 @@ let check_prelude prelude =
+@@ -6805,7 +6834,8 @@ let check_prelude prelude =
  let check_unit ?toplevel_extra ~unit env ~emit decls =
    let saved = !Decls.current_unit in
    Decls.current_unit := unit;
@@ -192,7 +215,7 @@ index b25a1de..09354f7 100644
  
  let type_check_decls ?(prelude = []) decls =
    start_program ();
-@@ -7256,11 +7283,14 @@ let check_input ?(toplevel_extra = []) ?(unit = Decls.root_unit) env decls =
+@@ -7256,11 +7286,14 @@ let check_input ?(toplevel_extra = []) ?(unit = Decls.root_unit) env decls =
     値でない式の型変数は一般化しないので、弱い型変数として表示される *)
  let type_of_expr ?(toplevel_extra = []) env (e : T.exp) =
    start_input ();
@@ -207,7 +230,7 @@ index b25a1de..09354f7 100644
        if is_value e then (
          Unify.check_ambiguity ~all:false ~level:0 [ t ];
          Unify.generalize 0 t)
-@@ -7454,6 +7484,8 @@ let gref_key = function
+@@ -7454,6 +7487,8 @@ let gref_key = function
  let import_claims binds =
    let seen : (import_kind * string, string * string * string) Hashtbl.t = Hashtbl.create 16 in
    let claim loc src kind name key owner =
@@ -217,10 +240,10 @@ index b25a1de..09354f7 100644
      | Some (k, _, _) when k = key -> ()
      | Some (_, src0, _) -> raise (Import_error (loc, name ^ " は " ^ src0 ^ " からも import しています(別の宣言です)"))
 diff --git a/lib/exhaust.ml b/lib/exhaust.ml
-index 3a03369..4655797 100644
+index 3a03369..d51edb4 100644
 --- a/lib/exhaust.ml
 +++ b/lib/exhaust.ml
-@@ -1115,27 +1115,52 @@ let ty_key ty =
+@@ -1115,27 +1115,56 @@ let ty_key ty =
     memo は、1 回の判定の中で調べ終えたデータ型の結果を、型引数まで含めたキーで記録する。
     同じ型のコンストラクタを 2 度は調べない *)
  let inhabited ty =
@@ -246,6 +269,7 @@ index 3a03369..4655797 100644
 -              r)
 -    | _ -> expand seen ty
 -  and expand seen ty =
++        if Hashtbl.length visited > 1000 then raise Exit;
 +        if Hashtbl.mem visited k then Option.value ~default:true (Hashtbl.find_opt tbl k)
 +        else (
 +          Hashtbl.replace visited k ();
@@ -279,11 +303,14 @@ index 3a03369..4655797 100644
    in
 -  go [] ty
 +  let res = ref true in
-+  while !changed do
-+    changed := false;
-+    Hashtbl.reset visited;
-+    res := go ty
-+  done;
++  (* 調べるキーが多すぎれば、値を持つとみなす *)
++  (try
++     while !changed do
++       changed := false;
++       Hashtbl.reset visited;
++       res := go ty
++     done
++   with Exit -> res := true);
 +  !res
  
  let check_entry { qe_rows; qe_ty } =

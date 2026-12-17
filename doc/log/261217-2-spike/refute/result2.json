@@ -1,0 +1,183 @@
+{
+  "summary": "書き直した計画 261217-2 と直した試作を、3 つの観点で再検証する",
+  "agentCount": 3,
+  "logs": [],
+  "result": [
+    {
+      "k": "eq2",
+      "r": {
+        "findings": [
+          {
+            "section": "4.1 節(D647)、4.2 節(D648、settle_deferred の呼び出し箇所)、4.4 節、11.3 節",
+            "severity": "blocker",
+            "problem": "一般化しない let(パターンの let も同じ)の中で、保留した行が閉じるか先頭が決まり、その型が制約を満たさないと、型エラーでなく [BUG] で終わる(終了コード 3)。計画では、一般化しない束縛で settle_deferred を呼ばない。一方 finish_binding_dicts は gen:false でも solve_holes を呼ぶ。このため、閉じたがまだ判定していない型の証拠を作りにいく。D647 が穴に残すのは、まだ開いている型だけである。対話的な実行では、この入力 1 つでセッション全体が終わる。変更の前は、どの例も位置つきの型エラー(終了コード 1)だった。keleut-front も同じ位置で穴を解くので、計画のまま写すと同じことが起きる【推論】。",
+            "evidence": "【実測】s1.kel の全文:\nnewtype N = MkN(Int32)\nlet c: #A(N) | #B = #B\nlet t = #A(MkN(1)) == c\necholn(show(t))\nbin-v5 は「! s1.kel:3:9: 型エラー: 行変数を含む型 #A(N) | _R1 に Eq の…」で終了コード 1。bin-v2 は「[BUG] 証拠: インスタンスがありません: Eq[N]」で終了コード 3(--via-ir も同じ)。\n\nほかの形も bin-v2 では終了コード 3 になる。\n- 関数の中: `let f(c: #A(N) | #B) = { let r = #A(MkN(1)) == c; r }`。`let` を使わず `= #A(MkN(1)) == c` と書けば、正しく「N は Eq のインスタンスではありません」になる。\n- 行が型パラメータに決まる形: `let f[R](c: #A | R) = { let r = #A == c; r }` は「[BUG] 証拠: 行が閉じていません」。\n- 関数型のフィールド: `let f(a) = { let w = a.x; let r = { let s = a == a; let b: {x: () => Unit} = a; s }; r }` は「[BUG] 証拠: 解けない型 () => {} @ {}」。\n- パターンの let: `let (o, e) = { let o = id(#A(MkN(1))); let z = (o, o == o); let d: #A(N) = o; z }`。\n- 先頭が型変数の適用: Show のない `newtype Q[A] = MkQ(A)` に Fu(pu)のインスタンスを与え、`let x = pu(1)`、`let r = { let s = show(x); let b: Q[Int32] = x; s }` と書くと「[BUG] 証拠: インスタンスがありません: Show[Q]」。\n- --repl で `let t = #A(MkN(1)) == cn` を入力すると、[BUG] を出して終了コード 3 で終わり、残りの入力は処理されない。\n\nEq のない型を混ぜた生成器(ref/eq2/gen3.py、種 4)では、2,000 本のうち 283 本が [BUG] になった。\n\n該当するコード: 試作 wt/diktor/lib/elab.ml の 3983 行と 3999 行(`if gen then Unify.settle_deferred`)、3995 行、4008 行、4027 行(gen によらない finish_binding_dicts)、4045〜4049 行。リポジトリの keleut-front では elab_bind.rs の 190 行と 210 行。\n\n1.2 節の 2,500 本で見つからなかったのは、gen-eq.py の作る型がすべて Eq を持つからである。11.3 節の対策「証拠は、行が閉じるまで作らない」も、閉じた後で未判定の型を防がない。\n入力は ref/eq2/a/y/、a/x/、a/t7.kel、a/r1.txt にある。",
+            "fix": "穴を解く前に、その範囲の保留のうち、もう開いていないものを必ず判定する。案 1: gen:false でも、finish_binding_dicts の前に、閉じたか先頭の決まった保留だけを判定し、まだ開いているものは一覧に戻す。案 2: 判定していない保留がある範囲の穴は、gen:false では解かず、外側の束縛か宣言の終わりに回す。どちらも【推論】、未試作。4.1 節、D647、4.2 節の呼び出し箇所の一覧、11.3 節の対策を、選んだ案に合わせて直す。4.4 節の試験に上の 6 つの形と対話的な実行の例を足す。乱数の試験に Eq のない型と関数型を混ぜ、[BUG] が 0 件であることを M142 の完了の条件に入れる。"
+          },
+          {
+            "section": "4.3 節(§12.5 に足す文)",
+            "severity": "major",
+            "problem": "足す文のただし書きは、「比較する型が、内側の束縛で一般化する型変数か、内側の束縛の型パラメータを含むときは、その束縛の終わりに判定する」と書く。しかし試作が保留するのは、比較する型の全体ではなく、それを分解して出てきた開いた行の部分である。比較する型がタプルなどで、開いた行と内側の型変数が別の要素にあるとき、文のとおりなら拒否、試作では受理になる。",
+            "evidence": "【実測】k1.kel の全文:\nlet f(a) = {\n  let w = a.x\n  let g[T: Eq](k: T): Boolean = Some((a, k)) == Some((a, k))\n  let b: {x: Int32} = a\n  g(1)\n}\necholn(show(f({x = 1})))\n\n比較する型は Option[({x: _A extends _R1}, T)] で、内側の束縛 g の型パラメータ T を含む。文のとおりなら g の終わりに判定し、a の行が開いているので型エラーになる。bin-v2 は受理して true を出力する(--via-ir も同じ)。\n\n型パラメータのない形も同じである。c1.kel は、3 行目を `let g(k) = (a, k) == (a, k)` にしたもので、k は g で一般化する型変数である。これも受理されて true になる。\n入力は ref/eq2/a/ の k1.kel、mm.kel と a/x/c1.kel にある。",
+            "fix": "判定の対象を、比較する型の全体ではなく、行変数を含む部分の型として書く。例:「比較する型の中の、行がまだ決まっていないレコード型とヴァリアント型は、それぞれ、その比較を含む宣言か式文の終わりまで待って判定する。ただし、その部分の型が、内側の束縛で一般化する型変数か、内側の束縛の型パラメータを含むときは、その束縛の終わりに判定する」。k1.kel と c1.kel を受理の例として、`#A(k) == #A(k)` のように行の中に内側の型変数がある形を拒否の例として、4.4 節に足す。"
+          },
+          {
+            "section": "4.1 節(D646)、4.3 節(§12.5 に足す文)",
+            "severity": "minor",
+            "problem": "モジュールの本体の扱いが書かれておらず、文と試作が食い違う。LangSpec では `module M { … }` が 1 つのトップレベルの宣言なので、「その比較を含むトップレベルの宣言の終わりまで待つ」を文字どおりに読むと、モジュールの終わりまで待つことになる。試作は、モジュールの中の宣言ごとに判定する。",
+            "evidence": "【実測】m1.kel の全文:\nlet id[T](x: T): T = x\nmodule M {\n  let o = id(#A)\n  let e = o == o\n  let d: #A = o\n  pub let g(): Boolean = e\n}\necholn(show(M.g()))\n\nbin-v2 は「! m1.kel:4:11: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません(行が閉じていません)」で拒否する。比較を含むトップレベルの宣言 M の終わりでは、o の行は閉じている。\n\nLangSpec の 966 行と 2243 行は、トップレベルとモジュールの本体を別のものとして並べている。\n\n対照として、同じ `let o`、`let e`、`let d` の 3 行をトップレベルの `with n = k()` の後ろに置くと受理され、true になる(w1.kel)。こちらは、後ろの文が無名関数の本体になるので、規則と矛盾しない。4.4 節の試験には、どちらの形もない。\n入力は ref/eq2/a/y/m1.kel と a/z/w1.kel にある。",
+            "fix": "4.1 節、D646、§12.5 の文を、「トップレベルかモジュールの本体の宣言、またはトップレベルの式文の終わり」のように直す。4.4 節に、m1.kel(拒否)と w1.kel(受理)を足す。"
+          }
+        ],
+        "checked": "使ったもの: bin-v5 と bin-v2 の Diktor(構文木の評価、--via-ir、--type-check、--repl)、試作と keleut-front のソース。作業場所は ~/keleut-runs/261217-plan/ref/eq2/。keleut の実行はしていない(型検査は Diktor だけが直っているため)。\n\n1. 受理されるはずのプログラムの生成(gen2.py)。gen-eq.py を広げ、入れ子の一般化する内側の関数、型パラメータ([T]、[T: Eq])、内側の let rec、with の後ろの文、ハンドラの操作節と本体、インスタンスのメソッド、モジュール、トップレベルの値、パターンの let、無名関数を混ぜた。開いた行は、すべて同じ宣言の中で閉じる。種 3 の 25,000 本は全件が受理され、出力は独立に計算した答えと一致した。変更の前に受理された 12,153 本の実行結果は同じで、--via-ir との違い、[BUG]、曖昧性エラーの増加は 0 件だった。種 2 の 8,000 本では 124 本が拒否されたが、調べた 4 本は、どれも生成器が行や型を決めていなかったもの(生成器を直した後の種 3 では 0 件)。受理された分に違いはなかった。\n\n2. Eq のない型を混ぜた生成(gen3.py、2,000 本)。誤って受理したものは 0 件。283 本が [BUG](1 件目の指摘)。\n\n3. 行を閉じない生成(gen4.py、3,000 本)。変更の前に受理されたものが拒否に変わった例は 0 件。前後とも拒否の 1,530 本のうち、17 本で診断の位置が変わった。全文を見た 2 本は、比較が 2 つ以上あり、先の比較の行が後で閉じたために、別の比較が報告されたものだった。残りは診断の文だけを見た。\n\n4. 手書きの例。再帰群と型パラメータ、型クラスの前提つきのインスタンスとメソッド自身の制約、前の宣言の穴を後の宣言で解く形、数値リテラルの既定化、`_F[_A]` への Show は、[BUG] の件を除いて問題がなかった。\n\n5. --repl。`:type` と入力の結果は一致した。型エラーの後の入力にも影響は残らなかった。[BUG] のときだけ、セッションが終わる。\n\n6. 時間(--type-check、1 回の測定)。保留 8,000 個だけなら 3.6 秒、その後に一般化する let を 8,000 個並べると 6.5〜6.7 秒。行を注釈で閉じた入力は 0.22 秒である。ただし、`id(None)` の比較を並べた似た入力は、変更の前でも 2.75 秒と 6.16 秒かかる。前からある二乗と同じ程度なので、指摘にはしなかった。外側の 1 つの値を 8,000 個の内側の関数で比べる形は 0.88 秒(注釈つきは 0.06 秒)。60 段の入れ子の最も内側に 4,000 個の比較を置く形は 0.08 秒。"
+      }
+    },
+    {
+      "k": "rest2",
+      "r": {
+        "findings": [
+          {
+            "section": "5.2(D652、行のエイリアスの位置)、M144",
+            "severity": "major",
+            "problem": "試作の is_row_alias は、モジュールが自分で宣言した通常の型エイリアスを、最上位にある同じ綴りの EffectRow エイリアスと取り違える。そのため、いま正しく動くプログラムを誤って拒否する。原因は、エフェクト位置用の find_alias を使っていることである。find_alias は find_row_alias を先に試し、resolve_con の結果が EffectRow でなければ、resolve_con_global の結果で引き直す。一方、ヴァリアント型の要素と extends の右は、型として(resolve_con で)解決される。5.2 節の「書かれた名前の宣言のカインドで行う」は、どちらの解決を使うかを書いていない。試作に合わせて Rust にも移植すると、両方の実装が同じ誤りを持ち、kf ペアでは検出できない。",
+            "evidence": "【実測】~/keleut-runs/261217-plan/ref/rest2/t/b14.kel:\ntype O: EffectRow = {Print}\nmodule M {\n  pub type O = #B | #C\n  pub let f(x: #A | O): Int32 = x match { case #A => 1 case #B => 2 case #C => 3 }\n}\necholn(show(M.f(#B)))\nbin-v5/diktor は 2 を出して終了コード 0。bin-v2/diktor は「! b14.kel:4:16: 型エラー: ヴァリアント型の要素に EffectRow の型エイリアスは書けません」で 1。\nレコード側の b13.kel(モジュール内の type O = {b: Int32} と {a: Int32 extends O})も、bin-v5 は 3 を出して 0、bin-v2 は「extends の右に EffectRow の型エイリアスは書けません」で 1。どちらも最上位の type O を消すと bin-v2 で通る。\n該当コードは wt/diktor/lib/elab.ml:1322-1327(is_row_alias)、1329-1336(find_row_alias)、1350-1362(find_alias)。LangSpec.md:1783 は、EffectRow でないモジュールの宣言が外側の名前を隠さないのを、エフェクト行を書く位置に限っている。",
+            "fix": "find_alias を使わず、elab_type と同じ解決で調べる。つまり Decls.resolve_con (intern n) で得た名前だけで Decls.aliases を引き、al_kind が EffectRow かどうかを見る。5.2 節に「型として解決した宣言のカインドで判定する。エフェクト位置用の引き直しは使わない」と書く。受理のままの試験に b13.kel と b14.kel を足す。"
+          },
+          {
+            "section": "7.1(D656 の 2 と 3)、M147",
+            "severity": "minor",
+            "problem": "動的な辞書のメソッド呼び出しでは、メソッド自身の制約の辞書(own)を、個数の制限なしにオペランドスタックへ積む。配列にまとめるのは通常の引数だけである。ところが手順 3 は、同時に積む値の最大数を 64 個で打ち切って数える。own と引数の合計が 64 を超えると見積もりが足りず、論理的な深さの内側で RangeError が残る。7.1 節の手順 2 は「メソッド」も直すとし、手順 3 は「64 個まで」としているので、計画のまま実施しても直らない。",
+            "evidence": "【実測】生成器 ~/keleut-runs/261217-plan/ref/rest2/w/gen3.py(引数は own の辞書 D 個、生かす値 K 個、引数 A 個、段数)。d80.kel は D=80、K=1、A=30 の 104 万段で、KSPIKE_FIX=64 bin-v2/keleut run --backend wasm d80.kel は「内部エラー: RangeError: Maximum call stack size exceeded」の 70。--backend interp は 1040000 を出して 0。D=78、79、80 で失敗し、D=72、76、81〜85、90 では通った。D=80 は変更の前の bin-v5 でも 70 なので、退行ではなく直し残しである。\nコードは wt/rustkeleut/crates/keleut-wasm/src/func.rs:2035-2040 と 2630-2635(own を 1 個ずつ get で積み、その後で push_args)、459 行からの pushed_max(m.min(new_fixed_max()) + 4)。見積もりの不足が原因であることは、コードと失敗の範囲からの【推論】。",
+            "fix": "pushed_max で、CallMethod と TailCallMethod は実際に積む数(辞書 1 + own の全数 + min(引数, 32) + 1)を、打ち切らずに数える。または、own も 32 個を超える分を配列にまとめて渡す。後者なら、個数の上限(V323)の扱いも引数とそろう。7.1 節の試験に、own が 78〜80 個で引数が 30 個の、動的な辞書のメソッド呼び出しを含む深い再帰を足す。"
+          },
+          {
+            "section": "5.3(D654)、M145",
+            "severity": "minor",
+            "problem": "縮めたキーの種類は有限だが、型引数の個数か、行に足すラベルの個数の指数になりうる。そのため、いま一瞬で終わる型検査が、新しい手順では数十秒かかる例がある。計画は「必ず止まる」とだけ書き、キーが指数の大きさになる問題(V321)を解消すると説明している。キーの大きさは解消するが、キーの個数が指数になる形が新しくできる。",
+            "evidence": "【実測】生成器 ~/keleut-runs/261217-plan/ref/rest2/e/g.py。\n(1) newtype N[E] = MkN(N[{E0 extends E}], ..., N[{En-1 extends E}], () => {} @ E) を MkN(_, ..., _) で受ける形。ラベルの部分集合がすべてキーになる。--type-check の時間は、bin-v5 が n によらず 0.01 秒、bin-v2 が n=14 で 0.31 秒、16 で 1.50 秒、18 で 7.52 秒、20 で 38.2 秒。\n(2) 型引数 n 個の newtype が、2 個の入れ替えと巡回で再帰する形。bin-v5 は 0.01 秒、bin-v2 は n=16 で 0.21 秒、18 で 1.03 秒、20 で 5.58 秒。\n幅がこの規模の再帰する型は実用のコードでは考えにくいので minor とした。",
+            "fix": "1 回の判定で調べるキーの個数に上限(たとえば 1,000 個)を置き、超えたら「値を持つ」とみなして打ち切る。誤るとしても余分な警告の側で、再帰する型の扱いと同じく安全な向きである。上限は両方の実装で同じ値と同じ数え方にし、警告の有無をそろえる。5.3 節の「必ず止まる」の段落に上限を書き、試験に (1) の n=20 を timeout 付きで足す。"
+          }
+        ],
+        "checked": "計画の全文と、patches の rust.diff、diktor-all.diff のうち exhaust、elab(行のエイリアスと Heap)、parser、show の部分を読み、次を bin-v2 で実測した。材料は ~/keleut-runs/261217-plan/ref/rest2/ にある。\n\n空型の判定:\n- 止まらない例は見つからなかった。宣言の中で newtype を部分適用して渡す形(N[C[F]] など)は型エラーになるので、高カインドの引数は再帰で伸びない【型エラーは実測、伸びないことは推論】。F[E] の形の行は、キーの上で 1 種類にまとまる【推論】。\n- 循環の多い newtype の鎖 1,000 段は 0.02 秒。\n- 「値を持たない」と誤る例は、コードを読んだ範囲では見つからなかった。行の末尾が型変数の形、ラベルの重なり、行の共用は推論だけで、乱数による比較はやり直していない。\n\n行のエイリアス:\n- 修飾名、引数付き、入れ子のヴァリアントとレコード、途中の要素、型パラメータによる隠蔽(関数、newtype、型エイリアス)、型引数を通す形、エフェクト行の extends は、報告した 1 件を除いて計画どおりだった。注釈のない type P = O は、前から宣言の側で拒否される。\n\nWasmGC(KSPIKE_FIX=64、104 万段の再帰、または深さの上限までの再帰):\n- レコード、組の入れ子、クロージャの捕捉、静的と動的なメソッド呼び出し、辞書 64 個、値の呼び出し、ハンドラ式(resume が末尾、末尾でない、return 節、cancel 節)、継続を捕捉する節のあるプログラム、引数 40 個の関数、コンストラクタを、生かす値 40〜154 個と幅 4〜64 の組み合わせの一部で走らせた。RangeError は、報告したメソッド自身の辞書の形だけだった。すべての組み合わせは走らせていない。\n\n6 節: 高階関数、newtype の引数、ヴァリアントの行、ハンドラ型の引数など 8 例の表示が、規則のとおりだった。\n\n確かめていないこと: 5.1 節の import、#V の二重適用、7.2 節は、差分か本文を読んだだけで走らせていない。8 節と Rust の型検査(試作なし)は対象にしていない。"
+      }
+    },
+    {
+      "k": "read2",
+      "r": {
+        "findings": [
+          {
+            "section": "4.2 節(settle_deferred を呼ぶ箇所、「診断の変化は 2 つある」)、4.1 節、11.3 節",
+            "severity": "major",
+            "problem": "4.2 節は、settle_deferred を呼ぶ箇所を「どれも、曖昧性の検査と一般化の前に置く」と書く。しかし試作の「宣言の終わり」の呼び出しは、曖昧性の検査、既定化、型の表示の後にある。試作の順で作ると、保留を判定したときに型変数へ付いた制約が、その宣言の曖昧性の検査を通り抜け、後の関係のない宣言の位置で報告される。拒否する宣言の型も、エラーの前に標準出力へ出る。計画は本文と試作のどちらが正しいかを書いておらず、Rust は試作がないので、Diktor に試作を移し Rust を本文どおりに作ると、2 つの実装の診断が割れる(割れるという点は推論)。「診断の変化は 2 つ」も足りない。",
+            "evidence": "spike/patches/diktor-all.diff の process_decls の末尾。settle_deferred ~since:0 は check_number_ranges の後にあり、DLet の枝の check_ambiguity ~all:true、default_numerics、show_binding は、それより前に済んでいる。keleut-front の decl.rs:1405-1406 も、枝の中で曖昧性の検査と既定化をする同じ並びである。\n\n【実測】amb.kel の全文:\nlet id[A](x: A): A = x\nlet e = {\n  let n = id(None)\n  let v = id(#A(n))\n  let s = v == v\n  v match { case #A(_) => 1 }\n  s\n}\necholn(show(e))\nbin-v5 は 5:11「行が閉じていません」。bin-v2 は「amb.kel:9:1: 型エラー: 曖昧な制約: Eq を満たす型が決まりません」で、原因の 5:11 でなく、次の式文の位置になる。\n最後の行を `newtype Q = Q`、`let z = 1`、`echoln(\"hi\")` に替えると(ambnt.kel)、bin-v2 の --type-check は e、z、式文の型を表示した後、ファイルの終わりで 5:11 のエラーを出す。\n同じ本体を関数 `let f() = { … }` にすると(ambfn.kel)、その宣言で 5:11 になる。\n`let o = id(#A)` の後の `let e = o == o` は、bin-v2 の --type-check では `e : Boolean` を出してから 3:9 のエラーになる。bin-v5 は `e` の行を出さない。",
+            "fix": "宣言の終わりの判定は、DLet、DLetRec、DInstance の枝で、曖昧性の検査、既定化、型の表示より前に置くと明記する。試作はこの順になっていないことも書く。試作を直し、1.2 節の比較を取り直す。診断の変化の一覧に、「行が閉じていません」が「曖昧な制約」や「インスタンスではありません」に変わる形を足す。amb.kel と ambnt.kel を class_defer.t に入れ、エラーの位置と標準出力を両方の実装で固定する。"
+          },
+          {
+            "section": "10.2 節の M145 の完了の条件、5.3 節、材料の spike/refute/fuzz-empty.py",
+            "severity": "major",
+            "problem": "「fuzz-empty.py で『持たない』の誤りが、両方の実装で 0」は、keleut では何も確かめずに満たされる。初稿の perm.py への指摘(tests-2)と同じ穴で、直ったのは perm.py だけである。この台本は `BIN --type-check FILE` で起動し、keleut はこの形を受け付けない。さらに「持たない」の誤りは変更の前の Diktor でも 0 なので、この条件だけでは修正が入ったことも分からない。",
+            "evidence": "fuzz-empty.py:3 は NEW を bin-small/diktor、OLD を bin-v5/diktor に固定し、108-109 行の run() は [b,'--type-check',f] を起動する。\n【実測】NEW だけを bin-v5/keleut(未修正)に替えた写しを 1 60 で実行すると、keleut が使い方の表示を返し、{'prog': 60, 'rej': 60, 'q': 0, 'falseempty': 0, 'extra': 0, …}。NEW を bin-v2/diktor にすると {'prog': 60, 'rej': 25, 'q': 420, 'un': 123, 'falseempty': 0, 'extra': 0, 'old_extra': 3, 'old_false': 0}。",
+            "fix": "台本を、バイナリを引数で受け取り、keleut は compat-diktor で起動する形に直す。完了の条件は「問い合わせの数が 0 でなく、『持たない』の誤りが 0、余分な警告も 0。変更の前の版では余分な警告が 0 でない」にする。gen-eq.py も NEW が古い試作(bin-eq)に固定されているので、同じように引数にする。"
+          },
+          {
+            "section": "8 節の表(gen_alias.t)と、5.2 節で §18.4 に足す除外",
+            "severity": "major",
+            "problem": "gen_alias.t の作り方が、計画の中で両立しない。5.2 節は、§18.4 の除外に「§3.3 が EffectRow のエイリアスを許さない位置」を足す。ヴァリアントの末尾と extends の右は、この除外に入る。一方 8 節は、その 2 つの位置を作って V316 を検出すると書き、同じ欄で「仕様が除く位置は作らない」とも書く。また「type Id[A] = A を通す形」を値束縛の注釈に作ると、修正の後の処理系でも組が割れる。",
+            "evidence": "本書 370 行、511 行、536 行。\n【実測】id1.kel:\ntype Id[A] = A\nlet f[R](x: #A | Id[R], y: () => Unit @ R): Int32 = 1\nbin-v5 も bin-v2 も「2:13: 型エラー: ヴァリアント型の要素になれない型です: ς1」。Id[R] を R に替えると、どちらも受理する。\n`let f[R](x: {a: Int32 extends Id[R]}): Int32 = 1` も同じで、どちらも「extends の右は行かレコード型でなければなりません」、R なら受理である。\nLangSpec §3.3 は、値束縛の注釈での使い方をカインドの手がかりにしないと定め、`@ Id[E]` をエラーの例に挙げている。§18.4 の除外の一覧に、この形はない。",
+            "fix": "ヴァリアントの末尾と extends の右は、§18.4 の組としてではなく、「空でない行なら、エイリアスを書いた側も展開した側も拒否」を確かめる別の組として作る、と書き分ける。Id を通す形は、カインドが型宣言のグループで決まる位置(`type V[R] = #A | Id[R]` を閉じた行で使う形など)か、Type の引数に限る。§18.4 の除外に、カインドが Type に決まったエイリアスへ行を渡す形を足すかどうかも決める。"
+          },
+          {
+            "section": "4.1 節、4.3 節(§12.5 と §6.2 に足す文)、D646",
+            "severity": "minor",
+            "problem": "「トップレベルの宣言か式文の終わり」では、モジュールの本体の扱いが決まらない。モジュールはトップレベルの宣言の 1 つなので、文のとおりに読むと、モジュールの終わりまで待つことになる。試作は、モジュールの中の宣言ごとに判定する。§6.2 の改訂文は「制約を要求した宣言の終わりまで」とだけ書き、トップレベルの式文が区切りになることを落としている。",
+            "evidence": "【実測】mod1.kel:\nlet id[A](x: A): A = x\nmodule M {\n  let o = id(#A)\n  let e = o == o\n  let d: #A = o\n}\necholn(\"ok\")\nbin-v2 は「4:11: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません」。module M の終わりには、o の行は閉じている。\nelab.ml の process_decls は、module を平坦化した後の宣言ごとに settle_deferred を呼ぶ。LangSpec §18.2 は「トップレベル、モジュールの本体、ブロックの中」と分けて書いている。\n式文が区切りになることは、spike/measure/p3.kel がトップレベルの式文 show(a) の終わりで拒否されることで確かめた。",
+            "fix": "規則と §12.5 の文を「トップレベルかモジュールの本体の宣言、またはトップレベルの式文の終わり」にする。§6.2 の文にも式文を入れる。4.4 節の拒否のままの例に、モジュールの中の形を足す。"
+          },
+          {
+            "section": "7.1 節の「試験」の 2 つ目の項目",
+            "severity": "minor",
+            "problem": "「154 個と 33 個の引数」の再帰は「前の版では RangeError になる」と書いてあるが、段数の指定がない。1 つ上の項目と同じ 100 万段(生成器の既定値も 100 万)で作ると、変更の前の版でも通るので、引数の側の変更を検出しない試験になる。",
+            "evidence": "【実測】gen-wasm.py K=154 W=33 m=args cond=1 を bin-v5/keleut run --backend wasm で実行した。\n- N=1,000,000: 1000049、成功\n- N=1,040,000: RangeError、終了コード 70。bin-v2(KSPIKE_FIX=64)は 1040049、終了コード 0\n150 個と幅 64 の組、150 個と 64 引数の perform は、100 万段でも変更の前に RangeError になった。\n段数の既定値は、gen-wasm.py の __main__ の a.get('N',1000000) である。",
+            "fix": "3 つの試験に、段数と形を書く。例: 「幅の広い値は最後の 50 段だけで作る形(cond=1)。154 個と 33 個の引数は 104 万段、ほかの 2 つは 100 万段以上」。変更の前の版で落ちることを確かめてから固定する、という 1 文も足す。"
+          }
+        ],
+        "checked": "計画の全文、refute/result.json の 34 件と判定、patches/ の 2 つの差分(diktor-all.diff と rust.diff)、LangSpec の関係する節(§3.3、§6.2、§12.5、§13.1、§15、§16.1、§18)、IRSpec の 1 節と 7.5 節、7.6 節を読んだ。実行したのは bin-v5 と bin-v2 である。\n\n【34 件の指摘の反映】1 件ずつ照らした。34 件とも、対応する節に反映されている。ただし tests-2 と同じ穴が fuzz-empty.py に残っている(指摘 2)。12.2 節の件数(28 件と 6 件)と、表の 6 行も合う。\n\n【走らせ直して計画と合ったもの】\n1. #Red == c、4.1 節の g と f の例: 受理に変わる\n2. 宣言をまたぐ o == o、p3.kel、blk4.kel、x == #A: 拒否のまま\n3. in1〜in3、stmt2、rec、topstmt、blk3、p1、p4、p5: 受理に変わる\n4. var1、ts1、ta1、eqxy: 受理に変わる\n5. loc1〜loc7 の診断の位置: 変更の前と同じ。表示する型だけが変わる\n6. gen-eq.py の種 11、2,500 本(NEW を bin-v2 に替えた): 849 本と 320 本が一致。出力の違いも内部エラーもなし\n7. perm.py の種 1: Diktor は 60 組だけ試し、552 本すべて受理、割れる組 0。未修正の keleut は 20 組で、割れる組が 13\n8. imp.sh: 17 個とも import エラー。import M、Eq、Show は通る\n9. レビューの full2、help、restart、std_shadow_width、heap1、heapvariant、h、variant、box、xy\n10. #V(())(42) と #V()(42) の拒否、(#V)(42)、{ #V }(42)、(Some)(42) の受理\n11. Heap と Print の 3 つの診断の文言、Heap[Int32] の受理\n12. idrow、idrec、extO の受理、wrow2 と a1b の拒否\n13. n1、n3、n7 が止まること。fuzz-empty.py は 60 本だけ試し、誤りも余分な警告も 0\n14. apply、skip、same の表示\n15. 3.3 節の比較の順序の 2 例。da.kel は --max-depth 51 でエラー、52 で成功\n16. 型検査のメモリ: 500 個で 40 から 35 MiB、3,000 個で 250 から 45 MiB\n17. Wasm: d90 は前から成功。d100、infc、150 個と幅 64 の組とレコードと perform、300 引数の 19 万段(--max-depth 200000)は、前が RangeError で、後は想定どおり\n18. 10,001 ケースのヴァリアントの等値比較: 変更の前の版で「Requested length 10001」の拒否\n19. bin-v5 の 2 つのバイナリは、リポジトリのビルドとバイト単位で同じ。kir-m140/ も実在する\n\n【攻めて問題が出なかった点】\n- Wasm で計画にない形(2 つの組を続けて作る形、クロージャ、ハンドラ式、メソッド自身の制約 60〜250 個)の 104 万段は、どれも成功した。\n- 高カインドの引数でキーを無限に増やす例は作れなかった。部分適用が型エラーになるためである。\n- D642〜D661、V312〜V335、M141〜M150、P306〜P314 の相互参照、次に空いている番号、2.4 節の過去の文書の行番号に、ずれは見つからなかった。\n\n【確かめていないもの】\n- 24 段の連鎖の 412 MB。自作の連鎖では 33 MiB で再現しなかった。元の入力とは形が違う。\n- 制約 998 個の例、組の構築時間、bench/ の比較、1,480 本の比較、dune runtest の結果。\n- Rust の型検査の実装(試作がない)。\n\n【制約から外れた点】\n- perm.py は並列 6 のまま走らせた。\n- perm.py と imp.sh は、一時ファイルを作業場所の外(mktemp の場所)に作った。\n- 台本をまとめて走らせた外側の timeout が 60 を超えたものがある(590 と 110)。中の 1 回ごとの実行は 60 以下である。\n- ulimit -v を付けずに走らせた Diktor の短い例がある。\nリポジトリと wt は変更していない。"
+      }
+    }
+  ],
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Recheck"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "eq2",
+      "phaseIndex": 1,
+      "phaseTitle": "Recheck",
+      "agentId": "aa537c7f668296689",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797489274139,
+      "queuedAt": 1797489274135,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "使ったもの: bin-v5 と bin-v2 の Diktor(構文木の評価、--via-…",
+      "promptPreview": "あなたは修正計画の再検証の担当。対象は /home/sumito3478/repo/keleut/doc/log/261217-2-plan.md(自作言語 Keleut。OCaml の diktor/ と Rust の rustkeleut/)。初稿への指摘(doc/log/261217-2-spike/refute/result.json)を受けて書き直した版である。まず全文を読む。仕様は doc/LangSpec.md、doc/IRSpec.md。\n直した試作: ~/keleut-runs/261217-plan/bin-v2/diktor と bin-v2/keleut(Wasm は環境変数 KSPIKE_FIX=64 を付けて走らせる。型検査は Diktor だけが直っている)。変更の前: ~/keleut-runs/261216-plan/bin-v5/{diktor,kele…",
+      "promptFramed": true,
+      "lastProgressAt": 1797490257596,
+      "tokens": 206146,
+      "toolCalls": 28,
+      "durationMs": 983457,
+      "resultPreview": "{\"findings\":[{\"section\":\"4.1 節(D647)、4.2 節(D648、settle_deferred の呼び出し箇所)、4.4 節、11.3 節\",\"severity\":\"blocker\",\"problem\":\"一般化しない let(パターンの let も同じ)の中で、保留した行が閉じるか先頭が決まり、その型が制約を満たさないと、型エラーでなく [BUG] で終わる(終了コード 3)。計画では、一般化しない束縛で settle_deferred を呼ばない。一方 finish_binding_dicts は gen:false でも solve_holes を呼ぶ。このため、閉じたがまだ判定していない型の証拠を作りにいく。D647 が穴に残すのは、まだ開いている型だけである。対話的な実行では、この入力 1 つでセッション全体が終わる。変更の前は、どの例も位置つきの…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "rest2",
+      "phaseIndex": 1,
+      "phaseTitle": "Recheck",
+      "agentId": "aaa2c687218ded773",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797489274139,
+      "queuedAt": 1797489274135,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "計画の全文と、patches の rust.diff、diktor-all.diff のうち …",
+      "promptPreview": "あなたは修正計画の再検証の担当。対象は /home/sumito3478/repo/keleut/doc/log/261217-2-plan.md(自作言語 Keleut。OCaml の diktor/ と Rust の rustkeleut/)。初稿への指摘(doc/log/261217-2-spike/refute/result.json)を受けて書き直した版である。まず全文を読む。仕様は doc/LangSpec.md、doc/IRSpec.md。\n直した試作: ~/keleut-runs/261217-plan/bin-v2/diktor と bin-v2/keleut(Wasm は環境変数 KSPIKE_FIX=64 を付けて走らせる。型検査は Diktor だけが直っている)。変更の前: ~/keleut-runs/261216-plan/bin-v5/{diktor,kele…",
+      "promptFramed": true,
+      "lastProgressAt": 1797490846256,
+      "tokens": 197058,
+      "toolCalls": 36,
+      "durationMs": 1571452,
+      "resultPreview": "{\"findings\":[{\"section\":\"5.2(D652、行のエイリアスの位置)、M144\",\"severity\":\"major\",\"problem\":\"試作の is_row_alias は、モジュールが自分で宣言した通常の型エイリアスを、最上位にある同じ綴りの EffectRow エイリアスと取り違える。そのため、いま正しく動くプログラムを誤って拒否する。原因は、エフェクト位置用の find_alias を使っていることである。find_alias は find_row_alias を先に試し、resolve_con の結果が EffectRow でなければ、resolve_con_global の結果で引き直す。一方、ヴァリアント型の要素と extends の右は、型として(resolve_con で)解決される。5.2 節の「書かれた名前の宣言のカインドで行う」は、どちらの…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "read2",
+      "phaseIndex": 1,
+      "phaseTitle": "Recheck",
+      "agentId": "ac15a324ce295bf7e",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797489274139,
+      "queuedAt": 1797489274135,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "計画の全文、refute/result.json の 34 件と判定、patches/ の …",
+      "promptPreview": "あなたは修正計画の再検証の担当。対象は /home/sumito3478/repo/keleut/doc/log/261217-2-plan.md(自作言語 Keleut。OCaml の diktor/ と Rust の rustkeleut/)。初稿への指摘(doc/log/261217-2-spike/refute/result.json)を受けて書き直した版である。まず全文を読む。仕様は doc/LangSpec.md、doc/IRSpec.md。\n直した試作: ~/keleut-runs/261217-plan/bin-v2/diktor と bin-v2/keleut(Wasm は環境変数 KSPIKE_FIX=64 を付けて走らせる。型検査は Diktor だけが直っている)。変更の前: ~/keleut-runs/261216-plan/bin-v5/{diktor,kele…",
+      "promptFramed": true,
+      "lastProgressAt": 1797490464021,
+      "tokens": 271133,
+      "toolCalls": 39,
+      "durationMs": 1189217,
+      "resultPreview": "{\"findings\":[{\"section\":\"4.2 節(settle_deferred を呼ぶ箇所、「診断の変化は 2 つある」)、4.1 節、11.3 節\",\"severity\":\"major\",\"problem\":\"4.2 節は、settle_deferred を呼ぶ箇所を「どれも、曖昧性の検査と一般化の前に置く」と書く。しかし試作の「宣言の終わり」の呼び出しは、曖昧性の検査、既定化、型の表示の後にある。試作の順で作ると、保留を判定したときに型変数へ付いた制約が、その宣言の曖昧性の検査を通り抜け、後の関係のない宣言の位置で報告される。拒否する宣言の型も、エラーの前に標準出力へ出る。計画は本文と試作のどちらが正しいかを書いておらず、Rust は試作がないので、Diktor に試作を移し Rust を本文どおりに作ると、2 つの実装の診断が割れる(割れるという点は推論)。「診断の変化…"
+    }
+  ],
+  "totalTokens": 674337,
+  "totalToolCalls": 103
+}

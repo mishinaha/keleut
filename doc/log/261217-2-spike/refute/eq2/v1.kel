@@ -1,0 +1,5 @@
+let f(c: #A | #B) = {
+  let ok = [1] == [1]
+  let b = fn(x) => x == #A
+  b(c)
+}

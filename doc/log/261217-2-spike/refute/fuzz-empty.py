@@ -1,6 +1,6 @@
 import random,sys,subprocess,os,re
 H=os.path.expanduser('~/keleut-runs/')
-NEW=H+'261217-plan/bin-small/diktor'; OLD=H+'261216-plan/bin-v5/diktor'
+NEW=os.environ.get('NEW') or H+'261217-plan/bin-v3/diktor'; OLD=H+'261216-plan/bin-v5/diktor'
 # types: ('never',),('int',),('var',a),('con',i,args),('app',f,t),('rec',[(l,t)],tail),('var_',[(l,t)],tail),('arr',)
 # row: ('row',((l,t),..),tail) tail None or ('rv',name)
 def gen(rng):
@@ -106,7 +106,7 @@ def model(ds,defs,q,depth):
     return inh(q,depth)
 st=dict(prog=0,rej=0,q=0,un=0,falseempty=0,extra=0,old_extra=0,old_false=0,to=0,big=0)
 def run(b,f):
-    p=subprocess.run(['timeout','10',b,'--type-check',f],capture_output=True,text=True); return p
+    p=subprocess.run(['timeout','10',b]+(['compat-diktor'] if os.path.basename(b).startswith('keleut') else [])+['--type-check',f],capture_output=True,text=True); return p
 def main(seed0,N):
     for s in range(seed0,seed0+N):
         rng=random.Random(s); ds,defs,qs=gen(rng)

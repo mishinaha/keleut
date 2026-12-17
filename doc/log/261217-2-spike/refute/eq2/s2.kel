@@ -1,0 +1,6 @@
+newtype N = MkN(Int32)
+let f(c: #A(N) | #B) = {
+  let r = #A(MkN(1)) == c
+  r
+}
+echoln(show(f(#B)))

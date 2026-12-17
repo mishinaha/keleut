@@ -1,0 +1,4 @@
+newtype N = MkN(Int32)
+let id[T](x: T): T = x
+let (o, e) = { let o = id(#A(MkN(1))); let z = (o, o == o); let d: #A(N) = o; z }
+echoln(show(e))

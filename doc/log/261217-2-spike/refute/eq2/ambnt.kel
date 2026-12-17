@@ -1,0 +1,11 @@
+let id[A](x: A): A = x
+let e = {
+  let n = id(None)
+  let v = id(#A(n))
+  let s = v == v
+  v match { case #A(_) => 1 }
+  s
+}
+newtype Q = Q
+let z = 1
+echoln("hi")

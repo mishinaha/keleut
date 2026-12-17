@@ -1,0 +1,4 @@
+newtype N = MkN(Int32)
+let c: #A(N) | #B = #B
+let t = #A(MkN(1)) == c
+echoln(show(t))

@@ -1,0 +1,3 @@
+let id[T](x: T): T = x
+let (o, e) = { let o = id(#A); let z = (o, o == o); let d: #A = o; z }
+echoln(show(e))

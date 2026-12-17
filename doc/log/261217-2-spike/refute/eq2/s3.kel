@@ -1,0 +1,3 @@
+newtype N = MkN(Int32)
+let f(c: #A(N) | #B) = #A(MkN(1)) == c
+echoln(show(f(#B)))
