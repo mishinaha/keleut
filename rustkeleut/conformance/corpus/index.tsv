@@ -388,6 +388,7 @@ dictionary_passing/0033-negremf.kel	dictionary_passing.t:443
 dictionary_passing/0034-capdict.kel	dictionary_passing.t:454	
 dictionary_passing/0035-eqorder.kel	dictionary_passing.t:467	
 dictionary_passing/0036-eqdup.kel	dictionary_passing.t:480	
+dictionary_passing/0037-eqmany.kel	dictionary_passing.t:492	
 dup_binding/0001-dup1.kel	dup_binding.t:8	
 dup_binding/0002-dup2.kel	dup_binding.t:19	
 dup_binding/0003-dup3.kel	dup_binding.t:30	

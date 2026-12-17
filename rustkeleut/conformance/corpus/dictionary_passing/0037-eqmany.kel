@@ -1,0 +1,8 @@
+let t = (1, 2, 3, 4, 5)
+echoln(show(t == (1, 2, 3, 4, 5)) + " " + show(t == (9, 2, 3, 4, 5)) + " " + show(t == (1, 2, 9, 4, 5)) + " " + show(t == (1, 2, 3, 4, 9)) + " " + show(t == (2, 1, 3, 4, 5)))
+let mk(a1, b1, a2, c1, a3, b2) = {a = a1 extends {b = b1 extends {a = a2 extends {c = c1 extends {a = a3, b = b2}}}}}
+let r = mk(1, "x", 2, true, 3, "y")
+echoln(show(r == mk(1, "x", 2, true, 3, "y")))
+echoln(show(r == mk(9, "x", 2, true, 3, "y")) + " " + show(r == mk(1, "x", 9, true, 3, "y")) + " " + show(r == mk(1, "x", 2, true, 9, "y")))
+echoln(show(r == mk(1, "z", 2, true, 3, "y")) + " " + show(r == mk(1, "x", 2, true, 3, "z")) + " " + show(r == mk(1, "x", 2, false, 3, "y")))
+echoln(show(r == mk(2, "x", 1, true, 3, "y")) + " " + show(r == mk(1, "y", 2, true, 3, "x")))
