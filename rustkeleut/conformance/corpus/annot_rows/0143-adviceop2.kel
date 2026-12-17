@@ -1,0 +1,4 @@
+effect A = { ask: () => Int32 }
+effect B = { ask: () => Int32 }
+let q(): Int32 @ {A, B} = perform A.ask()
+echoln(show((q() handle { case A.ask() => resume(1) }) handle { case B.ask() => resume(2) }))

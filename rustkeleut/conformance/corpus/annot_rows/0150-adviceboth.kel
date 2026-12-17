@@ -1,0 +1,7 @@
+let f(x: Int32): Int32 = x
+module M {
+  let k(x: Int32): Int32 = f(x)
+  let f(x: Int32): Int32 = x + 10
+  pub let g(x: Int32): Int32 = k(x)
+}
+echoln(show(M.g(1)))

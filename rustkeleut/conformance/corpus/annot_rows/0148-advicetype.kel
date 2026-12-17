@@ -1,0 +1,5 @@
+module M {
+  pub let f(x: Int32): Int32 = x + 1
+  pub newtype T = T(Int32)
+}
+let h(x: T): Int32 = 1

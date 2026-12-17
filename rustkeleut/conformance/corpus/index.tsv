@@ -140,6 +140,16 @@ annot_rows/0138-opprelude.kel	annot_rows.t:1620
 annot_rows/0139-lamrowtup.kel	annot_rows.t:1641	
 annot_rows/0140-lamrownest.kel	annot_rows.t:1650	
 annot_rows/0141-lamrowresume.kel	annot_rows.t:1659	
+annot_rows/0142-adviceop.kel	annot_rows.t:1673	
+annot_rows/0143-adviceop2.kel	annot_rows.t:1681	
+annot_rows/0144-advicehandle.kel	annot_rows.t:1692	
+annot_rows/0145-advicehandle2.kel	annot_rows.t:1701	
+annot_rows/0146-adviceval.kel	annot_rows.t:1712	
+annot_rows/0147-adviceval2.kel	annot_rows.t:1722	
+annot_rows/0148-advicetype.kel	annot_rows.t:1731	
+annot_rows/0149-advicetype2.kel	annot_rows.t:1741	
+annot_rows/0150-adviceboth.kel	annot_rows.t:1754	
+annot_rows/0151-adviceboth2.kel	annot_rows.t:1766	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	

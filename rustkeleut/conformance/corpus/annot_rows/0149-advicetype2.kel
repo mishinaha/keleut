@@ -1,0 +1,6 @@
+module M {
+  pub let f(x: Int32): Int32 = x + 1
+  pub newtype T = T(Int32)
+}
+let h(x: M.T): Int32 = x match { case T(n) => n }
+echoln(show(h(T(3))))
