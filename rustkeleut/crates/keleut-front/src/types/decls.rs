@@ -787,6 +787,19 @@ impl Tc {
             || self.prelude_owned("alias", c)
     }
 
+    /// 標準環境が、型の名前空間に綴り `n` の名前を持つかどうかを返す(Diktor の `std_type_name` に対応する)。
+    ///
+    /// 組み込み型、データ型、型エイリアス、エフェクトと、コンパニオン型を数える。
+    /// `module M` のコンパニオン型は `M.M` という名前で登録してあるが、`M` とだけ書いて参照できる。
+    pub(crate) fn std_type_name(&self, n: &str) -> bool {
+        let known = |s: &str| {
+            self.intern_map
+                .get(s)
+                .is_some_and(|c| self.std_type(*c) || self.prelude_owned("effect", *c))
+        };
+        known(n) || known(&format!("{n}.{n}"))
+    }
+
     fn std_class(&self, c: Oid) -> bool {
         match self.d.classes.get(&c) {
             Some(ci) => ci.ci_builtin || self.prelude_owned("class", c),

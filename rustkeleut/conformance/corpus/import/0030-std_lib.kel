@@ -1,0 +1,7 @@
+pub module M {
+  pub type Int32 = String
+  pub type Console: EffectRow = {}
+  pub let s: String = "s"
+  pub let g(x: () => Int64 @ Console): Int64 = x()
+}
+pub let echoln(s: String): Int32 = 7

@@ -1,0 +1,7 @@
+from "./lib" import M
+let f(x: M.Int32, n: Int32): M.Int32 = x + show(n + 1)
+echoln(f(M.s, 1))
+let pure(): Int64 @ M.Console = 2i64
+echoln(show(M.g(pure)))
+let out(): Unit @ Console = perform Console.write("w\n")
+out()

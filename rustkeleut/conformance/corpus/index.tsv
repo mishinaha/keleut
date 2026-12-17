@@ -581,6 +581,8 @@ import/0026-kind_main.kel	import.t:526	?
 import/0027-blk_lib_m.kel	import.t:568	?
 import/0028-blk_lib_s.kel	import.t:596	?
 import/0029-blk_lib_q.kel	import.t:624	?
+import/0030-std_lib.kel	import.t:1015	?
+import/0031-std_qual.kel	import.t:1024	?
 instance_fn_only/0001-ifo1.kel	instance_fn_only.t:7	
 instance_fn_only/0002-ifo2.kel	instance_fn_only.t:22	
 instance_fn_only/0003-ifo3.kel	instance_fn_only.t:34	

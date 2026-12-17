@@ -169,6 +169,23 @@ struct Claimer<'a> {
 }
 
 impl Claimer<'_> {
+    /// 型の名前 `name` を登録する。
+    ///
+    /// 標準環境の型、型エイリアス、エフェクトと同じ名前の型は、import を拒否する(LangSpec §15.4)。
+    /// モジュールの中ではその名前を宣言できるので、ここで調べないと、
+    /// import したファイルの中で `Int32` や `Console` が標準環境と違うものを指す。
+    fn claim_type(&mut self, tc: &Tc, name: &str, o: Oid) -> R<()> {
+        if tc.std_type_name(name) {
+            return Err(Fail::Import(
+                self.loc,
+                format!(
+                    "標準環境の型 {name} と同じ名前の型は import できません(module を import し、修飾名で書いてください)"
+                ),
+            ));
+        }
+        self.claim(ImportKind::Type, name, tc.name_of(o).to_string(), "")
+    }
+
     fn claim(&mut self, kind: ImportKind, name: &str, key: String, owner: &str) -> R<()> {
         match self.seen.get(&(kind, name.to_string())) {
             Some((k, _, _)) if *k == key => Ok(()),
@@ -198,6 +215,7 @@ impl Claimer<'_> {
 ///
 /// 同じ種類の同じ名前が別の宣言を指していれば、import エラーにする。
 /// 同じ宣言を 2 回 import するのはエラーにしない。
+/// 標準環境の型と同じ名前の型を束縛する import も、import エラーにする。
 pub(crate) fn import_claims(tc: &Tc, binds: &[Bind]) -> R<Claims> {
     let mut seen: Claims = HashMap::default();
     for (x, e, loc, src) in binds {
@@ -209,10 +227,10 @@ pub(crate) fn import_claims(tc: &Tc, binds: &[Bind]) -> R<Claims> {
         match e {
             PubEntry::Value(_, g) => c.claim(ImportKind::Value, x, gref_key(g), "")?,
             PubEntry::Type(o, cs) => {
-                c.claim(ImportKind::Type, x, tc.name_of(*o).to_string(), "")?;
+                c.claim_type(tc, x, *o)?;
                 c.ctors(tc, cs, x)?;
             }
-            PubEntry::Effect(o) => c.claim(ImportKind::Type, x, tc.name_of(*o).to_string(), "")?,
+            PubEntry::Effect(o) => c.claim_type(tc, x, *o)?,
             PubEntry::Class(o, methods) => {
                 let q = tc.name_of(*o).to_string();
                 c.claim(ImportKind::Class, x, q.clone(), "")?;
@@ -232,7 +250,7 @@ pub(crate) fn import_claims(tc: &Tc, binds: &[Bind]) -> R<Claims> {
                         PubEntry::Type(o, cs) => {
                             // module と同名の型(コンパニオン型)は module 名で型として参照できるので、型の名前としても登録する。
                             if y == x {
-                                c.claim(ImportKind::Type, x, tc.name_of(*o).to_string(), "")?;
+                                c.claim_type(tc, x, *o)?;
                             }
                             c.ctors(tc, cs, y)?;
                         }
