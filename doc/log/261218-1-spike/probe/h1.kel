@@ -1,0 +1,3 @@
+type K[A] = Int32
+let g[F[_]](y: F[Int32], x: K[F]): Int32 = x
+echoln(show(g(Some(1), 2)))

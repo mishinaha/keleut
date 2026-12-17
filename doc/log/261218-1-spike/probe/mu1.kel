@@ -1,0 +1,4 @@
+type P = Q
+type Q = P
+let f(x: Q): Int32 = x
+echoln(show(f(1)))

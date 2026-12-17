@@ -1,0 +1,4 @@
+module MutableArray {
+  pub let zet(i: Int32): Int32 = i
+}
+echoln("k")

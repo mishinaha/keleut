@@ -1,0 +1,4 @@
+type Ph[F[_]] = Int32
+newtype N[G] = MkN(Ph[G])
+let f[F[_]](n: N[F], y: F[Int32]): Int32 = n match { case MkN(k) => k }
+echoln(show(f(MkN(3), Some(1))))
