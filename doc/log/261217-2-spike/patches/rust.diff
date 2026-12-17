@@ -1,0 +1,295 @@
+diff --git a/rustkeleut/crates/keleut-front/src/types/elab.rs b/rustkeleut/crates/keleut-front/src/types/elab.rs
+index e625ce5..ee40212 100644
+--- a/rustkeleut/crates/keleut-front/src/types/elab.rs
++++ b/rustkeleut/crates/keleut-front/src/types/elab.rs
+@@ -438,16 +438,7 @@ impl Tc {
+                 && let TVar::Unbound(i) = self.cell(r).clone()
+                 && i.vlevel >= lvl
+             {
+-                let opened = self.opened_rows.clone();
+-                let mut found = false;
+-                for rv in opened {
+-                    let t = self.tvar(rv);
+-                    let t = self.repr(t);
+-                    if self.var_cell(t) == Some(r) {
+-                        found = true;
+-                        break;
+-                    }
+-                }
++                let found = self.opened_rows.iter().rev().any(|rv| self.root_cell(*rv) == Some(r));
+                 if found {
+                     let t = self.tvar(r);
+                     let e = self.row_empty;
+diff --git a/rustkeleut/crates/keleut-front/src/types/mod.rs b/rustkeleut/crates/keleut-front/src/types/mod.rs
+index 2415788..19154f9 100644
+--- a/rustkeleut/crates/keleut-front/src/types/mod.rs
++++ b/rustkeleut/crates/keleut-front/src/types/mod.rs
+@@ -576,6 +576,17 @@ impl Tc {
+         }
+     }
+ 
++    /// セルから代表のセルまでたどる。型ノードを作らず、書き換えもしない。代表が変数でなければ `None` を返す。
++    pub(crate) fn root_cell(&self, mut c: Cell) -> Option<Cell> {
++        while let TVar::Link(t) = self.cell(c) {
++            match self.node_ref(*t) {
++                TyNode::Var(c2) => c = *c2,
++                _ => return None,
++            }
++        }
++        Some(c)
++    }
++
+     /// 型を代表までたどる(Diktor の `Type.repr`)。途中のリンクは、代表を直接指すように書き換える(経路圧縮)。
+     pub(crate) fn repr(&mut self, t: Ty) -> Ty {
+         let mut chain: Vec<(Cell, Ty)> = Vec::new();
+diff --git a/rustkeleut/crates/keleut-interp/src/interp.rs b/rustkeleut/crates/keleut-interp/src/interp.rs
+index dfead10..cec28cd 100644
+--- a/rustkeleut/crates/keleut-interp/src/interp.rs
++++ b/rustkeleut/crates/keleut-interp/src/interp.rs
+@@ -1193,8 +1193,11 @@ impl<'p> Interp<'p> {
+                 // 項目のラベル `l` が、辞書の中の同じラベルのうち 0 始まりで `k` 番目なら、両辺の外側から `k` 番目の `l` のフィールドを比較する。
+                 // これは、前の項目で同名のフィールドを取り除いた残りから、最も外側のフィールドを取り出すのと同じ結果になり、メモリを確保しない。
+                 // a、b、d は eq_struct がルートスタックに置いている。
+-                for (i, &(l, dl)) in fs.iter().enumerate() {
+-                    let k = fs[..i].iter().filter(|(m, _)| *m == l).count() as u32;
++                let mut prev = None;
++                let mut k = 0u32;
++                for &(l, dl) in fs.iter() {
++                    k = if prev == Some(l) { k + 1 } else { 0 };
++                    prev = Some(l);
+                     let xa = self.rt.rec_field(a, l, k);
+                     let xb = self.rt.rec_field(b, l, k);
+                     if !self.eq_item(class, dl, xa, xb, base)? {
+diff --git a/rustkeleut/crates/keleut-wasm/src/func.rs b/rustkeleut/crates/keleut-wasm/src/func.rs
+index a3b977f..8e42404 100644
+--- a/rustkeleut/crates/keleut-wasm/src/func.rs
++++ b/rustkeleut/crates/keleut-wasm/src/func.rs
+@@ -97,6 +97,10 @@ use crate::{B_WASM, Cg, E_RRES, E_RTH, FKey, cls, frame_estimate, pk};
+ 
+ /// 1 回の `array.new_fixed` で作る要素の個数の上限。V8 の上限は 10,000 である。
+ const NEW_FIXED_MAX: usize = 1000;
++fn new_fixed_max() -> usize {
++    static V: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++    *V.get_or_init(|| std::env::var("KSPIKE_FIX").ok().and_then(|s| s.parse().ok()).unwrap_or(NEW_FIXED_MAX))
++}
+ 
+ #[derive(Clone, Copy)]
+ enum Loc {
+@@ -452,6 +456,19 @@ struct Tr<'a, 'p> {
+ /// そこで、`$rt_handle` を非末尾呼び出しで呼ぶ関数の上限は、`B_wasm` からこの 2 つのフレームの分を引いた値にする。
+ /// `cancel` 節も `$rt_handle` と同じ深さで実行されるので、同じ上限にする。
+ /// `$rt_handle` 自身の上限は [`E_RTH`] である。
++fn pushed_max(f: &keleut_lir::Func) -> u64 {
++    if std::env::var_os("KSPIKE_NOPUSH").is_some() {
++        return 0;
++    }
++    let m = f
++        .blocks
++        .iter()
++        .flat_map(|b| b.insts.iter().map(|i| i.uses().len()).chain(std::iter::once(b.term.uses().len())))
++        .max()
++        .unwrap_or(0);
++    (m.min(new_fixed_max()) + 4) as u64
++}
++
+ fn budget_of(prog: &keleut_lir::Program, fid: FuncId) -> u64 {
+     let Some(rh) = prog.rt_handle else {
+         return B_WASM;
+@@ -553,7 +570,10 @@ pub fn generate(cg: &mut Cg, fid: FuncId) -> Result<Function, String> {
+         .map(|r| (frame.slot[r], wt[r]))
+         .collect::<std::collections::HashSet<_>>()
+         .len();
+-    let budget = budget_of(prog, fid);
++    let limit = budget_of(prog, fid);
++    let budget = limit;
++    // 命令が同時に積む値の分(試作)。
++    let budget = budget.saturating_sub(8 * pushed_max(f));
+     let big_est = frame_estimate(nkeys_est as u64 + TMP_MAX, u64::from(w) + 2) > budget;
+     let save_est = if big_est {
+         nkeys_est.div_ceil(BIG_CHUNK) + direct
+@@ -785,7 +805,7 @@ pub fn generate(cg: &mut Cg, fid: FuncId) -> Result<Function, String> {
+         split,
+         lastrp,
+         catch_posts: catch_posts.clone(),
+-        budget,
++        budget: limit,
+     };
+     if split {
+         // 入口: 直接受け取った引数を構造体に置き、最初の分割関数を末尾呼び出しで呼ぶ。
+@@ -832,7 +852,7 @@ pub fn generate(cg: &mut Cg, fid: FuncId) -> Result<Function, String> {
+             split,
+             lastrp,
+             catch_posts: catch_posts.clone(),
+-            budget,
++            budget: limit,
+         };
+         y.part(true)?;
+         let est = y.finish_estimate(u64::from(c) + 3)?;
+@@ -1177,7 +1197,7 @@ impl<'a, 'p> Tr<'a, 'p> {
+ 
+     fn any_array(&mut self, regs: &[keleut_lir::Reg]) {
+         let t = self.t();
+-        if regs.len() <= NEW_FIXED_MAX {
++        if regs.len() <= new_fixed_max() {
+             for r in regs {
+                 self.get(*r);
+             }
+@@ -1200,6 +1220,53 @@ impl<'a, 'p> Tr<'a, 'p> {
+         }
+     }
+ 
++    /// `n` 個の値の配列を作って積む。`put` は番号の値を積む(試作)。
++    fn array_with(&mut self, n: usize, put: &dyn Fn(&mut Self, usize)) {
++        let t = self.t();
++        if n <= new_fixed_max() {
++            for i in 0..n {
++                put(self, i);
++            }
++            self.fb.i().array_new_fixed(t.anyarr, n as u32);
++        } else {
++            let new = self.cg.func(FKey::H(H::AnyArrNew));
++            let aset = self.cg.func(FKey::H(H::Aset));
++            let tl = self.tmp(rv(true, t.anyarr));
++            self.fb.i().i32_const(n as i32).call(new).local_set(tl);
++            for i in 0..n {
++                self.fb.i().local_get(tl).i32_const(i as i32);
++                put(self, i);
++                self.fb.i().call(aset);
++            }
++            self.fb.i().local_get(tl).ref_as_non_null();
++        }
++    }
++
++    /// 引数を積む。P_DIRECT 個を超える分の配列を先に作り、その後で直接渡す分を積む(試作)。
++    fn args_with(&mut self, n: usize, put: &dyn Fn(&mut Self, usize)) {
++        let t = self.t();
++        self.cg.stats.max_args = self.cg.stats.max_args.max(n as u32);
++        let d = crate::P_DIRECT as usize;
++        if n <= d {
++            for i in 0..n {
++                put(self, i);
++            }
++            return;
++        }
++        self.array_with(n - d, &|s, i| put(s, d + i));
++        let tl = self.tmp(rv(true, t.anyarr));
++        self.fb.i().local_set(tl);
++        for i in 0..d {
++            put(self, i);
++        }
++        self.fb.i().local_get(tl).ref_as_non_null();
++    }
++
++    fn push_args(&mut self, args: &[keleut_lir::Reg]) {
++        let args = args.to_vec();
++        self.args_with(args.len(), &|s, i| s.get(args[i]));
++    }
++
+     fn depth_check(&mut self, push: bool) {
+         let g = self.cg.g;
+         let raise = self.cg.func(FKey::H(H::RaiseDepth));
+@@ -1273,10 +1340,7 @@ impl<'a, 'p> Tr<'a, 'p> {
+         // クロージャの型ごとに一時ローカルを追加すると、ローカルの個数に上限がなくなるからである。
+         self.get(callee);
+         self.fb.i().ref_cast_non_null(ht(cty));
+-        for a in args {
+-            self.get(*a);
+-        }
+-        self.cg.pack_args(&mut self.fb, n);
++        self.push_args(args);
+         self.fb.i().ref_null(ht(t.frame));
+         self.get(callee);
+         self.fb.i().ref_cast_non_null(ht(cty)).struct_get(cty, 2);
+@@ -1287,10 +1351,7 @@ impl<'a, 'p> Tr<'a, 'p> {
+         }
+         self.fb.i().else_();
+         self.get(callee);
+-        for a in args {
+-            self.get(*a);
+-        }
+-        self.cg.pack_args(&mut self.fb, n);
++        self.push_args(args);
+         if tail {
+             self.fb.i().return_call(callv);
+         } else {
+@@ -1951,10 +2012,7 @@ impl<'a, 'p> Tr<'a, 'p> {
+             Inst::CallDirect { func, args, .. } => {
+                 let idx = self.cg.lir(*func);
+                 self.fb.i().ref_null(ht(t.clo));
+-                for a in args {
+-                    self.get(*a);
+-                }
+-                self.cg.pack_args(&mut self.fb, args.len() as u32);
++                self.push_args(args);
+                 self.fb.i().ref_null(ht(t.frame)).call(idx);
+             }
+             Inst::CallValue { callee, args, .. } => {
+@@ -1975,19 +2033,16 @@ impl<'a, 'p> Tr<'a, 'p> {
+                     args.len() as u32,
+                 ));
+                 self.get(*dict);
+-                for r in own.iter().chain(args) {
++                for r in own {
+                     self.get(*r);
+                 }
+-                self.cg.pack_args(&mut self.fb, args.len() as u32);
++                self.push_args(args);
+                 self.fb.i().call(h);
+             }
+             Inst::DictApp { f, dicts, .. } => {
+                 let h = self.cg.func(FKey::DictApp(dicts.len() as u32));
+                 self.get(*f);
+-                for r in dicts {
+-                    self.get(*r);
+-                }
+-                self.cg.pack_args(&mut self.fb, dicts.len() as u32);
++                self.push_args(dicts);
+                 self.fb.i().call(h);
+             }
+             Inst::Fx { op, args, .. } => match op {
+@@ -2221,12 +2276,14 @@ impl<'a, 'p> Tr<'a, 'p> {
+             .call(aget)
+             .ref_cast_non_null(ht(cty))
+             .local_tee(c);
+-        for r in args {
+-            self.get(*r);
+-        }
+-        self.get(hr);
+-        self.fb.i().local_get(tj).ref_i31();
+-        self.cg.pack_args(&mut self.fb, a);
++        let args = args.to_vec();
++        self.args_with(a as usize, &|s, i| match i.checked_sub(args.len()) {
++            None => s.get(args[i]),
++            Some(0) => s.get(hr),
++            _ => {
++                s.fb.i().local_get(tj).ref_i31();
++            }
++        });
+         self.fb
+             .i()
+             .ref_null(ht(t.frame))
+@@ -2550,10 +2607,7 @@ impl<'a, 'p> Tr<'a, 'p> {
+             Term::TailCallDirect { func, args, .. } => {
+                 let idx = self.cg.lir(*func);
+                 self.fb.i().ref_null(ht(t.clo));
+-                for a in args {
+-                    self.get(*a);
+-                }
+-                self.cg.pack_args(&mut self.fb, args.len() as u32);
++                self.push_args(args);
+                 self.fb.i().ref_null(ht(t.frame)).return_call(idx);
+             }
+             Term::TailCallValue { callee, args, .. } => {
+@@ -2574,10 +2628,10 @@ impl<'a, 'p> Tr<'a, 'p> {
+                     args.len() as u32,
+                 ));
+                 self.get(*dict);
+-                for r in own.iter().chain(args) {
++                for r in own {
+                     self.get(*r);
+                 }
+-                self.cg.pack_args(&mut self.fb, args.len() as u32);
++                self.push_args(args);
+                 self.fb.i().return_call(h);
+             }
+             Term::Error { kind: k, operand } => {

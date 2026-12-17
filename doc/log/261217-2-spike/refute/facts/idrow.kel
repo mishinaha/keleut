@@ -1,0 +1,4 @@
+type Id[A] = A
+type Open2[R] = #A | Id[R]
+let f(x: Open2[{Print}]): Int32 = 1
+let g(x: Open2[{}]): Int32 = 1

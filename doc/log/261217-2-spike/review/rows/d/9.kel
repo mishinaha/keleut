@@ -1,0 +1,7 @@
+type R: EffectRow = {Print}
+let a(x: () => Unit @ Heap[R]): Unit = ()
+let k() = run h { a(fn() => ()); let r = Ref.new(1); Ref.get(r) }
+echoln(show(k()))
+let mk(): () => Unit @ Heap[R] = fn() => ()
+let g(z) = z()
+let y() = g(mk())

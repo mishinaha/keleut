@@ -1,0 +1,7 @@
+pub effect Ghost = {ghost: () => Unit}
+let f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()
+pub let g(): Int32 = 1
+f(#Console, fn() => echoln("c"))
+let m[R](k: () => Unit @ R): #A | R = #A
+let v = m(fn() => echoln("z"))
+echoln(v match {case #A => "a" case #Console => "con"})

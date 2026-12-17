@@ -1,0 +1,7 @@
+type P: EffectRow = {Print}
+type O: EffectRow = {Heap[P]}
+type V = #A | O
+let v: V = #A
+echoln(v match { case #A => "a" case #Heap(y) => "y" })
+let z = v match { case #A => "a" case #Heap({}) => "y" }
+let w = v match { case #A => "a" case #Heap(y) => show(y) }

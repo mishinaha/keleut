@@ -1,0 +1,2 @@
+let rec go(i: Int32, acc: Int32): Int32 @ {} = if i == 0 then acc else { let t = (i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i); go(i - 1, acc + t._63) }
+echoln(show(go(100000, 0)))

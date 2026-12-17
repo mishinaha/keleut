@@ -1,0 +1,4 @@
+from "./lib2" import M.Print
+let f(): Unit @ Print = echoln("to console via Print alias")
+let g(h: () => Unit @ Print): Unit = h() handle { case print(s) => resume() }
+f()

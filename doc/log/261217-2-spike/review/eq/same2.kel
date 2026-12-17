@@ -1,0 +1,3 @@
+let same[A: Eq](p: {y: #A, x: A}): Boolean = p.x == p.x
+let dup[T](v: T): {x: T, y: T} = {x = v, y = v}
+echoln(show(same(dup(#A))))

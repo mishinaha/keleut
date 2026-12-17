@@ -1,0 +1,3 @@
+module Console { pub let write(s: String): Unit @ Console = perform Console.write(s) }
+Console.write("x\n")
+perform Console.write("y\n")

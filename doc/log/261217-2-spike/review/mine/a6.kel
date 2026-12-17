@@ -1,0 +1,7 @@
+let f(x) = x == x
+let g(y: #A) = f(y)
+let k() = { let v = #A
+ let r = v == v
+ let s: #A = v
+ r }
+echoln(show(k()))

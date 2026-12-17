@@ -1,0 +1,2 @@
+let r1 = {_0=23}
+echoln(show(r1._0))

@@ -1,0 +1,902 @@
+{
+  "summary": "ChatGPT レビュー(90eac7e)の主張を観点ごとに反証し、重さと直し方を評価する",
+  "agentCount": 7,
+  "logs": [],
+  "result": {
+    "rs": [
+      {
+        "key": "eq",
+        "r": {
+          "items": [
+            {
+              "claim": "1.1 の主張: 型注釈のフィールド順を入れ替えるだけで構造的 Eq の受理が変わり、§18.3 に反する",
+              "verdict": "spec_violation",
+              "specBasis": "LangSpec §18.3 (doc/LangSpec.md:2297-2300)「型に書いた異なるラベルの順序を入れ替えても、受理と評価の結果は変わらない。対象は、レコード型のフィールド、構造的ヴァリアント型のケース…」。除外は、レコード式のフィールドと名前付き引数の順、同じラベルどうしの順だけで、この例は入らない。",
+              "evidence": "主張どおり。原因のコードも引用どおり: unify.ml の bind(§8.5)が Link の前に add_class を呼び、add_class の TRecord/TVariant の分岐は末尾が TRowEmpty でなければ即座に fail する(diktor/lib/unify.ml:469-476、508-519)。Rust も同じ(types/unify.rs の add_class と bind)。unify_row は field を先に、rest を後に単一化する。\nレビューが測っていないヴァリアント型のケースの順でも起きる。\nvar1.kel:\nlet same[A: Eq](p: #P(A) | #Q(#A)): Boolean = true\nlet dup[T](v: T): #P(T) | #Q(T) = #P(v)\necholn(show(same(dup(#A))))\n→ 型エラー「行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません」rc=1。2 行目だけ #Q(T) | #P(T) にした var2.kel → true、rc=0(両実装同じ)。mine の c1/c2(開いたレコード)も同じ群。\n補足: 仮引数の側 same[A: Eq](p: {x: A, y: #A}) の順を {y: #A, x: A} にしても結果は変わらず、dup が {x,y} の順なら両方とも拒否(same1/same2.kel)。順を決めるのは unify(ty, expected) の左、つまり実引数側の行。",
+              "severity": "medium",
+              "recommendation": "直す価値がある。誤った受理ではなく誤った拒否で、健全性の問題ではない。両実装は一致し、注釈か順の入れ替えで避けられる。§18.3 だけを満たすなら、保留を最も外側の unify の終わりまで延ばす案で足りる(推論)。その範囲で TApp の分岐も同時に扱う(newFindings の 1 件目)。",
+              "priorDecision": "同種の違反は V308 で『§18.3 に反する、前からの誤り、2 つの実装は一致』として直した(doc/log/261216-5-rowclose.md:22)。構造的 Eq の判定時点を決めた D 番号は見つからなかった。"
+            },
+            {
+              "claim": "実引数の順、== の左右、文の順でも受理が変わる(mine の b1/b2、b3/b4 と、本調査の op1/op2 など)",
+              "verdict": "spec_silent",
+              "specBasis": "文の順: §18.2 は『受理されるかどうかは保証しない』(LangSpec.md:2196 付近と §18.2 の冒頭)。実引数の順: §18 のどの変換にも入らず、タプルの要素は同じラベルなので §18.3 の対象外。§12.5(1288-1302)は『行変数を含む型には適用しない』とだけ書き、いつの時点の型で判定するかを書いていない。§13.2 の順序の制限の列挙は関数の行の話で、末尾に『形のすべてではない』とある(1395-1426 付近)。",
+              "evidence": "op1.kel: let a: #A | #B = #A / echoln(show(#A == a)) → 拒否 rc=1。op2.kel: 後半を a == #A にすると true、rc=0。\nif1.kel: let f(c: #Red | #Blue): String = if #Red == c then \"r\" else \"b\" / echoln(f(#Red)) → 拒否。if2.kel(c == #Red)→ r、rc=0。#Red != c も拒否(ne1)。\n同じ形: (1, #A) == a 拒否 / a == (1, #A) 受理(opt1/opt2)、Cons(#A, Nil) == a 拒否 / 逆は受理(opl1/opl2)、MkW(#A) == a 拒否 / 逆は受理(inst1/inst2、ユーザのインスタンスの前提 [A: Eq] 経由)、(#A, a) == (a, #A) はどう並べても片側が先に開くので拒否(tup1)、f(fn(x) => x == #A, a) 拒否 / f(a, fn(x) => x == #A) 受理(pin1/pin2)。全て両実装で同じ。",
+              "severity": "medium",
+              "recommendation": "仕様違反とは呼べないが、レビューの 3 行の例より実用上の影響は大きい(`#Red == c` が通らない)。処理系を直すなら関数適用の終わりまでの保留が費用に見合う。直さないなら、§12.5 に『判定はその時点の型で行う。開いた行の式を == の左に置くときは型を先に決める』と書き、順で受理が変わる例を載せる。",
+              "priorDecision": "row_close.t:112 付近は『閉じた行を要求する構造的な == にも、型を書く(eq2)』とし、eq1 の拒否を期待出力に固定(138 行)。261216-5-rowclose.md:41 は『型注釈を書けば受理する』。ただしどちらも左右の順には触れていない。"
+            },
+            {
+              "claim": "修正は『同じ単一化で残る等式が解けるまで保留する』のが自然である",
+              "verdict": "spec_silent",
+              "specBasis": "§18.3 の違反はこの範囲で直る。それ以外の順序依存は仕様が保証していないので、どこまで直すかは設計判断。",
+              "evidence": "以下の割り当てはビルドしていない推論。\n案1 同じ unify の終わり: eqxy、var1、c1 を直す(TApp も保留すれば ta1、ts1 も)。op1、opl1、opt1、inst1、b1、r1、pin1 は直らない。実引数は RecordExtend の検査モードで 1 個ずつ別の unify になるため(elab.ml:2921-2932、elab.rs の elab_check_inner)。\n案2 適用の終わり: 上に加え op1、opl1、opt1、tup1、inst1、if1、list1、b1、r1 を直す。最も内側の適用で判定すると a == ide(#A)(nest1)と pin1 は残り、最も外側まで延ばすと直る。b3、r4、r5、m1 は残る。\n案3 行の末尾に残し束縛の終わりで判定: b3、r4、r5、m1、clo1 も直る。weak1(トップレベルの弱い束縛 o を o == o の後の宣言で閉じる)は宣言をまたぐので、さらにファイルの終わりまで持ち越さないと直らない。",
+              "severity": "medium",
+              "recommendation": "『同じ単一化の終わり』は §18.3 の最小の修正としては正しいが、`#A == a` は直らない。案2 を最も外側の適用まで延ばし、かつ一般化の直前にも判定する形を第一候補にする。案3 は、文の順を §18.2 が保証しない以上、仕様上は要らない。",
+              "priorDecision": "行の包含の制約を覚えて束縛の終わりに解く案は『制約を型と一緒に持ち回る仕組みが要る』ので採らなかった(261009-3-proposal.md:186-190、261010-1-plan.md:292-303)。261211-1-simplify.md:35-38 と 533 行も『覆す材料は見つからなかった』。対象は関数のエフェクト行の包含で、クラス制約の保留ではないが、案3 は同種の仕組みになる。案1 と案2 は型に残さないので衝突しない。"
+            },
+            {
+              "claim": "(追加調査 1) 保留すると何が壊れうるか",
+              "verdict": "impl_limit",
+              "specBasis": "実装上の不変条件。LangSpec には現れない。",
+              "evidence": "コードを読んで分かった点。\n(a) 証拠の生成: evidence_of は『行が閉じていることは、ここでは確かめない。bind が add_class で確かめているから』とし、行の末尾を捨ててその時点のフィールドだけで EvRecord/EvVariant を作る(diktor/lib/unify.ml §8.11、`fst (row_fields row)`。Rust は unify.rs:1184 以降の `let (mut fields, _) = self.row_fields(row)`)。solve_holes_range は型が変数の穴しか先送りしない。しかも内側の一般化しない let の終わりでも finish_binding_dicts → solve_holes_at が走る(elab.ml:3970-3990、4028-4032、elab_bind.rs:60)。案3 では、後でケースが増える辞書が黙って作られる。末尾が開いた穴も先送りするよう直す必要がある。前提の中(W[#A|ρ])も同じ。\n(b) 判定の位置: 行を閉じる Exhaust.drain の後、generalize の前(elab.ml:3966-3973、elab_bind.rs:177-183、再帰群は elab.ml:4544-4548 と elab_bind.rs:672-678、式文は elab.ml:6592-6602 と decl.rs:1432-1449、REPL は session.rs:776-785)。値制限で一般化しない束縛は lower_levels の経路。\n(c) 案2 でも、実引数の無名関数の本体にある let は適用の終わりより先に一般化する。そこで Generic になった末尾を後で判定すると診断が変わるので、generalize の前にも判定が要る。\n(d) Link の後に失敗が起きうる。bind の説明(§8.5 の手順 3 を 4 より先にする理由)が崩れる。型エラーを捕まえて続行する箇所は、RecordExtend の rewrite_row の fallback(elab.ml:2932)、settle_empty(exhaust.ml:1067、vcls が空の変数だけ)、speculate_*、signature_of_binding、REPL の probe。保留の一覧は REPL の trail/snapshot と reset にも入れる必要がある。\n(e) add_class を直接呼ぶ所(default_to、数値リテラル、driver.ml:1396 の Show の判定)は、その場で成否が決まることに頼る。特に driver.ml:1396 は例外の有無で表示を決めるので、保留したまま true を返させない。\n(f) 診断: 型の不一致が Eq の失敗より先に報告される、表示される型が決まった後の形になる、位置が実引数から適用へ移る。『注釈された返り値型を満たしません(…)』のような言い換えは、その unify の中で例外が出ることに頼る。保留に位置と via(premise_origins の組)を持たせる。この文言を期待出力に持つのは cram では typecheck.t:172 と row_close.t:138 の 2 か所だけ。\n(g) 明示の型パラメータ(Rigid の末尾)は保留せず即時に拒否してよい。typecheck.t:172 は変わらない。",
+              "severity": "medium",
+              "recommendation": "どの案でも『証拠を作る前に全ての保留を判定し終える』を不変条件として書き、evidence_of に、末尾が開いていたら bug にする検査を足す。両実装を同時に変える。"
+            },
+            {
+              "claim": "(追加調査 2) 行変数に制約を残す案は、型の表示や一般化後の型に何を持ち込むか",
+              "verdict": "spec_silent",
+              "specBasis": "doc/sample.kel:392-394『行変数を含む型は比較できない。(フィールドごとの行制約 [R: Eq] を導入すれば比較できるが、カインドと制約解決に手を入れる必要があるので採用しない)』、LangSpec §12.5『行変数を含む型には、構造的な導出を適用しない』。",
+              "evidence": "vcls に Eq をそのまま載せられない。add_class の冒頭のカインド検査が行を拒否し、rewrite_row も拡張した行に add_class を呼ぶ(unify.ml §8.6『行をパラメータに取るクラスはないので必ず型エラー』)。ユーザが書く let f[R: Eq](p: {x: Int32 extends R}) は『クラス Eq は Type のクラスですが、R のカインドは Row です』で拒否される(rp.kel)。したがって vcls とは別の印が要る。印は rewrite_row と行変数どうしの bind で引き継ぎ、空の行に決まれば消し、ラベルが増えればそのフィールドに add_class する。\n表示: 制約付きの変数は未一般化でも `[_F: Pur] _F[_A]` のように前置きが付く(pu1.kel の診断)。vcls に載せると `[_R1: Eq] #A | _R1` が診断と弱い束縛の表示に漏れる。別の印なら漏れない。\n一般化の時点で残れば拒否する限り、Generic に印が付くことはなく、型スキーム、辞書パラメータ(constraints_of / dkeys_of)、KIR には現れない。\n残る弱い点は一般化しない束縛で、トップレベルの let o = id(#A) の行は宣言をまたいで残る。束縛の終わりで拒否すれば weak1 は拒否のまま(現状維持)、ファイルの終わりまで残せば §6.2 の弱い型変数の規則と、宣言の終わりの check_ambiguity ~all:true との調整が要る。",
+              "severity": "low",
+              "recommendation": "案3 を採るなら、印は内部だけのものとし、sample.kel が退けた [R: Eq] を導入するものではないと明記する。一般化か宣言の終わりに残れば従来どおり拒否、で型の側の矛盾は出ない(推論)。",
+              "priorDecision": "sample.kel:392-394 が [R: Eq] を採らないと定める。unify.ml §8.4 も同じ。"
+            },
+            {
+              "claim": "(追加調査 3) 保留すると #A == #A のような、いま拒否される式が新しく受理されるのでは",
+              "verdict": "conformant",
+              "specBasis": "§9(889 行)『構築したヴァリアントの型は開いた行を持つ』と §12.5 により、閉じる根拠のない #A == #A は拒否が正しい。",
+              "evidence": "aa.kel: echoln(show(#A == #A)) → 拒否 rc=1。#A == #B も拒否。どの案でも末尾を閉じる等式がないので、最後に判定すれば拒否のまま(推論)。同じく拒否のまま残るもの: gen1(case _ のある match の後の v == v)、arm1、row_close.t の eq1、typecheck.t:172 の eqbad。\n新しく受理されるのは、判定の時点までに別の使用が行を閉じる式だけ。案3 では、いま拒否される次の形も受理に変わる。\nm1.kel: let f = fn(v) => { let e = v == v / v match { case #A => 1 / case #B => 2 } } → いまは拒否。match を let t = ... として先に置き、後で v == v とする m2.kel は受理。match が閉じるのは drain の時点なので、drain の後に判定するかどうかで結果が分かれる。",
+              "severity": "low",
+              "recommendation": "回帰試験に #A == #A、gen1、eq1 の『拒否のまま』を入れる。"
+            },
+            {
+              "claim": "(追加調査 4) 先頭が型変数の適用に制約を付ける分岐も、弱い束縛や式の順で受理が変わる",
+              "verdict": "conformant",
+              "specBasis": "§6.2(LangSpec.md:628-642)『型が決まる前に、その値を、ほかの型クラスの制約を要求する位置(show(a) など)に置くと、型エラーになる。型を決める注釈や使用は、そのような位置より前に書く』。文は一般化しない束縛の値についてのものだが、同じ制限を述べている。",
+              "evidence": "pu1.kel: type class Pur[F[_]] { val pu[A]: (A) => F[A] } / type instance Pur[Option[_]] { let pu(x) = Some(x) } / let b: Option[Int32] = Some(1) / echoln(show(pu(1) == b)) → 『制約 Eq を [_F: Pur] _F[_A] に付けられません(先頭が型変数の適用には制約を貼れません)』rc=1。b == pu(1)(pu2)→ true、rc=0。",
+              "severity": "low",
+              "recommendation": "式と文の順は既定の制限のままでよい。型のラベル順だけで変わる形は §18.3 違反なので、別に直す(newFindings)。保留を入れるなら、開いた行と同じ一覧に入れれば両方直る(推論)。",
+              "priorDecision": "doc/log/261010-2-m53.md:484『頭が型変数の適用に制約を貼れない(M4 からの規則)ので型エラーになる』。"
+            },
+            {
+              "claim": "(追加調査 4) カインド、数値リテラルの既定の型でも、ラベル順で受理が変わるか",
+              "verdict": "conformant",
+              "specBasis": "§18.3、§4.2、§3.2",
+              "evidence": "試した範囲では受理は変わらなかった。カインド: {a: T[{Print}], b: T[R], c: () => Unit @ R} の並べ替えを let、newtype、型エイリアス、クラスのメソッドで試し(k1〜k9)、T[{}] を含む形(z1〜z3)、相互参照する newtype(y1/y2、k10〜k12)も試した。診断の文と位置は変わるが、並べ替えの組の中で受理と拒否が分かれたものはない。数値: Int64 にだけインスタンスを持つクラス Z で same(dup(1)) の {x,y} と {y,x} はどちらも受理(num1/num2)。既定化は宣言の終わりに行うので順に依存しない。構造的な導出のない Show や自作クラスは、開いた行なら順によらず拒否。網羅的な探索ではない。",
+              "severity": "low",
+              "recommendation": "対応不要。"
+            }
+          ],
+          "newFindings": [
+            {
+              "title": "型のラベル順だけで受理が変わる §18.3 違反は構造的 Eq に限らない(先頭が型変数の適用。Show でも起きる)",
+              "program": "ts1.kel:\ntype class Pur[F[_]] { val pu[A]: (A) => F[A] }\ntype instance Pur[Option[_]] { let pu(x) = Some(x) }\nlet same[A: Show](p: {x: A, y: Option[Int32]}): String = show(p.x)\nlet dup[T](v: T): {x: T, y: T} = {x = v, y = v}\necholn(same(dup(pu(1))))\n\nts2.kel: 4 行目の注釈だけ {y: T, x: T}。\nta1/ta2.kel: same を [A: Eq] にして show(same(dup(pu(1)))) とした組。",
+              "output": "ts1: 型エラー: 制約 Show を [_F: Pur] _F[_A] に付けられません(先頭が型変数の適用には制約を貼れません) rc=1\nts2: Some(1) rc=0\nta1: 同じ文の Eq 版で rc=1 / ta2: true rc=0\n(keleut と diktor で同じ)",
+              "why": "レビューの修正案は『開いた行に対する制約を保留』だけなので、この組は直らない。add_class の TApp の分岐も同じ時点で即断している。§6.2 の『型を決める使用を先に書く』制限では、型注釈のラベル順による差は説明できず、§18.3 に反する。"
+            },
+            {
+              "title": "== の左に構造的ヴァリアントのリテラルを書くと拒否され、右に書くと通る",
+              "program": "let f(c: #Red | #Blue): String = if #Red == c then \"r\" else \"b\"\necholn(f(#Red))\n\n対照: 条件を c == #Red にする。",
+              "output": "#Red == c: 1:37: 型エラー: 行変数を含む型 #Red | _R1 に Eq の構造的導出は適用できません(行が閉じていません) rc=1\nc == #Red: r rc=0\n(両実装同じ。!=、タプル、List、ユーザのインスタンスの前提でも同じ)",
+              "why": "レビュー 1.1 と同じ原因で、ずっと書きやすい例。2 つの被演算子は別々の unify で検査されるので、レビューの『同じ単一化の終わりまで保留』では直らない。仕様は順について沈黙している(§18 の対象外)。"
+            },
+            {
+              "title": "構造的ヴァリアント型のケースの順でも 1.1 が起きる",
+              "program": "let same[A: Eq](p: #P(A) | #Q(#A)): Boolean = true\nlet dup[T](v: T): #P(T) | #Q(T) = #P(v)\necholn(show(same(dup(#A))))\n\n対照: 2 行目の型を #Q(T) | #P(T) にする。",
+              "output": "元: 3:18: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません rc=1\n対照: true rc=0(両実装同じ)",
+              "why": "§18.3 が明記する 2 つ目の対象。レビューはレコードのフィールドだけを測っている。回帰試験に両方要る。"
+            },
+            {
+              "title": "match が行を閉じる前に v == v と書くと拒否、後に書くと受理",
+              "program": "m1.kel:\nlet f = fn(v) => { let e = v == v\n v match { case #A => 1\n case #B => 2 } }\necholn(show(f(#A)))\n\nm2.kel:\nlet f = fn(v) => { let t = v match { case #A => 1\n case #B => 2 }\n let e = v == v\n t }\necholn(show(f(#A)))",
+              "output": "m1: 2:17: 型エラー: 行変数を含む型 #A(_A) | _R1 に Eq の構造的導出は適用できません rc=1\nm2: 1 rc=0(両実装同じ)",
+              "why": "文の順の依存なので §18.2 により仕様違反ではない。束縛の終わりまで保留する案だけが直し、そのときは判定を Exhaust.drain の後に置く必要があることを示す。"
+            }
+          ],
+          "notes": "結論: 1.1 の現象の解釈(§18.3 違反)は、型のラベル順の組については正しい。反証できたのは範囲の見立てで、(1) 構造的 Eq に限らず、先頭が型変数の適用の分岐でも Show を含めて起きる。(2) レビューの修正案『同じ単一化の終わりまで保留』は §18.3 を満たす最小の修正だが、`#A == a` や実引数の順は直らない。(3) 実引数、被演算子、文の順は仕様が保証していないので、違反ではなく使い勝手の問題。\n\n影響の大きさ: 誤った拒否だけで、誤った受理や実行時の誤りは見つかっていない。両実装は一致し、型注釈で避けられる。レビューの『最も重要な反例』という順位は、§18 の保証に反する点では妥当だが、利用者への影響は `#Red == c` の形のほうが大きい。\n\n推奨: 最も外側の関数適用の終わりまで、開いた行と TApp への制約を 1 つの一覧に保留し、一般化と証拠の生成の前に必ず判定する。最後まで開いていれば今と同じ文言で拒否する。行変数に制約を残す案は、evidence_of が行の末尾を確かめずに辞書を組むこと、宣言をまたぐ弱い束縛の扱いが要ることから費用が高く、仕様上も必須ではない。\n\n限界: 各案で『どこまで直るか』『何が壊れるか』はコードを読んだ推論で、試作もビルドもしていない。カインドと数値リテラルは数十本の試行で見つからなかっただけで、ないことの証明ではない。\n\n弱い束縛の参考: let id[T](x: T): T = x / let o = id(Nil) / let e = o == o / let c: List[Int32] = o は、開いた行と関係なく『曖昧な制約: Eq を満たす型が決まりません』で拒否され、c を先に書くと受理される(weak3/weak4)。§6.2 の『同じソースファイルの中のどこかで型が決まればよい』との関係は調べきっていない。\n\n実行した .kel と run.sh は /home/sumito3478/keleut-runs/261217-review/wf/eq/ にある。リポジトリは変更していない。advisor を 1 回使った。"
+        }
+      },
+      {
+        "key": "rows",
+        "r": {
+          "items": [
+            {
+              "claim": "2.1: 単独で通る ghost7.kel が、import されると拒否される。再現した中では言語設計への影響が最も広い。",
+              "verdict": "spec_violation",
+              "specBasis": "LangSpec §9(LangSpec.md:868 付近)「ラベルはどの型宣言にも属さず、宣言しなくても使える」。構造的ラベル #Ghost と宣言したエフェクト Ghost は別物のはずなので、起点で f(#Ghost) が @ Ghost に合うのは名前の偶然の一致である。「受理は起点かどうかで変わらない」と明記した文は見つからない(「起点」の出現は LangSpec.md:1845, 1911, 1919, 1922, 1965, 1967, 1980 で、どれも読み込み、初期化、終了の規則)。したがって仕様違反という判定は §9 からの推論を含む。正しいのは、import 側の拒否の方である。",
+              "evidence": "現象は再現した。原因も主張どおり: decls.rs の marks_unit は u > ROOT_UNIT のときだけ %N. を付け、起点のエフェクトのラベルは #Ghost と同じ綴りになる。\n逆向きの例も見つけた(newFindings 1)。1 本の型パラメータを 2 種類の行に共用した宣言は、sample.kel、プレリュード、diktor/test、conformance のどこにもない(row として使う型パラメータ 544 個中 0 個。正規表現による走査なので下限の確認)。corpus の 1,460 本を keleut check し、型の表示にラベルの種類が混ざった例も 0 件だった。\n乱数の 2,500 本を起点と import で比べると、受理が変わったのは 115 本で、調べた型エラーはすべてエフェクト名のラベルの不在だった。",
+              "severity": "medium",
+              "recommendation": "「影響が最も広い」は言い過ぎである。起きるのは、型パラメータを 2 種類の行に明示して共用し、さらにエフェクトと同じ綴りの # ラベルを使う場合に限る。健全性の問題ではなく、受理の一貫性の問題として扱う。直すなら行のカインドを分ける(下の比較の項)。",
+              "priorDecision": "V26(diktor/doc/log/260919-2-m29.md:107-111、260919-3-sync.md:106「残る。健全性は破れない」)。計画 261017-3 は「行カインドを分ける設計の変更なので扱わない」(doc/log/261017-3-plan.md:256-257)。起点と import で受理が変わることは、どちらの記録にもない新しい事実である。"
+            },
+            {
+              "claim": "V26 の「健全性は破れない」は正しいか(a: 実行時の内部エラー、型の違う値、未処理のエフェクト、リージョンの脱出、純粋な関数からの出力 / b: 網羅性の誤り / c: 不正な KIR / d: 処理系間の差)。",
+              "verdict": "conformant",
+              "specBasis": "LangSpec §3.4、§13.2、§14.1、§11.2、IRSpec.md:317-323(noyield は閉じたエフェクト行から決まるので、行の型が壊れれば exit 70 になり得る)。",
+              "evidence": "反例は見つからなかった。探索の範囲は次のとおり。\n(1) 乱数生成のプログラム: fuzz.py の 6,300 本と、組、Option、レコードの中の照合とガードを足した fuzz2.py の 8,000 本。共用の関数 ve/vk/ev/re/rv/er/vv/vx/nar、newtype Bx[R]、別名 Al[R]/Th[R] と、Ghost/Log/Fail のハンドラ、入れ子の run h と Ref、#Heap(_) を含む照合、注釈のない関数を組み合わせた。型検査に通った約 6,400 本を keleut interp、keleut jit-only、diktor で実行し、KIR を verify した。検査出力の差、実行結果の差、verify の拒否、exit 70、警告なしの照合失敗は、どれも 0 件だった。\n(2) 起点と import の比較: 2,500 本。両処理系の差は 0 件だった。\n(3) 手書きの約 60 本(作業場所の a/、b/、c/、d/、e/)。リージョンの脱出は、#A | R を通しても「スコープ付きの型 ς1 がスコープの外に漏れています」で拒否される(a/11, a/12)。@ {x[Int32]} の関数はトップレベルで呼べない(a/14)。#Print(42) や #Ghost(3) のペイロードは Unit と衝突して拒否される。クラスのメソッドで共用しても正しく動く(e/1)。REPL の表示は両処理系で一致した。\n健全な理由(推論): 行変数を閉じる操作も展開する操作も代入なので、型付けは行の用途によらず保たれる。混ざったラベルは、値を作れないケースか、起こせないエフェクトになるだけである。\n試していないもの: wasm は 1 本だけで、--gc-stress と大きなプログラムは未実施。",
+              "severity": "low",
+              "recommendation": "V26 の「健全性は破れない」は維持してよい。台帳には「名前の同一性と診断には影響する」を足すのがよい。",
+              "priorDecision": "V26「健全性は破れない」(diktor/doc/log/260919-3-sync.md:106)"
+            },
+            {
+              "claim": "2.2: mixed9.kel の警告が、ソースに書けない #x(_) を反例に示す。mixed7.kel は @ {x[Int32], z[String]} を表示する。",
+              "verdict": "impl_limit",
+              "specBasis": "LangSpec.md:1063「どのガードなしの節のパターンにも一致しない値の形を示す」。#x の値は作れないので、この文には合わない。反例がソースに書ける形であることは、仕様のどこも求めていない。「示した形の値が存在しないことがある」(§11.2)という但し書きは、フィールドの型が値を持たないときなどのもので、この場合を含まない。",
+              "evidence": "再現した。型 #A | #x(Int32) は、共用した宣言から正しく導かれた型であり、警告は余分だが危険ではない。閉じた型に節を足せないだけで、case _ を書けば警告は消える。大文字のラベルでも同じことが起きる(newFindings 2)。",
+              "severity": "low",
+              "recommendation": "単独では直さない。行のカインドを分ければ、宣言の位置で拒否されて消える。",
+              "priorDecision": "V26「宣言は通るが値を作れない形が残る」"
+            },
+            {
+              "claim": "2.2: h.kel の type V = #A | Output(Output は EffectRow のエイリアス)が通り、#Heap(42) を構築して 42 を取り出せる。",
+              "verdict": "spec_violation",
+              "specBasis": "LangSpec.md:190「EffectRow のエイリアスを書けるのは、@ の後ろ、エフェクト行の要素、EffectRow のエイリアスの右辺、行を取る型引数の位置に限る」。sample.kel:71-72 も「行の位置だけ」として同じ 4 か所を挙げる。ヴァリアント型の末尾と extends の右は、この一覧に入らない。",
+              "evidence": "レビューは V26 の一例として挙げただけだが、行の共用とは別に §3.3 の文に反している。b/02: `let g(x: #A | O)`(O = {Print})が通り、型は `(#A | #Print) => Int32`。b/03: `{a: Int32 extends O}` も通り、`{a: Int32, Print: {}}` と表示する。両処理系が同じ結果を返す。実装は末尾のカインドが Row かどうかだけを見る(elab.rs:1022-1028)。なお LangSpec §3.2 には「行の位置(@ の右、extends の右、ヴァリアント型の末尾、…)」という列挙もあり、仕様の中の言い方がそろっていない。",
+              "severity": "low",
+              "recommendation": "EffectRow のエイリアスをヴァリアントの末尾と extends の右に書いたら、型エラーにする。diktor/test にこの形を受理させる例は見つからなかった。ただし Answer[{Log}] のように型引数で渡す形は §3.3 が許す位置なので、この修正では消えない。受理を残すなら §3.3 を直す。",
+              "priorDecision": "V26 の記録が「D131 は extends の右を位置に数えない」と書いている(diktor/doc/log/260919-2-m29.md:107-111)。意図して見送った挙動である。"
+            },
+            {
+              "claim": "2.3: Heap の型引数に EffectRow のエイリアスを書くと通り、{Print} に展開すると拒否される。Ref と同じカインド制約を課すべきである。",
+              "verdict": "spec_violation",
+              "specBasis": "LangSpec.md:190(上の文。Heap の引数は行を取る位置ではない)、LangSpec.md:1656-1657(h のカインドは Type。許すのは「リージョン変数でない型」)、LangSpec §3.2「1 個のパラメータを、値の型の位置と行の位置の両方で使うことはできない」、§18.4。主張は正しい。",
+              "evidence": "a/19 と d/9 でも再現した。`let b[R](x: () => Unit @ {Heap[R] extends R})` と `newtype Bx[R] = Bx(() => Unit @ R, () => Unit @ Heap[R])` も通り、R を Type と Row の両方に使えてしまう(d/5〜d/7)。型がずれた値はどこからも得られない: #Heap(y) の y を変数で束縛した時点で「カインドが一致しません: _A :: Type と {Print}」になる(a/18, d/8)。eff_label_arg(elab.rs:1328-1341)は ty_elab の結果のカインドを見ない。Diktor の elab.ml:1666-1675 も同じ。",
+              "severity": "low",
+              "recommendation": "eff_label_arg で、引数を value_type / check_value_kind(elab.rs:724 付近に既にある)に通す。Diktor も同じ箇所を直す。Heap[行] を書いた試験は diktor/test と conformance に見当たらないので、費用は小さい。行のカインドの設計とは独立に直せる。ついでに V181(@ Print[Int32]、@ Ghost[Int32]、引数なしの @ Heap を受理する)も同じ関数で閉じられる(d/1, d/2 で確認)。",
+              "priorDecision": "既知。V21 の裏側として「@ Heap[Int32] と @ Heap[P] が宣言の位置を通る」と記録され、Region カインドを入れる日に直すとされている(diktor/doc/log/260919-3-sync.md:101、260919-2-m29.md:97-99)。Heap[Int32] の受理は後に §14.1 に明記されたが、Heap[P](行)は明記されていない。V181 は doc/log/261017-4-m67.md:1279。"
+            },
+            {
+              "claim": "行変数にどの用途が許されるかを追跡し、異なる用途を結び付ける宣言で診断するのがよい(直し方の比較)。",
+              "verdict": "spec_silent",
+              "specBasis": "LangSpec.md:16-17 は行を「レコード型、構造的ヴァリアント型、エフェクト行を表すのに使う」と 1 つの概念で定める。§3.2 は行のカインドを 1 つとして書き、共用を許すとも禁じるとも書かない。sample.kel も共用を意図として書いていない。sample.kel の例は、どの型パラメータも 1 種類の行にしか使わない(:133-139、:210、:458、:557、:572、:604 など)。カインドの名前は EffectRow だけで、:247 は @ に現れる E を EffectRow に決めると言う。参照実装 reference/MiniLang.scala:76-87 は KRow を 1 つだけ持つので、現状はその引き継ぎと見られる(推論)。",
+              "evidence": "3 案の比較。\n案 A(行のカインドを 3 つに分ける): ghost7、l1(newFindings 1)、mixed7〜9、lib、m5(newFindings 2)、h.kel をまとめて消す。用途が型の構造と同じ位置で決まるので、宣言で分ければ推論中に混ざることはない(単一化は Variant どうし、Record どうし、矢印の行どうしで起きる。推論)。既存のカインドの推論と検査(same_kind)に乗る。触る箇所は keleut-front の k_row が 21 行、Diktor の KRow が 35 行。期待出力にカインド Row を書いた試験は 48 行ある。KIR には型がないので影響しない。既存のプログラムで拒否されるものは 0 件(上の走査)。\n案 B(行変数に用途の印): 別名、newtype、型宣言グループの前方参照を通して印を伝える必要があり、結局カインドの推論をもう 1 つ作ることになる。案 A より安くならない。\n案 C(エフェクトの内部名だけを衝突しない名前にする): ghost7 は起点でも拒否、l1 はどちらでも受理になり、受理の一貫性は直る。h.kel の #Heap(42) も消える。ただし標準の Print、Console、Heap、Blocking にも付ける必要がある。mixed7〜9 と、書けないケースの反例(m5)は残る。KIR のエフェクトの記号への対応も確かめる必要がある。",
+              "severity": "medium",
+              "recommendation": "直すなら案 A。受理を狭める言語の変更なので、所有者の判断事項として台帳に載せる。案 C は、急いで起点と import の差だけを消したい場合の代案。Heap の引数の検査(2.3)と §3.3 のエイリアスの位置の検査は、案 A を待たずに別に直せる。",
+              "priorDecision": "V26 は計画 261017-3 で「設計の変更なので扱わない」(doc/log/261017-3-plan.md:68, 256-257)。P 番号の付いた判断は見つからなかった。"
+            }
+          ],
+          "newFindings": [
+            {
+              "title": "逆向きの例: 単独では拒否され、import すると受理される",
+              "program": "// l1.kel\npub effect Ghost = {ghost: () => Unit}\nlet f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()\npub let g(): Int32 = 1\nlet h() = f(#Ghost(42), fn() => perform ghost())\n\n// m1.kel\nfrom \"./l1\" import {g}",
+              "output": "keleut check l1.kel: exit 1「l1.kel:4:33: 型エラー: エフェクト Ghost をここでは実行できません({} は Integral のインスタンスではありません)」\nkeleut check m1.kel: exit 0、実行も 0。diktor も同じ。",
+              "why": "起点では #Ghost(42) とエフェクト Ghost が同じラベルになり、ペイロードの型が衝突する。import した単位では別のラベルなので通る。2.1 と原因は同じだが、レビューは片方向しか挙げていない。"
+            },
+            {
+              "title": "網羅性の警告が示す大文字のケースを書き足すと、そのラベルがないと拒否される",
+              "program": "// l4.kel\npub effect Log = {log: () => String}\npub type Answer[R] = #No | R\npub let answer: Answer[{Log}] = #No\n\n// m4.kel\nfrom \"./l4\" import {Log, answer}\necholn(answer match {case #No => \"no\"})\n\n// m5.kel(警告に従って節を足したもの)\nfrom \"./l4\" import {Log, answer}\necholn(answer match {case #No => \"no\" case #Log => \"log\"})",
+              "output": "m4.kel: exit 0、警告「match が非網羅的です。たとえば #Log(_) が漏れています」\nm5.kel: exit 1「m5.kel:2:44: 型エラー: ラベル Log がありません(行は閉じています)」\n両処理系で同じ。",
+              "why": "内部名 %1.Log を #Log と表示するため、警告と型エラーが正面から矛盾して見える。書けない綴りを示す mixed9 より、利用者を迷わせる形である。"
+            },
+            {
+              "title": "ヴァリアントを照合すると、同じ行を共用したエフェクト行まで空に閉じる",
+              "program": "effect Ghost = {ghost: () => Unit}\nlet f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()\nlet h(x, k) = { let r = f(x, k); x match { case #A => r } }\nh(#A, fn() => perform ghost())",
+              "output": "h : (#A, () => {} @ {}) => {} @ {}\nexit 1「4:15: 型エラー: エフェクト Ghost をここでは実行できません(… この位置の行は空 = 純粋です …)」",
+              "why": "§11.2 の行を閉じる規則どおりで、健全性の問題ではない。照合の書き方が関数のエフェクトの許容範囲を変えるので、共用を禁じる理由の 1 つになる。"
+            },
+            {
+              "title": "型パラメータ 1 個を Heap の引数(Type)と行の両方に使う宣言が通る",
+              "program": "newtype Bx[R] = Bx(() => Unit @ R, () => Unit @ Heap[R])\nlet b[R](x: () => Unit @ {Heap[R] extends R}): Unit = ()",
+              "output": "別々のファイル(d/7、d/5)で確認し、どちらも keleut と diktor で exit 0。",
+              "why": "§3.2「1 個のパラメータを、値の型の位置と行の位置の両方で使うことはできない」に反する。2.3 と同じ修正で消える。"
+            }
+          ],
+          "notes": "結論: 2 節の現象は事実で、引用されたコードの説明も正しい。2.1 の「影響が最も広い」は、既存のコードに共用が 1 件もないことから割り引くべきである。2.3 は仕様違反で、小さく直せる。健全性を破る例は見つからなかった。\n\n走査と生成の限界: 共用の走査は正規表現なので、Callback[E] のように型引数を経由した用途は数えていない。それを補うため corpus の型の表示も調べたが、表示は行変数だけのエフェクト行を省くので、ラベルのない共用は見えない。乱数のプログラムは 1 つの共用ライブラリの組み合わせに限られ、起点と import の比較では JIT と KIR の verify をしていない。\n\nレビューの解釈への補足: 2.2 の h.kel は V26 の例とされているが、§3.3 のエイリアスを書ける位置の規則にも反しており、こちらは行のカインドを分けなくても直せる。`f : (#A | R1, () => {}) => {}` のように、行変数だけのエフェクト行は表示で省かれる(§13.1 の規定どおり)ので、ヴァリアントと行を共用していることが型の表示から読み取れない。\n\nadvisor は 1 回呼んだが、時間切れで助言は得られなかった。リポジトリのファイルは変更していない(git status は空)。\n\n作業場所: /home/sumito3478/keleut-runs/261217-review/wf/rows/(生成器 fuzz.py、fuzz2.py、fuzzimp.py、走査 scan.py、比較の台本 r.sh、手書きの例 a/ b/ c/ d/ e/)"
+        }
+      },
+      {
+        "key": "names",
+        "r": {
+          "items": [
+            {
+              "claim": "3.1 モジュールのメンバの型を標準のエフェクトと同名で import すると、無修飾の操作は標準のエフェクトを指すのに修飾した操作は「未知のエフェクト」になり、診断が使えない候補を示す",
+              "verdict": "spec_violation",
+              "severity": "medium",
+              "specBasis": "採る読み: LangSpec §15.4 の「同じ種類の同じ名前を、異なる宣言を指す 2 つの import で束縛することはできない」と「すべてのファイルは、標準環境を暗黙に import する」(§1 も同じ)を合わせると、標準の型・エフェクトと同名の型の import は拒否になる。型とエフェクトは 1 つの名前空間と書いてあるので、型 Console とエフェクト Console も衝突する。標準環境の同名を隠してよいと書いてあるのは「import した値とトップレベルの値」だけで、型には書いていない。弱い点: §16.1 が禁じるのは「トップレベルの宣言」で、import には触れない。暗黙の import を「2 つの import」に数えるとも明記していない。そのため仕様にも 1 文足すのがよい。なお §13.3 は標準環境のエフェクトを常に「見える」とするので、無修飾の write が Console を指すこと自体は仕様どおりである。",
+              "evidence": "コードの引用は正しい。units.rs の apply_imports は Type を unit_synonyms に登録する。decls.rs の visible_in_unit は接頭辞のない名前に常に true を返す。elab.rs の resolve_perform は修飾名だけ resolve_unit で引く。import_claims は標準環境の名前を数えない。\n\n現在の動作(両実装で同じ。作業場所 t/)\n| from \"./lib\" import M.X の X | 結果 |\n|---|---|\n| 型: Int32 String Boolean Never Unit Option List Ref Array MutableArray | すべて通り、標準の型を隠す |\n| エフェクト名の型エイリアス: Console Print Finally Blocking Heap | すべて通る |\n| M.Eq(型。標準の型クラスと同名) | 通る(種類が違うので正しい) |\n| 値: M.show、M.echoln | 通る(§15.4 に明記) |\n| コンストラクタ None を持つ newtype | 宣言側のファイルで拒否「コンストラクタ None が二重に宣言されています」 |\n| 標準と同名の型クラス、トップレベルの newtype Option | 宣言側で拒否「標準環境の … は再宣言できません」 |\n| モジュールの中のエフェクト、型クラス | 未実装(終了 4)なので import の対象にならない |\n| 利用者どうしの import { Log, M.Log }(エフェクトと型) | import エラー |\n| import M.Log と自分の effect Log | 型エラー |\nつまり、抜けているのは「M.n の型を短い名前で import する」経路だけである。\n\n壊れるもの: import 句を diktor/test、diktor/lib、rustkeleut、sample.kel の全体で調べた。標準名と同じ綴りは 4 行だけで、import.t:918 の { Array, Show, Ref } と :920 の { Array, P } はモジュールか型クラス、std_names.t:65 の Show と visibility.t:771 の Ref は宣言側で既に拒否される例である。型とエフェクトに限って拒否すれば、壊れるものは見つからない(テストは走らせていない)。綴りだけで拒否すると import.t:918 と :920 が壊れる。std_names.t:52 の M.Option は修飾名なので影響しない。\n\nhelp.kel の現象が今回の版で現れたのは、修飾しない操作名を行によらず数える D631(P290 の答え)の帰結である。同じ形の z1.kel は、前の版では通る。full.kel の拒否は前からある。",
+              "priorDecision": "doc/log/261002-2-plan.md:4327-4329(D233 の規則 4): 「標準環境の型、エフェクト、クラス、コンストラクタと同じ名前は、どのファイルでも宣言できないので、import でそれらの名前が衝突することはない」。一方、同 1828 行(D190)は module M { pub newtype Option … } を認めている。この 2 つと import M.n の組み合わせが見落とされた。隠すことを認めた決定は見つからない。拒否を支える先例: D626(261216-3-plan.md 4.3 節)は、標準環境の Ref.get が黙って使えなくなることを理由に型クラス Ref の get を拒否した。doc/sample.kel:835-836 は、黙って隠すと組み込みが使えなくなり診断も遠い位置に出ると書く。§15.3 はコンパニオン型を標準の型・エフェクトと同名にすることを禁じる(visibility.t:558-576)。",
+              "recommendation": "レビューの提案どおり拒否する。import_claims(両実装)で、束縛する型の短い名前が標準環境の型、エフェクト、基本型の名前なら import エラーにし、「import M と書けば M.Console で参照できる」と案内する。対象は型の種類に限り、モジュール、型クラス、値は今のままにする。§15.4 に「標準環境の型・エフェクトと同名の型は import で束縛できない。修飾名では使える」を足し、§16.1 からも参照する。--prelude と --no-prelude では、その時点の標準環境の名前で判定する。"
+            },
+            {
+              "claim": "3.2 M.Never の import で Never が Int32 になり、cancel 節と操作節の実行順が変わる。M.Int32 の import で演算の幅が変わる",
+              "verdict": "spec_violation",
+              "severity": "medium",
+              "specBasis": "原因は 3.1 と同じ §15.4 の違反である(読み方と弱い点も同じ)。実行順そのものは仕様どおりで、§13.1 は返り値の型をエイリアス展開後に Never かどうかで判定し、§13.6 は再開しない操作では節の本体の前に、再開する操作では節の値が決まった後に破棄すると定める。レビューも「規則どおり」と書いており、その点は正しい。",
+              "evidence": "s1.kel: 宣言側 pub module M { pub type Int32 = Int64  pub let one(): Int32 = 1 }、利用側 from \"./same\" import { M.Int32, M.one } / let x: Int32 = one() / let y: Int64 = x / echoln(show(y)) は、両実装とも診断なしで 1 を出す。\n\n影響の限定: エフェクトはトップレベルにしか宣言できず(モジュールの中は未実装、終了 4)、トップレベルで Never を再宣言することも拒否される。したがって、エフェクト宣言に書いた Never の意味が変わる経路は import M.Never だけで、3.1 を直せばなくなる(推論)。モジュールの中で type Int32 = Int64 が標準名を隠すのは §15.1 に明記された仕様で、直しても残る。",
+              "priorDecision": "261216-3-plan.md 4.3 節は、M.T の指す先が変わって 2147483647 + 1 の結果が変わる同種の例を扱ったが、標準名を隠す import には触れていない。",
+              "recommendation": "独立した修正は要らない。3.1 の拒否で解消する。回帰試験に M.Never と M.Int32 の import の拒否を入れる。"
+            },
+            {
+              "claim": "3.3 #V(())(42) が #V(42) と同じに扱われる",
+              "verdict": "spec_violation",
+              "severity": "low",
+              "specBasis": "付録 A.5 の postfix_exp \"(\" list0(arg) \")\" と §5.2 の左結合により、#V(())(42) は #V(()) という値の呼び出しである。§9 はペイロードを 1 個とし、値であるヴァリアントは関数ではないので、型エラーになるはずである。",
+              "evidence": "parser.mly の call は Variant(s, RecordEmpty) を「引数をまだ読んでいない裸のラベル」と見なす。actions.rs:597-611 も同じ。両実装の --dump-ast と実行の結果:\n| 式 | 現在の木 | 判定 |\n|---|---|---|\n| #V(())(42)、#V()(42)、#V({})(42)、#V((()))(42) | (#V 42) | 誤受理 |\n| #V()()()() | (#V {}) | 誤受理 |\n| #V(())()(())(7) | (#V 7) | 誤受理 |\n| #V(())(1,2) | (#V (1,2)) | 誤受理 |\n| (#V)(42)、{ #V }(42) | (#V 42) | 厳密には誤受理。括弧の形はグループ化と読む余地がある |\n| #V((),1) | ペイロード ((),1) | 正しい |\n| #V(1)(42) | 適用になり型エラー | 正しい |\n| #V(1,) | #V(1) | A.5 の list0 と §9 のとおり |\n| #V(())(x = 1) | 構文エラー「#Foo(...) にラベル付き引数は使えません」 | 拒否は正しいが文言が違う |\nパターン case #V(())(x) と型 #V(())(Int32) は構文エラー(終了 2)で、この問題は式だけにある。#V、#V()、#V(())、#V({}) は式、パターン、型で同じ Unit のペイロードになり(v15、v16)、§9 と合う。レコードの省略記法 {a,} とは関係がない。影響は、正しくは型エラーになるプログラムを受理することに限られる。正しいプログラムの意味は変わらない(ヴァリアントの値は呼び出せないため。推論)。",
+              "priorDecision": "この件の判断は見つからない。diktor/doc/log/260829-1-plan.md:650 は #Even を #Even(()) の脱糖とだけ書く。既存のテスト、conformance、sample.kel に #V(...)(...) や (#V)(...) の形は見つからない(grep)。",
+              "recommendation": "構文動作だけで直せる。atom の HASH_IDENT が作る値に「引数を未読の裸のラベル」の印を付け、postfix_exp の意味値で運ぶ(例: 組 (exp, bare))。prefix_exp に上げるときと、.、\\、呼び出しを 1 回適用したときに印を落とし、call は印があるときだけペイロードを差し替える。paren_exp と block は印のない値を返すので、(#V)(42) と { #V }(42) も拒否になる。actions.rs にも同じ変更をする。\nノードの位置で裸のラベルを見分ける案は不十分である。#V() は variant_payload が全体の $sloc で空の行を作り直すため裸と同じ位置関係になり、括弧とブロックも通り抜ける。\natom に HASH_IDENT LPAREN … の規則を足す案は shift/reduce の衝突になると parser.mly §3.6 に書かれている。\ntables.rs: gen_tables.ml が書き出すのは状態の動作、goto、規則の文字列で、構文動作は含まない。動作だけの変更なら表の中身は変わらないはずである(推論。menhir は実行していない)。ただし PARSER_MLY_MD5 は parser.mly 全体のハッシュで、lib.rs の試験が比べるので、gen_tables の手順での作り直しは必要になる。変わるのは MD5 の 2 行だけのはずである。"
+            },
+            {
+              "claim": "3.4 §18.1 の改名の条件に、同時に束縛する名前との重複の除外がない",
+              "verdict": "doc_fix_only",
+              "severity": "low",
+              "specBasis": "§18.1 の 4 条件は、捕獲と、import・修飾名・モジュールの探索の衝突だけを挙げる。§11.1 は 1 個のパターンや 1 組の引数での重複を禁じる。再帰群とインスタンスの本体の重複も型エラーである。レビューの指摘は正しい。",
+              "evidence": "重複は両実装とも拒否する: fn(x, x)、let f(x: Int32, x: Int32)、let (x, x) は「同じパターン内で変数 x が重複しています」、let rec f … and f … は「let rec の再帰群の中で f が二重に束縛されています」。\nレビューの文面への補足が 2 つある。\n(1) 型パラメータは含めない。let f[A, A](x: A, y: A): A = x は受理される。\n(2) §18.1 の対象「let、let rec で束縛する名前」は、インスタンスの本体のメソッド名も含むと読める。newtype U(Int32) / type instance Show[U] { let shew(x) = \"u\" } は「クラス Show にメソッド shew はありません」で拒否されるので、メソッド名も対象から除く必要がある。",
+              "priorDecision": "P289(doc/log/261211-3-record.md:341-346)は、再帰群とインスタンスの本体の重複を型エラーにし、「型パラメータの重複(f[A, A])は対象にしない」と決めた(diktor/test/dup_binding.t:116)。§18.1 にはこの重複の条件が書かれていない。P80 は、型などの名前を §18.1 に含めないと決めた。",
+              "recommendation": "4 番目の条件の後に「同じパターン、同じ引数の並び、同じ再帰群、同じインスタンスの本体で束縛するほかの名前と重ならない(§11.1、§6.3、§12.2)」を足す。「対象に含まない」の文に、インスタンスの本体で宣言するメソッドの名前を足す。処理系は変えない。"
+            },
+            {
+              "claim": "観点 (3) ファイルの中の module { type Console = ... } の内側でも標準の Console が引けなくなるか",
+              "verdict": "conformant",
+              "severity": "low",
+              "specBasis": "§15.1: エフェクト行を書く位置でモジュールの宣言が同じ名前を隠すのは、EffectRow のエイリアスのときだけで、newtype と Type のエイリアスは何も隠さない。",
+              "evidence": "module M { type Console = Int32  pub let f(): Unit @ Console = perform Console.write(\"a\\n\") } は、effect File = { write … } の有無によらず a を出す(m1、m2)。type Console: EffectRow = {Print} の場合も、perform の修飾名はモジュールの宣言に影響されず標準の Console を指す。m3 のエラーは「未知のエフェクト」ではなく「エフェクト Console をここでは実行できません(ラベル Console がありません)」である。このときモジュールの中では、行の位置に標準の Console を直接書けないが、§15.1 に明記された動作である。モジュール名が標準の型クラスやエフェクトと同じ場合も、module Show { newtype T = MkT(Int32) } の Show.MkT と Show.show、module Console { pub let write … } の Console.write と perform Console.write は、どちらも両方引ける(n2、n3)。未 import の型、値、コンストラクタ、操作の診断は、使えない修飾名を提案しない(d1〜d10、cp1)。",
+              "priorDecision": "行の位置での隠し方は §15.1 に記載済み。",
+              "recommendation": "変更は不要。使えない修飾名を示す例として見つかったのは、3.1 の perform と、newFindings の handle の診断だけである。"
+            }
+          ],
+          "newFindings": [
+            {
+              "title": "handle の曖昧さの診断も、使えない修飾名を示す(3.1 の同種)",
+              "program": "lib.kel: pub module M { pub type Print = Int64 }\n\nhp.kel:\nfrom \"./lib\" import M.Print\neffect P2 = { print: (String) => Unit }\n(perform print(\"a\")) handle { case print(s) => { echoln(s); resume() } }\n\nhp4.kel(診断に従い、節を Print.print にした形):\nfrom \"./lib\" import M.Print\neffect P2 = { print: (String) => Unit }\n(perform P2.print(\"a\")) handle { case Print.print(s) => { echoln(s); resume() } }",
+              "output": "hp: 型エラー: handle の対象エフェクトが曖昧です(Print, P2)。Print.print のように修飾してください\nhp4: 型エラー: 未知のエフェクト: M.Print\n(両実装で同じ。hp は前の版の keleut でも同じ診断)",
+              "why": "レビューは perform だけを挙げたが、handle も同じ原因である。handle の診断は候補の先頭だけを例に示すので、使えない Print.print しか案内しない。P2.print と書けば通る。3.1 の拒否で解消する。"
+            },
+            {
+              "title": "import した Type のエイリアスは、エフェクト行の位置で標準のエフェクトを隠す(§15.1 のモジュール内の規則と逆)",
+              "program": "from \"./lib\" import M.Print   // pub type Print = Int64\nlet f() = perform print(\"a\")\nf() handle { case print(s) => { echoln(s); resume() } }\nlet k(): Unit @ Print = f()",
+              "output": "hp3.kel:4:17: 型エラー: エフェクト位置に Type エイリアス Print は使えません(: EffectRow を付けてください)",
+              "why": "モジュールの中では、Type のエイリアスはエフェクト行の位置で何も隠さない(§15.1)。import ではそれが隠れ、ファイルの中で標準の Print を行に直接書けなくなる。§15.4 に規定はない。3.1 の拒否で解消する。"
+            },
+            {
+              "title": "import M.Console(EffectRow のエイリアス)で、@ Console が別の行を指す",
+              "program": "lib.kel: pub module M { pub type Console: EffectRow = {Print} }\n\nfrom \"./lib\" import M.Console\nlet f(): Unit @ Console = perform Print.print(\"x\")\nf() handle { case Print.print(s) => { echoln(s); resume() } }",
+              "output": "x(終了 0。両実装)",
+              "why": "公開シグネチャの @ Console を読んでも、標準の Console を指すとは限らない。Never の例と同じ性質で、エフェクト行の側に現れる。3.1 の拒否で解消する。"
+            },
+            {
+              "title": "import M.Blocking で、extern \"C\" に @ Blocking と書いても純粋な関数になる",
+              "program": "bl.kel: pub module M { pub type Blocking: EffectRow = {} }\n\nfrom \"./bl\" import M.Blocking\nextern \"C\" let sqrt(x: Float64): Float64 @ Blocking\nlet f(x: Float64): Float64 @ {} = sqrt(x)\necholn(show(f(4.0)))",
+              "output": "2.0(終了 0。両実装)",
+              "why": "§17 は @ {} の外部関数も認めるので、健全性の穴ではない。ただし @ Blocking の綴りが標準の意味を失い、pinned なしで純粋な関数から呼べる。3.1 の拒否で解消する。"
+            },
+            {
+              "title": "コンストラクタとモジュールの名前も、ブロックや括弧を通り抜けて呼び出し先になる(3.3 の同種)",
+              "program": "echoln(show({ Some }(42)))\necholn(show((Some)(42)))\n\nmodule M {\n  pub let f(x: Int32): Int32 = x + 1\n}\necholn(show({ M }.f(1)))\necholn(show((M).f(2)))",
+              "output": "Some(42)\nSome(42)\n2\n3(両実装)",
+              "why": "§10.2 は、引数を取るコンストラクタを名前だけ書いて関数の値として使えないと定める。モジュールも値ではないので、ブロック { Some } と { M } は拒否されるはずである。括弧の形はグループ化と読む余地がある。call と dot_select が、括弧とブロックを外した後の木の形だけを見るためである。影響は小さい。3.3 を直すときに範囲に入れるかを決めればよい。"
+            }
+          ],
+          "notes": "まとめ: 4 件とも現象の説明とコードの引用は正しく、反証できた主張はない。3.1 と 3.2 は 1 つの原因(import M.n で束縛する型の短い名前を標準環境の名前と比べていないこと)に帰着し、修正も 1 か所の規則で済む。過去の計画 D233 の規則 4 は「衝突することはない」と書いており、意図した許可ではなく見落としである。\n\n仕様の読みの強さ: 3.1 と 3.2 の「仕様違反」は、§15.4 の 2 つの文の組み合わせによる。§16.1 だけを読めば沈黙とも言えるので、どちらの読みでも仕様に 1 文足すことを勧める。3.3 は A.5 と §9 から導けるが、影響は誤受理だけである。\n\n隠れた標準名を使う手段: 別のファイルで pub module S { pub type Con: EffectRow = {Console} } と公開すれば、@ S.Con とは書ける(z2)。しかし perform S.Con.write は「不正な操作名です」になる(z3)。標準の操作を修飾して書く手段は見つからなかった。\n\n確かめていないこと: cargo、dune、menhir、kconform は使っていない。「拒否しても既存のテストは壊れない」は import 句の grep に、「tables.rs は MD5 だけが変わる」は gen_tables.ml を読んだことに基づく推論である。--prelude で差し替えた標準環境と、起点のファイルを複数渡す形は試していない。\n\n再現用の .kel は /home/sumito3478/keleut-runs/261217-review/wf/names/t/ にある。リポジトリは変更していない。"
+        }
+      },
+      {
+        "key": "empty",
+        "r": {
+          "items": [
+            {
+              "claim": "Box[Box[Never]] を1つのパターンで受けて警告が出るのは §11.2 に反する",
+              "verdict": "spec_violation",
+              "specBasis": "LangSpec.md:1045(値を持たない型を1つのパターンで受ける位置は、パターンの形によらず報告しない)、1048(値を持たない型の定義)、1051「処理系は、再帰するデータ型を、値を持つものとして扱ってよい」。703行「再帰するデータ型は newtype で定義する」と891行「再帰する型」の語法では、再帰するのは宣言である。Box[A] = MkBox(A) は自分を参照しないので、1051行の許可に入らない。",
+              "evidence": "exhaust.rs:759-764 と exhaust.ml:1129-1134 は、処理中の型構成子の名前だけで再訪とみなす。b1.kel(Box[Never])は警告なし。b_cage.kel(Box[Cage[Never]]、Cage は Box と同じ形)も警告なし。b_arg.kel(Box[Box[Never]] の引数)と b_rec.kel(Box[{a: Box[Never]}])は「一致する値がありません」で、--strict-exhaustive なら終了1。同じ構造なのに、newtype の名前が同じかどうかだけで結果が変わる。両処理系とも同じ。読みの反証(Box の再訪も「再帰するデータ型」に含める)は文面から支持できない。",
+              "severity": "low",
+              "recommendation": "処理系を直す。仕様を緩めて「型をたどる途中で同じ newtype に戻ったときは値を持つとみなしてよい」と書けば適合にはなるが、Box と Cage の差が残るので勧めない。",
+              "priorDecision": "D494(doc/log/261017-3-plan.md:14590-14601)が「同じ名前に戻ったら、値があるとみなして打ち切る」と定め、「値ありの結果は、文脈によっては値が無いと言えた型を値ありとすることがあるが、それは警告を出す側に倒れるだけ」と記録している。P230 の推奨案(C)を所有者の一括指示で採用済み(261017-4-m67.md:16, 1297)。ただし、再帰でない宣言の再訪が仕様の許可の外に出ることは書いていない。"
+            },
+            {
+              "claim": "フィールドの順(xy.kel / yx.kel)で警告の有無が変わる",
+              "verdict": "spec_violation",
+              "specBasis": "違反の根拠は、{x: Box[Box[Never]], ..} が値を持たない型なのに警告することにある(§11.2、1045/1048行)。順序の依存そのものは §18.3 の違反とは言えない。§18.3 が保証するのは受理と評価の結果で、2215行は診断と警告のメッセージを評価の結果に含めない。厳格モードは §15.5 の2003行が認める任意の動作である。",
+              "evidence": "原因は2つある。(a) 内側の Box[Never] が先に偽と記録されれば正しい答えになる。(b) 打ち切りで真になった結果も memo に残る。(b) の例 poison.kel: newtype W = MkW(Box[Never]); newtype Alt = Bad(Box[W]) | Good に対し、{a: Alt, w: W} は警告、{w: W, a: Alt} は警告なし。再帰する型でも起きる(ne.kel: NE[A] = One(A) | More(A, NE[A])。f は警告、g はなし)。後者は1051行の許可の範囲内。",
+              "severity": "low",
+              "recommendation": "下の案で直せば、再帰する型も含めて順序に依存しなくなる。",
+              "priorDecision": "D494 の代案に「宣言時の不動点」があり、型引数の具体化を扱えないとして退けた。1回の判定ごとに正規化したキーで求める案は検討していない。"
+            },
+            {
+              "claim": "誤りが通常モードの受理、実行結果、ほかの検査(到達不能、行を閉じる判定、missing の証拠)に及ぶか",
+              "verdict": "impl_limit",
+              "specBasis": "§15.5 の2002行「警告があっても、プログラムは実行する」",
+              "evidence": "及ばない。inhabited の呼び出しは check_entry の1か所だけ(exhaust.rs:815、exhaust.ml:1153)で、行が1つの項目に限る。行を閉じる close_variant_rows はその前に済む(exhaust.rs:813、D495)。missing、useful、close_row は memo を使わない。操作節の全称性の検査 ex_missing_pats(elab.rs:2919)も inhabited を呼ばない。memo は1回の判定ごとに新しく作るので、項目や宣言の間でも漏れない(exhaust.rs:744)。誤る向きも一方だけで、打ち切りは真の側にしか仮定を置かないため、偽(警告を消す側)の結果は常に正しい。本当の網羅漏れを隠すことはない。模型の乱択6万件でも、偽と誤る例は0件。xy.kel は通常モードで実行して終了0。",
+              "severity": "low",
+              "recommendation": "影響は「余分な警告」と「--strict-exhaustive での拒否」だけである。標準環境の Option と List は None と Nil を持つので空にならず、利用者が単一コンストラクタの newtype を入れ子にし、かつ中身が Never のときだけ起きる。",
+              "priorDecision": "D495、D496(261017-3-plan.md:14603-14610)"
+            },
+            {
+              "claim": "直し方:非再帰の宣言は型引数まで展開し、宣言の依存グラフに循環があるところだけ保守的に扱えばよい",
+              "verdict": "conformant",
+              "specBasis": "§11.2 の1051行。再帰する宣言だけを値ありとみなすので許可の範囲に入る。",
+              "evidence": "停止性(推論): 依存の辺を、頭の位置だけでなく型引数の中も含む全出現で張れば停止する。循環に属する名前は1本の経路に1度しか現れず、残りは再帰のない、カインドの付いた展開なので有限である。N[A] = L(A) | R(N[(A, A)])、Fix[F[_]] = MkFix(F[Fix[F]])、T = MkT(Box[T]) はどれも自分への辺を持ち、打ち切られる。頭だけで辺を張ると、高カインドの引数を通した循環を見落とす。不足は2つある。再帰する型の中では名前の再訪と memo が残るので、ne.kel の順序依存は直らない。循環の検出という別の仕組みも要る。「再訪のキーを型全体に広げるだけでは止まらない」という指摘は正しい(N[Never] でキーが増え続ける)。",
+              "severity": "low",
+              "recommendation": "より簡単な案を勧める。データ型を開く前に、カインド Type の各型引数を先に判定し、値を持たなければ Never、持てば {} に置き換え、その形を memo と再訪の両方のキーにする。値の有無は引数の値の有無だけで決まるので、正確さは落ちない。キーは宣言の数×2の引数個数乗で有限になり、非正則な再帰も N[Never] に戻って止まる。再訪は今と同じく真とみなし、結果が偽になったときは、その計算中に記録した真を memo から捨てる。これで最大不動点に一致し、順序に依存せず、循環の検出も要らない。高カインドの引数は部分適用を書けないので名前のままでよい。推論で付く行の引数は、フィールドの型だけを同じように置き換える(行は模型で試していない)。最小不動点にする必要はない。再帰のない宣言では最大と最小が一致し、再帰する型は許可の範囲だからである。最小不動点を採ると uninhabited_pattern.t の rec ブロックの r2 と r3 の期待値が変わるが、最大不動点なら rec の3例とも変わらない(手でたどった推論)。Python の模型 model.py で6万件を試し、提案は参照の最大不動点と全件一致、非再帰の37,522件では最小とも一致した。現行は非再帰の1,451件で誤り、順序依存は66件。両処理系を同時に変え、box、box_guard、xy、yx、poison、ne、下の grow を cram に足す。",
+              "priorDecision": "D494 の代案(宣言時の不動点)は「具体化ごとに答えが変わる」ので退けた。上の案は具体化を2値に縮めるので、この理由は当たらない。"
+            },
+            {
+              "claim": "計画 261216-3 と M140 がこの件を扱ったか、または持ち込んだか",
+              "verdict": "conformant",
+              "specBasis": "§11.2 の1076-1080行(検査の時点と、後で型が決まる場合)",
+              "evidence": "扱っていない。P290〜P304(261216-3-plan.md:552-566)のうち §11.2 に関わるのは P301 で、反例の _ の意味と警告の保証を足したものである。1069行「フィールドの型が値を持たないときは、示した形の値が存在しないことがある」は反例の文面への免責で、1045行の「報告しない」を打ち消さない。M140/V308/D641(261216-5-rowclose.md)は行を閉じる条件の修正で、inhabited とは独立。「同じ時点の適用順は処理系が定める」も、行を閉じる規則と Never に決める規則の適用順の話なので、xy/yx の弁護にはならない。",
+              "severity": "low",
+              "recommendation": "新しい台帳番号を振り、D494 の改訂として記録する。M140 の後退ではない。",
+              "priorDecision": "P301、D641、D494"
+            }
+          ],
+          "newFindings": [
+            {
+              "title": "型引数が倍に増える newtype の連鎖で、memo のキーの文字列が指数の大きさになる",
+              "program": "newtype T0[A] = A0(T1[(A, A)])\nnewtype T1[A] = A1(T2[(A, A)])\n...(同じ形を T{n-1} まで)\nnewtype T{n}[A] = A{n}(Never)\nlet f(p: T0[Int32]): Int32 = p match { case y if false => 0 }\n(全文は /home/sumito3478/keleut-runs/261217-review/wf/empty/grow20one.kel、生成は同じ場所の gen.py と gen2.py)",
+              "output": "CPU時間と最大RSS(keleut check / diktor --type-check): n=18 は 0.04s 34MB / 0.08s 23MB、n=20 は 0.17s 52MB / 0.33s 65MB、n=22 は 0.64s 124MB / 1.26s 217MB、n=24 は 2.56s 412MB / 4.93s 809MB。1段ごとに約2倍。同じ宣言を2節の match で調べる(inhabited を呼ばない)と、n=20 で 0.01s 33MB / 0.00s 9MB。A0(A1(..)) と型を最後まで開く2節の grow20pat2.kel でも 0.06s 33MB / 0.03s 9MB。",
+              "why": "ty_key(exhaust.rs:707、exhaust.ml:1088)が、共有されている型を木として書き出す。D494 は memo で指数時間を防いだとするが、キー自体が指数になる。外挿では30段で数十GBになり、短いソースでメモリを使い切る(外挿は推論で、実行していない)。引数を Never か {} に縮める案なら、キーが短くなり同時に直る。実用のソースで起きる見込みは低い。"
+            },
+            {
+              "title": "打ち切りで真になった結果が memo に残り、再帰のない別の型 W の判定まで誤らせる",
+              "program": "newtype Box[A] = MkBox(A)\nnewtype W = MkW(Box[Never])\nnewtype Alt = Bad(Box[W]) | Good\nlet f(p: {a: Alt, w: W}): Int32 = p match { case {a = Good} => 0 }\nlet g(p: {w: W, a: Alt}): Int32 = p match { case {a = Good} => 0 }\nlet h(p: W): Int32 = p match { case _ if false => 0 }",
+              "output": "f : ({a: Alt, w: W}) => Int32\n⚠ match が非網羅的です。たとえば {a = Bad(_), w = MkW(_)} が漏れています\ng : ({w: W, a: Alt}) => Int32\nh : (W) => Int32\nexit 1(--strict-exhaustive。keleut と diktor で同じ)",
+              "why": "xy/yx とは別の経路である。f では Box の処理中に W を調べて真と記録し、Box の外で W を調べるときにその真を使う。W 単独(h)は空と判定される。入れ子の Box[Box[..]] がソースに書かれていなくても起きる。"
+            },
+            {
+              "title": "再帰する型でも順序で結果が変わり、レビューの直し方では残る",
+              "program": "newtype NE[A] = One(A) | More(A, NE[A])\nnewtype Alt = Bad(NE[Never]) | Good\nlet one(p: NE[Never]): Int32 = p match { case _ if false => 0 }\nlet f(p: {x: NE[NE[Never]], y: Alt}): Int32 = p match { case {y = Good} => 0 }\nlet g(p: {y: Alt, x: NE[NE[Never]]}): Int32 = p match { case {y = Good} => 0 }",
+              "output": "one : (NE[Never]) => Int32\nf : ({x: NE[NE[Never]], y: Alt}) => Int32\n⚠ match が非網羅的です。たとえば {x = One(_), y = Bad(_)} が漏れています\ng : ({y: Alt, x: NE[NE[Never]]}) => Int32\nexit 1(--strict-exhaustive。両処理系で同じ)",
+              "why": "§11.2 の1051行の許可に入るので仕様違反ではない。ただし空でない連結リストのような普通の形で、NE[Never] は空、NE[NE[Never]] は値あり、と答えが割れる。"
+            },
+            {
+              "title": "推論で決まった行の引数を持つ newtype の入れ子でも同じ誤りが出る",
+              "program": "newtype V[R] = MkV(#A(Never) | R)\nlet g(n: Never) = { let MkV(_) = MkV(#B(MkV(#B(n)))); 1 }\nlet k(MkV(#B(MkV(#B(MkV(#A(n))))))) = 0\nlet k1(MkV(#A(n))) = 0",
+              "output": "g : (Never) => Int32\nk : (V[{B[V[{B[V[{}]]}]]}]) => Int32\n⚠ match が非網羅的です。たとえば MkV(#A(_)) が漏れています\n⚠ このパターンには一致する値がありません\nk1 : (V[{}]) => Int32\nexit 1(--strict-exhaustive。両処理系で同じ)",
+              "why": "V も自分を参照しない。k の引数の型は #A(Never) と #B(空の型) だけの閉じた行なので値を持たない。修正では Type の引数だけでなく行の引数も扱う必要がある。"
+            }
+          ],
+          "notes": "総評: 1.2 節の現象、原因、仕様違反という判定は正しい。反証できたのは影響の大きさと直し方である。影響は余分な警告と、任意の厳格モードでの拒否に限られ、本当の網羅漏れを隠すことはない。レビューの直し方は停止し仕様にも合うが、再帰する型の順序依存とキーの指数爆発を残す。型引数を「空か否か」の2値に縮めてキーにする案のほうが単純で、両方が直る。優先度は低く、ほかの修正のついでに直す程度でよい。\n\n補足: 節が2つ以上の match は §11.2 が対象外と明記しており、Box[Box[Never]] に2節を書くと両方が到達不能と出るのは仕様どおり(normal.kel)。\n\n範囲の限界: 提案は Python の模型(カインド Type と1引数の高カインド引数)で確かめただけで、OCaml と Rust には実装していない。行の引数、ラベルの重複、エフェクト行は模型に入れていない。uninhabited_pattern.t の期待値が変わらないことは、rec ブロックの3例を手でたどった推論で、cram は走らせていない。\n\n作業物は /home/sumito3478/keleut-runs/261217-review/wf/empty/ にある(model.py、gen.py、gen2.py、run.sh と .kel)。リポジトリは変更していない。advisor は呼んでいない。"
+        }
+      },
+      {
+        "key": "wasm",
+        "r": {
+          "items": [
+            {
+              "claim": "5.2: 構造的辞書(drecord/dvariant)の 10,001 項目と、操作節 10,001 個で、keleut build が成功した後に Node がモジュールを拒否する(array.new_fixed の上限 10,000)",
+              "verdict": "spec_violation",
+              "specBasis": "IRSpec 1 節(IRSpec.md:34-36)「同じ KIR のプログラムに対して同じ出力を書き、同じ終了コードで終了する」。例外の一覧(38-75 行)にこの上限はない。LangSpec に幅の上限の記述は見つからなかった。",
+              "evidence": "keleut-wasm の array.new_fixed を全部数えた(grep -rn)。可変長は 5 か所。(a) func.rs:1184 any_array は NEW_FIXED_MAX=1000 以下のときだけ。(b) lib.rs:802 pack_args は .min(PACKED_MAX=1000)。(c) func.rs:1825 DictRecord/DictVariant のラベル、(d) func.rs:2270 操作番号、(e) func.rs:2279 節の分類。検査がないのは (c)(d)(e)。lib.rs:654、861、906 は要素 0 個の定数。同じ上限の既存の検査は func.rs:98 の定数と lib.rs:966 の引数の検査だけで、(c)(d)(e) は通らない。レビューにない例として DictVariant も確かめた。`type V = #L0(Int32) | ... | #L10000(Int32)`(10,001 個)、`let a: V = #L0(1)`、`let b: V = #L1(1)`、`echoln(show(a == b))` は、interp が false で 0、wasm が 70(Requested length 10001 for array.new_fixed too large)。10,000 個は両方 0。wasmparser の検証もこの上限を見ていない(拒否したのは Node)。手元の node は 26.15.0(レビューは 26.9.0)。",
+              "severity": "low",
+              "recommendation": "i32 の配列用に any_array と同じ分岐を持つ共通関数を 1 つ作り、3 か所をそれに替える。i32arr 用の new と set の補助関数(safe.)が要る。データセグメントから array.new_data で作る案もある。境界の前後の試験を足す。上限を仕様に書く必要はなく、直すほうが簡単である。新しく見つけた 1 段のスタックの件(newFindings の 1 件目)と同じ関数で直せる。"
+            },
+            {
+              "claim": "5.3: 引数 1,032 個の上限が IRSpec 1 節の例外にない",
+              "verdict": "doc_fix_only",
+              "specBasis": "IRSpec.md:36-75 の保証と例外の一覧。上限は keleut-wasm/src/lib.rs:50-62 と 966-972 にあり、コード生成のエラーとして 70 になる。",
+              "evidence": "先行の記録は doc/log/261024-3-record.md:3645「引数が 1,032 個を超える呼び出しは翻訳の誤り(70)にする」。意図した制限だが、IRSpec、lir.md、conformance/README.md を 1,032 と 1,033 で grep しても出ない。レビューの「LIR の一呼び出しに対して課される」は正しいが、利用者には引数だけの話ではない。辞書も数える。`let m[B0: Show, ..., B1032: Show](b: (B0, ..., B1032)): String @ {} = show(b._0)`(制約 1,033 個、ソース上の引数は 1 個)は interp が 0、wasm が 70(引数が 1033 個の呼び出しは扱えません)。1,032 個は両方 0。また、メソッド自身の制約にはもっと低い別の上限がある(newFindings の 3 件目)。",
+              "severity": "low",
+              "recommendation": "IRSpec 1 節の対象外の一覧に 1 項目足す。例:「RustKeleut の WasmGC バックエンドで、1 つの呼び出しに渡す引数と辞書の個数が上限を超える場合。コード生成の時点で、プログラムを実行せずに終了コード 70 で終了する。上限は rustkeleut/doc に書く」。数値は実装の文書(lir.md か conformance/README.md)に置く。内部エラーという文言も「処理系の限度」にそろえるほうが実態に合うが、終了コードの変更は別の判断になる。"
+            },
+            {
+              "claim": "5.4: reclose_opened_tail が比較のたびに型ノードを足し、1 つの宣言の中で N の二乗のメモリを使う",
+              "verdict": "impl_limit",
+              "specBasis": "LangSpec.md:772 は、型検査に必要なメモリが処理系の上限を超えた入力を受理しないことを認めている。受理と結果は変わらないので仕様違反ではなく、性能の不具合である。",
+              "evidence": "elab.rs:441-452 が opened_rows を clone し、先頭から self.tvar(rv)(mod.rs:551 が mk で tys に push)と repr を呼ぶ。レビューの記述どおり。手元の実測は、3,000 ブロックで keleut 0.24 秒 250 MB、diktor 0.03 秒 18 MB。`{ let aI = if true then f else f; () }` を 4,000 個並べた関数で 412 MB。Diktor(elab.ml:484-496)も同じ線形探索だが、TVar rv は GC で回収される。先行の判断は doc/log/261017-3-plan.md:8089「opened_rows は宣言ごとに空に戻るので、演算子ごとの登録は宣言の中に限られる」で、測ったのは 3,000 個の束縛(0.049 秒)だけ。1 つの宣言の中に多数ある形は測っていない。",
+              "severity": "low",
+              "recommendation": "【いちばん小さい直し】tvar を作らずにセルをたどる関数を 1 つ足す(セル c が Link(t) なら t のノードを見て、Var(c2) なら c2 へ進み、Unbound か Rigid ならそのセル、変数でなければ None)。それを self.opened_rows.iter().rev() に対して不変借用で使う。clone も型ノードの追加も要らず、メモリは線形になる。求めるのは一致の有無だけなので、調べる順序もパス圧縮の有無も結果を変えない(コードからの推論)。時間は二乗のまま残るが、Diktor と同じである。\n【時間も線形にする案】VarInfo に印を持たせる。bool では opened_rows.clear()(decl.rs:1331、1629、session.rs:752)の意味を再現できないので、宣言ごとに進める世代番号にする。未束縛の変数どうしを束ねるときは、残る側に印を引き継ぐ。rewrite_row が末尾を伸ばして作る新しい変数には付けない(今も一致しない)。generalize と instantiate で作る変数にも付けない。印はセルの中にあるので、set_tv の cell_trail で取り消しも自動的に合う。\n【取り消しとの関係】今の opened_rows は cell_trail の対象外だが、入力の初め(start_input)と宣言の終わりに空にするので、巻き戻し後に古い番号が残って別のセルに当たる経路は見つからなかった。最小の直しでは取り消しの処理を足さなくてよい。vlevel >= lvl の検査はどの案でも残す。最小の直しを勧める。"
+            },
+            {
+              "claim": "5.5: 構造的 Eq が同名ラベルの番号を毎回数え直すので、フィールド数の二乗の仕事になる",
+              "verdict": "impl_limit",
+              "specBasis": "IRSpec 7.6(IRSpec.md:687-698)は項目をラベルのバイト列の昇順に並べ、同名は外側を先にすると定める。速さの規定はない。",
+              "evidence": "interp.rs:1194-1196 の fs[..i].iter().filter(..).count() と、rt.rs の gen_eq_struct の for_range(j, i) は主張どおり。等しい 2 つのレコードの比較の実測(1 項目あたり、interp / wasm)は、n=8 で 85 / 44 ns、64 で 83 / 59 ns、512 で 122 / 173 ns、2,048 で 275 / 510 ns、4,096 で 470 / 980 ns(1 回の比較は 1.9 ms / 4.0 ms)。普通の幅では見えず、数百フィールドを超えてから効く。verify.rs が昇順を確かめるので、直前のラベルと比べる方法は正しい。",
+              "severity": "low",
+              "recommendation": "直前のラベルと同じなら k を 1 増やし、違えば 0 に戻す形に、interp.rs と rt.rs の両方を変える。数行で済み、結果も深さも変わらない。急がない。\nレビューの付随の提案(§12.5 に比較順を書く)については、LangSpec.md:1288-1302 は比較順に触れておらず、順序は IRSpec 7.6 だけが定める。§12.5 に「比較の順序と途中でやめることは処理系の文書が定める」と 1 文足せば足りる。"
+            },
+            {
+              "claim": "5.6: IRSpec 7.5 の「同じ辞書の並びに対して前の結果を返すメモ化は観測できないので許す」は、論理的な深さの規則と両立しない",
+              "verdict": "doc_fix_only",
+              "specBasis": "IRSpec.md:682-685 は、観測できない理由に「エフェクトを起こせず、1 回目が実行時エラーになるか停止しないときは 2 回目が行われない」だけを挙げる。一方 11.2 節は、dictapp は末尾でも呼び出し先を d+1 と数えると定め、11.3 節は「表で深さが増えるすべての境界で、新しい深さを上限 L と比べる」と定める。1 回目より深い位置の 2 回目だけが depth_limit になりうるので、理由の文は成り立たない。主張は正しい。",
+              "evidence": "memo.kel は --max-depth 2 で interp も wasm も `1` の後に 3、上限 3 で `1`、`2` と 0。メモ化を手で行った cache.kel は上限 2 でも `1`、`2` と 0。過去の決定は doc/log と diktor/doc/log を「メモ化」「再利用」で grep したが、この点を判断したものは見つからなかった。11.2 節の「リーダが内部で行う呼び出しの回数は深さに影響しない」は深さの数え方の規定で、境界の検査を省く許可とは読めない。同じ性質の文が 5.4 節(IRSpec.md:442)にもある(「選んだメソッドの値をキャッシュして再利用しても、観測できる違いは生じない」)。辞書を受け取る実装の本体が closure でなければ、同じ理屈で本体の中の dictapp の深さが見える。ソースからはその形を書けない(メソッドの値束縛は型エラー)ので、届くのは手で作った KIR だけである(推論、未実行)。現行のリーダに誤動作はない。",
+              "severity": "low",
+              "recommendation": "684 行の文を次のように変えるのが最小:「ただし、同じ辞書の並びに対して前の結果を返すメモ化は、省いた評価が行うはずだった深さの検査(本書 11.3 節)の結果を変えないときに限り、それ以外の本体でも許す」。続く理由の文には「深さの検査を除けば観測できない」と足す。省いた評価の中で達する最大の相対的な深さを結果と一緒に覚え、再利用のときに L と比べれば条件を満たせる、と例を添えてもよい。意味も符号化も変えないので、バージョンを上げない本文の改訂で足りる。5.4 節の 442 行にも同じ条件を足す。"
+            },
+            {
+              "claim": "幅 n のレコード 1 個の型検査が n の二乗の時間になる(担当の指示にあった現象の原因)",
+              "verdict": "impl_limit",
+              "specBasis": "LangSpec に速さの規定はない。",
+              "evidence": "実測はタプル 2,000 / 4,000 / 8,000 要素で 0.08 / 0.31 / 1.39 秒。diktor は 0.03 / 0.09 / 0.36 秒で、同じく二乗、約 4 倍速い。16,000 要素を gdb で 6 回止めたところ、6 回とも occurs_adjust の再帰の中だった(うち 2 回はそこから呼ばれた repr の Vec の確保)。原因は elab.rs:2094 付近の推論モードの RecordExtend。フィールドを 1 つ足すたびに new_row_var を作って内側のレコードの型と単一化し、bind の occurs_adjust(unify.rs:101)が内側の行を端までたどる。\n別の二乗もある。unify.rs:619 の row_tail_var(rest) は、ラベルを 1 つ照合するたびに row_fields で残りの行を Vec に集める。4,000 フィールドのレコードに対する `p.a3999` を 200 回並べると 8.0 秒(diktor は 9.6 秒)。gdb の 1 回の標本は unify_in から row_fields、repr の中だった。",
+              "severity": "low",
+              "recommendation": "RecordExtend の推論では、内側の型が既に Record(row) ならその row をそのまま使い、新しい行変数と単一化を省く。新しい変数は内側の式より先に同じ level で作るので、レベルの調整を省いても結果が変わらないかは実装時に確かめる。row_tail_var は、フィールドを集めずに末尾だけをたどる版にすれば Vec の確保がなくなる(時間の二乗は残る)。数百フィールドまでは問題にならないので急がない。メモリが二乗になる rewrite_row の件(newFindings の 4 件目)のほうが先である。"
+            }
+          ],
+          "newFindings": [
+            {
+              "title": "要素が 100 個ほどのタプル、コンストラクタ、引数を持つ再帰で、WasmGC が論理的な深さの上限より先に V8 のスタックを使い尽くし、70 で終わって cancel 節も実行しない",
+              "program": "/home/sumito3478/keleut-runs/261217-review/wf/wasm/infc.kel(`(x, …, x)` は x を 110 個並べたもの)\neffect E = { op: () => Int32 }\nlet f(x: Int32): Int32 @ {} = { let t = (x, …, x); let r = f(x + 1); r + t._0 }\nlet g() = f(0) handle {\ncase op() => resume(0)\ncase cancel => echoln(\"cancel\")\n}\necholn(show(g()))\n\n停止する例 deep(gen.py の deep 100): let f(x: Int32): Int32 @ {} = if x == 0 then 0 else { let t = (x, …100 個…); let r = f(x - 1); r + t._0 - x + 1 } / echoln(show(f(1000000)))",
+              "output": "infc.kel: interp は `cancel` と「論理的な深さが限度 1048576 を超えました」で 3。wasm は `keleut: 内部エラー: RangeError: Maximum call stack size exceeded` で 70、`cancel` は出ない。\ndeep: 幅 10、20、32、40、60、80、90 は両方 0。幅 100 と 120 は interp が 0、wasm が 70。幅 120 でも深さ 500,000 までは 0。\n110 個のフィールドを持つコンストラクタの再帰(ctor.kel)と、引数 300 個の関数の再帰(arg.kel、深さ 1,000,000)も、interp は 0、wasm は RangeError で 70。\n統計の行は幅 100 で max_estimate 1008、b_prog 1536。つまり見積もりは上限の内側だった。幅 900 は深さ 210,000 で 0、250,000 で RangeError(max_estimate は 328)。",
+              "why": "IRSpec 1 節(同じ出力と終了コード)と 11.3 節(深さの上限で depth_limit にする)に反する。11.5 節の「WasmGC バックエンドが L + R 段の非末尾の再帰に必要なスタックを確保できることは、実測で確かめてある」もこの形では成り立たない。1 節の例外にも、確かめた範囲の過去の記録にもない(261024-3-record.md:3742 は引数 100 個までを測っている)。\n原因はコードと実測からの推論: frame_estimate(lib.rs:43)はローカルと引数だけを数え、any_array(func.rs:1178、1,000 要素まで)と pack_args が array.new_fixed の前に積む値を数えない。V8 がそれをスタックに退避すると、1 段が B_wasm = 1,536 バイトを超える。\n5.2 節の 10,000 の件より小さいプログラムで起こり、cancel 節も失われるので、こちらを先に直すべきである。\n直し方: NEW_FIXED_MAX を 32 程度に下げて配列へ 1 つずつ書く経路を使い、pack_args の残りの引数も同じ経路にする。少なくとも、積む値の最大数を frame_estimate に足す。"
+            },
+            {
+              "title": "構造的ヴァリアントの Eq も 10,000 ラベルを超えると Node が拒否する(5.2 節の同種)",
+              "program": "type V = #L0(Int32) | #L1(Int32) | … | #L10000(Int32)\nlet a: V = #L0(1)\nlet b: V = #L1(1)\necholn(show(a == b))\n(gen.py variant 10001)",
+              "output": "10,000 ラベル: interp も wasm も false で 0。10,001 ラベル: interp は false で 0、wasm は 70(Requested length 10001 for array.new_fixed too large, maximum is 10000)",
+              "why": "レビューはレコードと操作節だけを実行している。原因の行は drecord と同じ func.rs:1825 なので、同じ直しで済む。"
+            },
+            {
+              "title": "メソッド自身の型クラス制約が 998 個以上あると、wasmparser の検証に失敗して 70 になる(1,032 個の上限より低い別の上限)",
+              "program": "type class C[A] { val m[B0: Show, …, B997: Show]: (A, (B0, …, B997)) => String }\ntype instance C[Int32] { let m(a, b) = show(b._0) }\nlet f[A: C](a: A): String @ {} = m(a, (1, …, 1))\necholn(f(1))\n(gen.py ownp 998)",
+              "output": "996 個と 997 個: 両方 0。998、999、1,032 個: interp は 1 で 0、wasm は `keleut: 内部エラー: wasmparser の検証に失敗しました: function params size is out of bounds` で 70",
+              "why": "lib.rs:831-834 の CallM は、メソッド自身の辞書 no 個をまとめずに eqref で並べるので、引数の個数が 1 + no + wire_arity(n) になり、Wasm の上限 1,000 を超える(wire_arity は最大 33)。lib.rs:966 の引数の検査は通り抜ける。生成物が出る前に止まるので 5.2 節より軽い。pack_args と同じく配列にまとめるか、明示の検査にして 5.3 節の制限と一緒に書く。現実のプログラムではまず起こらない。"
+            },
+            {
+              "title": "フィールドの多いレコードのパターンと、順序の違うレコード型の照合で、keleut-front のメモリが幅の二乗になる",
+              "program": "let p = {a0 = 1, …, a7999 = 1}\np match { case {a0 = _, …, a7999 = _} => () }\n(w.py match 8000)\n\nlet f(x: {a0: Int32, …, a7999: Int32}): () @ {} = ()\nlet g(y: {a7999: Int32, …, a0: Int32}): () @ {} = f(y)\n()\n(w.py funrev 8000)",
+              "output": "keleut check / diktor --type-check の最大常駐メモリ。match: 1,000 で 50 / 11 MB、2,000 で 97 / 15 MB、4,000 で 283 / 26 MB、8,000 で 1,027 / 47 MB。順序が逆の型(funrev): 4,000 で 222 / 26 MB、8,000 で 778 / 43 MB。if の 2 枝で順序が逆のレコード(ifrev 8,000)は 787 / 60 MB",
+              "why": "5.4 節と同じく、型ノードの表 tys に足したノードを回収しないことによる。rewrite_row(unify.rs:479-482)が、見つけたラベルより前のフィールドを毎回 extend で作り直すので、順序が逆なら n(n−1)/2 個のノードが残る(コードからの推論。8,000 フィールドで約 3,200 万個、1 個 24 バイトなら約 768 MB で、実測と合う)。reclose_opened_tail だけを直してもこの経路は残る。受理と結果は変わらず、1,000 フィールド以下では目立たない。"
+            }
+          ],
+          "notes": "作業場所は /home/sumito3478/keleut-runs/261217-review/wf/wasm/(生成の台本 gen.py、w.py、lv.py、eqt.py と、infc.kel、inf.kel、arg.kel、ctor.kel)。リポジトリには書き込んでいない。実行は bin-v5 の keleut と diktor、PATH の node 26.15.0(レビューは 26.9.0)。指示の「必ず timeout 20」に対し、深い再帰の wasm の一部だけは完了まで見るために timeout 30 か 60 で走らせた(最長 27 秒)。標本を取る gdb の台本も 60 秒にした。diktor --run-ir での memo と cache の確認は、引数の順を誤って使い方のエラー(64)になり、やり直していない(親が再現済みの結果に頼った)。\n\n全体の判断: この担当範囲でレビューが述べた現象とコードの読みは、どれも正しかった。仕様違反と言えるのは 5.2 節だけで、5.3 節と 5.6 節は文書の修正、5.4 節と 5.5 節は性能の改善である。どれも極端に大きい入力でだけ起こり、影響は小さい。レビューが見落としたものでは、幅 100 ほどのタプルや引数を持つ深い再帰で WasmGC が 70 になり cancel 節が失われる件がいちばん重い。\n\nWasm のほかの上限: 次は当たらなかった。コンストラクタ 8,000 個の match、フィールド 10,001 個のコンストラクタ、トップレベルの束縛 20,000 個、呼び出しをまたいで生きる値 50,000 個(max_estimate 1,376)、10,001 要素のタプルを作るだけの例。match は br_table でなく分岐の列になり、br_table は再開点と分割関数の入口だけに使う。分割関数は重み 4,000 以下に分けるので、V8 の br_table と関数サイズの上限には届きにくい(推論)。生きる値が約 58,000 個を超えると finish_estimate(func.rs:1134)のエラーで 70 になる計算だが、試した 65,000 個の例は KIR の入れ子の上限で先に止まり、確かめていない。型、関数、グローバルの個数の上限(V8 で 100 万の桁)は試していない。\n\nIRSpec 1 節の書き方の提案: 個々の数値を並べるより、「WasmGC バックエンドのコード生成の上限(1 つの呼び出しの引数と辞書の個数など)を超えるプログラムは、実行の前に終了コード 70 で終了する」という 1 項目にまとめ、数値は実装の文書に置くのがよい。array.new_fixed の件と 1 段のスタックの件は、例外に足さずに直すべきである。"
+        }
+      },
+      {
+        "key": "doc",
+        "r": {
+          "items": [
+            {
+              "claim": "4.3節: apply と skip が同じ型 `(() => {}) => {}` と表示され、効果が伝わるかどうかを読めない",
+              "verdict": "conformant",
+              "specBasis": "LangSpec §13.1 の 1347〜1349 行: 「行変数だけからなる行は `@` ごと省く」「表示で `@` を省いた矢印の行は行変数であり、`pub let` の注釈で `@` を省略したとき(`@ {}`)とは意味が異なる」",
+              "evidence": "現象は a1.kel で再現した(両処理系で同じ)。レビューも「仕様どおり」と書いており、主張は正しい。\n\n過去の決定: 判断 5-4 / D175(doc/log/261002-2-plan.md:934-946)。2 案を試作して比べた。案 A は閉じた空の行だけ ` @ {}` と表示し、期待出力の変化は 9 ファイル 30 行。案 B は裸の行変数をすべて ` @ R1` と表示し、21 ファイル 239 行。案 A を採った理由は「変わる行数が少ないことと、『表示が無ければどの行からでも呼べる』という読み方を残せること」。実装は diktor 1bbe3cb(M45、doc/log/261002-3-m39.md:278)、仕様の文は 261010-1(M59)。261017-3 の D360 は閉じた空行と裸の行変数の区別だけを確かめて閉じた。261010-2-m53.md:258 は「行変数が表示されないので、貼り戻しが同じ型にならない場合が残る」を承知の性質としている。diktor/lib/show.ml の §9.6 も省く理由を「すべての型に `@ R1` が付くと読みにくい」と書く。\n\n共有する行変数だけを表示する第 3 の案は、grep した範囲の記録にない。したがって D175 はこの案を退けていない。",
+              "severity": "medium",
+              "recommendation": "仕様変更の提案として所有者に諮る。処理系の不具合ではない。推す形は「1 つの表示の中で 2 回以上現れる行変数だけを `@ R1` と書き、1 回だけのものは今までどおり省く」。\n- 表示: apply は `(() => {} @ R1) => {} @ R1`、skip は今のまま `(() => {}) => {}`。省略は「ほかのどこにも現れない行変数」と一意に読める。\n- 既存の形との整合: `{Print extends R1}`、`{a: Int32 extends R1}`、`#A | R1` と同じ採番に乗る。今は `hof : (() => {} @ {Print extends R1}) => {}` のように、名前の出た R1 の相方が隠れている。\n- 名前は利用者の `E` ではなく `R1` になる。レビューの見本の `@ E`、`@ F` は今の表示器の命名とは合わない。\n- レビューの「公開シグネチャと異なるときだけ」に類する条件は要らない。表示が宣言の文脈に依存してしまう。\n\n影響の大きさ(概算で、実測ではない): 案 B の当時の出力 239 行のうち、裸の行変数が 2 回以上現れるのは 23 行(8 ファイル)で約 1 割。現在の diktor/test の `名前 : 型` の行は 1100 行、うち矢印を含むもの 871 行、共有が起こりうる形(矢印が 2 個以上か `Rn` を含み、省いた `@` があるもの)は上限で 142 行、24 ファイル。実際に変わるのはこれより少ないと推論する。変更箇所は show.ml と show.rs の eff_suffix と採番の前段、LangSpec §13.1 の 3 行。\n\n先に決めること: (a) 2 つの型を並べる診断(show_all が名前を共有する)では、2 つの型を通して数えるか、型ごとに数えるか。(b) 1 回だけ現れる弱い行変数は今までどおり見えない(261211-1 の 323 行の弱点は残る)。",
+              "priorDecision": "判断 5-4 / D175(案 A を採用、案 B を不採用)、D360、261010-1 の M59、261010-2-m53.md:258"
+            },
+            {
+              "claim": "4.3節: 処理系の表示を契約の手本に使えることが重要(今は使えない)",
+              "verdict": "conformant",
+              "specBasis": "LangSpec §13.1 の 1349 行が、表示の省略と注釈の省略の意味が違うことを明記する。「表示された表記はそのままソースに書ける」は sample.kel のタプルの節の文で、`_item` の表記だけの話である",
+              "evidence": "b1.kel(全文は newFindings): 表示 `(() => {}) => {}` を注釈に貼ると `g2 : (() => {} @ {}) => {} @ {}` になり、別の型になる。261010-2-m53.md:258 が承知している。",
+              "severity": "low",
+              "recommendation": "共有だけを表示する案を入れると、apply の形では貼り戻しで省略が `@ {}` に化けることがなくなる(`[R1]` を型パラメータに足せば書ける)。共有しない行変数の省略は残るので、完全な貼り戻しにはならない。§13.1 の 1349 行は残す。",
+              "priorDecision": "261010-2-m53.md:258"
+            },
+            {
+              "claim": "4.3節: `@ {}` は停止性、例外的な終了、診断が出ないことまでは保証しない",
+              "verdict": "conformant",
+              "specBasis": "§13.2 は閉じた行を「その関数が起こすことのあるエフェクトの全体」と定める。実行時エラーはエフェクトの操作ではない。抑制した脱出は §13.6 の 1615〜1616 行と §15.5 の 1994 行が診断と定め、§18 の評価の結果は標準出力と終了の種類だけ(2213〜2215 行)",
+              "evidence": "pure-log.kel を実行し、標準エラーに「cancel 節で例外が抑制されました: ゼロ除算です」、標準出力に 17、終了 0 を確かめた。LangSpec は「純粋」という語を 617、1150、1171、1389、1425、2201 行などで使うが、定義の文は見当たらない(grep)。",
+              "severity": "low",
+              "recommendation": "直すものはない。書くなら §13.1 か §13.2 に「`@ {}` は、実行時エラーや停止しない計算がないことを意味しない」の 1 文を足す(任意)。"
+            },
+            {
+              "claim": "4.4節: `r._0` は `_item` を選び、パターン `{_0=x}` は `_0` を照合するので、同じ名前が 2 つの意味を持つ",
+              "verdict": "conformant",
+              "specBasis": "LangSpec §8 の 851〜853 行: 「`t._N` は、`t` から `_item` を `N` 個取り除いてから `_item` を選択するのと同じ」。§2.2 はラベルに `_` で始まる識別子を許す",
+              "evidence": "sample.kel の 176〜177 行付近は `t._0 ≡ t._item`、`t._1 ≡ (t \\ _item)._item` を定めるが、`_0` という綴りのラベルの扱いは書いていない。「原典どおり」と言えるのは選択の側だけで、ラベル `_0` を許すのは LangSpec の一般規則の帰結である。\n\nこの件は既に検討済み。261211-1-simplify.md 4.4 節が `_N` を識別子でなくす案を検討し、「規則は 1 つ増え、禁じる位置の列挙が要る」として、言語は変えず診断を直すと決めた。D604 / P287(261211-2-plan.md 3.5 節)で、`_item` がなく `_0` がある閉じたレコードの選択の診断に補足を付けた(tuple_index_note.t)。\n\nレビューの `{_0=23, _item=45}` は選択が成功するので、D604 の対象外である。更新を挟む形はより紛らわしい: c4.kel で `({r with _0 = 99})._0` は 99 でなく 45 になる。",
+              "severity": "low",
+              "recommendation": "言語は変えない。レビューの「`_` と数字だけのフィールドに警告」は、D604 の検討時に退けた「識別子として禁止」とは違い、受理を変えないので検討してよい。ただし実際の利用者が踏みやすいのは逆向きの誤りである。タプルに `{t with _0 = 9}` や `case {_0 = a, _1 = b}` と書くと「ラベル _0 がありません(行は閉じています)」とだけ出て、D604 の補足が付かない(d3.kel、d5.kel)。こちらの診断に補足を足すほうが効果が大きいと推論する。",
+              "priorDecision": "261211-1-simplify.md 4.4 節、D604、P287"
+            },
+            {
+              "claim": "4.4節: `String` が不正な UTF-8 になりうるので、検査付きの文字列の走査をライブラリの別の入口で提供するのが自然",
+              "verdict": "conformant",
+              "specBasis": "§4.4(321〜328 行): String はバイト列で、切り出しは文字の境界でなくてよく、不正な UTF-8 も String の値であり、`Char` 型はない",
+              "evidence": "261010-1 の 11 節(M61)が意図して書いた文である。`Char` の不採用は 260912-1-status.md:233 と 528(D59)。プレリュードの文字列のプリミティブは連結、比較、長さ、`__string_sub` で、UTF-8 を検査する関数はない。",
+              "severity": "low",
+              "recommendation": "仕様違反ではなく、標準ライブラリの機能追加の提案である。今回の修正計画には入れず、標準ライブラリの設計の項目として記録すればよい。",
+              "priorDecision": "260912-1-status.md:233、D59、261010-1-plan.md 11 節(M61)"
+            },
+            {
+              "claim": "4.5節: ライブラリの契約に `map` の走査順と呼び出し回数を含めるべき",
+              "verdict": "conformant",
+              "specBasis": "§12.3 の 1260 行: 「標準環境は `Functor`、`map`、`Monad` などを宣言していない。必要なら、ユーザが…定義する」。§5.1 の 340〜341 行は、引数とコンストラクタの引数を左から右へ評価すると定める",
+              "evidence": "標準環境に契約を書く相手の `map` がない。§12.3 の例の `Cons(f(x), map(tail, f))` は、§5.1 の評価順により、先頭から順に各要素へ 1 回ずつ `f` を呼ぶことが決まる。map の融合が出力を変えることは事実で、仕様のどこもその融合を認めていない(§18 の変換に含まれない)。",
+              "severity": "low",
+              "recommendation": "仕様は変えない。`Functor` を標準環境に入れるときに、その宣言の説明へ走査順と回数を書く。"
+            },
+            {
+              "claim": "5.5節: §12.5 に構造的な比較の順序(ラベルのバイト列順、短絡)を書くべき",
+              "verdict": "spec_silent",
+              "specBasis": "LangSpec §12.5 は「同じラベルの値どうしを比較し、同じラベルが複数あれば、そのラベルの中での順序で対応させる」とだけ書き、異なるラベルの間の順序と短絡に触れない。IRSpec 7.6 節は「ラベル名のバイト列の昇順」「偽なら…残りの項目の辞書を呼ばない」「比較をどこでやめるかを観測できる」と書く",
+              "evidence": "rev.kel を再現した(1 行目 `false`、2 行目で `???` に達し終了 3)。c2.kel では `{b = 1, a = Y(0)} == {b = 2, a = Y(0)}` が終了 3、`{a = 1, z = Y(0)} == {a = 2, z = Y(0)}` が `false` になり、ラベルの綴りだけで §18 の「評価の結果」(終了の種類)が変わる。両処理系で同じ。\n\nIRSpec 1 節は KIR の意味を「言語仕様が…定める意味」とするので、観測できる順序を下位の文書だけが定めているのは階層が逆である。\n\n順序の決定は 261024-3-record.md:380-391(M79 前後の正準化)にあり、「違いが観測できるのは、利用者の `Eq` のインスタンスが実行時エラーになるか停止しないときだけ」と記録し、IRSpec だけに書いた。§18.3 は型に書いたラベルの順序で結果が変わらないことを求めるので、書いた順に比べる規則は採れず、正準の順が要る。",
+              "severity": "medium",
+              "recommendation": "仕様に書く。§12.5 に次の趣旨を足す: 「レコードの比較は、ラベルの名前のバイト列の昇順に進め、同じラベルは外側から比べる。等しくないフィールドが見つかった時点で `false` とし、残りは比較しない。この順序は、フィールドの `Eq` のインスタンスが実行時エラーになるか停止しないときに観測できる」。処理系は変えない。レビューの「KIR の規則を参照して」より、言語仕様に本文を置き IRSpec から参照するほうが 1 節の階層に合う。あわせて rev.kel 相当の試験を足す(既存の近い試験は ir_emit.t:918 の `Eq[Y]` が `???` の例)。",
+              "priorDecision": "261024-3-record.md:380-391(IRSpec 7.1 節、7.6 節にだけ記載)"
+            },
+            {
+              "claim": "5.7節: `sin` の 1 ulp の差が分岐を通して終了状態まで変える",
+              "verdict": "conformant",
+              "specBasis": "§17 の 2185 行: 「正しい値に最も近い 2 つの `Float64` のどちらかを返し、どちらを返すかは処理系が定める」。IRSpec 1 節も例外に挙げる",
+              "evidence": "sincase.kel を再現した。60 桁で計算すると sin(2.5) = 0.598472144103956494051…で、Diktor の …565(0.59847214410395654926…)と Rust の …564(0.59847214410395643823…)はこれを挟む隣り合う 2 値なので、どちらも仕様の範囲に入る。より近いのは …565。レビュー自身が「許容範囲の実例」と書いており、不具合の主張ではない。",
+              "severity": "low",
+              "recommendation": "直さない。IRSpec 1 節の項目に「この違いは、比較と分岐を通して、出力と終了コードの違いになることがある」の 1 文を足してよい(任意)。",
+              "priorDecision": "P237、V193、261024-3-record.md:46-48"
+            },
+            {
+              "claim": "6.3節: 初めて使う人に向けたルートの README がない",
+              "verdict": "doc_fix_only",
+              "specBasis": "仕様の対象外",
+              "evidence": "リポジトリの直下に README はない(find)。あるのは diktor/README.md、rustkeleut/conformance/README.md、rustkeleut/bench/README.md など。レビューは diktor/README.md(章立てと仕様の所在を書く)に触れていないが、「ルートの」という限定は正しい。README を置かないと決めた記録は grep した範囲に見つからなかった。`doc/sample.kel` の 757 行が `Instant` を使い、単独では型検査で止まることも、行番号を含めて正しい。",
+              "severity": "low",
+              "recommendation": "ルートに短い README.md を置く。内容は、ビルド、`keleut run` の 1 例(レビューの ref_fold.kel のような正常終了する例)、sample.kel をスタブと一緒に実行するコマンド、仕様と AGENTS.md への案内で足りる。"
+            },
+            {
+              "claim": "6.3節: §18 の変換は「すでに書かれている」検査の基準であり、ここに例を足せば今回の反例を捉えられる(既存の試験として row_close.t と exhaust_oracle.t だけを挙げる)",
+              "verdict": "review_wrong",
+              "specBasis": "diktor/test/invariants.t は冒頭で「意味を変えない変換(LangSpec §18)」と名乗り、§18.1〜§18.5 の前後の組を標準出力と終了コードで比べる",
+              "evidence": "提案の方向は正しいが、調査に大きな見落としがある。報告書にも会話の本文にも invariants.t への言及がない(grep)。invariants.t は label_a/label_b(§18.3)、alias_a/alias_b(§18.4)などの組を持つ。\n\n提案ごとの区別:\n(a) §18 を生成試験にする: 手書きの組だけがあり、生成はない。順列を生成するのは ~/keleut-runs/261216-plan/rowclose/fuzz2.py だが、リポジトリの外にあり、型はヴァリアント、Option、組、Boolean だけで、クラス制約と、フィールド間で共有する型変数を作らない。\n(b) 診断の修飾名を引き直す: ない。期待出力は annot_rows.t:986 などにあるが、その名前を使ったプログラムを流し直す試験は見当たらない(「修飾してください」「引き直」で grep)。\n(c) 反例をパターンとして解析し直す: 一部ある。exhaust_oracle.t は自前の parse_cx で反例を読むが、処理系の構文解析には戻さない。前書きに「行の末尾が開いた型、再帰型、Never、省略したフィールドは作らない」とある。\n(d) 受理すべき例と拒否すべき負例を固定する: 手書きでは広く行っている(row_close.t、invariants.t、uninhabited_pattern.t)。今回の形がないだけである。\n\nrk-wf/plan261216/impl/ の台本は、2 実装の一致、KIR の一致、検査一式の実行で、変換の試験は含まない。",
+              "severity": "medium",
+              "recommendation": "次の試験を足す。\n- 1.1: ラベルの順列の生成に、`[A: Eq]` などの制約と、2 つのフィールドで共有する型変数を入れる。\n- 1.2: exhaust_oracle.t に、非再帰の `newtype Box[A]` の入れ子と `Never` を足す。\n- 2.1: 単独で受理したファイルを import する側から検査する変換。材料として、行変数を値の行と効果行で共有する宣言が要る。\n- 2.2: 警告の反例を `case 反例 => …` にして `keleut dump ast` に通す。材料は 2.1 と同じ。\n- 2.3: 型の部分式をエイリアスに置き換える生成(§18.4)に、`Heap` の引数の位置を入れる。\n- 3.1: 標準の名前と同じ綴りの `M.X` を import した状態で、診断が示す候補を書き直して再び検査する。\n- 3.2: 今の仕様どおりなので試験では誤りにならない。標準名の衝突を禁止するなら負例として固定する。\n- 3.3: 部分式を `let` に取り出す変換。§18 にはない変換なので、条件を決めてから入れる。\n\n既存のコーパスに変換を掛けるだけでは見つからない。試したところ、import の変換は単独で受理される 703 本すべてで受理、2 フィールドか 2 ケースの入れ替えは変わった 28 本で差 0、反例の再解析は 93 個すべて成功だった。同じ検査に ghost7.kel、eqxy.kel、`#x(_)` を入れると、どれも検出する。検査の方法よりも、生成する型の材料が足りない。"
+            },
+            {
+              "claim": "報告書と会話の本文の間、報告書の中の事実の誤り",
+              "verdict": "review_wrong",
+              "specBasis": "なし(記述の照合)",
+              "evidence": "数値と引用の誤りは、照合した範囲では見つからなかった。誤りまたは不足といえるのは次の 3 点で、どれも結論を変えない。\n(1) invariants.t の見落とし(前項)。\n(2) 4.3節は最も外側の `@` の省略の意味として 4 つを挙げるが、§13.2 の表の「型クラスのメソッド: `@ {}`」(1389 行)が抜けている。\n(3) 4.4節の `_0` の件は、D604 の補足の診断(tuple_index_note.t)に触れず、対策がないように読める。\n\n一致を確かめた数字は notes に書いた。",
+              "severity": "low",
+              "recommendation": "記録は直さず、見解の文書でこの 3 点を補う。"
+            }
+          ],
+          "newFindings": [
+            {
+              "title": "レコードの行と効果行が行変数を共有していても、表示が同じになる",
+              "program": "let same[R](x: {a: Int32 extends R}, f: () => Unit @ R): Unit = ()\nlet diff[R, S](x: {a: Int32 extends R}, f: () => Unit @ S): Unit = ()\neffect A = { a: () => Unit }\nlet e2(): Unit @ A = perform A.a()\ndiff({a = 1}, e2)\nsame({a = 1}, e2)",
+              "output": "same : ({a: Int32 extends R1}, () => {}) => {}\ndiff : ({a: Int32 extends R1}, () => {}) => {}\ne2 : () => {} @ {A}\n_ : {}\n! f1.kel:6:15: 型エラー: ラベル A がありません(行は閉じています)\n(diktor も同じ診断)",
+              "why": "apply/skip と同じ根で、R1 という名前が表示に出ているのに、共有の相方だけが隠れる。受理は違うのに表示は同じである。共有する行変数を表示する案なら same は `(…, () => {} @ R1) => {}` となり区別できる。レビュー 2.1 節の混同も型から読めるようになる。"
+            },
+            {
+              "title": "2.1 節の関数 f の型の表示から、ヴァリアントの残りと効果行の共有が読めない",
+              "program": "let f[R](x: #A | R): Unit @ R = ()\nlet g[R](x: {a: Int32 extends R}): Unit @ R = ()\nlet k[R](x: {a: Int32 extends R}): Unit = ()",
+              "output": "f : (#A | R1) => {}\ng : ({a: Int32 extends R1}) => {}\nk : ({a: Int32 extends R1}) => {}",
+              "why": "g(行を共有する)と k(共有しない)の表示が同じである。ghost7.kel が import で拒否される原因を、利用者は表示から知ることができない。"
+            },
+            {
+              "title": "表示された型を注釈に貼り戻すと別の型になる(§13.1 が明記する既知の性質)",
+              "program": "let apply[E](f: () => Unit @ E): Unit @ E = f()\npub let g[E](f: () => Unit @ E): Unit @ E = f()\nlet g2: (() => {}) => {} = apply\nlet h: Int32 = apply",
+              "output": "apply : (() => {}) => {}\ng : (() => {}) => {}\ng2 : (() => {} @ {}) => {} @ {}\n! b1.kel:4:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と (() => {}) => {})\n(diktor も同じ)",
+              "why": "仕様違反ではない(§13.1 の 1349 行、261010-2-m53.md:258)。共有だけを表示する案の利点を示す材料である。"
+            },
+            {
+              "title": "タプルに `{t with _0 = 9}` や `{_0 = a, _1 = b}` と書いたときの診断に、`_N` の補足が付かない",
+              "program": "(d3.kel)\nlet s = (1,2)\nlet t = {s with _0 = 9}\n\n(d5.kel)\nlet s = (1,2)\necholn(show(s match { case {_0 = a, _1 = b} => a }))",
+              "output": "d3: s : (Int32, Int32)\n! d3.kel:2:9: 型エラー: ラベル _0 がありません(行は閉じています)\nd5: s : (Int32, Int32)\n! d5.kel:2:28: 型エラー: ラベル _0 がありません(行は閉じています)",
+              "why": "仕様どおりの拒否だが、D604 は選択 `r._0` の向きだけに補足を付けた。`t._0` と読めるので、更新とパターンでも書けると考える誤りのほうが起こりやすいと推論する。「`_0` は選択の添字で、ラベルは `_item` である」という補足を足せる。"
+            },
+            {
+              "title": "`_0` を更新した直後に `._0` で読むと、更新した値が出ない",
+              "program": "let r = {_0 = 23, _item = 45}\necholn(show(r._0))\necholn(show(({r with _0 = 99})._0))\necholn(({r with _0 = 99}) match { case {_0 = x} => show(x) })",
+              "output": "45\n45\n99\n(keleut と diktor で同じ)",
+              "why": "§8 の帰結で仕様どおり。レビューの例より紛らわしい形で、D604 の補足は、選択が成功するので出ない。`_N` という綴りのラベルに警告を付けるかどうかの判断の材料になる。"
+            },
+            {
+              "title": "開いた行の注釈では、D604 の `_N` の補足が付かない",
+              "program": "let mk[R](x: {_0: Int32 extends R}): Int32 = x._0",
+              "output": "! d4.kel:1:46: 型エラー: 行 ς1 は注釈で固定された行変数なので、ラベル _item を追加できません(注釈側に _item を(必要なら引数つきで)書き足してください)",
+              "why": "`_0` を持つと分かっているレコードで `._0` を選んでいるのに、`_item` を書き足すよう勧める。D604 が対象を「閉じたレコード」に絞った(261211-2-plan.md 3.5 節)結果で、決定の範囲内の残りである。重さは低い。"
+            }
+          ],
+          "notes": "担当範囲の結論: 仕様違反はない。4〜6 節の主張はほとんどが仕様どおりの動作への設計意見で、レビューもそう断っている。仕様に手を入れるべきものは §12.5 の比較順と短絡の 1 件(沈黙)。所有者に諮る価値が最も高いのは、共有する行変数の表示である。\n\n照合して一致した項目:\n- cases の .kel は 65 本、runs.jsonl の起点は 62 ファイル。5 経路で差があるのは arity1033.kel と sincase.kel の 2 件、KIR の比較は 12 件ですべて一致。\n- effects は 125 件すべて一致(終了 0 が 100、終了 3 が 25)。tiers は 125 件 × 6 通りですべて equal。\n- diktor/test/*.t は 83 本。cargo は 389/2 と 353/4。kconform は 1561 試験、6081 コマンド、32347 比較、差 99、既知 276。再実行は 9 試験、648 コマンド、4536 比較、差 3。depth は 70 コマンド、280 比較、既知 4。expect は 137。往復変換は 781 本と対象外 679 本、固定サンプル 19 個。コーパス 1460 本。\n- 本文の MiB の値は、報告書の KiB の中央値を換算した値と合う。\n- V26 の引用(diktor/doc/log/260919-2-m29.md:107)、sample.kel:757 の `Instant`、typecheck.kel の `check(e: Ex): String`、§14.1 の「最も左の Heap」、§12.2 のインスタンスの規則の引用は正しい。\n\n限界:\n- 表示の変更の影響は、旧い試作の出力(M45 より前)と現在の期待出力の grep からの概算で、ビルドしての実測ではない。\n- 自作の変換検査は、型の入れ替えを正規表現で行い、単純な 2 要素の形だけを対象にした。差 0 は「コーパスに材料がない」ことを示すだけで、処理系に誤りがないことは示さない。\n- 「記録にない」「試験がない」は、grep した語の範囲での結論である。\n\n作業場所: /home/sumito3478/keleut-runs/261217-review/wf/doc/(meta.py、perm.py、cnt.py、各 .kel)。リポジトリのファイルは変更していない。"
+        }
+      }
+    ],
+    "critic": {
+      "items": [
+        {
+          "claim": "[rows 2.1 の訂正] 「起きるのは、型パラメータを 2 種類の行に共用した場合に限る。共用の例は既存コードに 0 件なので影響は割り引くべき」",
+          "verdict": "spec_violation",
+          "specBasis": "LangSpec §9(866行付近)「ラベルはどの型宣言にも属さず、宣言しなくても使える」。受理が起点かどうかで変わると認める文はないので、2 つの結果の少なくとも一方は誤り。import 側の拒否が正しいというのは §9 からの推論。",
+          "evidence": "共用は要らない。\nlib2.kel:\npub effect B = { b: () => Unit }\npub newtype Va[R] = MkVa(#A | R)\npub let f(x: Va[{B}]): Int32 = 1\n\n同じ 3 行に `echoln(show(f(MkVa(#B))))` を足した solo2.kel は 1、終了 0。`from \"./lib2\" import {f, Va}` の次にその行を書いた i2.kel は「ラベル B がありません(行は閉じています)」で終了 1。両実装同じ。Va の R はヴァリアントの末尾にしか使っていない。\n同じ報告の newFindings の l4/m5(Answer[{Log}])も R を共用しておらず、報告の中で食い違う。走査(544 個中 0 個)は 1 つの宣言の中の共用だけを数えるので、この経路を測っていない。一方、型引数に大文字ラベルの行を書いた corpus と diktor/test の例を grep した範囲では、どれもエフェクト行としての使用だった。「実例が見つからない」という結論は保てる。",
+          "severity": "medium",
+          "recommendation": "条件を「1 つの行に、# ラベルと同じ綴りのエフェクト名が入るとき。型パラメータの共用か、ヴァリアントの行を取る引数へのエフェクト行の指定で起きる」に直す。案 A(カインドを分ける)は、この形も宣言か注釈の位置で消せる(推論)。",
+          "priorDecision": "V26(diktor/doc/log/260919-3-sync.md:106)"
+        },
+        {
+          "claim": "[rows の推奨の補足] 行のカインドを 3 つに分ける案 A で拒否されるようになる既存プログラムは 0 件",
+          "verdict": "spec_silent",
+          "specBasis": "LangSpec §3.2「型引数は、対応するパラメータのカインドに従って読む」。例は空のエフェクト行の {} だけ。",
+          "evidence": "案 A は、今は受理されて動く注釈も拒否する。r4.kel: effect B = { b: () => Unit } / newtype Va[R] = MkVa(#A | R) / let f(x: Va[{B}]): Int32 = x match { case MkVa(#A) => 1 case MkVa(#B) => 2 } / echoln(show(f(MkVa(#B)))) は 2、終了 0。\nヴァリアントやレコードの行を型引数に書く構文がほかにないため(newFindings の 1 件目)、拒否した後の書き換え先もない。Rec[{}] と Va[{}] は受理されて動く(r1、r3、r5)。{} は 3 種類のどの行としても読めるように残す必要がある。",
+          "severity": "medium",
+          "recommendation": "案 A は、レコードとヴァリアントの行を型引数に書く構文と、その表示(今は Rec[{b[String]}])を一緒に決める。カインドだけを分けると、混同を消す代わりに、空でない行を注釈に書けない穴が残る。"
+        },
+        {
+          "claim": "[rows 2.2 の補強] EffectRow のエイリアスがヴァリアント型の末尾と extends の右で通るのは §3.3 違反",
+          "verdict": "spec_violation",
+          "specBasis": "LangSpec.md:190 に加えて §18.4「エイリアスの使用を、それを展開した型の式に置き換えても同じである」「エフェクト行のエイリアスも、同じように置き換えられる」。除外の一覧にこの位置はない。",
+          "evidence": "a2.kel: type O: EffectRow = {Print} / let g(x: #A | O): Int32 = 1 → 終了 0。a1.kel: let g(x: #A | {Print}): Int32 = 1 → 「エフェクトラベルはこの位置(レコード型)では使えません」で終了 1。a3.kel: {a: Int32 extends {Print}} も同じ文で拒否。両実装同じ。報告の判定は正しく、レビュー 2.3 の Heap と同じ形の違反である。",
+          "severity": "low",
+          "recommendation": "エイリアスの側を拒否する修正は正しい。2.3 の Heap と同時に直す。型引数で渡す Open[{Print}](a6.kel、受理)は残る。"
+        },
+        {
+          "claim": "[names 3.1 と 3.2 の判定] 標準の型と同名の M.X の import は §15.4 違反",
+          "verdict": "spec_silent",
+          "specBasis": "§15.4「同じ種類の同じ名前を、異なる宣言を指す 2 つの import で束縛することはできない」の「2 つの import」に暗黙の import を数えると、同じ節が認める「import した値とトップレベルの値は、標準環境の同名の値を隠す」(1941行)と両立しない。値も「名前の種類」の 1 つだからである。次の文「import した名前と同じ種類の同じ名前を、トップレベルで宣言することはできない」も、let show を禁じることになる。§16.1 が禁じるのはトップレベルの宣言だけ。",
+          "evidence": "現象は再現した(con.kel、blk.kel、hp*.kel、names/t/s1.kel)。規則は、暗黙の import を衝突の検査に数えない前提で書かれていると読むほうが自然である。\n決定の側では、doc/log/261002-2-plan.md の D233 の規則 4 が「標準環境の型などと同じ名前は、どのファイルでも宣言できないので衝突することはない」と書く。しかし同じ計画は module M { pub newtype Option … } が通ることを実測で認めている。前提の見落としであり、隠すことを許した決定でも禁じた決定でもない。\n使えない修飾名(Console.write、Print.print)を勧める診断は、どちらの読みでも不具合である。",
+          "severity": "medium",
+          "recommendation": "import の時点で拒否する直し方は変えなくてよい。ただし「仕様違反の修正」でなく「仕様に規則を足す変更」として、所有者の判断を得る。§15.4 の規則 1 文が修正の本体になる。対象を型の種類に限るのは正しい。",
+          "priorDecision": "D233 の規則 4、P290/D631"
+        },
+        {
+          "claim": "[names 3.3 の直し方] (#V)(42) と { #V }(42) も一緒に拒否する",
+          "verdict": "spec_silent",
+          "specBasis": "LangSpec §3.1「型の位置の括弧は、式の `(e)` やパターンの `(p)` と同じく、型をグループ化するだけ」。付録 A.5 では #V(42) 自体が、atom の hash_label に呼び出しを付けた形である。",
+          "evidence": "#V(())(42)、#V()(42)、{ #V }(42) が誤受理という判定は正しい。しかし (#V)(42) は、括弧がグループ化だけなら #V(42) と同じ式であり、拒否すべき根拠は弱い。\n推奨どおり #V だけを直すと、(Some)(42) と { Some }(42) は受理のまま残り(ctor.kel で Some(42))、名目的なコンストラクタと扱いが分かれる。\nブロックを通り抜けるのは、式が 1 つだけのときに限る。{ let y = 1; #V }(42) は「型が一致しません: #V | _R1 と _A => _B …」、{ let y = 1; Some }(42) は「引数が不足しています」で拒否される(b3、b4)。",
+          "severity": "low",
+          "recommendation": "裸のラベルの印は、paren_exp では保ち、block と 1 回目の呼び出しの後では落とす。Some とモジュール名も同じ規則にそろえる。括弧も拒否するなら、§5 に 1 文足してから行う。"
+        },
+        {
+          "claim": "[eq の追加調査 4] pu(1) == b の拒否は §6.2 どおりで conformant",
+          "verdict": "spec_silent",
+          "specBasis": "§6.2 の「型が決まる前に、その値を…置くと、型エラーになる」は、一般化しない束縛の値と、構文上の値でない式文の型についての文である。",
+          "evidence": "pu1.kel の echoln(show(pu(1) == b)) には、型の決まっていない束縛がない。== の左右で受理が変わる点は op1/op2 と同じで(pu1 は終了 1、pu2 は true)、op1/op2 を spec_silent とした判定と食い違う。§6.2 がそのまま当たるのは、報告が「調べきっていない」とした weak3/weak4 のほうである。let o = id(Nil) の o を、型が決まる前に Eq を要求する == に置くので、weak3 の拒否は仕様どおり。",
+          "severity": "low",
+          "recommendation": "pu1/pu2 は、#A == a と同じ「左右の順は仕様が沈黙」に入れる。weak3/weak4 は conformant として閉じてよい。"
+        },
+        {
+          "claim": "[wasm 5.3 の判定] 引数 1,032 個の上限は doc_fix_only、array.new_fixed の 10,001 個は spec_violation",
+          "verdict": "spec_violation",
+          "specBasis": "IRSpec 1 節「本書に従うリーダは、同じ KIR のプログラムに対して同じ出力を書き、同じ終了コードで終了する」と、その例外の一覧。どの例外も、コード生成の個数の上限を挙げていない。",
+          "evidence": "5.2、5.3、メソッド自身の制約 998 個は、どれも「WasmGC だけが 70、例外の一覧にない」という同じ形である。取り直した終了コード: variant 10,000 は両方 0、10,001 は interp 0 / wasm 70。own997 は両方 0、own998 は interp 0 / wasm 70。1,032 個は意図した制限だが(261024-3-record.md:3645)、仕様に書かれていない以上、今の文には反する。",
+          "severity": "low",
+          "recommendation": "現状の判定は 3 件とも「IRSpec 1 節に合わない」にそろえ、直し方だけを分ける。10,000 の件はコードを直す。1,032 と 998 は、例外の一覧に 1 項目足すか、配列にまとめて上限をなくす。"
+        },
+        {
+          "claim": "[wasm の newFinding 1 の直し方] 「少なくとも、積む値の最大数を frame_estimate に足す」",
+          "verdict": "impl_limit",
+          "specBasis": "IRSpec 1 節(同じ終了コード)",
+          "evidence": "func.rs:1133-1141 の finish_estimate は、見積もりが budget(最大 B_wasm = 1,536)を超えるとエラーを返し、コード生成が 70 で止まる。積む値を 1 個 8 バイトで足すと、幅 110 の例は 1,064 + 880 = 1,944 で上限を超える。すると、浅い再帰で今は動くプログラムまで、実行前に 70 になる。幅 900 のタプルを作る深さ 1,000 の再帰(sh900.kel)は、今は interp も wasm も 0(max_estimate 328)。大きなフレームの形に切り替えても、array.new_fixed の直前に積む値は同じ関数に残るので減らない(コードからの推論)。",
+          "severity": "medium",
+          "recommendation": "この代案は、誤りを浅い再帰のプログラムへ移すので採らない。NEW_FIXED_MAX と pack_args の閾値を下げ、配列へ 1 個ずつ書く経路を使うのを本命にする。見積もりに足すのは、その後の検査としてだけ行う。"
+        },
+        {
+          "claim": "[報告どうしの矛盾] §12.5 の比較順。wasm は「順序は処理系の文書が定める」と 1 文足せば足りるとし、doc は LangSpec に順序の本文を書くとする",
+          "verdict": "spec_silent",
+          "specBasis": "IRSpec 1 節「KIR のプログラムの意味は、言語仕様が…定める意味である」「言語仕様が処理系に任せている点のうち、実行の結果に影響するもの(論理的な深さの上限と、1 回の確保の要素数の上限)は、本書 11 節が…定める」。比較順はこの括弧の中にない。LangSpec §18 の「評価の結果」は終了の種類を含む。",
+          "evidence": "doc/c2.kel を再実行した。{a = 1, z = Y(0)} == {a = 2, z = Y(0)} は false、{b = 1, a = Y(0)} == {b = 2, a = Y(0)} は ??? に達して終了 3。両実装同じ。ラベルの綴りだけで評価の結果が変わるので、処理系任せにすると、適合する 2 つの処理系で終了の種類が違ってよいことになる。",
+          "severity": "low",
+          "recommendation": "doc の案を採り、バイト列の昇順、同名は外側から、偽で打ち切り、を LangSpec §12.5 に書く。wasm の案にするなら、IRSpec 1 節の括弧にも比較順を足す必要がある。処理系は変えない。",
+          "priorDecision": "261024-3-record.md:380-391"
+        },
+        {
+          "claim": "[確認] eq の newFindings 4 件(ts1/ts2、#Red == c、var1/var2、m1/m2)",
+          "verdict": "spec_violation",
+          "specBasis": "§18.3(ts1/ts2 と var1/var2)。#Red == c は仕様が沈黙、m1/m2 は §18.2 により保証の外。",
+          "evidence": "書き直して実行し、出力、終了コード、両実装の一致をすべて確認した。ts1 は終了 1、ts2 は Some(1)。var1 は終了 1、var2 は true。red1 は終了 1、red2 は r。m1 は終了 1、m2 は 1。#A == #A は拒否のまま。`let red: #Red | #Blue = #Red` と書いてから red == c とすれば通る。",
+          "severity": "medium",
+          "recommendation": "保留の対象に、先頭が型変数の適用も含める、という指摘は正しい。保留は受理を広げるだけで、正当なプログラムを拒否する向きには働かない(推論)。"
+        },
+        {
+          "claim": "[確認] rows の newFindings 4 件(l1/m1、l4/m4/m5、h(x, k)、Bx と b)",
+          "verdict": "spec_violation",
+          "specBasis": "§9、§3.2「1 個のパラメータを、値の型の位置と行の位置の両方で使うことはできない」。h(x, k) は §11.2 どおりで違反ではない。",
+          "evidence": "4 件とも報告どおりの出力と終了コードで、両実装同じ。m5 は case #Log(_) と書いても同じ拒否になるので、警告の示す形そのものが使えない。",
+          "severity": "low",
+          "recommendation": "警告どおりに節を足すと拒否される m5 を、レビュー 2.2 の代表例にする。"
+        },
+        {
+          "claim": "[確認] names の newFindings 5 件(hp/hp4、hp3、M.Console、M.Blocking、{ Some }(42) と { M }.f(1))",
+          "verdict": "spec_silent",
+          "specBasis": "前の 4 件は 3.1 と同じ沈黙。{ Some }(42) は §10.2 の「引数を取るコンストラクタを、名前だけ書いて関数の値として使うことはできない」に反する。",
+          "evidence": "全件を再現した。hp の曖昧さのエラー自体は、print を持つ effect P2 があれば仕様どおりに出る。不具合は、案内する Print.print が使えないことだけである。節の操作名を修飾しない形(hpb)でも同じ案内になる。",
+          "severity": "low",
+          "recommendation": "M.X の 4 件は、3.1 の規則を決めれば消える。{ Some } は 3.3 と一緒に扱う。"
+        },
+        {
+          "claim": "[確認] empty の newFindings 4 件(キーの指数化、poison、NE、行の引数)",
+          "verdict": "spec_violation",
+          "specBasis": "poison と行の引数は §11.2 の「値を持たない型」に反する。NE は「再帰するデータ型を、値を持つものとして扱ってよい」の範囲。キーの大きさは実装の問題。",
+          "evidence": "poison、ne、row の出力は報告どおりで、--strict-exhaustive では両実装とも終了 1。キーの件は、n = 18 / 20 / 22 で keleut 34 / 52 / 124 MB、diktor 23 / 65 / 217 MB、時間は keleut 0.06 / 0.17 / 0.64 秒で、2 段ごとに約 4 倍。\n「フィールド順の差は §18.3 違反とは言えない」も支持できる。§15.5 は警告を「プログラムを拒否せずに…知らせる診断」と定め、警告で終了する動作を任意の選択とする。§18 は警告を評価の結果に含めない。",
+          "severity": "low",
+          "recommendation": "型引数を空か否かに縮めてキーにする案は、警告を減らす向きにだけ働き、正しいプログラムを新たに拒否しない。模型だけの確認なので、行の引数の扱いは実装時に試験する。"
+        },
+        {
+          "claim": "[確認] wasm の newFindings 4 件(深い再帰の RangeError、ヴァリアント 10,001 個、制約 998 個、型検査のメモリ)",
+          "verdict": "spec_violation",
+          "specBasis": "前の 3 件は IRSpec 1 節。4 件目は実装の性能。",
+          "evidence": "infc は interp 3(cancel あり)/ wasm 70(cancel なし)。深さ 1,000,000 の再帰は、幅 90 で両方 0、幅 100 で interp 0 / wasm 70。ctor.kel と arg.kel も 0 / 70。match 8,000 は keleut 1,027 MB / diktor 47 MB、funrev 8,000 は 777 / 43 MB。",
+          "severity": "medium",
+          "recommendation": "幅 100 の件を、レビュー 5.2 より先に直すという順位は妥当。直し方の注意は、上の見積もりの項を見る。"
+        },
+        {
+          "claim": "[確認] doc の newFindings 6 件(same/diff、f/g/k の表示、貼り戻し、タプルの _0、{r with _0 = 99}._0、開いた行の補足)",
+          "verdict": "conformant",
+          "specBasis": "§13.1 の表示の規則、§8 の `t._N` の定義",
+          "evidence": "全件を再現し、両実装の出力は同じだった。f1 の same は終了 1、diff は通る。c4 は 45、45、99。「6.3 節は invariants.t に触れていない」も、レビュー本文の grep で確認した。ただしレビューは既存の試験を網羅したとは書いていないので、review_wrong より「調査の不足」が近い。",
+          "severity": "low",
+          "recommendation": "仕様違反ではない、という判定のままでよい。"
+        }
+      ],
+      "newFindings": [
+        {
+          "title": "空でないレコードやヴァリアントの行を、型引数に書く方法がない。表示される型も書けない",
+          "program": "a1.kel:\npub newtype Rec[R] = MkRec({a: Int32 extends R})\npub let mk(): Rec[{b: String}] = MkRec({a = 1, b = \"x\"})\n\na2.kel: 2 行目を `type B = {b: String}` と `pub let mk(): Rec[B] = …` にした形\n\na3.kel: `let mk() = MkRec({a = 1, b = \"x\"})` と `mk() match { case MkRec(r) => echoln(r.b) }`\n\na4.kel:\npub newtype Va[R] = MkVa(#A | R)\npub let mk(): Va[#B(Int32)] = MkVa(#B(1))\n\na5.kel: a3 の mk に `let y: Int32 = mk()` を足した形",
+          "output": "a1: 型エラー: エフェクト行にフィールド b は書けません(終了 1)\na2: 型エラー: エフェクト位置に Type エイリアス B は使えません(: EffectRow を付けてください)(終了 1)\na3: x(終了 0)\na4: 型エラー: 型構成子 Va の第1引数のカインドが一致しません: Row を期待しましたが #B(Int32) は Type です(終了 1)\na5: 型が一致しません: Int32 と Rec[{b[String]}](終了 1)\n(両実装同じ)",
+          "why": "値は作れて使えるのに、その型を注釈に書けない。pub let には完全な注釈が要る(§15.2)ので、この値を返す関数を、そのままの型では公開できない。レコードの行をエフェクト行の書式 {b[String]} で表示するため、表示を貼っても書けない。行の型引数を常にエフェクト行として読むことが原因で、V26 と同じ根である。仕様はこの制限を書いていない。診断の文は tokens.t:747 にあるが、この制限そのものを扱った判断は、grep した範囲で見つからなかった。"
+        },
+        {
+          "title": "型パラメータを共用しない普通の newtype でも、単独では通り import すると拒否される",
+          "program": "lib2.kel:\npub effect B = { b: () => Unit }\npub newtype Va[R] = MkVa(#A | R)\npub let f(x: Va[{B}]): Int32 = 1\n\nsolo2.kel: 上の 3 行の後に\necholn(show(f(MkVa(#B))))\n\ni2.kel:\nfrom \"./lib2\" import {f, Va}\necholn(show(f(MkVa(#B))))",
+          "output": "solo2.kel: 1(終了 0)\ni2.kel: 2:15: 型エラー: ラベル B がありません(行は閉じています)(終了 1)\n(両実装同じ)",
+          "why": "レビュー 2.1 と原因は同じだが、同じ型変数をヴァリアントとエフェクトの両方に使う宣言を必要としない。rows の「共用した場合に限る」を覆す。"
+        },
+        {
+          "title": "EffectRow のエイリアスをヴァリアントの末尾に書くと通り、展開すると拒否される(§18.4)",
+          "program": "a2.kel:\ntype O: EffectRow = {Print}\nlet g(x: #A | O): Int32 = 1\n\na1.kel:\nlet g(x: #A | {Print}): Int32 = 1\n\na3.kel:\nlet g(x: {a: Int32 extends {Print}}): Int32 = 1",
+          "output": "a2: 終了 0\na1: 1:15: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません(終了 1)\na3: 1:28: 同じ文(終了 1)\n(両実装同じ)",
+          "why": "レビューは §18.4 の違反を Heap の引数だけで挙げたが、h.kel の形も同じ違反である。行のカインドを分けなくても、エイリアスの位置を検査すれば直せる。"
+        }
+      ],
+      "notes": "結論: 6 人の報告の newFindings 27 件は、どれも現象が再現し、両実装の比較ができるものは一致した。誤りは解釈と直し方の側にある。\\n\\n判定を変えるもの\\n- names 3.1 と 3.2: 仕様違反から「仕様が沈黙」へ。直し方は同じだが、仕様に規則を足す変更になる。\\n- eq の pu1/pu2: 仕様どおりから「仕様が沈黙」へ。weak3/weak4 は仕様どおりとして閉じてよい。\\n- wasm 5.3 と制約 998 個: 5.2 と同じ「IRSpec 1 節に合わない」へ。\\n- rows 2.1: 判定はそのまま。「型パラメータの共用に限る」という条件が誤り。\\n\\n直し方で注意するもの\\n- frame_estimate に積む値を足すだけの代案は、今は動く幅の広いプログラムを、実行前に 70 で止める。\\n- 行のカインドを分ける案は、行を型引数に書く構文と一緒に決める。\\n- (#V)(42) を拒否する案は、括弧はグループ化だけという文と合わず、(Some)(42) とも扱いが分かれる。\\n\\n報告どうしの矛盾: §12.5 の比較順は、wasm の案(処理系の文書に任せる)より doc の案(LangSpec に書く)が IRSpec 1 節と合う。\\n\\n限界\\n- 直し方の評価はコードを読んだ推論で、試作もビルドもしていない。\\n- eq の案 1 から案 3 がどこまで直すか、empty の模型 6 万件、rows の乱数 1 万本余りは、やり直していない。\\n- eq の補助の例は op、opt、opl1、inst1、pin、tup1、nest1、gen1、same、weak3/4 を走らせた。カインドの組(k、y、z)と num は走らせていない。\\n- 制約からの逸脱: ctor.kel、arg.kel、infc.kel を 1 回だけ timeout 30 で走らせた。infc は timeout 20 でも同じ結果を取り直した。\\n\\nリポジトリのファイルは変更していない(git status は空)。advisor を 1 回使った。作業場所は /home/sumito3478/keleut-runs/261217-review/wf/critic/。"
+    }
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Refute"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Critic"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "refute:eq",
+      "phaseIndex": 1,
+      "phaseTitle": "Refute",
+      "agentId": "aedb3555bc1d9ff85",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797466758463,
+      "queuedAt": 1797466758449,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "結論: 1.1 の現象の解釈(§18.3 違反)は、型のラベル順の組につ…",
+      "promptPreview": "あなたは Keleut(自作言語)の処理系レビューの検証者。リポジトリ /home/sumito3478/repo/keleut(親 HEAD、レビュー対象は 90eac7e、diktor cf77e08)。\nレビュー本文: doc/log/261217-1-review/Keleut-90eac7e-review.md、再現例: doc/log/261217-1-review/Keleut-90eac7e-probes/cases/。仕様: doc/LangSpec.md、doc/IRSpec.md、設計の原典 doc/sample.kel。\n既に確かめたこと(やり直さない): レビューの cases の実行記録 417 件、順列 120 件、effects 125 件、wide 27 件、handlers 8 件は手元で完全に再現した。主張された「現象」は事実である。計画 261216…",
+      "promptFramed": true,
+      "lastProgressAt": 1797467257347,
+      "tokens": 209044,
+      "toolCalls": 23,
+      "durationMs": 498880,
+      "resultPreview": "{\"items\":[{\"claim\":\"1.1 の主張: 型注釈のフィールド順を入れ替えるだけで構造的 Eq の受理が変わり、§18.3 に反する\",\"verdict\":\"spec_violation\",\"specBasis\":\"LangSpec §18.3 (doc/LangSpec.md:2297-2300)「型に書いた異なるラベルの順序を入れ替えても、受理と評価の結果は変わらない。対象は、レコード型のフィールド、構造的ヴァリアント型のケース…」。除外は、レコード式のフィールドと名前付き引数の順、同じラベルどうしの順だけで、この例は入らない。\",\"evidence\":\"主張どおり。原因のコードも引用どおり: unify.ml の bind(§8.5)が Link の前に add_class を呼び、add_class の TRecord/TVariant の分岐は末尾が TRowEmp…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "refute:rows",
+      "phaseIndex": 1,
+      "phaseTitle": "Refute",
+      "agentId": "a879626ab83363aeb",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797466758464,
+      "queuedAt": 1797466758449,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "結論: 2 節の現象は事実で、引用されたコードの説明も正しい。2…",
+      "promptPreview": "あなたは Keleut(自作言語)の処理系レビューの検証者。リポジトリ /home/sumito3478/repo/keleut(親 HEAD、レビュー対象は 90eac7e、diktor cf77e08)。\nレビュー本文: doc/log/261217-1-review/Keleut-90eac7e-review.md、再現例: doc/log/261217-1-review/Keleut-90eac7e-probes/cases/。仕様: doc/LangSpec.md、doc/IRSpec.md、設計の原典 doc/sample.kel。\n既に確かめたこと(やり直さない): レビューの cases の実行記録 417 件、順列 120 件、effects 125 件、wide 27 件、handlers 8 件は手元で完全に再現した。主張された「現象」は事実である。計画 261216…",
+      "promptFramed": true,
+      "lastProgressAt": 1797467638193,
+      "tokens": 209620,
+      "toolCalls": 34,
+      "durationMs": 879083,
+      "resultPreview": "{\"items\":[{\"claim\":\"2.1: 単独で通る ghost7.kel が、import されると拒否される。再現した中では言語設計への影響が最も広い。\",\"verdict\":\"spec_violation\",\"specBasis\":\"LangSpec §9(LangSpec.md:868 付近)「ラベルはどの型宣言にも属さず、宣言しなくても使える」。構造的ラベル #Ghost と宣言したエフェクト Ghost は別物のはずなので、起点で f(#Ghost) が @ Ghost に合うのは名前の偶然の一致である。「受理は起点かどうかで変わらない」と明記した文は見つからない(「起点」の出現は LangSpec.md:1845, 1911, 1919, 1922, 1965, 1967, 1980 で、どれも読み込み、初期化、終了の規則)。したがって仕様違反という判定は §9 から…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "refute:names",
+      "phaseIndex": 1,
+      "phaseTitle": "Refute",
+      "agentId": "ac185ada52ecedbdf",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797466758464,
+      "queuedAt": 1797466758449,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "まとめ: 4 件とも現象の説明とコードの引用は正しく、反証でき…",
+      "promptPreview": "あなたは Keleut(自作言語)の処理系レビューの検証者。リポジトリ /home/sumito3478/repo/keleut(親 HEAD、レビュー対象は 90eac7e、diktor cf77e08)。\nレビュー本文: doc/log/261217-1-review/Keleut-90eac7e-review.md、再現例: doc/log/261217-1-review/Keleut-90eac7e-probes/cases/。仕様: doc/LangSpec.md、doc/IRSpec.md、設計の原典 doc/sample.kel。\n既に確かめたこと(やり直さない): レビューの cases の実行記録 417 件、順列 120 件、effects 125 件、wide 27 件、handlers 8 件は手元で完全に再現した。主張された「現象」は事実である。計画 261216…",
+      "promptFramed": true,
+      "lastProgressAt": 1797467251120,
+      "tokens": 218545,
+      "toolCalls": 33,
+      "durationMs": 492010,
+      "resultPreview": "{\"items\":[{\"claim\":\"3.1 モジュールのメンバの型を標準のエフェクトと同名で import すると、無修飾の操作は標準のエフェクトを指すのに修飾した操作は「未知のエフェクト」になり、診断が使えない候補を示す\",\"verdict\":\"spec_violation\",\"severity\":\"medium\",\"specBasis\":\"採る読み: LangSpec §15.4 の「同じ種類の同じ名前を、異なる宣言を指す 2 つの import で束縛することはできない」と「すべてのファイルは、標準環境を暗黙に import する」(§1 も同じ)を合わせると、標準の型・エフェクトと同名の型の import は拒否になる。型とエフェクトは 1 つの名前空間と書いてあるので、型 Console とエフェクト Console も衝突する。標準環境の同名を隠してよいと書いてあるのは「i…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "refute:empty",
+      "phaseIndex": 1,
+      "phaseTitle": "Refute",
+      "agentId": "a379f8a9bcc4892fc",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797466758465,
+      "queuedAt": 1797466758449,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "総評: 1.2 節の現象、原因、仕様違反という判定は正しい。反証…",
+      "promptPreview": "あなたは Keleut(自作言語)の処理系レビューの検証者。リポジトリ /home/sumito3478/repo/keleut(親 HEAD、レビュー対象は 90eac7e、diktor cf77e08)。\nレビュー本文: doc/log/261217-1-review/Keleut-90eac7e-review.md、再現例: doc/log/261217-1-review/Keleut-90eac7e-probes/cases/。仕様: doc/LangSpec.md、doc/IRSpec.md、設計の原典 doc/sample.kel。\n既に確かめたこと(やり直さない): レビューの cases の実行記録 417 件、順列 120 件、effects 125 件、wide 27 件、handlers 8 件は手元で完全に再現した。主張された「現象」は事実である。計画 261216…",
+      "promptFramed": true,
+      "lastProgressAt": 1797467011874,
+      "tokens": 151833,
+      "toolCalls": 19,
+      "durationMs": 252763,
+      "resultPreview": "{\"items\":[{\"claim\":\"Box[Box[Never]] を1つのパターンで受けて警告が出るのは §11.2 に反する\",\"verdict\":\"spec_violation\",\"specBasis\":\"LangSpec.md:1045(値を持たない型を1つのパターンで受ける位置は、パターンの形によらず報告しない)、1048(値を持たない型の定義)、1051「処理系は、再帰するデータ型を、値を持つものとして扱ってよい」。703行「再帰するデータ型は newtype で定義する」と891行「再帰する型」の語法では、再帰するのは宣言である。Box[A] = MkBox(A) は自分を参照しないので、1051行の許可に入らない。\",\"evidence\":\"exhaust.rs:759-764 と exhaust.ml:1129-1134 は、処理中の型構成子の名前だけで再訪とみなす。…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "refute:wasm",
+      "phaseIndex": 1,
+      "phaseTitle": "Refute",
+      "agentId": "aa7d7c86307f179e6",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797466758465,
+      "queuedAt": 1797466758449,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "作業場所は /home/sumito3478/keleut-runs/261217-review/wf/wa…",
+      "promptPreview": "あなたは Keleut(自作言語)の処理系レビューの検証者。リポジトリ /home/sumito3478/repo/keleut(親 HEAD、レビュー対象は 90eac7e、diktor cf77e08)。\nレビュー本文: doc/log/261217-1-review/Keleut-90eac7e-review.md、再現例: doc/log/261217-1-review/Keleut-90eac7e-probes/cases/。仕様: doc/LangSpec.md、doc/IRSpec.md、設計の原典 doc/sample.kel。\n既に確かめたこと(やり直さない): レビューの cases の実行記録 417 件、順列 120 件、effects 125 件、wide 27 件、handlers 8 件は手元で完全に再現した。主張された「現象」は事実である。計画 261216…",
+      "promptFramed": true,
+      "lastProgressAt": 1797467819437,
+      "tokens": 217536,
+      "toolCalls": 42,
+      "durationMs": 1060326,
+      "resultPreview": "{\"items\":[{\"claim\":\"5.2: 構造的辞書(drecord/dvariant)の 10,001 項目と、操作節 10,001 個で、keleut build が成功した後に Node がモジュールを拒否する(array.new_fixed の上限 10,000)\",\"verdict\":\"spec_violation\",\"specBasis\":\"IRSpec 1 節(IRSpec.md:34-36)「同じ KIR のプログラムに対して同じ出力を書き、同じ終了コードで終了する」。例外の一覧(38-75 行)にこの上限はない。LangSpec に幅の上限の記述は見つからなかった。\",\"evidence\":\"keleut-wasm の array.new_fixed を全部数えた(grep -rn)。可変長は 5 か所。(a) func.rs:1184 any_array は N…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "refute:doc",
+      "phaseIndex": 1,
+      "phaseTitle": "Refute",
+      "agentId": "a441b49e358104eda",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797466758466,
+      "queuedAt": 1797466758449,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "担当範囲の結論: 仕様違反はない。4〜6 節の主張はほとんどが仕…",
+      "promptPreview": "あなたは Keleut(自作言語)の処理系レビューの検証者。リポジトリ /home/sumito3478/repo/keleut(親 HEAD、レビュー対象は 90eac7e、diktor cf77e08)。\nレビュー本文: doc/log/261217-1-review/Keleut-90eac7e-review.md、再現例: doc/log/261217-1-review/Keleut-90eac7e-probes/cases/。仕様: doc/LangSpec.md、doc/IRSpec.md、設計の原典 doc/sample.kel。\n既に確かめたこと(やり直さない): レビューの cases の実行記録 417 件、順列 120 件、effects 125 件、wide 27 件、handlers 8 件は手元で完全に再現した。主張された「現象」は事実である。計画 261216…",
+      "promptFramed": true,
+      "lastProgressAt": 1797467278155,
+      "tokens": 225292,
+      "toolCalls": 36,
+      "durationMs": 519044,
+      "resultPreview": "{\"items\":[{\"claim\":\"4.3節: apply と skip が同じ型 `(() => {}) => {}` と表示され、効果が伝わるかどうかを読めない\",\"verdict\":\"conformant\",\"specBasis\":\"LangSpec §13.1 の 1347〜1349 行: 「行変数だけからなる行は `@` ごと省く」「表示で `@` を省いた矢印の行は行変数であり、`pub let` の注釈で `@` を省略したとき(`@ {}`)とは意味が異なる」\",\"evidence\":\"現象は a1.kel で再現した(両処理系で同じ)。レビューも「仕様どおり」と書いており、主張は正しい。\\n\\n過去の決定: 判断 5-4 / D175(doc/log/261002-2-plan.md:934-946)。2 案を試作して比べた。案 A は閉じた空の行だけ ` @ {}`…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "critic",
+      "phaseIndex": 2,
+      "phaseTitle": "Critic",
+      "agentId": "a78f8a1c22872320e",
+      "model": "claude-fable-5-2",
+      "state": "done",
+      "startedAt": 1797467821631,
+      "queuedAt": 1797467821624,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "結論: 6 人の報告の newFindings 27 件は、どれも現象が再現し…",
+      "promptPreview": "あなたは Keleut(自作言語)の処理系レビューの検証者。リポジトリ /home/sumito3478/repo/keleut(親 HEAD、レビュー対象は 90eac7e、diktor cf77e08)。\nレビュー本文: doc/log/261217-1-review/Keleut-90eac7e-review.md、再現例: doc/log/261217-1-review/Keleut-90eac7e-probes/cases/。仕様: doc/LangSpec.md、doc/IRSpec.md、設計の原典 doc/sample.kel。\n既に確かめたこと(やり直さない): レビューの cases の実行記録 417 件、順列 120 件、effects 125 件、wide 27 件、handlers 8 件は手元で完全に再現した。主張された「現象」は事実である。計画 261216…",
+      "promptFramed": true,
+      "lastProgressAt": 1797468385270,
+      "tokens": 220231,
+      "toolCalls": 25,
+      "durationMs": 563639,
+      "resultPreview": "{\"items\":[{\"claim\":\"[rows 2.1 の訂正] 「起きるのは、型パラメータを 2 種類の行に共用した場合に限る。共用の例は既存コードに 0 件なので影響は割り引くべき」\",\"verdict\":\"spec_violation\",\"specBasis\":\"LangSpec §9(866行付近)「ラベルはどの型宣言にも属さず、宣言しなくても使える」。受理が起点かどうかで変わると認める文はないので、2 つの結果の少なくとも一方は誤り。import 側の拒否が正しいというのは §9 からの推論。\",\"evidence\":\"共用は要らない。\\nlib2.kel:\\npub effect B = { b: () => Unit }\\npub newtype Va[R] = MkVa(#A | R)\\npub let f(x: Va[{B}]): Int32 = 1\\n\\n同じ 3 …"
+    }
+  ],
+  "totalTokens": 1452101,
+  "totalToolCalls": 212
+}

@@ -1,0 +1,1 @@
+let rec g[B](r: {b: Int32, a: B}): Int32 = g({a = 1i32, b = 2i32})

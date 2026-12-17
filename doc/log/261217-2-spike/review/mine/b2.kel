@@ -1,0 +1,5 @@
+let yx[A: Eq](y: #A, x: A): Boolean = x == x
+let g = fn(v) => { let t = v match { case #A => 1
+ case _ => 2 }
+ yx(v, v) }
+echoln(show(g(#A)))

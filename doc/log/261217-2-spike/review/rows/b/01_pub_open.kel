@@ -1,0 +1,5 @@
+effect Ghost = {ghost: () => Unit}
+type V[R] = #A | R
+pub let g(x: V[{Ghost}]): Int32 = x match { case #A => 1 case #Ghost => 2 }
+pub let h(k: () => Unit @ {Ghost}): #A | {Ghost} = ???
+echoln(show(g(#Ghost)))

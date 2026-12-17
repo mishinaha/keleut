@@ -1,0 +1,9 @@
+let f(x) = { x == x
+  x.a.b == x.a.b
+  let y: {a: {b: #P | #Q}} = x
+  #P == x.a.b }
+echoln(show(f({a = {b = #P}})))
+let rec g(x, n) = if n == 0 then { x == x
+  h(x, 0) } else true
+and h(x, n) = { let y: {a: {b: #P | #Q}} = x
+  g(x, n) }

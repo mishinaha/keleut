@@ -1,0 +1,3 @@
+from "./lib1" import M
+let f(x: M.Blocking): Int32 = 1
+echoln("k")

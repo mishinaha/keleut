@@ -1,0 +1,4 @@
+module Show { pub newtype T = MkT(Int32) }
+let a = Show.MkT(1)
+let b = Show.show(1)
+echoln(b)

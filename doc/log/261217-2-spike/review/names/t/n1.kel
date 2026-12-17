@@ -1,0 +1,2 @@
+module Option { pub let wrap(x: Int32): Option[Int32] = Some(x) }
+let a = Option.Some(1)

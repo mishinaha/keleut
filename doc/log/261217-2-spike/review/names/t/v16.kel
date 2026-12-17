@@ -1,0 +1,2 @@
+let a: #V = #V(())
+a match { case #V() => echoln("p") }

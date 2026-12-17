@@ -1,0 +1,2 @@
+from "./eff" import M.Log
+effect Log = { p: () => Unit }

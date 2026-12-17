@@ -1,0 +1,7 @@
+newtype T = K0 | K1 | K2
+let f(t: T): Int32 @ {} = t match {
+case K0 => 0
+case K1 => 1
+case K2 => 2
+}
+echoln(show(f(K2)))

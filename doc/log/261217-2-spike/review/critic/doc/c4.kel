@@ -1,0 +1,4 @@
+let r = {_0 = 23, _item = 45}
+echoln(show(r._0))
+echoln(show(({r with _0 = 99})._0))
+echoln(({r with _0 = 99}) match { case {_0 = x} => show(x) })

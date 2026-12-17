@@ -1,0 +1,2 @@
+let f[R: Eq](p: {x: Int32 extends R}): Boolean = true
+echoln(show(f({x = 1})))

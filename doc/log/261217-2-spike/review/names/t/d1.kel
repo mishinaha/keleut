@@ -1,0 +1,2 @@
+from "./d" import other
+let a: T = 1

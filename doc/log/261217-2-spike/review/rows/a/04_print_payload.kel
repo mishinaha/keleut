@@ -1,0 +1,3 @@
+let f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()
+let out = capture(fn() => f(#Print(42), fn() => println("hi")))
+echoln(out.output)

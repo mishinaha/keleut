@@ -1,0 +1,5 @@
+let apply[E](f: () => Unit @ E): Unit @ E = f()
+newtype H = H((() => Unit @ {Print}) => Unit @ {Console})
+let skip[E,F](f: () => Unit @ E): Unit @ F = ()
+let a = H(skip)
+let b = H(apply)

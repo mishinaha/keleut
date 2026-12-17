@@ -1,0 +1,5 @@
+effect Ghost = {ghost: () => Unit}
+let a(): Unit @ {Ghost[Int32]} = ()
+let b(): Unit @ Ghost[Int32] = ()
+let c(): Unit @ Print[String] = ()
+let d(): Unit @ {Console[Int32]} = ()

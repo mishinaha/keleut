@@ -1,0 +1,2 @@
+type Open[R] = #A | R
+let f(x: Open[{Print}]): Int32 = 1

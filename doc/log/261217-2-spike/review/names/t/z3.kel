@@ -1,0 +1,3 @@
+from "./std" import S
+let f(): Unit @ S.Con = perform S.Con.write("a")
+f()

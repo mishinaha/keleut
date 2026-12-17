@@ -1,0 +1,2 @@
+pub effect Log = { print: (String) => Unit }
+pub module M { pub type Log = Int32 }

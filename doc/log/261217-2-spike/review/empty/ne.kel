@@ -1,0 +1,5 @@
+newtype NE[A] = One(A) | More(A, NE[A])
+newtype Alt = Bad(NE[Never]) | Good
+let one(p: NE[Never]): Int32 = p match { case _ if false => 0 }
+let f(p: {x: NE[NE[Never]], y: Alt}): Int32 = p match { case {y = Good} => 0 }
+let g(p: {y: Alt, x: NE[NE[Never]]}): Int32 = p match { case {y = Good} => 0 }

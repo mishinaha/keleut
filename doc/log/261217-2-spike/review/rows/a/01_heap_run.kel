@@ -1,0 +1,3 @@
+let f[R](x: #A | R): Unit @ R = ()
+let g() = run h { let r = Ref.new(1); f(#Heap(42)); Ref.get(r) }
+echoln(show(g()))

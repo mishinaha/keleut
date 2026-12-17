@@ -1,0 +1,2 @@
+from "./d" import other
+let a = other match { case MkW(x) => x }

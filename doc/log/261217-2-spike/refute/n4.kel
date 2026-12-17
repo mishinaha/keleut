@@ -1,0 +1,4 @@
+newtype Comp[F[_], G[_], A] = MkC(F[G[A]])
+newtype Id[A] = MkI(A)
+newtype N[F[_]] = MkN(N[Comp[F, F]], F[Int32]) | End
+let f(End: N[Id]) = 1

@@ -1,0 +1,3 @@
+from "./bl" import M.Blocking
+extern "C" let sqrt(x: Float64): Float64 @ Blocking
+let f(x: Float64): Float64 @ {} = sqrt(x)

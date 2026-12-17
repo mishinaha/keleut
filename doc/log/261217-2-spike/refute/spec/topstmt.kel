@@ -1,0 +1,4 @@
+type class Pure[F[_]] { val pu[A]: (A) => F[A] }
+type instance Pure[Option[_]] { let pu(x) = Some(x) }
+let a = pu(1)
+echoln({ show(a); let b: Option[Int32] = a; "ok" })

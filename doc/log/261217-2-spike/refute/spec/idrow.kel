@@ -1,0 +1,4 @@
+type Id[A] = A
+type V[R] = #A | Id[R]
+let f(x: V[{}]): Int32 = x match { case #A => 1 }
+echoln(show(f(#A)))

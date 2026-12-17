@@ -1,0 +1,4 @@
+type W[E]: EffectRow = E
+type V[E] = #A | W[E]
+let f(x: V[{}]): Int32 = 1
+echoln(show(f(#A)))

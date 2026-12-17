@@ -1,0 +1,10 @@
+newtype Box[A] = MkBox(A)
+newtype Fix[F[_]] = MkFix(F[Fix[F]])
+let f(MkFix(MkBox(x))) = 0
+newtype T = MkT(Box[T])
+let g(p: T): Int32 = p match { case _ if false => 0 }
+newtype Emp[A] = MkEmp(Never)
+let h(MkFix(MkEmp(x))) = 0
+newtype Ap[F[_], A] = MkAp(F[A])
+let k(MkAp(MkBox(MkEmp(x)))) = 0
+let l(MkAp(MkBox(MkBox(MkEmp(x))))) = 0

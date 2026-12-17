@@ -1,0 +1,40 @@
+# keleut bench  2026-12-17T15:31:13
+# AMD Ryzen 9 7950X 16-Core Processor, 32 論理コア, Linux 6.18.58.1-microsoft-standard-WSL2, 負荷 1.29
+# 回数 3(dk、dkir、dktc は 3)、捨てる回 0、設定ごとに続けて実行する。値は経過時間の中央値 [最小値] ミリ秒
+abort        kw 87 [87]
+args6        kw 223 [222]
+fib          kw 59 [57]
+gdepth1      kw 69 [66]
+gdepth10     kw 85 [79]
+gdepth100    kw 187 [175]
+gdepth1000   kw 817 [757]
+gen          kw 157 [151]
+hello        kw 41 [40]
+records      kw 264 [263]
+strings      kw 147 [145]
+tail32       kw 87 [85]
+tail32b      kw 76 [76]
+tail64       kw 87 [84]
+tailf64      kw 92 [90]
+tailresume   kw 159 [157]
+typecheck    kw 232 [219]
+
+| 計測 | kw |
+| --- | ---: |
+| abort | 87 |
+| args6 | 223 |
+| fib | 59 |
+| gdepth1 | 69 |
+| gdepth10 | 85 |
+| gdepth100 | 187 |
+| gdepth1000 | 817 |
+| gen | 157 |
+| hello | 41 |
+| records | 264 |
+| strings | 147 |
+| tail32 | 87 |
+| tail32b | 76 |
+| tail64 | 87 |
+| tailf64 | 92 |
+| tailresume | 159 |
+| typecheck | 232 |

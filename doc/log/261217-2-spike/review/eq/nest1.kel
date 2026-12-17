@@ -1,0 +1,3 @@
+let ide[A: Eq](x: A): A = x
+let a: #A | #B = #A
+echoln(show(a == ide(#A)))

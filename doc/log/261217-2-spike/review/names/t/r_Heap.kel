@@ -1,0 +1,3 @@
+from "./lib" import M.Heap
+let v = run h { let r = 1; 1 }
+echoln("ok")

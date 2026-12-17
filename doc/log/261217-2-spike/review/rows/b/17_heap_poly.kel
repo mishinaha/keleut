@@ -1,0 +1,4 @@
+let f[R, B](x: #Heap(B) | R): B = x match { case #Heap(b) => b case _ => ??? }
+let mk[R](k: () => Int32 @ R): #A | R = #A
+let g() = run h { let r = Ref.new(7); mk(fn() => Ref.get(r)) match { case #A => 1 case #Heap(z) => 2 } }
+echoln(show(g()))

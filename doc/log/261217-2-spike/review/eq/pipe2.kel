@@ -1,0 +1,4 @@
+let a: #A | #B = #A
+let t = fn() => { let x = #A
+ a == x }
+echoln(show(t()))

@@ -1,0 +1,7 @@
+effect File = { write: (String) => Unit }
+module M {
+  type Console: EffectRow = {Print}
+  pub let g(): Unit @ Console = perform Print.print("g")
+  pub let h(): Unit @ Console = perform Console.write("h\n")
+}
+M.h()

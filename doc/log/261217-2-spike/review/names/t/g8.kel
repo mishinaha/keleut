@@ -1,0 +1,2 @@
+let r = run h { run h { let a = Ref.new(1); Ref.get(a) } }
+echoln(show(r))

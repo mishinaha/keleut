@@ -1,0 +1,3 @@
+let f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()
+f(#Console, fn() => echoln("hi"))
+f(#A, fn() => echoln("hi2"))

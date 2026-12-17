@@ -1,0 +1,3 @@
+let red: #Red | #Blue = #Red
+let f(c: #Red | #Blue): String = if red == c then "r" else "b"
+echoln(f(#Red))

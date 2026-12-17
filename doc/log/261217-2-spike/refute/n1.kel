@@ -1,0 +1,3 @@
+newtype N[E] = MkN(N[{Print extends E}], () => {} @ E) | End
+let f(x: N[{}]) = x match { case End => 1 }
+let g(End : N[{}]) = 1

@@ -1,0 +1,1 @@
+echoln(#V()(42) match { case #V(x) => show(x) })

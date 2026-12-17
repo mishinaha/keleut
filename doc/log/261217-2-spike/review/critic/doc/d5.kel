@@ -1,0 +1,2 @@
+let s = (1,2)
+echoln(show(s match { case {_0 = a, _1 = b} => a }))

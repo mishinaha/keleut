@@ -1,0 +1,4 @@
+newtype Box[A] = MkBox(A)
+newtype Cage[A] = MkCage(A)
+let a(p: Box[Box[Never]]): Int32 = p match { case _ if false => 0 }
+let b(p: Box[Cage[Never]]): Int32 = p match { case _ if false => 0 }

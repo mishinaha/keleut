@@ -1,0 +1,4 @@
+let f(v) = { let t = v match { case #A => 1
+ case _ => 2 }
+ v == v }
+echoln(show(f(#A)))

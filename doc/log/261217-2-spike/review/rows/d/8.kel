@@ -1,0 +1,6 @@
+let id[A](x: A): A = x
+let f[R](k: () => Unit @ R): #A | R = #A
+type P: EffectRow = {Print}
+let h(): Unit @ Heap[P] = ()
+let v = f(h)
+v match { case #A => () case #Heap(y) => { id(y); () } }

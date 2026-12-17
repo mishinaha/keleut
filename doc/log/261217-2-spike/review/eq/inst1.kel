@@ -1,0 +1,4 @@
+newtype W[A] = MkW(A)
+type instance [A: Eq] Eq[W[_]] { let eq(a, b) = true }
+let a: W[#A | #B] = MkW(#A)
+echoln(show(MkW(#A) == a))

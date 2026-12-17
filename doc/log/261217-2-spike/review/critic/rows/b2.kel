@@ -1,0 +1,1 @@
+let b[R](x: () => Unit @ {Heap[R] extends R}): Unit = ()

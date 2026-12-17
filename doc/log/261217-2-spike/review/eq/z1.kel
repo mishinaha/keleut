@@ -1,0 +1,1 @@
+newtype H[T, X] = MkH({a: T[{}], b: T[X], c: () => Unit @ X})

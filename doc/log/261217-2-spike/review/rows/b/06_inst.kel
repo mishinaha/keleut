@@ -1,0 +1,5 @@
+effect Ghost = {ghost: () => Unit}
+type class C[A] { let c: (A) => Int32 }
+newtype Bx[R] = Bx(#A | R, () => Unit @ R)
+let f[R](x: Bx[R]): Unit @ R = x match { case Bx(_, k) => k() }
+f(Bx(#Ghost, fn() => ()))

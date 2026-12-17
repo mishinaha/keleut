@@ -1,0 +1,4 @@
+type class Run[F[_]] { val go[A, E]: (F[A], () => A @ E) => A @ E }
+newtype B[A] = B(A)
+type instance Run[B[_]] { let go[A, E, G](x: B[A], f: () => A @ G): A @ E = { let B(y) = x; y } }
+let z = [1, 2]

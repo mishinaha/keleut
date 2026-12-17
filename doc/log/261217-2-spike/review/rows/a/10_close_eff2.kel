@@ -1,0 +1,4 @@
+effect Ghost = {ghost: () => Unit}
+let f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()
+let h(x) = { x match { case #A => () }; f(x, fn() => perform ghost()) }
+h(#A)

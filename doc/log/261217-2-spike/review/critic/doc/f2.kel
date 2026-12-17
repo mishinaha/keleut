@@ -1,0 +1,3 @@
+let f[R](x: #A | R): Unit @ R = ()
+let g[R](x: {a: Int32 extends R}): Unit @ R = ()
+let k[R](x: {a: Int32 extends R}): Unit = ()

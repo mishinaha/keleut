@@ -1,0 +1,4 @@
+let hole[h](r: Ref[h, Int32]): h = ???
+let f[R](x: #A | R, k: () => Int32 @ R): Int32 @ R = k()
+let g(b) = run h { let r = Ref.new(7); if (b) then f(#Heap(hole(r)), fn() => Ref.get(r)) else f(#A, fn() => Ref.get(r)) }
+echoln(show(g(false)))

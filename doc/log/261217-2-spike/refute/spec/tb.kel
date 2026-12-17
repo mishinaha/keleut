@@ -1,0 +1,3 @@
+let a = #V() { 1 }
+let b = #V { 1 }
+echoln("ok")

@@ -1,0 +1,7 @@
+let f(r) = {
+  r == r
+  r match {
+    case #A({a, b}) => 1
+    case _ => 2
+  }
+}

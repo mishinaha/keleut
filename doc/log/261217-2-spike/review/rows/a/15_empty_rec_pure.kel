@@ -1,0 +1,4 @@
+let f[R](r: {extends R}, k: () => Unit @ R): () => Unit @ R = k
+let x = f({}, fn() => ())
+x()
+echoln("ok")

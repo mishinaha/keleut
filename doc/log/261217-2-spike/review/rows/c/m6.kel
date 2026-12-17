@@ -1,0 +1,6 @@
+from "./l4" import {Log, answer}
+effect Ghost = {ghost: () => String}
+let ev[R](k: () => String @ R): #A | R = #A
+let v = ev(fn() => perform log())
+echoln(if (v == #A) then "t" else "f")
+let w = v match {case #A => "a" case #Log => "l"}

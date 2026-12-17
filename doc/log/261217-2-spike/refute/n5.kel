@@ -1,0 +1,2 @@
+newtype V[R] = MkV(V[#A | R]) | MkW(#B | R)
+let f(MkW(#B)) = 1

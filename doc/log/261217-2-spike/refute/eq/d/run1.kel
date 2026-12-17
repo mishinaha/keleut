@@ -1,0 +1,4 @@
+let t(c: #Red | #Blue): Boolean = run h {
+  let r: Ref[h, _] = Ref(#Red)
+  true
+}

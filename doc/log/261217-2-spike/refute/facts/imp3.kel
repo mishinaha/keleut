@@ -1,0 +1,2 @@
+from "./lib1" import M.show
+echoln(show(3))

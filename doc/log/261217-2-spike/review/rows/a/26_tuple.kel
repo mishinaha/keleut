@@ -1,0 +1,5 @@
+let f[R](r: {extends R}): () => Unit @ R = fn() => ()
+let x = f((1, "a"))
+let g[R](r: {extends R}): #A | R = #A
+let y = g((1, "a"))
+echoln(y match { case #A => "a" case _ => "b"})

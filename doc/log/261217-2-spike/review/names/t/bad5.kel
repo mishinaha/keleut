@@ -1,0 +1,1 @@
+pub module M { pub effect K = { k: () => Unit } }

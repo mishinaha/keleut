@@ -1,0 +1,3 @@
+let f(x) = x match {
+  case #x(_) => 0
+}

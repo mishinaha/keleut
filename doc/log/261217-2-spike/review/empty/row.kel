@@ -1,0 +1,2 @@
+newtype V[R] = MkV(#A(Never) | R)
+let f(p: V[#B(Never)]): Int32 = 0

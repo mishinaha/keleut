@@ -1,0 +1,4 @@
+type class C[A] { val m[B: Show, D: Show]: (A, (B, D)) => String }
+type instance C[Int32] { let m(a, b) = show(b._0) }
+let f[A: C](a: A): String @ {} = m(a, (1, 2))
+echoln(f(1))

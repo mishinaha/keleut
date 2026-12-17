@@ -1,0 +1,4 @@
+let apply[E](f: () => Unit @ E): Unit @ E = f()
+let skip[E,F](f: () => Unit @ E): Unit @ F = ()
+let same[E](r: {a: Int32 extends E}, f: () => Unit @ E): Unit = ()
+let inner[E](f: () => Unit @ E): (() => Unit @ E) @ {} = f

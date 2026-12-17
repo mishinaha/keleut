@@ -1,0 +1,1 @@
+pub module S { pub type Con: EffectRow = {Console} }

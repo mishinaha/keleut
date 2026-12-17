@@ -1,0 +1,18 @@
+let g(x, y) = { {p = x, q = y} == {p = y, q = x}; () }
+let h(x, o) = {
+  #K(x) == o
+  o match { case #K(v) => v
+    case #L => x }
+}
+let i(x, o) = {
+  #K((x, #U)) == o
+  o match { case #K((v, #U)) => v
+    case #L => x }
+}
+let j(x, o) = {
+  let w = fn(u) => (u == o)
+  o match { case #K(v) => v
+    case #L => x }
+}
+echoln(show(h(1, #K(2))))
+echoln(i("a", #L))

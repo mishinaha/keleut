@@ -1,0 +1,2 @@
+let a: #A | #B = #A
+echoln(show((if true then #A else a) == a))

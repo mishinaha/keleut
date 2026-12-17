@@ -1,0 +1,5 @@
+let f(c: Boolean): Boolean = {
+  #A == #A
+  c match { case true => 1 }
+  true
+}

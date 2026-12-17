@@ -1,0 +1,4 @@
+type Id[A] = A
+type V[R] = {a: Int32 extends Id[R]}
+let f(x: V[{}]): Int32 = x.a
+echoln(show(f({a = 1})))

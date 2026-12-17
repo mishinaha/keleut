@@ -1,0 +1,1 @@
+let g[h](r: Ref[h, Int32]): Int32 @ Heap[h] = run h { let a = Ref.new(1); Ref.get(a) }

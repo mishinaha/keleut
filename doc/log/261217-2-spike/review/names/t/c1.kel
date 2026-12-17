@@ -1,0 +1,6 @@
+module M { pub newtype T = MkT(Int32) }
+module N { pub type T = Int32 }
+let a = { #V }(42)
+let b = { Some }(42)
+let c = (M.MkT)(1)
+echoln(show(b))

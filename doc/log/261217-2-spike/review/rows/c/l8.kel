@@ -1,0 +1,5 @@
+type Ghost = Int32
+type V = #Ghost(Ghost) | #A
+pub let g(): Int32 = 1
+let x: V = #Ghost(1)
+echoln(x match {case #A => "a" case #Ghost(_) => "g"})

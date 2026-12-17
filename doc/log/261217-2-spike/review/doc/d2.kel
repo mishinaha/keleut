@@ -1,0 +1,7 @@
+let p = {_0=1,_item=2}
+let m(x: {_0: Int32, _item: Int32}): Int32 = x._0
+let n(x: {_0: Int32, _item: Int32}): Int32 = x match { case {_0} => _0 }
+echoln(show((m(p), n(p))))
+let q = {p with _0 = 9}
+echoln(show(q match { case {_0=a, _item=b} => (a, b) }))
+echoln(show((p \ _0)._0))

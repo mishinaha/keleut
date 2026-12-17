@@ -1,0 +1,5 @@
+let same[A: Eq](p: {x: A, y: {a: Int32}}): Boolean = p.x == p.x
+let dup[T](v: T): {y: T, x: T} = {x = v, y = v}
+let g = fn(r) => { let t = r.a + 1
+ same(dup(r)) }
+echoln(show(g({a = 1})))

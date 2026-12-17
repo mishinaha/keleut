@@ -1,0 +1,3 @@
+let f[R](x: #A | R, k: () => Int32 @ R): Int32 @ R = k()
+let g() = run h { let r = Ref.new(7); f(#Heap(hole(r)), fn() => Ref.get(r)) }
+let hole[h, A](r: Ref[h, A]): h = ???

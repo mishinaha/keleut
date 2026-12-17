@@ -1,0 +1,5 @@
+let idf[A](x: A): A = x
+let w = idf(fn(f) => f())
+w(fn() => echoln("a"))
+let w2 = idf(fn(f) => f())
+echoln("z")

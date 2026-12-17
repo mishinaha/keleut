@@ -1,0 +1,10 @@
+let g(p, k) = {
+  p == p
+  k == p.a
+  let z = fn({
+     a}) => 1
+  z(p)
+  let { a =
+     #B(1) } = p
+  1
+}

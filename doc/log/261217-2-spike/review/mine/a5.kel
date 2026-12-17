@@ -1,0 +1,4 @@
+let same[A: Eq](x: A, y: #A): Boolean = x == x
+let h() = { let v = #A
+ same(v, v) }
+echoln(show(h()))

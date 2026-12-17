@@ -1,0 +1,4 @@
+from "./same" import { M.Int32, M.one }
+let x: Int32 = one()
+let y: Int64 = x
+echoln(show(y))

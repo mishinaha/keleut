@@ -1,0 +1,6 @@
+from "./u1" import {mk, ev, x, V}
+effect Ghost = {ghost: () => Int32}
+let v = ev(mk())
+let w: V[{Ghost}] = #A
+echoln(v match {case #A => "a" case _ => "o"})
+echoln(if (w == x) then "t" else "f")

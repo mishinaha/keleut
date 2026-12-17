@@ -1,0 +1,6 @@
+module M {
+  type Print: EffectRow = {Console}
+  pub let h(f: () => Unit @ {Finally}): Unit @ Print = f() handle { case Finally.finally_mark() => resume() }
+  pub let g(): Unit @ Print = (perform Print.print("x")) handle { case Print.print(s) => { echoln(s); resume() } }
+}
+M.g()

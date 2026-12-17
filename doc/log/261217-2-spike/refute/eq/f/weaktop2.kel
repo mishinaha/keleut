@@ -1,0 +1,10 @@
+let id[T](x: T): T = x
+let pr = id(None)
+let e = pr == pr
+let k = (if true then pr else Some({a = 1})) == Some({a = 2})
+echoln(show(k))
+let pr2 = id(None)
+let e2 = pr2 == pr2
+let k2 = if true then pr2 else Some(#A)
+let c: Option[#A | #B] = pr2
+echoln(show(e2))

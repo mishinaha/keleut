@@ -1,0 +1,3 @@
+let mk[A, R](x: #A(A) | R, k: () => A @ R): () => A @ R = k
+let g() = run h { let r = Ref.new(1); mk(#A(1), fn() => Ref.get(r)) }
+echoln(show(g()()))

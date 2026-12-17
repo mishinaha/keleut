@@ -1,0 +1,84 @@
+26a27,34
+> -  h : (() => Int32) => () => Int32
+> +  h : (() => Int32 @ R1) => () => Int32 @ R1
+> -  f : (() => Int32) => Int32
+> +  f : (() => Int32 @ R1) => Int32 @ R1
+> -  ap : (() => Int32) => Int32
+> -  f : (() => Int32) => Int32
+> +  ap : (() => Int32 @ R1) => Int32 @ R1
+> +  f : (() => Int32 @ R1) => Int32 @ R1
+39,50d46
+< -  h : (() => Int32) => () => Int32
+< +  h : (() => Int32 @ R1) => () => Int32 @ R1
+< -  f : (() => Int32) => Int32
+< +  f : (() => Int32 @ R1) => Int32 @ R1
+< -  ap : (() => Int32) => Int32
+< -  f : (() => Int32) => Int32
+< +  ap : (() => Int32 @ R1) => Int32 @ R1
+< +  f : (() => Int32 @ R1) => Int32 @ R1
+< -  call0 : (() => A) => A
+< +  call0 : (() => A @ R1) => A @ R1
+< -  call0 : (() => A) => A
+< +  call0 : (() => A @ R1) => A @ R1
+57,58d52
+< -  map2 : ((A) => B, List[A]) => List[B]
+< +  map2 : ((A) => B @ R1, List[A]) => List[B] @ R1
+71,72d64
+< -  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B) => _B と Boolean
+< +  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B @ _R1) => _B @ _R1 と Boolean
+74a67,74
+> -  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B) => _B と Boolean
+> +  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B @ _R1) => _B @ _R1 と Boolean
+> -  call0 : (() => A) => A
+> +  call0 : (() => A @ R1) => A @ R1
+> -  call0 : (() => A) => A
+> +  call0 : (() => A @ R1) => A @ R1
+> -  map2 : ((A) => B, List[A]) => List[B]
+> +  map2 : ((A) => B @ R1, List[A]) => List[B] @ R1
+全体 1480、同じ 1480(うち KIR を書き出せたもの 785)、違う 0
+box: 
+box_guard: 
+xy: 
+yx: 
+full: ! full.kel:1:27: import エラー: 標準環境の型 Console と同じ名前の型は import できません(module を import し、修飾名で書いてください)|
+full2: ! full2.kel:1:27: import エラー: 標準環境の型 Console と同じ名前の型は import できません(module を import し、修飾名で書いてください)|
+help: ! help.kel:1:27: import エラー: 標準環境の型 Console と同じ名前の型は import できません(module を import し、修飾名で書いてください)|
+stop: cleanup|handler|42|
+restart: ! restart.kel:1:24: import エラー: 標準環境の型 Never と同じ名前の型は import できません(module を import し、修飾名で書いてください)|
+std_shadow_original: -2147483648|
+std_shadow_width: ! std_shadow_width.kel:1:25: import エラー: 標準環境の型 Int32 と同じ名前の型は import できません(module を import し、修飾名で書いてください)|
+heap1: ! heap1.kel:2:22: 型エラー: エフェクト Heap の型引数のカインドが Type ではありません: {Print} :: Row|
+heap1a: ! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません|
+heap2: ! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です|
+heapvariant: ! heapvariant.kel:2:28: 型エラー: エフェクト Heap の型引数のカインドが Type ではありません: {Print} :: Row|
+heapvarianta: ! heapvarianta.kel:2:28: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません|
+h: ! h.kel:2:10: 型エラー: ヴァリアント型の要素に EffectRow の型エイリアスは書けません|
+variant: ! variant.kel:1:20: 型エラー: 型が一致しません: #V | _R1 と _A => _B @ {Console, Blocking}|
+variant_name: ! variant_name.kel:2:20: 型エラー: 型が一致しません: #V | _R1 と _A => _B @ {Console, Blocking}|
+ghost7: 
+import_ghost7: ! ghost7.kel:3:31: 型エラー: ラベル Ghost がありません(行は閉じています)|
+collision: 
+control: hi|
+import_ghost8: 
+b1.kel: 
+b_arg.kel: 
+b_cage.kel: 
+b_rec.kel: 
+fix.kel: ⚠ match が非網羅的です。たとえば MkT(_) が漏れています|
+grow12one.kel: 
+grow12two.kel: ⚠ 第 2 節は到達不能です(冗長)|
+grow14one.kel: 
+grow14two.kel: ⚠ 第 2 節は到達不能です(冗長)|
+grow16one.kel: 
+grow16two.kel: ⚠ 第 2 節は到達不能です(冗長)|
+grow18one.kel: 
+grow18two.kel: ⚠ 第 2 節は到達不能です(冗長)|
+grow20one.kel: 
+grow20pat2.kel: ⚠ 第 2 節は到達不能です(冗長)|
+grow20two.kel: ⚠ 第 2 節は到達不能です(冗長)|
+ne.kel: 
+nonreg.kel: ⚠ match が非網羅的です。たとえば L(_) が漏れています|
+normal.kel: ⚠ 第 1 節は到達不能です(冗長)|⚠ 第 2 節は到達不能です(冗長)|
+poison.kel: 
+row2.kel: 
+row.kel: ! row.kel:2:10: 型エラー: 型構成子 V の第1引数のカインドが一致しません: Row を期待しましたが #B(Never) は Type です|

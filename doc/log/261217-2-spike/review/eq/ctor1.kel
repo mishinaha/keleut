@@ -1,0 +1,4 @@
+newtype Pr[A] = MkPr(A, A)
+let a: #A | #B = #A
+let f[A: Eq](p: Pr[A]): Boolean = true
+echoln(show(f(MkPr(#A, a))))

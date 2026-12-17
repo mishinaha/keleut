@@ -1,0 +1,5 @@
+let dup[T](v: T): {x: T, y: T} = {x = v, y = v}
+let cl(p: {x: #A, y: #A}): {x: #A, y: #A} = p
+let g = fn(r) => dup(r) == {x = r, y = (#A)}
+let k(a: #A): Boolean = {x = #A, y = a} == {x = a, y = #A}
+echoln(show(k(#A)))

@@ -1,0 +1,35 @@
+spike: 2 回以上現れる行変数を表示する
+
+diff --git a/lib/show.ml b/lib/show.ml
+index ea20732..dd21918 100644
+--- a/lib/show.ml
++++ b/lib/show.ml
+@@ -180,6 +180,20 @@ let show_all ts =
+     | _ -> display_of n
+   in
+   let names : (oid, string) Hashtbl.t = Hashtbl.create 16 in
++  (* 表示する型の全体で、変数が現れる回数(試作) *)
++  let uses : (oid, int) Hashtbl.t = Hashtbl.create 16 in
++  let rec count t =
++    match repr t with
++    | TVar { contents = Unbound i | Generic i | Rigid i } ->
++        Hashtbl.replace uses i.vid (1 + Option.value ~default:0 (Hashtbl.find_opt uses i.vid))
++    | TVar _ | TRowEmpty -> ()
++    | TCon (_, args) -> List.iter count args
++    | TApp (f, a) -> count f; count a
++    | TArrow (p, r, e) -> count p; count r; count e
++    | TRecord row | TVariant row -> count row
++    | TRowExtend (_, f, rest) -> count f; count rest
++  in
++  List.iter count ts;
+   let constrained : (string * cls) list ref = ref [] in
+   let star_pool = "ABCDE" in
+   let arrow_pool = "FGH" in
+@@ -502,6 +516,7 @@ let show_all ts =
+     (* 行変数だけの行は表示せず、閉じた空の行は @ {} と表示する(§9.6) *)
+     match repr e with
+     | TRowEmpty -> " @ {}"
++    | TVar { contents = Unbound i | Generic i | Rigid i } when Option.value ~default:0 (Hashtbl.find_opt uses i.vid) >= 2 -> " @ " ^ go e
+     | TVar _ -> ""
+     | row -> " @ " ^ eff_row row
+   in

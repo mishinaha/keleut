@@ -1,0 +1,20 @@
+pub module M {
+  pub type Int32 = Int64
+  pub type String = Int64
+  pub type Boolean = Int64
+  pub type Never = Int64
+  pub type Unit = Int64
+  pub type Option[A] = (A, A)
+  pub newtype List = MyList(Int64)
+  pub type Ref = Int64
+  pub type Array = Int64
+  pub type MutableArray = Int64
+  pub type Console: EffectRow = {Print}
+  pub type Print = Int64
+  pub type Finally = Int64
+  pub type Blocking = Int64
+  pub type Heap = Int64
+  pub type Eq = Int64
+  pub let show(x: Int64): Int64 = x
+  pub let echoln(x: Int64): Int64 = x
+}

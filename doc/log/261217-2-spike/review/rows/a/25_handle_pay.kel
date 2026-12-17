@@ -1,0 +1,4 @@
+effect Ghost = {ghost: () => Unit}
+let f[R](x: #A | R): Unit @ R = ()
+let h() = f(#Ghost(3)) handle { case ghost() => resume() case return(x) => echoln("ret") }
+h()

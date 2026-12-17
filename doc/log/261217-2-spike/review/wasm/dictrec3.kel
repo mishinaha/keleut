@@ -1,0 +1,3 @@
+let p = (1, 1, 1)
+let q = {p with _item = 2}
+echoln(show(p == q))

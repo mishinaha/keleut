@@ -1,0 +1,4 @@
+type V = #L0(Int32) | #L1(Int32) | #L2(Int32)
+let a: V = #L0(1)
+let b: V = #L1(1)
+echoln(show(a == b))

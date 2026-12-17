@@ -1,0 +1,4 @@
+effect Log = {log: () => String}
+let f[R](k: () => Unit @ R): #A | R = #A
+let a = f(fn() => { perform log(); () })
+echoln(if (a == a) then "t" else "f")

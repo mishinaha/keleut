@@ -1,0 +1,4 @@
+type P: EffectRow = {Print}
+let f(r: {x: Int32 extends P}): Int32 = r.x
+let g(v: #A | P): Int32 = v match {case #A => 1 case #Print => 2}
+echoln(show(g(#Print)))

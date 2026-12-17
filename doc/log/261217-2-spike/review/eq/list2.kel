@@ -1,0 +1,3 @@
+let need[A: Eq](x: A, xs: List[A]): Boolean = xs == Cons(x, Nil)
+let a: #A | #B = #A
+echoln(show(need(a, Cons(#A, Nil))))

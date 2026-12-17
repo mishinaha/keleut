@@ -1,0 +1,4 @@
+pub module M {
+  pub type Int32 = Int64
+  pub let one(): Int32 = 1
+}

@@ -1,0 +1,1 @@
+let f[R](v: #A | R): (Int32, ...R) => Unit = fn(x) => ()

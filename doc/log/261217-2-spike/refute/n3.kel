@@ -1,0 +1,2 @@
+newtype N[E] = MkN(N[{Print extends E}], () => {} @ E)
+let f(MkN(_, y): N[{}]) = 1

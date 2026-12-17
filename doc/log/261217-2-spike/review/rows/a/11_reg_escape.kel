@@ -1,0 +1,3 @@
+let mk[R](k: () => Unit @ R): #A | R = #A
+let g() = run h { let r = Ref.new(1); mk(fn() => Ref.set(r, 2)) }
+g() match { case #A => echoln("a") case _ => echoln("b") }

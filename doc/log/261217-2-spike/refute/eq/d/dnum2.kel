@@ -1,0 +1,9 @@
+type class Z[A] { val z: (A) => Int32 }
+type instance Z[Int64] { let z(x) = 64 }
+let pu[F[_], A](f: (A) => F[A], x: A): F[A] = f(x)
+let g(o: #N(Int64) | #M): Boolean = {
+  let k = #N(1)
+  k == k
+  k == o
+}
+echoln(show(g(#N(1))))

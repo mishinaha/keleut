@@ -1,0 +1,2 @@
+let t = (1, 2)
+let f(p: (Int32, Int32)): Int32 = p match { case {_0 = a, _1 = b} => a }

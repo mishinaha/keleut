@@ -1,0 +1,1 @@
+let mk[R](x: {_0: Int32 extends R}): Int32 = x._0

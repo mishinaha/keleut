@@ -1,0 +1,4 @@
+pub module M { pub newtype Opt = Som(Int32)
+  pub type Print: EffectRow = {Console}
+  pub newtype Option[A] = Som2(A) }
+pub effect Log = { write: (String) => Unit }

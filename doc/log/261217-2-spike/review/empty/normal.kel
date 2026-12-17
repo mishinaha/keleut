@@ -1,0 +1,5 @@
+newtype Box[A] = MkBox(A)
+newtype M[A] = Z(A) | S(M[Int32])
+let two(p: Box[Box[Never]]): Int32 = p match { case MkBox(MkBox(_)) => 0 case _ => 1 }
+let run1(n: Int32): Int32 = n
+echoln(show(run1(3)))

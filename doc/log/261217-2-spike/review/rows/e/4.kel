@@ -1,0 +1,2 @@
+let r(b) = run h { let c = Ref.new(1); let ev[R](k: () => Int32 @ R): #A | R = #A; let v = ev(fn() => Ref.get(c)); v match {case #A => 3 case #Heap(_) => 4} }
+echoln(show(r(true)))

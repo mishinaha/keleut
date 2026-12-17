@@ -1,0 +1,3 @@
+type O: EffectRow = {Print}
+let g(x: #A | O): Int32 = 1
+let h(x: {a: Int32 extends O}): Int32 = 1

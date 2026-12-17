@@ -1,0 +1,11 @@
+let f(a, c: #P | #Q) = {
+  let e = a == a
+  let g = fn(u) => if u then #P else a
+  e
+}
+let g2(a, c: #P | #Q) = {
+  let e = a == a
+  let z = if true then a else c
+  let g = fn(u) => if u then #P else a
+  e
+}

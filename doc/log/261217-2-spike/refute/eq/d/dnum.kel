@@ -1,0 +1,2 @@
+let a: #N(Float64) | #M = #N(1.5)
+echoln(show(#N(1) == a))

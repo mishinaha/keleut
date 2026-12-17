@@ -1,0 +1,2 @@
+module A { pub type T = Int32 }
+let a: T = 1

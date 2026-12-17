@@ -1,0 +1,3 @@
+from "./pl" import M.Console
+effect File = {write: (String) => Unit}
+let f(): Unit @ File = perform write("a")

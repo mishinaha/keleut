@@ -1,0 +1,3 @@
+let f[A: Eq](a: A, k: (A) => Boolean): Boolean = k(a)
+let a: #A | #B = #A
+echoln(show(f(a, fn(x) => x == #A)))

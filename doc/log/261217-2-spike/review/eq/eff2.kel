@@ -1,0 +1,6 @@
+effect S[A] = {s: () => A}
+effect U[A] = {u: () => A}
+let same[A: Eq](x: A, p: (() => Unit @ {S[A], U[#A]})): Unit = ()
+let dup[T](v: T): (() => Unit @ {U[T], S[T]}) = fn() => ()
+let need[A: Eq](p: (() => Unit @ {S[A], U[#A]}), x: A): Boolean = x == x
+echoln(show(need(dup(#A), #A)))

@@ -1,0 +1,2 @@
+let f[A, A](x: A, y: A): A = x
+echoln(f("a", "b"))

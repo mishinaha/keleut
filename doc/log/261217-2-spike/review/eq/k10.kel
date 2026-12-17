@@ -1,0 +1,3 @@
+newtype P[X] = MkP(() => Unit @ X)
+newtype A[R] = MkA({a: B[{Print extends R}], b: () => Unit @ R})
+newtype B[S] = MkB({c: A[S], d: () => Unit @ S})

@@ -1,0 +1,4 @@
+pub effect Ghost = {ghost: () => Unit}
+let f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()
+pub let g(): Int32 = 1
+let h() = f(#Ghost(42), fn() => perform ghost())

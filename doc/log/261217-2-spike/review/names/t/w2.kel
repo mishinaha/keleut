@@ -1,0 +1,2 @@
+echoln(show({ Some }(42)))
+echoln(show((Some)(42)))

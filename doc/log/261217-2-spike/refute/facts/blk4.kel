@@ -1,0 +1,5 @@
+let id2[A](x: A): A = x
+let h = id2(fn(x) => x)
+#Red == h(#Red)
+let c: (#Red | #Blue) => #Red | #Blue = h
+echoln("k")

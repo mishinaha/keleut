@@ -1,0 +1,3 @@
+let g = fn(r) => { let t = r.a + 1i32
+ {a = 1i32} == r }
+echoln(show(g({a = 1i32})))

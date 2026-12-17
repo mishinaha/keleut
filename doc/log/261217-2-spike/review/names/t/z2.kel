@@ -1,0 +1,4 @@
+from "./pl" import M.Console
+from "./std" import S
+let f(): Unit @ S.Con = echoln("a")
+f()

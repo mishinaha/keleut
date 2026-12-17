@@ -1,0 +1,6 @@
+let f(c) = {
+  let x = c == #Red
+  let d: #Red | #Blue = c
+  "ok"
+}
+echoln(f(#Blue))

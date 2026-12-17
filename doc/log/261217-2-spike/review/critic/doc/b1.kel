@@ -1,0 +1,4 @@
+let apply[E](f: () => Unit @ E): Unit @ E = f()
+pub let g[E](f: () => Unit @ E): Unit @ E = f()
+let g2: (() => {}) => {} = apply
+let h: Int32 = apply

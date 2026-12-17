@@ -1,0 +1,1 @@
+type class C[T[_]] { val m[R]: ({a: T[{Print}], b: T[R], c: () => Unit @ R}) => Unit }

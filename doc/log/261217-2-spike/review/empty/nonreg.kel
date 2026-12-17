@@ -1,0 +1,2 @@
+newtype N[A] = L(A) | R(N[(A, A)])
+let f(p: N[Never]): Int32 = p match { case _ if false => 0 }

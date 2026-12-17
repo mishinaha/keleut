@@ -1,0 +1,2 @@
+effect Ghost = {ghost: () => Unit}
+let dup[R](x: #A | R, k: () => Unit @ R): Unit @ {Ghost extends R} = { perform ghost(); k() }

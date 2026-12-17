@@ -1,0 +1,2 @@
+from "./d" import M.U
+let a = M.MkU(1)

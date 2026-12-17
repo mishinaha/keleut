@@ -1,0 +1,474 @@
+diff --git a/lib/elab.ml b/lib/elab.ml
+index b25a1de..09354f7 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -185,9 +185,11 @@ let closed_item_row tys = List.fold_right (fun t acc -> TRowExtend (l_item, t, a
+    最後に訪れたノードをグローバル変数に持つ方法は採らない。
+    eff と level を引数で渡すのと同じく、診断でもグローバルな状態を持たないためである *)
+ let at_node node f =
+-  try f () with
+-  | Type_error msg -> raise (Type_error_at (Tree.loc_of node, msg))
+-  | NotImplemented feat -> raise (NotImplemented_at (Tree.loc_of node, feat))
++  let mark = Unify.deferred_mark () in
++  match f () with
++  | r -> Unify.locate_deferred ~mark (Tree.loc_of node); r
++  | exception Type_error msg -> raise (Type_error_at (Tree.loc_of node, msg))
++  | exception NotImplemented feat -> raise (NotImplemented_at (Tree.loc_of node, feat))
+ 
+ (* ## 11.2 数値リテラルの型
+ 
+@@ -1080,6 +1082,7 @@ let rec elab_type env level ~expanding ?(outer = false) (((_, te) as t) : T.type
+         | Some t -> (
+             let tt = elab_type env level ~expanding t in
+             match repr tt with
++            | _ when is_row_alias env t -> type_error "extends の右に EffectRow の型エイリアスは書けません"
+             | TRecord row -> row (* {x: T extends Point}: レコード型の行を後ろにつなぐ *)
+             | TApp _ as t' when unresolved_kind t' ->
+                 (* 型変数への適用 F[E] の結果のカインドは未確定の KVar である。
+@@ -1123,6 +1126,7 @@ let rec elab_type env level ~expanding ?(outer = false) (((_, te) as t) : T.type
+             | _ -> (
+                 let tt = elab_type env level ~expanding t in
+                 match repr tt with
++                | _ when is_row_alias env t -> type_error "ヴァリアント型の要素に EffectRow の型エイリアスは書けません"
+                 | TVariant row ->
+                     let _, tail = row_fields row in
+                     if (not is_last) && repr tail <> TRowEmpty then type_error "ヴァリアント型の途中の要素は閉じていなければなりません"
+@@ -1315,6 +1319,13 @@ and check_no_hole ((_, te) as t : T.type_exp) =
+    1 つ目では EffectRow エイリアスが見つからないので、2 つ目でグローバルな名前を引き直す。
+    見つかったエイリアスを、解決した名前(oid)と対にして返す。
+    可視性は検査せず、例外を出さないので、match の節のガード(when)からも呼べる *)
++and is_row_alias env t =
++  match snd t with
++  | T.EIdent li | T.EApply ((_, T.EIdent li), _) -> (
++      let n = show_long_id li in
++      (not (SMap.mem n env.types)) && match find_alias n with Some i -> i.Decls.al_kind = Some "EffectRow" | None -> false)
++  | _ -> false
++
+ and find_row_alias n =
+   let c = intern n in
+   List.find_map
+@@ -1653,7 +1664,7 @@ and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp
+       | None ->
+           (* @ Print は @ {Print} の略記である *)
+           let e = Decls.resolve_unit (intern n) in
+-          if Hashtbl.mem Decls.effects e then TRowExtend (e, t_unit, TRowEmpty) else type_error (unknown_effect n))
++          if Hashtbl.mem Decls.effects e then TRowExtend (e, eff_label_arg env level ~expanding n [], TRowEmpty) else type_error (unknown_effect n))
+   | T.EApply ((_, T.EIdent (LongId [ n ])), args)
+     when (not (SMap.mem n env.types)) && Option.is_some (find_row_alias n) ->
+       (* EffectRow エイリアスの適用(@ W[E])。
+@@ -1668,9 +1679,7 @@ and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp
+          sample.kel:469 の略記の規則は、引数つきのラベルを除外していない *)
+       TRowExtend
+         ( Decls.resolve_unit (intern n),
+-          (match args with
+-          | [ a ] -> elab_type env level ~expanding a
+-          | _ -> type_error "エフェクトラベルの引数は1個までです"),
++          eff_label_arg env level ~expanding n args,
+           TRowEmpty )
+   | T.EApply ((_, T.EIdent (LongId [ n ])), _)
+     when (not (SMap.mem n env.types))
+@@ -1728,10 +1737,7 @@ and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp
+                     if Hashtbl.mem Decls.effects (Decls.resolve_unit (intern n)) then
+                       TRowExtend
+                         ( Decls.resolve_unit (intern n),
+-                          (match args with
+-                          | [] -> t_unit
+-                          | [ a ] -> elab_type env level ~expanding a
+-                          | _ -> type_error "エフェクトラベルの引数は1個までです"),
++                          eff_label_arg env level ~expanding n args,
+                           acc )
+                     else type_error (unknown_effect n))
+           | T.BField (l, _) -> type_error ("エフェクト行にフィールド " ^ l ^ " は書けません"))
+@@ -1754,6 +1760,14 @@ and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp
+       if check_row && kind_repr (Unify.kind_of ty) <> KRow then kind_error "エフェクト位置の型" ~expected:"Row" ty;
+       ty
+ 
++(* エフェクトラベルの引数を読む。引数を取るのは Heap だけで、カインドは Type である(試作) *)
++and eff_label_arg env level ~expanding n args =
++  match (display_of (Decls.resolve_unit (intern n)), args) with
++  | "Heap", [ a ] -> elab_value_type env level ~expanding "エフェクト Heap の型引数" a
++  | "Heap", _ -> type_error "エフェクト Heap には型引数が 1 個必要です"
++  | _, [] -> t_unit
++  | _, _ -> type_error ("エフェクト " ^ n ^ " は型引数を取りません")
++
+ (* 束縛の最も外側の矢印が注釈としてそのまま書かれている位置を読む関数。
+    その位置は、型クラスのメソッドの型と、引数リストを持たない値束縛の注釈である。
+    この位置でだけ、省略した @ が新しい行変数になる。
+@@ -3909,6 +3923,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+   let lvl = level + 1 in
+   let mark = Unify.class_mark () in
+   let hmark = Unify.hole_mark () in
++  let dmark = Unify.deferred_mark () in
+   let rigids = make_rigids lvl b.T.lb_tparams in
+   let env_ty = { env with types = List.fold_left (fun m (n, t, _) -> SMap.add n t m) env.types rigids } in
+   let fn_ty =
+@@ -3965,6 +3980,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+   match snd b.T.lb_name with
+   | T.PVar x ->
+       List.iter warn (Exhaust.drain ~level:level ~tys:[ fn_ty ] ~gen ());
++      if gen then Unify.settle_deferred ~level ~since:dmark ();
+       if gen then (
+         (* 一般化の直前に曖昧性を調べる。
+            generalize より前でなければならない。
+@@ -3980,6 +3996,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+       add_local env x fn_ty
+   | T.PWildcard ->
+       List.iter warn (Exhaust.drain ~level:level ~tys:[ fn_ty ] ~gen ());
++      if gen then Unify.settle_deferred ~level ~since:dmark ();
+       if gen then (
+         Unify.check_ambiguity ~all:false ~level [ fn_ty ];
+         Unify.generalize level fn_ty)
+@@ -4245,6 +4262,7 @@ and finish_binding_dicts node ~gen ~rigids hmark fn_ty =
+    `test/annot_rows.t` の recandtp が前者を、recandpoly / recandeff が後者を確かめる。 *)
+ 
+ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env level eff bs : env =
++  let gdmark = Unify.deferred_mark () in
+   (* 再帰群の束縛は同時に束縛するので、同じ名前を 2 回束縛できない。
+      位置は、2 回目の束縛の名前にする *)
+   ignore
+@@ -4542,6 +4560,7 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+       List.iter2 (fun p t -> if not (irrefutable_pat p) then Exhaust.queue [ (p, false) ] t) params param_tys)
+     (List.rev !rec_arg_queue);
+   List.iter warn (Exhaust.drain ~level:level ~tys:(List.map snd names) ());
++  Unify.settle_deferred ~level ~since:gdmark ();
+   (* 曖昧性は、再帰群の全体について一度に調べる。
+      相互再帰の制約は、再帰群のどれかの束縛の型から到達できればよい *)
+   Unify.check_ambiguity ~all:false ~level (List.map snd names);
+@@ -5891,6 +5910,7 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+   let cls, con, _holes = instance_head i in
+   let ci = match Decls.find_class cls with Some ci -> ci | None -> bug "instance: class 未登録" in
+   let imark = Unify.hole_mark () in
++  let idmark = Unify.deferred_mark () in
+   (* 前提付きインスタンスの対象の型は、型構成子を束縛子に適用した形である。
+      束縛子はスコーレム定数にし、前提をその vcls に入れる。
+      束縛子が 0 個なら、対象の型は TCon (con, []) である。
+@@ -5948,8 +5968,10 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+         (Unify.constraints_of expected)
+     in
+     let amark = Unify.hole_mark () in
++    let admark = Unify.deferred_mark () in
+     let inf, adapter = Unify.instantiate_ev ~loc:(Tree.loc_of bnode) lvl inferred in
+     let finish_adapter () =
++      Unify.settle_deferred ~since:admark ();
+       solve_holes_at ~since:amark ~params:(mk @ pk);
+       let own = match Tree.get_dict bnode with Tree.DAbs ks -> ks | _ -> [] in
+       Tree.set_dict bnode (Tree.DMethod (own, mk, adapter))
+@@ -6037,6 +6059,7 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+       | _ -> type_error "インスタンス本体には let だけが書けます")
+     i.T.ins_body;
+   (* 本体の穴のうち、型が束縛子のスコーレム定数であるものは、前提の辞書パラメータで解く *)
++  Unify.settle_deferred ~since:idmark ();
+   solve_holes_at ~since:imark ~params:pk;
+   release_rigids head_rigids
+ 
+@@ -6586,10 +6609,12 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+              それ以外の式文は一般化しない。
+              値を捨てる式の制約は、この後どの処理でも型が決まらない *)
+           let hmark = Unify.hole_mark () in
++  let dmark = Unify.deferred_mark () in
+           let mark = Unify.class_mark () in
+           let value = is_value e in
+           let t = elab_exp env (if value then 1 else 0) eff0 e in
+           List.iter warn (Exhaust.drain ~level:0 ~tys:[ t ] ());
++      Unify.settle_deferred ~since:0 ();
+           if value && has_constrained_unbound t then (
+             Unify.check_ambiguity ~all:false ~level:0 [ t ];
+             Unify.generalize 0 t;
+@@ -6727,6 +6752,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+       check_number_ranges ();
+       (* 宣言の終わりに、穴の一覧に残っている穴をすべて解き直す。
+          前の宣言で型の決まらなかった穴も、この宣言で型が決まれば解ける *)
++      Unify.settle_deferred ~since:0 ();
+       solve_holes_at ~since:0 ~params:[];
+       opened_rows := [];
+       env'
+@@ -6805,7 +6831,8 @@ let check_prelude prelude =
+ let check_unit ?toplevel_extra ~unit env ~emit decls =
+   let saved = !Decls.current_unit in
+   Decls.current_unit := unit;
+-  Fun.protect ~finally:(fun () -> Decls.current_unit := saved) (fun () -> process_decls ?toplevel_extra env ~emit decls)
++  Unify.deferring := Unify.Defer;
++  Fun.protect ~finally:(fun () -> Decls.current_unit := saved; Unify.deferring := Unify.No_defer) (fun () -> process_decls ?toplevel_extra env ~emit decls)
+ 
+ let type_check_decls ?(prelude = []) decls =
+   start_program ();
+@@ -7256,11 +7283,14 @@ let check_input ?(toplevel_extra = []) ?(unit = Decls.root_unit) env decls =
+    値でない式の型変数は一般化しないので、弱い型変数として表示される *)
+ let type_of_expr ?(toplevel_extra = []) env (e : T.exp) =
+   start_input ();
++  Unify.deferring := Unify.Defer;
++  Fun.protect ~finally:(fun () -> Unify.deferring := Unify.No_defer) @@ fun () ->
+   catch_input_errors (fun () ->
+       let eff0 = toplevel_eff ~extra:toplevel_extra () in
+       let mark = Unify.class_mark () in
+       let t = elab_exp env 1 eff0 e in
+       List.iter warn (Exhaust.drain ~level:0 ~tys:[ t ] ());
++      Unify.settle_deferred ~since:0 ();
+       if is_value e then (
+         Unify.check_ambiguity ~all:false ~level:0 [ t ];
+         Unify.generalize 0 t)
+@@ -7454,6 +7484,8 @@ let gref_key = function
+ let import_claims binds =
+   let seen : (import_kind * string, string * string * string) Hashtbl.t = Hashtbl.create 16 in
+   let claim loc src kind name key owner =
++    if kind = KType && (Hashtbl.mem Decls.reserved_type_names (intern name) || List.exists (fun k -> Decls.prelude_owned k (intern name)) [ "alias"; "data"; "effect" ]) then
++      raise (Import_error (loc, "標準環境の型 " ^ name ^ " と同じ名前の型は import できません(module を import し、修飾名で書いてください)"));
+     match Hashtbl.find_opt seen (kind, name) with
+     | Some (k, _, _) when k = key -> ()
+     | Some (_, src0, _) -> raise (Import_error (loc, name ^ " は " ^ src0 ^ " からも import しています(別の宣言です)"))
+diff --git a/lib/exhaust.ml b/lib/exhaust.ml
+index 3a03369..4655797 100644
+--- a/lib/exhaust.ml
++++ b/lib/exhaust.ml
+@@ -1115,27 +1115,52 @@ let ty_key ty =
+    memo は、1 回の判定の中で調べ終えたデータ型の結果を、型引数まで含めたキーで記録する。
+    同じ型のコンストラクタを 2 度は調べない *)
+ let inhabited ty =
+-  let memo = Hashtbl.create 16 in
+-  let rec go seen ty =
++  let tbl = Hashtbl.create 16 in
++  let visited = Hashtbl.create 16 in
++  let changed = ref true in
++  let rec go ty =
+     let ty = repr ty in
+     match ty with
+-    | TCon (n, _) when Hashtbl.mem Decls.datas n -> (
++    | TCon (n, args) when Hashtbl.mem Decls.datas n -> (
++        let ty = TCon (n, List.map shrink args) in
+         let k = ty_key ty in
+-        match Hashtbl.find_opt memo k with
+-        | Some r -> r
+-        | None ->
+-            if List.mem n seen then true
+-            else
+-              let r = expand (n :: seen) ty in
+-              Hashtbl.replace memo k r;
+-              r)
+-    | _ -> expand seen ty
+-  and expand seen ty =
++        if Hashtbl.mem visited k then Option.value ~default:true (Hashtbl.find_opt tbl k)
++        else (
++          Hashtbl.replace visited k ();
++          let r = expand ty in
++          if Option.value ~default:true (Hashtbl.find_opt tbl k) <> r then (
++            Hashtbl.replace tbl k r;
++            changed := true);
++          r))
++    | _ -> expand ty
++  and expand ty =
+     match complete_sig ty with
+     | None -> true
+-    | Some cs -> List.exists (fun c -> List.for_all (go seen) (sub_types c ty)) cs
++    | Some cs -> List.exists (fun c -> List.for_all go (sub_types c ty)) cs
++  and shrink a =
++    match repr a with
++    | (TRowExtend _ | TRowEmpty) as row ->
++        (* ラベルの昇順に並べ、同じラベルは、最初の型と、残りに値を持たない型があるかどうかだけを残す *)
++        let fields, tail = row_fields row in
++        let fields = List.stable_sort (fun (a, _) (b, _) -> compare a b) (List.map (fun (l, f) -> (l, if go f then t_unit else t_never)) fields) in
++        let rec uniq = function
++          | (l, f) :: tl ->
++              let same, rest = List.partition (fun (l', _) -> l' = l) tl in
++              let more = if List.exists (fun (_, f) -> f == t_never) same then [ (l, t_never) ] else [] in
++              ((l, f) :: more) @ uniq rest
++          | [] -> []
++        in
++        List.fold_right (fun (l, f) r -> TRowExtend (l, f, r)) (uniq fields) (repr tail)
++    | TVar _ as a -> a
++    | a -> if same_kind (Unify.kind_of a) KStar then if go a then t_unit else t_never else a
+   in
+-  go [] ty
++  let res = ref true in
++  while !changed do
++    changed := false;
++    Hashtbl.reset visited;
++    res := go ty
++  done;
++  !res
+ 
+ let check_entry { qe_rows; qe_ty } =
+   let out = ref [] in
+diff --git a/lib/parser.mly b/lib/parser.mly
+index 5190730..1ac40d6 100644
+--- a/lib/parser.mly
++++ b/lib/parser.mly
+@@ -281,9 +281,12 @@ let positional_args sloc what args =
+    ラベル付きの引数を、宣言したフィールドの位置に対応づけるには宣言表が必要だからである。
+    対応づけは第11章(elab.ml)が行い、結果を第5章(tree.ml)の `resolved` に `RCtor` として書く。
+    パーサは知らないことを推測せず、読んだ形のまま渡す。 *)
++(* 引数を書いていないラベルのペイロードは、幅 0 の位置を持つ。書かれた () の位置は幅を持つ(試作) *)
++let is_bare_payload (d, e) = match e with RecordEmpty -> (Data.loc d).Location.start.Lexing.pos_cnum = (Data.loc d).Location.finish.Lexing.pos_cnum | _ -> false
++
+ let call sloc callee args =
+   match callee with
+-  | (_, Variant (s, (_, RecordEmpty))) -> mk sloc (Variant (s, variant_payload sloc args))
++  | (_, Variant (s, p)) when is_bare_payload p -> mk sloc (Variant (s, variant_payload sloc args))
+   | (_, Ident (LongId comps)) when is_upper (List.nth comps (List.length comps - 1)) ->
+       mk sloc (Construct (LongId comps, List.map (fun (l, e) -> { ca_label = l; ca_exp = e }) args))
+   | _ -> mk sloc (Apply (callee, positional_args sloc "関数の呼び出し" args))
+@@ -1151,7 +1154,7 @@ atom:
+   | HOLE   { mk $sloc Hole }
+   | lower_id                                   { mk $sloc (Ident (LongId [ $1 ])) }
+   | upper_id                                   { mk $sloc (Ident (LongId [ $1 ])) }
+-  | HASH_IDENT                                 { mk $sloc (Variant ($1, mk $sloc RecordEmpty)) }
++  | HASH_IDENT                                 { mk $sloc (Variant ($1, mk ($endpos, $endpos) RecordEmpty)) }
+   | PERFORM perform_op LPAREN call_args RPAREN { mk $sloc (Perform ($2, positional_args $sloc "perform " $4)) }
+   | RESUME LPAREN call_args RPAREN
+       { (* 引数を record_of_args に通さない。ペイロードは操作の返り値である *)
+diff --git a/lib/show.ml b/lib/show.ml
+index ea20732..dd21918 100644
+--- a/lib/show.ml
++++ b/lib/show.ml
+@@ -180,6 +180,20 @@ let show_all ts =
+     | _ -> display_of n
+   in
+   let names : (oid, string) Hashtbl.t = Hashtbl.create 16 in
++  (* 表示する型の全体で、変数が現れる回数(試作) *)
++  let uses : (oid, int) Hashtbl.t = Hashtbl.create 16 in
++  let rec count t =
++    match repr t with
++    | TVar { contents = Unbound i | Generic i | Rigid i } ->
++        Hashtbl.replace uses i.vid (1 + Option.value ~default:0 (Hashtbl.find_opt uses i.vid))
++    | TVar _ | TRowEmpty -> ()
++    | TCon (_, args) -> List.iter count args
++    | TApp (f, a) -> count f; count a
++    | TArrow (p, r, e) -> count p; count r; count e
++    | TRecord row | TVariant row -> count row
++    | TRowExtend (_, f, rest) -> count f; count rest
++  in
++  List.iter count ts;
+   let constrained : (string * cls) list ref = ref [] in
+   let star_pool = "ABCDE" in
+   let arrow_pool = "FGH" in
+@@ -502,6 +516,7 @@ let show_all ts =
+     (* 行変数だけの行は表示せず、閉じた空の行は @ {} と表示する(§9.6) *)
+     match repr e with
+     | TRowEmpty -> " @ {}"
++    | TVar { contents = Unbound i | Generic i | Rigid i } when Option.value ~default:0 (Hashtbl.find_opt uses i.vid) >= 2 -> " @ " ^ go e
+     | TVar _ -> ""
+     | row -> " @ " ^ eff_row row
+   in
+diff --git a/lib/unify.ml b/lib/unify.ml
+index 2661469..63ffa34 100644
+--- a/lib/unify.ml
++++ b/lib/unify.ml
+@@ -416,6 +416,41 @@ let subst_unbound v t ty =
+ (* via は、インスタンスの前提をたどって生じた要求のときだけ値を持つ。
+    値は、たどり始めた型とクラスの組(要求の出どころ)である。
+    要求が満たされないときは、その組を診断に添える *)
++(* 行の末尾か先頭が未確定の型への制約を保留する一覧(試作) *)
++type deferral = No_defer | Defer | Keep of int
++let deferring = ref No_defer
++let deferred_seq = ref 0
++let deferred : (int * Location.span option ref * ty * oid * (ty * oid) option) list ref = ref []
++let unlocated : (int * Location.span option ref) list ref = ref []
++let deferred_mark () = !deferred_seq
++let defer_class via t c =
++  incr deferred_seq;
++  let l = ref None in
++  unlocated := (!deferred_seq, l) :: !unlocated;
++  deferred := (!deferred_seq, l, t, c, via) :: !deferred
++
++(* at_node の入口の印 mark より後に作った、位置のない保留に位置を付ける *)
++let locate_deferred ~mark loc =
++  let rec go = function (n, l) :: tl when n > mark -> l := Some loc; go tl | r -> r in
++  unlocated := go !unlocated
++
++(* 型の中の変数が、どれも level 以下なら真 *)
++let within level t =
++  let rec go t =
++    match repr t with
++    | TVar { contents = Unbound i | Rigid i } -> i.vlevel <= level
++    | TVar _ -> false
++    | TRowEmpty -> true
++    | TCon (_, l) -> List.for_all go l
++    | TApp (f, a) -> go f && go a
++    | TArrow (p, r, e) -> go p && go r && go e
++    | TRecord r | TVariant r -> go r
++    | TRowExtend (_, f, r) -> go f && go r
++  in
++  go t
++
++let can_defer t = match !deferring with No_defer -> false | Defer -> true | Keep level -> within level t
++
+ let rec add_class ?via t c =
+   let ci =
+     match Decls.find_class c with Some ci -> ci | None -> type_error ("未知のクラス: " ^ display_of c)
+@@ -471,9 +506,12 @@ let rec add_class ?via t c =
+       let fields, tail = row_fields row in
+       (match repr tail with
+       | TRowEmpty -> List.iter (fun (_, f) -> add_class ?via f c) fields
++      | TVar { contents = Unbound _ } when can_defer t -> defer_class via t c
+       | _ ->
+           fail ~ty:t (fun s ->
+               "行変数を含む型 " ^ s ^ " に " ^ display_of c ^ " の構造的導出は適用できません(行が閉じていません)"))
++  | TApp _ when can_defer t && (let rec hd t = match repr t with TApp (f, _) -> hd f | TVar { contents = Unbound _ } -> true | _ -> false in hd t) ->
++      defer_class via t c
+   | TApp _ -> fail ~ty:t (fun s -> "制約 " ^ display_of c ^ " を " ^ s ^ " に付けられません(先頭が型変数の適用には制約を貼れません)")
+   | other -> fail ~ty:other (fun s -> s ^ " は " ^ display_of c ^ " のインスタンスではありません")
+ 
+@@ -503,6 +541,20 @@ let rec add_class ?via t c =
+    `unbound_var` は `repr` を呼び出さない。
+    呼び出し元の `unify` が `repr` 済みの型を渡すことを前提にしている。 *)
+ 
++(* since より後の保留を判定する。level があれば、level 以下の変数だけを含む型の保留は残す *)
++let settle_deferred ?level ~since () =
++  let mine, older = List.partition (fun (n, _, _, _, _) -> n > since) !deferred in
++  deferred := older;
++  let saved = !deferring in
++  deferring := (match level with Some l when saved <> No_defer -> Keep l | _ -> No_defer);
++  Fun.protect ~finally:(fun () -> deferring := saved) (fun () ->
++      List.iter
++        (fun (_, loc, t, c, via) ->
++          let m = deferred_mark () in
++          try add_class ?via t c; Option.iter (locate_deferred ~mark:m) !loc
++          with Type_error msg -> ( match !loc with Some l -> raise (Type_error_at (l, msg)) | None -> raise (Type_error msg)))
++        (List.rev mine))
++
+ let bind v t =
+   match !v with
+   | Unbound ({ vlevel; vkind; vcls; _ } as i) ->
+@@ -1424,6 +1476,13 @@ let instantiate_ev ~loc level t =
+ 
+ exception Unsolved_param of TT.hole * var_info
+ 
++let open_unbound t =
++  let unb t = match repr t with TVar { contents = Unbound _ } -> true | _ -> false in
++  match t with
++  | TRecord row | TVariant row -> unb (snd (row_fields row))
++  | TApp _ -> let rec hd t = match repr t with TApp (f, _) -> hd f | t -> unb t in hd t
++  | _ -> false
++
+ let rec evidence_of ~loc ~params ~(origin : TT.hole) c t =
+   match repr t with
+   | TVar v -> (
+@@ -1436,10 +1495,13 @@ let rec evidence_of ~loc ~params ~(origin : TT.hole) c t =
+       | Some { ii_premises; _ } ->
+           TT.EvInst (c, n, List.map (fun (i, c2) -> evidence_of ~loc ~params ~origin c2 (List.nth args i)) ii_premises)
+       | None -> bug ("証拠: インスタンスがありません: " ^ display_of c ^ "[" ^ display_of n ^ "]"))
++  | t' when open_unbound t' -> TT.EvHole (new_hole ~loc c t')
+   | (TRecord row | TVariant row) as t' ->
+       let structural = match Decls.find_class c with Some ci -> ci.Decls.ci_derive_structural | None -> false in
+       if not structural then bug ("証拠: 構造的導出のないクラスの構造的な型です: " ^ display_of c);
+-      let fields = sort_row_fields (fst (row_fields row)) in
++      let fields, tl = row_fields row in
++      if repr tl <> TRowEmpty then bug "証拠: 行が閉じていません";
++      let fields = sort_row_fields fields in
+       let evs = List.map (fun (l, f) -> (l, evidence_of ~loc ~params ~origin c f)) fields in
+       (match t' with TRecord _ -> TT.EvRecord evs | _ -> TT.EvVariant evs)
+   | _ -> bug ("証拠: 解けない型 " ^ show t)
+@@ -1458,6 +1520,7 @@ and solve_holes_range ~lo ~hi ~params =
+       if h.h_sol = None then
+         match repr h.h_ty with
+         | TVar { contents = Unbound _ } -> note_hole h
++        | t when open_unbound t -> note_hole h
+         | TVar { contents = Rigid i } when not (List.mem (i.vid, h.h_cls) params) -> note_hole h
+         | _ -> h.h_sol <- Some (evidence_of ~loc:h.h_loc ~params ~origin:h h.h_cls h.h_ty))
+     (List.rev mine)
+@@ -1483,4 +1546,6 @@ let reset () =
+   literal_origins := [];
+   decl_hole_floor := new_oid ();
+   Hashtbl.reset premise_origins;
++  deferred := [];
++  unlocated := [];
+   holes := []

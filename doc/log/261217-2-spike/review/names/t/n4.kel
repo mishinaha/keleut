@@ -1,0 +1,3 @@
+from "./lib2" import { M.Option, Log }
+let a: Option[Int32] = Som2(1)
+let b: Option[Int32] = Some(1)

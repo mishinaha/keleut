@@ -1,0 +1,2 @@
+newtype Box[A] = MkBox(A)
+let f(MkBox(MkBox(y)): Box[Box[Never]]): Int32 = 0

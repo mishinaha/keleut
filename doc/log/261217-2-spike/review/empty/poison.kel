@@ -1,0 +1,6 @@
+newtype Box[A] = MkBox(A)
+newtype W = MkW(Box[Never])
+newtype Alt = Bad(Box[W]) | Good
+let f(p: {a: Alt, w: W}): Int32 = p match { case {a = Good} => 0 }
+let g(p: {w: W, a: Alt}): Int32 = p match { case {a = Good} => 0 }
+let h(p: W): Int32 = p match { case _ if false => 0 }

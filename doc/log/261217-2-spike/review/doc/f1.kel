@@ -1,0 +1,6 @@
+let same[R](x: {a: Int32 extends R}, f: () => Unit @ R): Unit = ()
+let diff[R, S](x: {a: Int32 extends R}, f: () => Unit @ S): Unit = ()
+effect A = { a: () => Unit }
+let e2(): Unit @ A = perform A.a()
+diff({a = 1}, e2)
+same({a = 1}, e2)

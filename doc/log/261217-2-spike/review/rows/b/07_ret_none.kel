@@ -1,0 +1,6 @@
+effect Ghost = {ghost: () => Unit}
+let ev[R](k: () => Unit @ R): #A | R = #A
+let g(b) = ev(fn() => if (b) then perform ghost() else ())
+let r = g(true)
+echoln(r match { case #A => "a" case #Ghost => "g" })
+echoln(if (r == #Ghost) then "eq" else "ne")

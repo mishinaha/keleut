@@ -1,0 +1,3 @@
+from "./lib2" import M.Option
+let f(x) = x match { case Som2(n) => n + 1 }
+let g = f(Some(1))

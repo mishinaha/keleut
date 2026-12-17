@@ -1,0 +1,4 @@
+let r = {_0=23, _item=45}
+echoln(show(r._0))
+let t = (1,2)
+echoln(show(t match {case {_0=x extends _} => x}))

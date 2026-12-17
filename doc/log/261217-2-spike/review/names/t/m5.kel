@@ -1,0 +1,7 @@
+module M {
+  type Never = Int32
+  type Option = Int32
+  type Int32 = Int64
+  let x: Option = 1
+}
+echoln("ok")

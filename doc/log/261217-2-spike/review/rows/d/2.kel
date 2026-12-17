@@ -1,0 +1,2 @@
+let a(): Unit @ Heap = ()
+let b(): Unit @ {Heap} = ()

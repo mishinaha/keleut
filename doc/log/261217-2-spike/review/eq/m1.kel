@@ -1,0 +1,4 @@
+let f = fn(v) => { let e = v == v
+ v match { case #A => 1
+ case #B => 2 } }
+echoln(show(f(#A)))

@@ -1,0 +1,93 @@
+File "test/arity.t", line 1, characters 0-0:
+-  one : ((Int32) => A) => A
++  one : ((Int32) => A @ R1) => A @ R1
+-  one : ((Int32) => A) => A
++  one : ((Int32) => A @ R1) => A @ R1
+File "test/finally.t", line 1, characters 0-0:
+-  wrap : (() => {}, () => A @ {Finally extends R1}) => A
++  wrap : (() => {} @ R1, () => A @ {Finally extends R1}) => A @ R1
+-  _ : (() => {}, () => _A @ {Finally extends _R1}) => _A = <fn>
++  _ : (() => {} @ _R1, () => _A @ {Finally extends _R1}) => _A @ _R1 = <fn>
+File "test/eval.t", line 1, characters 0-0:
+-  one : ((Int32) => A) => A
++  one : ((Int32) => A @ R1) => A @ R1
+File "test/annot_rows.t", line 1, characters 0-0:
+-  call_a : (() => {}) => {}
++  call_a : (() => {} @ R1) => {} @ R1
+-  make : (() => {}) => Callback[R1]
+-  fire : (Callback[R1]) => {}
++  make : (() => {} @ R1) => Callback[R1]
++  fire : (Callback[R1]) => {} @ R1
+-  app : (() => (() => {}) @ {}) => {}
++  app : (() => (() => {} @ R1) @ {}) => {} @ R1
+-  twice2 : (() => {}, () => {}) => {}
++  twice2 : (() => {} @ R1, () => {} @ R1) => {} @ R1
+-  map_l : (List[A], (A) => B) => List[B]
++  map_l : (List[A], (A) => B @ R1) => List[B] @ R1
+-  map_l : (List[A], (A) => B) => List[B]
++  map_l : (List[A], (A) => B @ R1) => List[B] @ R1
+-  app : ((A) => B, A) => B
++  app : ((A) => B @ R1, A) => B @ R1
+File "test/kinds.t", line 1, characters 0-0:
+-  mk : (() => {}) => Callback[R1]
+-  run_cb : (Callback[R1]) => {}
++  mk : (() => {} @ R1) => Callback[R1]
++  run_cb : (Callback[R1]) => {} @ R1
+-  mk : (() => {}) => Callback[R1] @ {}
+-  open_ : (Callback[R1]) => (() => {}) @ {}
++  mk : (() => {} @ R1) => Callback[R1] @ {}
++  open_ : (Callback[R1]) => (() => {} @ R1) @ {}
+-  f : ((Int32) => {}) => {}
++  f : ((Int32) => {} @ R1) => {} @ R1
+-  Cb.mk : (() => {}) => Cb.Callback[R1] @ {}
++  Cb.mk : (() => {} @ R1) => Cb.Callback[R1] @ {}
+File "test/rigid_empty_row.t", line 1, characters 0-0:
+-  h : (() => Int32) => () => Int32
++  h : (() => Int32 @ R1) => () => Int32 @ R1
+-  f : (() => Int32) => Int32
++  f : (() => Int32 @ R1) => Int32 @ R1
+-  ap : (() => Int32) => Int32
+-  f : (() => Int32) => Int32
++  ap : (() => Int32 @ R1) => Int32 @ R1
++  f : (() => Int32 @ R1) => Int32 @ R1
+File "test/trailing_block.t", line 1, characters 0-0:
+-  call0 : (() => A) => A
++  call0 : (() => A @ R1) => A @ R1
+-  call0 : (() => A) => A
++  call0 : (() => A @ R1) => A @ R1
+File "test/runtime_effects.t", line 1, characters 0-0:
+-  quiet : (() => A @ {Console extends R1}) => A
++  quiet : (() => A @ {Console extends R1}) => A @ R1
+-  quiet : (() => A @ {Console extends R1}) => A
++  quiet : (() => A @ {Console extends R1}) => A @ R1
+-  with_fs : (() => A @ {Fs extends R1}) => A
++  with_fs : (() => A @ {Fs extends R1}) => A @ R1
+File "test/typecheck_m5.t", line 1, characters 0-0:
+-  map2 : ((A) => B, List[A]) => List[B]
++  map2 : ((A) => B @ R1, List[A]) => List[B] @ R1
+File "test/typecheck_sample.t", line 1, characters 0-0:
+-  each : (List[A], (A) => {}) => {}
++  each : (List[A], (A) => {} @ R1) => {} @ R1
+-  count_if : (List[A], (A) => Boolean) => Int32
++  count_if : (List[A], (A) => Boolean @ R1) => Int32 @ R1
+-  capture : (() => A @ {Print extends R1}) => {value: A, output: String}
+-  try_ : (() => A @ {Fail extends R1}) => #Ok(A) | #Err(String)
++  capture : (() => A @ {Print extends R1}) => {value: A, output: String} @ R1
++  try_ : (() => A @ {Fail extends R1}) => #Ok(A) | #Err(String) @ R1
+-  Parser.bind : (Parser.Parser[A], (A) => Parser.Parser[B]) => Parser.Parser[B]
++  Parser.bind : (Parser.Parser[A], (A) => Parser.Parser[B] @ R1) => Parser.Parser[B] @ R1
+-  pinned : (() => A @ {Blocking extends R1}) => A
++  pinned : (() => A @ {Blocking extends R1}) => A @ R1
+File "test/tokens.t", line 1, characters 0-0:
+-  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B) => _B と Boolean
++  ! guardfn.kel:1:12: 型エラー: 型が一致しません: ((_A) => _B @ _R1) => _B @ _R1 と Boolean
+File "test/typecheck.t", line 1, characters 0-0:
+-  compose : ((A) => B, (B) => C) => (A) => C
++  compose : ((A) => B @ R1, (B) => C @ R1) => (A) => C @ R1
+File "test/typecheck_m6.t", line 1, characters 0-0:
+-  capture : (() => A @ {Print extends R1}) => {value: A, output: String}
+-  try_ : (() => A @ {Fail extends R1}) => #Ok(A) | #Err(String)
++  capture : (() => A @ {Print extends R1}) => {value: A, output: String} @ R1
++  try_ : (() => A @ {Fail extends R1}) => #Ok(A) | #Err(String) @ R1
+-  helper : (() => {}, (Int32) => Int32 @ {}) => Int32 @ {Console extends R1}
++  helper : (() => {} @ R1, (Int32) => Int32 @ {}) => Int32 @ {Console extends R1}

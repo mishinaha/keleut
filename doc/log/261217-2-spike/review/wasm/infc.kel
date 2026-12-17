@@ -1,0 +1,7 @@
+effect E = { op: () => Int32 }
+let f(x: Int32): Int32 @ {} = { let t = (x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x); let r = f(x + 1); r + t._0 }
+let g() = f(0) handle {
+case op() => resume(0)
+case cancel => echoln("cancel")
+}
+echoln(show(g()))

@@ -1,0 +1,4 @@
+from "./lib" import M.Console
+let f(): Unit @ Console = perform Print.print("x")
+let g(): Unit @ {Console} = perform print("y")
+f() handle { case Print.print(s) => { echoln(s); resume() } }

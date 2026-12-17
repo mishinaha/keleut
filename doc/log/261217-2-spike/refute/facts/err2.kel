@@ -1,0 +1,2 @@
+let apply[E](f: () => Unit @ E): Unit @ E = f()
+let x: Int32 = apply

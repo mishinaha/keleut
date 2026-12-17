@@ -1,0 +1,7 @@
+echoln(show({ Some }(42)))
+echoln(show((Some)(42)))
+module M {
+  pub let f(x: Int32): Int32 = x + 1
+}
+echoln(show({ M }.f(1)))
+echoln(show((M).f(2)))

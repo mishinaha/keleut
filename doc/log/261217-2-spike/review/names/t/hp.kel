@@ -1,0 +1,3 @@
+from "./lib" import M.Print
+effect P2 = { print: (String) => Unit }
+(perform print("a")) handle { case print(s) => { echoln(s); resume() } }

@@ -1,0 +1,2 @@
+from "./lib" import M.Heap
+let f[h](r: Ref[h, Int32]): Int32 @ Heap[h] = Ref.get(r)

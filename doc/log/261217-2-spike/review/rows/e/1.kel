@@ -1,0 +1,10 @@
+effect Ghost = {ghost: () => Int32}
+type class C[A] {
+  val m[R]: (A, #A | R, () => Int32 @ R) => Int32 @ R
+}
+type instance C[Int32] {
+  let m(a, v, k) = k() + a
+}
+echoln(show(C.m(1, #Ghost, fn() => perform ghost()) handle { case ghost() => resume(5) }))
+let q(v, k) = C.m(1, v, k)
+echoln(show(q(#A, fn() => 3)))

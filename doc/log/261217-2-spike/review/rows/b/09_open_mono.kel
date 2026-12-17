@@ -1,0 +1,8 @@
+effect Ghost = {ghost: () => Unit}
+let idf[A](x: A): A = x
+let f[R](x: #A | R, k: () => Unit @ R): () => Unit @ R = k
+let p = idf(f)
+let q = p(#A, fn() => echoln("c"))
+q()
+let s = p(#Ghost, fn() => perform ghost())
+s()

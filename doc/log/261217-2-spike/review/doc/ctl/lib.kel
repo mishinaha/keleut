@@ -1,0 +1,5 @@
+pub effect Ghost = {ghost: () => Unit}
+let f[R](x: #A | R): Unit @ R = ()
+pub let g(): Unit @ Ghost = f(#Ghost)
+
+pub let zz_: Int32 = 0

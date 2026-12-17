@@ -1,0 +1,2 @@
+let k(a: #A): Boolean = {x = #A, y = a} == {x = a, y = #A}
+echoln(show(k(#A)))

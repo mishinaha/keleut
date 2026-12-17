@@ -1,0 +1,2 @@
+newtype R = R({g: Int32, f: Int32})
+let x = R({f = 1})

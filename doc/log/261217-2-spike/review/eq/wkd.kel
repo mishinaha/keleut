@@ -1,0 +1,4 @@
+let id[T](x: T): T = x
+let o = id(#A)
+let n = id(Nil)
+let m = id(None)

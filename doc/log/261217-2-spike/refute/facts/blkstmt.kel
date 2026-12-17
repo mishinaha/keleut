@@ -1,0 +1,7 @@
+let ignore[A](x: A): Unit = ()
+let f(v: #Red | #Blue) = {
+  let c = fn(x) => x
+  #Red == c(#Red)
+  1
+}
+echoln(show(f(#Red)))

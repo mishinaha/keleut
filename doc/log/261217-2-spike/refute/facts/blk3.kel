@@ -1,0 +1,10 @@
+type class Z[A] { val z: (A) => Int32 }
+let mk[A](): List[A] = Nil
+let id2[A](x: A): A = x
+let f() = {
+  let h = id2(fn(x) => x)
+  #Red == h(#Red)
+  let c: (#Red | #Blue) => #Red | #Blue = h
+  1
+}
+echoln(show(f()))

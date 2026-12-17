@@ -1,0 +1,2 @@
+from "./l4" import {Log, answer}
+echoln(answer match {case #No => "no"})

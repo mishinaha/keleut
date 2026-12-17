@@ -1,0 +1,3 @@
+from "./lib" import M.Ref
+let v = run h { let r = Ref.new(1); 1 }
+echoln("ok")

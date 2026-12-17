@@ -1,0 +1,2 @@
+let f[Int32](x: Int32): Int32 = x
+let g[Console](f: () => Unit @ Console): Unit @ Console = f()

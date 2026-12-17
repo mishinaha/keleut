@@ -1,0 +1,18 @@
+let f(a) = {
+  a == a
+  a match { case #A => 1
+   case #B => 2 }
+}
+let g(a) = {
+  a == a
+  a match { case {x = #A} => 1
+    case {x = #B} => 2 }
+}
+let h(a, b) = {
+  a == b
+  let b2: {x: Int32, y: #A | #B} = b
+  a
+}
+echoln(show(f(#A)))
+echoln(show(g({x = #B})))
+echoln(show(h({x = 1, y = #A}, {y = #A, x = 1}).x))

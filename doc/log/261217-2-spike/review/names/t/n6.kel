@@ -1,0 +1,5 @@
+from "./lib2" import { M, M.Print }
+let f(): Unit @ Print = echoln("x")
+let g(): Unit @ M.Print = echoln("x")
+f()
+let h() = perform Print.print("p")

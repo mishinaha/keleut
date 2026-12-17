@@ -1,0 +1,3 @@
+from "./eff" import { M, Log }
+let f(): Unit @ Log = perform Log.print("x")
+f() handle { case Log.print(s) => { echoln(s); resume() } }

@@ -1,0 +1,4 @@
+type Id[A] = A
+type O: EffectRow = {}
+let f(x: #A | O): Int32 = 1
+echoln("o")

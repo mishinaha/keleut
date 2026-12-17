@@ -1,0 +1,2 @@
+from "./lib" import M.String
+let x: String = "a"

@@ -1,0 +1,5 @@
+let same[A: Eq](x: A, y: #A): Boolean = x == x
+let dup[T](v: T): {x: T, y: T} = {x = v, y = v}
+let p = fn(q) => same(q.x, q.y)
+let g(v) = same(v, v)
+echoln(show(g(#A)))

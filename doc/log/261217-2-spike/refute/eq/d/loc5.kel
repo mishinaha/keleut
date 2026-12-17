@@ -1,0 +1,6 @@
+let need[A: Eq](x: A, k: (A) => Int32): Int32 = k(x)
+let g(p) = {
+  need(p, fn(z) =>
+     {z with a =
+         1 }.b)
+}

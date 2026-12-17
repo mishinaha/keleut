@@ -1,0 +1,10 @@
+newtype P[A] = MkP(A)
+let f(c: Boolean): Boolean = {
+  let z = fn(x) => { x == x
+    (x : {a: P[Int32]}) }
+  true
+}
+let g(x) = { x.a == 1
+  x == x
+  let y: {a: Int32, b: P[Int32]} = x
+  1 }

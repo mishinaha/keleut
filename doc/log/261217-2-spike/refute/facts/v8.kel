@@ -1,0 +1,4 @@
+let x = #V { 42 }
+let y = #V() { 42 }
+let z = 42 |> #V
+echoln("k")

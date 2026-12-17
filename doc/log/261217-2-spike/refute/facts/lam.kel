@@ -1,0 +1,3 @@
+let f(c: #Red | #Blue) = { let g = fn(x) => #Red == x
+ g(c) }
+echoln(show(f(#Red)))

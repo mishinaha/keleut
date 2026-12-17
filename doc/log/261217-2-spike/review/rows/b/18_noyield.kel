@@ -1,0 +1,6 @@
+effect Ghost = {ghost: () => Int32}
+let f[R](x: #A | R, k: () => Int32 @ R): () => Int32 @ R = k
+let c = f(#Console, fn() => { echoln("x"); 1 })
+let d() = { let k = f(#A, fn() => perform ghost()); k() + k() }
+echoln(show(d() handle { case ghost() => resume(2) + 1 }))
+echoln(show(c() + c()))

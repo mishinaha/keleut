@@ -1,0 +1,3 @@
+type Rx[R] = {x: Int32 extends R}
+let f(x: Rx[{Print}]): Int32 = 1
+let g(x: Rx[{}]): Int32 = x.x

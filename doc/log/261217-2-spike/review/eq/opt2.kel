@@ -1,0 +1,2 @@
+let a: (Int32, #A | #B) = (1, #A)
+echoln(show(a == (1, #A)))

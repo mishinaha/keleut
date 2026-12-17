@@ -1,0 +1,2 @@
+let f(c: #N(Int32) | #Blue): Boolean = #N(1) == c
+echoln(show(f(#N(1))))

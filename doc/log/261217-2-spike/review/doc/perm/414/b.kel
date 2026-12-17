@@ -1,0 +1,7 @@
+type AB = #B | #A(Int32)
+effect Ask = { ask: (AB) => Int32 }
+let r = perform ask(#A(3)) handle {
+  case ask(#A(n)) => resume(n)
+  case return(x) => x
+}
+echoln(show(r))

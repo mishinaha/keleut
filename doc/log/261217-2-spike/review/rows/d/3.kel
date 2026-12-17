@@ -1,0 +1,2 @@
+effect Ghost = {ghost: () => Unit}
+let b(): Unit @ Ghost[Int32] = perform ghost()

@@ -1,0 +1,2 @@
+pub module M { pub type Option = Int32 }
+pub module N { pub type Blocking: EffectRow = {} }

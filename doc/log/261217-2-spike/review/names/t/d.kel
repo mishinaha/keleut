@@ -1,0 +1,9 @@
+pub module M {
+  pub type T = Int32
+  pub newtype U = MkU(Int32)
+  pub type Row: EffectRow = {Print}
+  pub let v(): Int32 = 1
+}
+pub let other: Int32 = 1
+pub newtype W = MkW(Int32)
+pub effect Z = { zz: () => Unit }

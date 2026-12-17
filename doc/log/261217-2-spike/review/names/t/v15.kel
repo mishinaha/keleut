@@ -1,0 +1,2 @@
+let f(v: #V({})): Int32 = v match { case #V(()) => 1 }
+echoln(show(f(#V) + f(#V()) + f(#V(())) + f(#V({}))))

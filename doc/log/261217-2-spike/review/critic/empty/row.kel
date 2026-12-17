@@ -1,0 +1,4 @@
+newtype V[R] = MkV(#A(Never) | R)
+let g(n: Never) = { let MkV(_) = MkV(#B(MkV(#B(n)))); 1 }
+let k(MkV(#B(MkV(#B(MkV(#A(n))))))) = 0
+let k1(MkV(#A(n))) = 0

@@ -1,0 +1,5 @@
+pub effect Ghost = {ghost: () => Int32}
+pub type V[R] = #A | R
+pub let mk(): () => Int32 @ Ghost = fn() => perform ghost()
+pub let ev[R](k: () => Int32 @ R): #A | R = #A
+pub let x: V[{Ghost}] = #A

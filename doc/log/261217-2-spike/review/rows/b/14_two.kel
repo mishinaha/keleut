@@ -1,0 +1,4 @@
+effect Ghost = {ghost: () => Unit}
+let f[R](x: #Ghost | R, k: () => Unit @ {Ghost extends R}): () => Unit @ {Ghost extends R} = k
+let z = f(#Ghost, fn() => perform ghost())
+(z() handle { case ghost() => { echoln("1"); resume() } }) handle { case ghost() => { echoln("2"); resume() } }

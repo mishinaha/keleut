@@ -1,0 +1,1 @@
+effect E = { op: (Int32) => Unit, op: (Int32) => Unit }

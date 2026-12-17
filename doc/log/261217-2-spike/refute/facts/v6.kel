@@ -1,0 +1,2 @@
+echoln(({Some})(42) match { case Some(x) => show(x)
+case None => "" })

@@ -1,0 +1,2 @@
+pub module T { pub newtype T = MkT(Int32) }
+pub let k: Int32 = 1

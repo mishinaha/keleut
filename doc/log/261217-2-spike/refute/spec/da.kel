@@ -1,0 +1,4 @@
+let h[A: Show](x: A): Int32 @ {} = 7
+let rec go(n: Int32): Int32 @ {} = n match { case 0 => h(1) case _ => 1 + go(n - 1) }
+let a = go(50)
+echoln("done")

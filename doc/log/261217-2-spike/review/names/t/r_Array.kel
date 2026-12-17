@@ -1,0 +1,3 @@
+from "./lib" import M.Array
+let v = run h { let r = 1; 1 }
+echoln("ok")

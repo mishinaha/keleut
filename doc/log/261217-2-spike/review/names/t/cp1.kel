@@ -1,0 +1,2 @@
+from "./comp" import k
+let a: T = 1

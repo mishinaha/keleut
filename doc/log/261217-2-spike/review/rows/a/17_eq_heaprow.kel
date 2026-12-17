@@ -1,0 +1,5 @@
+type P: EffectRow = {Print}
+type O: EffectRow = {Heap[P]}
+type V = #A | O
+let v: V = #A
+echoln(if (v == v) then "t" else "f")

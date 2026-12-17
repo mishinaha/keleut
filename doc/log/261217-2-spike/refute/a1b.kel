@@ -1,0 +1,3 @@
+type O[E]: EffectRow = E
+let g[R](x: #A | O[R], k: () => Unit @ R): Int32 = 1
+let h[R](x: {a: Int32 extends O[R]}, k: () => Unit @ R): Int32 = 1

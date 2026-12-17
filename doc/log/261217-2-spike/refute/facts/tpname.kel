@@ -1,0 +1,3 @@
+let call(f) = f(1)
+let h = #V(1)
+echoln("x")

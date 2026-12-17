@@ -1,0 +1,6 @@
+let apply[E](f: () => Unit @ E): Unit @ E = f()
+let skip[E,F](f: () => Unit @ E): Unit @ F = ()
+let hof[E](f: () => Unit @ {Print extends E}): Unit @ E = f() handle { case Print.print(s) => resume() }
+let weak = fn(f: () => Unit) => f
+let inferred(x) = x()
+let pub1[E, F](f: () => Unit @ E, g: () => Unit @ F): () => Unit @ E = f

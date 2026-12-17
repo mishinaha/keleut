@@ -1,0 +1,1 @@
+let bad[E,F](f: () => Unit @ E): () => Unit @ F = f

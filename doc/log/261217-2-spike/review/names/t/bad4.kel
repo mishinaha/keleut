@@ -1,0 +1,1 @@
+pub module M { pub type class K[A] { let kk: (A) => Boolean } }

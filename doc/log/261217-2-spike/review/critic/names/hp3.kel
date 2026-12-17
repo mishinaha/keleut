@@ -1,0 +1,4 @@
+from "./lib" import M.Print
+let f() = perform print("a")
+f() handle { case print(s) => { echoln(s); resume() } }
+let k(): Unit @ Print = f()

@@ -1,0 +1,6 @@
+effect Ghost = {ghost: () => Unit}
+let f[R](x: #A | R, k: () => Unit @ R): Unit @ R = k()
+let rec a(n, v, k) = if (n == 0) then f(v, k) else b(n - 1, v, k)
+and b(n, v, k) = if (n == 0) then v match {case #A => () case #Ghost => k()} else a(n - 1, v, k)
+a(3, #Ghost, fn() => perform ghost()) handle { case ghost() => { echoln("g"); resume() } }
+b(3, #Ghost, fn() => perform ghost()) handle { case ghost() => { echoln("g"); resume() } }

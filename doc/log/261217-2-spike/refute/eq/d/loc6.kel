@@ -1,0 +1,6 @@
+let g(p) = {
+  p == p
+  let q = if true then p else #A(
+     1)
+  1
+}

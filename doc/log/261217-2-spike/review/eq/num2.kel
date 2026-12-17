@@ -1,0 +1,5 @@
+type class Z[A] { val z: (A) => A }
+type instance Z[Int64] { let z(x) = x }
+let same[A: Z](p: {x: A, y: Int64}): Int64 = p.y
+let dup[T](v: T): {y: T, x: T} = {x = v, y = v}
+echoln(show(same(dup(1))))
