@@ -1,0 +1,5 @@
+let a: #V(Int32) = #V(42)
+let b: #V(Int32) = (#V)(42)
+let c: #V(Int32) = { #V }(42)
+let e: #V = #V(())
+echoln(show(a == b && b == c && e == #V))

@@ -594,6 +594,15 @@ fn positional_args(
     Ok(record_of_args(cx, sloc, args))
 }
 
+/// 引数を書いていないラベル `#V` のペイロードかどうかを返す(Diktor の `is_bare_payload` に対応する)。
+///
+/// ペイロードは `RecordEmpty` で、書かれた `()` と同じ形なので、位置で見分ける。
+/// `atom: HASH_IDENT` はラベルの終わりを指す幅 0 の位置を付け、書かれた `()` の位置は必ず幅を持つ。
+/// 見分けないと、`#V(())(42)` が、ヴァリアントの呼び出しのエラーにならずに `#V(42)` と読まれる。
+fn is_bare_payload(e: &Exp) -> bool {
+    e.kind == ExpKind::RecordEmpty && e.meta.span.start.cnum == e.meta.span.finish.cnum
+}
+
 fn call(
     cx: &mut Ctx,
     sloc: (Pos, Pos),
@@ -601,7 +610,7 @@ fn call(
     args: Vec<(Option<String>, Exp)>,
 ) -> Result<Exp, ActErr> {
     match callee.kind {
-        ExpKind::Variant(s, payload) if payload.kind == ExpKind::RecordEmpty => {
+        ExpKind::Variant(s, payload) if is_bare_payload(&payload) => {
             let p = variant_payload(cx, sloc, args)?;
             Ok(cx.exp(sloc, ExpKind::Variant(s, Box::new(p))))
         }
@@ -1664,7 +1673,7 @@ fn lookup(key: &str) -> Option<ActFn> {
         }),
         "atom: HASH_IDENT" => f!(|c, a| {
             let s = a.t(1).text();
-            let empty = c.exp(a.sloc, ExpKind::RecordEmpty);
+            let empty = c.exp((a.sloc.1, a.sloc.1), ExpKind::RecordEmpty);
             Ok(Sv::Exp(Box::new(
                 c.exp(a.sloc, ExpKind::Variant(s, Box::new(empty))),
             )))

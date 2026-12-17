@@ -1,0 +1,2 @@
+let f(r: Ref[Unit, Int32]) = Ref.get(r)
+let g(r: Ref[Unit, Int32]): Int32 @ {Heap[{}]} = Ref.get(r)

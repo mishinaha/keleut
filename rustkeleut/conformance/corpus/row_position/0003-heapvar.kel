@@ -1,0 +1,1 @@
+let f[E](g: () => Unit @ E, h: () => Unit @ Heap[E]): Unit = ()

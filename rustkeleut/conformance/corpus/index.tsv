@@ -1192,6 +1192,30 @@ row_close/0014-eq1.kel	row_close.t:131	?
 row_close/0015-eq2.kel	row_close.t:140	?
 row_close/0016-named.kel	row_close.t:151	?
 row_close/0017-share.kel	row_close.t:163	?
+row_position/0001-heaprow.kel	row_position.t:6	
+row_position/0002-heapbrace.kel	row_position.t:13	
+row_position/0003-heapvar.kel	row_position.t:20	
+row_position/0004-heapnt.kel	row_position.t:26	
+row_position/0005-heapbare.kel	row_position.t:32	
+row_position/0006-heapbare2.kel	row_position.t:38	
+row_position/0007-heaptwo.kel	row_position.t:44	
+row_position/0008-heapunit.kel	row_position.t:53	
+row_position/0009-printarg.kel	row_position.t:63	
+row_position/0010-userarg.kel	row_position.t:69	
+row_position/0011-heapok.kel	row_position.t:79	
+row_position/0012-varrow.kel	row_position.t:90	
+row_position/0013-varempty.kel	row_position.t:97	
+row_position/0014-varargs.kel	row_position.t:104	
+row_position/0015-varmid.kel	row_position.t:111	
+row_position/0016-recrow.kel	row_position.t:118	
+row_position/0017-recargs.kel	row_position.t:125	
+row_position/0018-recmod.kel	row_position.t:132	
+row_position/0019-rowok.kel	row_position.t:143	
+row_position/0020-modname.kel	row_position.t:159	
+row_position/0021-twice1.kel	row_position.t:177	
+row_position/0022-twice2.kel	row_position.t:183	
+row_position/0023-twice3.kel	row_position.t:189	
+row_position/0024-once.kel	row_position.t:196	
 run_exit/0001-exitok.kel	run_exit.t:10	
 run_exit/0002-exittype.kel	run_exit.t:23	
 run_exit/0003-exitrt.kel	run_exit.t:68	

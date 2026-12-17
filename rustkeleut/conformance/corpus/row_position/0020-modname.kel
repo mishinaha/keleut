@@ -1,0 +1,10 @@
+type O: EffectRow = {Print}
+module M {
+  pub type O = {b: Int32}
+  pub let f(x: {a: Int32 extends O}): Int32 = x.a + x.b
+}
+module N {
+  pub type O = #B | #C
+  pub let f(x: #A | O): Int32 = x match { case #A => 1 case #B => 2 case #C => 3 }
+}
+echoln(show(M.f({a = 1, b = 2}) + N.f(#B)))

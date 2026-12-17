@@ -290,7 +290,8 @@ impl Tc {
         let (fields, tail) = self.row_fields(row);
         let mut parts = Vec::new();
         for (l, t) in &fields {
-            if self.show_is_unit(*t) {
+            // 引数を省略できない `Heap` だけは、ユニットの引数も `Heap[{}]` と書く。
+            if self.show_is_unit(*t) && *l != self.eff_heap {
                 parts.push(self.show_con_name(st, *l));
             } else {
                 let head = self.show_con_name(st, *l);

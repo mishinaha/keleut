@@ -1,0 +1,2 @@
+type O: EffectRow = {}
+let f(x: #A | O): Int32 = 1

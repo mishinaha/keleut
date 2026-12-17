@@ -1,0 +1,2 @@
+type O: EffectRow = {Print}
+type V = #A | O

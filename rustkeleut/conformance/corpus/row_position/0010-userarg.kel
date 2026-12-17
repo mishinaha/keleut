@@ -1,0 +1,2 @@
+effect Ask = { ask: () => Int32 }
+let a(): Unit @ {Print, Ask[Int32]} = ()

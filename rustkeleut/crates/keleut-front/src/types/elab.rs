@@ -920,6 +920,9 @@ impl Tc {
                 let tail = match ext {
                     None => self.row_empty,
                     Some(e) => {
+                        if self.is_row_alias(env, e) {
+                            return terr("extends の右に EffectRow の型エイリアスは書けません");
+                        }
                         let tt = self.ty_elab(env, level, expanding, false, e)?;
                         let r = self.repr(tt);
                         match self.node(r) {
@@ -1003,6 +1006,11 @@ impl Tc {
                             self.extend(l, pty, e)
                         }
                         _ => {
+                            if self.is_row_alias(env, te) {
+                                return terr(
+                                    "ヴァリアント型の要素に EffectRow の型エイリアスは書けません",
+                                );
+                            }
                             let tt = self.ty_elab(env, level, expanding, false, te)?;
                             let r = self.repr(tt);
                             match self.node(r) {
@@ -1186,6 +1194,34 @@ impl Tc {
         }
     }
 
+    /// 型の位置に書いた式の先頭が、`EffectRow` エイリアスの名前であるかどうかを返す(Diktor の `is_row_alias` に対応する)。
+    ///
+    /// ヴァリアント型の要素と、レコード型の `extends` の右には、エフェクト行のエイリアスを書けない(LangSpec §3.3)。
+    /// 展開した型からはどちらの行かを区別できないので、書かれた名前の宣言で判定する。
+    /// 名前は、型の位置の名前と同じ規則([`Tc::resolve_con`])だけで引く。
+    /// [`Tc::find_row_alias`] はグローバルな名前を引き直すので、
+    /// モジュールの中の型と同じ名前の `EffectRow` エイリアスがトップレベルにあると、取り違える。
+    fn is_row_alias(&mut self, env: &Env, t: &TypeExp) -> bool {
+        let li = match &t.kind {
+            TypeExpKind::Ident(li) => li,
+            TypeExpKind::Apply(head, _) => match &head.kind {
+                TypeExpKind::Ident(li) => li,
+                _ => return false,
+            },
+            _ => return false,
+        };
+        let n = show_long_id(li);
+        if env.types.contains(n.as_str()) {
+            return false;
+        }
+        let o = self.intern(&n);
+        let o = self.resolve_con(o);
+        self.d
+            .aliases
+            .get(&o)
+            .is_some_and(|i| i.al_kind.as_deref() == Some("EffectRow"))
+    }
+
     fn unknown_effect(&mut self, n: &str) -> String {
         let o = self.intern(n);
         let rc = self.resolve_con(o);
@@ -1325,18 +1361,29 @@ impl Tc {
         at(t.meta.span, r)
     }
 
+    /// エフェクトのラベル `n`(解決した名前は `e`)の引数を読む(Diktor の `elab_label_arg` に対応する)。
+    ///
+    /// 引数を取るのは `Heap` だけで、リージョンを表すカインド `Type` の型を 1 個取る(LangSpec §13.1、§14.1)。
     fn eff_label_arg(
         &mut self,
         env: &Env,
         level: i32,
         expanding: &[Oid],
+        n: &str,
+        e: Oid,
         args: &[TypeExp],
-        none: Option<Ty>,
     ) -> R<Ty> {
-        match (args, none) {
-            ([], Some(u)) => Ok(u),
-            ([a], _) => self.ty_elab(env, level, expanding, false, a),
-            _ => terr("エフェクトラベルの引数は1個までです"),
+        match args {
+            [a] if e == self.eff_heap => self.value_type(
+                env,
+                level,
+                expanding,
+                &format!("エフェクト {n} の型引数"),
+                a,
+            ),
+            _ if e == self.eff_heap => terr(format!("エフェクト {n} には型引数が 1 個必要です")),
+            [] => Ok(self.t_unit),
+            _ => terr(format!("エフェクト {n} は型引数を取りません")),
         }
     }
 
@@ -1375,9 +1422,9 @@ impl Tc {
                         let o = self.intern(n);
                         let e = self.resolve_unit(o);
                         if self.d.effects.contains_key(&e) {
-                            let u = self.t_unit;
+                            let field = self.eff_label_arg(env, level, expanding, n, e, &[])?;
                             let em = self.row_empty;
-                            Ok(self.extend(e, u, em))
+                            Ok(self.extend(e, field, em))
                         } else {
                             let m = self.unknown_effect(n);
                             terr(m)
@@ -1400,11 +1447,9 @@ impl Tc {
                 let o = self.intern(n);
                 let ru = self.resolve_unit(o);
                 if self.d.effects.contains_key(&ru) {
-                    let field = self.eff_label_arg(env, level, expanding, args, None)?;
-                    let o = self.intern(n);
-                    let e = self.resolve_unit(o);
+                    let field = self.eff_label_arg(env, level, expanding, n, ru, args)?;
                     let em = self.row_empty;
-                    return Ok(self.extend(e, field, em));
+                    return Ok(self.extend(ru, field, em));
                 }
                 if !is_param {
                     let o = self.intern(n);
@@ -1455,17 +1500,9 @@ impl Tc {
                                     let o = self.intern(&n);
                                     let ru = self.resolve_unit(o);
                                     if self.d.effects.contains_key(&ru) {
-                                        let u = self.t_unit;
-                                        let field = self.eff_label_arg(
-                                            env,
-                                            level,
-                                            expanding,
-                                            args,
-                                            Some(u),
-                                        )?;
-                                        let o = self.intern(&n);
-                                        let e = self.resolve_unit(o);
-                                        acc = self.extend(e, field, acc);
+                                        let field = self
+                                            .eff_label_arg(env, level, expanding, &n, ru, args)?;
+                                        acc = self.extend(ru, field, acc);
                                     } else {
                                         let m = self.unknown_effect(&n);
                                         return terr(m);
