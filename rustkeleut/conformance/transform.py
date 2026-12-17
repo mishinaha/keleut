@@ -196,12 +196,14 @@ def is_upper(t):
 
 
 def prelude_names(path):
-    """プレリュードの値の綴りと、宣言した大文字の名前の綴りを返す。"""
+    """プレリュードの値、メソッド、操作の名前と、宣言した大文字の名前を返す。引数や局所の変数は含めない。"""
     src = Source(open(path, encoding="utf-8").read())
-    lower = {t.text for t in src.toks if is_lower(t)}
-    upper = set()
+    lower, upper = set(), set()
     for k, t in enumerate(src.toks):
-        if is_upper(t) and src.at(k - 1) in ("type", "newtype", "effect", "class", "module", "|", "="):
+        p = src.at(k - 1)
+        if is_lower(t) and (p in ("let", "rec", "and", "val") or effect_body(src, k)):
+            lower.add(t.text)
+        if is_upper(t) and p in ("type", "newtype", "effect", "class", "module", "|", "="):
             upper.add(t.text)
     return lower | BUILTINS, upper | BUILTIN_TYPES
 
@@ -231,16 +233,39 @@ def classify(s, k):
             return "label"
         if p in ("{", ",") and n in (",", "}", "extends"):
             if p == "{" and n == "}":
-                before = s.at(e - 1)
-                if before in ("=>", "=", "then", "else", ")"):
-                    return "var"  # 式 1 個のブロック
-                return "pun" if before in ("let", "case") else "other"
+                # {x} は、パターンなら省略記法、式なら x だけのブロックである
+                if in_pattern(s, e):
+                    return "pun"
+                return "var" if s.at(e - 1) in ("=>", "=", "then", "else", ")") else "other"
             return "pun"
     if b == "(" and p in ("(", ",") and n == "=":
         return "label"
-    if b == "(" and p in ("(", ",") and n == ":" and e > 0 and is_upper(s.toks[e - 1]):
-        return "label"  # コンストラクタの宣言のフィールド
+    if b == "(" and p in ("(", ",") and n == ":" and e > 0:
+        h = e - 1
+        if s.at(h) == "]":
+            h = next(o for o, c in s.partner.items() if c == h) - 1  # 型パラメータの並びの前
+        if is_upper(s.toks[h]):
+            return "label"  # コンストラクタの宣言のフィールド
     return "var"
+
+
+def in_pattern(s, k):
+    """k 番目の開き括弧が、case の節のパターンか let と with の左辺にあるか。"""
+    while s.parent[k] >= 0 and s.at(s.parent[k]) in ("{", "(") and not starts_block(s, s.parent[k]):
+        k = s.parent[k]
+    for j in range(k - 1, -1, -1):
+        if s.parent[j] != s.parent[k]:
+            continue
+        if s.at(j) in ("case", "let", "with"):
+            return True
+        if s.at(j) in ("=>", "=", "if", ";", "match", "handle") or s.toks[j].kind == "op" and s.at(j) == "}":
+            return False
+    return False
+
+
+def starts_block(s, k):
+    """k 番目の開き括弧が、文か節の並びを囲む波括弧か。"""
+    return s.at(k) == "{" and (s.at(k + 1) in ("let", "case", "with") or s.at(k - 1) in ("match", "handle", "=>", "then", "else"))
 
 
 def rename_targets(s, names):
@@ -454,13 +479,25 @@ def shuffled(items, label, rng):
 
 
 def row_aliases(s):
-    """: EffectRow と注釈した型エイリアスの名前。行の要素に書くと、展開して現れるラベルの並びになる。"""
+    """: EffectRow と注釈した型エイリアスの名前。モジュールの中の宣言も含む。
+
+    行の要素に書くと、展開して現れるラベルの並びになる。
+    """
     out = set()
-    for a, b in s.statements():
-        k = a + (s.at(a) == "pub")
-        if s.at(k) == "type" and any(s.at(j) == "EffectRow" for j in range(a, b)):
-            out.add(s.at(k + 1))
+    for k, t in enumerate(s.toks):
+        if t.text == "EffectRow" and s.at(k - 1) == ":":
+            j = k - 2
+            if s.at(j) == "]":
+                j = next(o for o, c in s.partner.items() if c == j) - 1
+            out.add(s.at(j))
     return out
+
+
+def head_name(s, a):
+    """要素の先頭の名前。修飾名では最後の名前を返す。"""
+    while s.at(a + 1) == ".":
+        a += 2
+    return s.at(a)
 
 
 def label_groups(s):
@@ -490,7 +527,7 @@ def label_groups(s):
         if t.text == "let" and s.at(k + 1) == "{" and k + 1 in s.partner:
             if s.at(s.partner[k + 1] + 1) in ("=", ":"):
                 out.append(brace_items(s, k + 1))
-    return [g for g in out if len(g) > 1 and not any(s.at(x) in rows for x, _ in g)]
+    return [g for g in out if len(g) > 1 and not any(head_name(s, x) in rows for x, _ in g)]
 
 
 def brace_items(s, k):
@@ -764,7 +801,7 @@ def t_rec(s, rng, names, opts):
             continue  # 完全なシグネチャのない束縛を、群のほかの束縛が参照する
         texts = [s.text(a, b) for a, b in members]
         orders = [texts[::-1]]
-        if len(texts) > 2:
+        if len(set(texts)) > 2:
             order = texts[:]
             while order in (texts, texts[::-1]):
                 rng.shuffle(order)
@@ -818,6 +855,8 @@ def judge(kind, p, q):
         return "same", both
     if both or accepted(p) and kind not in BOTH_ACCEPTED or accepted(q) and kind in TWO_WAY:
         return "DIFF", both
+    if {p[0], q[0]} - {None, 0, 1, 3}:
+        return "DIFF", both  # 構文エラーや内部エラーは、型検査での拒否ではない
     return ("order" if kind in BOTH_ACCEPTED else "newly"), both
 
 
