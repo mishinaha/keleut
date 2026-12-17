@@ -1,0 +1,5 @@
+type F = (Int32) => Int32
+let k(x: Int32): ((Int32) => Int32) @ {Console} = { echoln("in"); fn(y) => x + y }
+let t = (k(1), 1)
+let u: ((Int32) => Int32, Int32) = t
+echoln(show((u._0)(1)))

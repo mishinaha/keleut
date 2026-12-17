@@ -714,6 +714,41 @@ invariants/0091-opdead_a.kel	invariants.t:1021	?
 invariants/0092-opdead_b.kel	invariants.t:1033	?
 invariants/0093-opclosed_a.kel	invariants.t:1047	?
 invariants/0094-opclosed_b.kel	invariants.t:1060	?
+invariants/0095-renfwd_a.kel	invariants.t:1079	?
+invariants/0096-renfwd_b.kel	invariants.t:1085	?
+invariants/0097-renfwd_c.kel	invariants.t:1091	?
+invariants/0098-rendup_a.kel	invariants.t:1104	?
+invariants/0099-rendup_b.kel	invariants.t:1108	?
+invariants/0100-renfree_a.kel	invariants.t:1117	?
+invariants/0101-renfree_b.kel	invariants.t:1121	?
+invariants/0102-labelheap_a.kel	invariants.t:1131	?
+invariants/0103-labelheap_b.kel	invariants.t:1136	?
+invariants/0104-labelcase_a.kel	invariants.t:1141	?
+invariants/0105-labelcase_b.kel	invariants.t:1146	?
+invariants/0106-aliasself_a.kel	invariants.t:1158	?
+invariants/0107-aliasself_b.kel	invariants.t:1163	?
+invariants/0108-aliasloop_a.kel	invariants.t:1168	?
+invariants/0109-aliasloop_b.kel	invariants.t:1174	?
+invariants/0110-aliasarg_a.kel	invariants.t:1188	?
+invariants/0111-aliasarg_b.kel	invariants.t:1193	?
+invariants/0112-aliasctor_a.kel	invariants.t:1198	?
+invariants/0113-aliasctor_b.kel	invariants.t:1203	?
+invariants/0114-aliasrec_a.kel	invariants.t:1208	?
+invariants/0115-aliasrec_b.kel	invariants.t:1213	?
+invariants/0116-aliasclue_a.kel	invariants.t:1228	?
+invariants/0117-aliasclue_b.kel	invariants.t:1234	?
+invariants/0118-aliasid_a.kel	invariants.t:1240	?
+invariants/0119-aliasid_b.kel	invariants.t:1247	?
+invariants/0120-aliascls_a.kel	invariants.t:1254	?
+invariants/0121-aliascls_b.kel	invariants.t:1261	?
+invariants/0122-aliasrhs_a.kel	invariants.t:1278	?
+invariants/0123-aliasrhs_b.kel	invariants.t:1284	?
+invariants/0124-aliasunit_a.kel	invariants.t:1290	?
+invariants/0125-aliasunit_b.kel	invariants.t:1295	?
+invariants/0126-aliasparen_a.kel	invariants.t:1308	?
+invariants/0127-aliasparen_b.kel	invariants.t:1315	?
+invariants/0128-aliastail_a.kel	invariants.t:1322	?
+invariants/0129-aliastail_b.kel	invariants.t:1327	?
 ir_depth/0001-nontail.kel	ir_depth.t:13	
 ir_depth/0002-each.kel	ir_depth.t:51	
 ir_depth/0003-pinned.kel	ir_depth.t:61	

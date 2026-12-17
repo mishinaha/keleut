@@ -1,0 +1,3 @@
+type R[Q] = {x: Int32 extends Q}
+let f(p: {x: Int32, y: Int32}): Int32 = p.x + p.y
+echoln(show(f({x = 1, y = 2})))
