@@ -759,6 +759,8 @@ invariants/0136-aliasorder_a.kel	invariants.t:1415	?
 invariants/0137-aliasorder_b.kel	invariants.t:1423	?
 invariants/0138-orderrow_a.kel	invariants.t:1437	?
 invariants/0139-orderrow_b.kel	invariants.t:1449	?
+invariants/0140-orderheaparg_a.kel	invariants.t:1468	?
+invariants/0141-orderheaparg_b.kel	invariants.t:1481	?
 ir_depth/0001-nontail.kel	ir_depth.t:13	
 ir_depth/0002-each.kel	ir_depth.t:51	
 ir_depth/0003-pinned.kel	ir_depth.t:61	
