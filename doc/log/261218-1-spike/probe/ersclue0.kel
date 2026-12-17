@@ -1,0 +1,6 @@
+type ER: EffectRow = {}
+type Id[A] = A
+newtype Callback[E] = Callback(() => Int32 @ E)
+effect Q = { q: (Callback[Id[ER]]) => Unit }
+let f[E](g: () => Int32 @ Id[E]): Int32 @ E = g()
+echoln(show(f(fn() => 1)))

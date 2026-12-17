@@ -1,0 +1,4 @@
+type Ph[A] = Int32
+type H = Int32
+pub let f(x: H): Int32 = x
+echoln(show(f(1)))

@@ -1,0 +1,5 @@
+newtype Callback[E] = Callback(() => Int32 @ E)
+type Id[A] = A
+type class C[A] { val m[E]: (A, Callback[Id[E]]) => Int32 }
+let f(x: Id[Int32]): Int32 = x
+echoln(show(f(1)))

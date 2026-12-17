@@ -1,0 +1,2 @@
+from "./libA1" import b
+echoln(show(b(0)))

@@ -1,0 +1,5 @@
+newtype Callback[E] = Callback(() => Int32 @ E)
+type K[E] = Int32
+newtype N[X] = MkN(K[X], Callback[X])
+let f[E](x: K[E]): Int32 = { let g(y: () => Int32 @ E): Int32 = 1; x }
+echoln(show(f(3)))

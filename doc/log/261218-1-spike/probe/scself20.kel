@@ -1,0 +1,4 @@
+let echo(n: Int32): Int32 @ {} = if n == 0 then 100 else b(n - 1)
+let u(): Int32 = echo(5)
+let b(x: Int32): Int32 @ {} = 1
+echoln(show(u()))
