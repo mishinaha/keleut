@@ -18,14 +18,13 @@ const MAX_STEPS: usize = 30000;
 const MAX_KEY_NODES: usize = 1_000_000;
 
 /// 粗い規則による判定の状態である([`Tc::inhabited_coarse`])。
-#[derive(Default)]
 struct Coarse {
     /// 調べ終えたデータ型の結果。型引数まで含めたキーで記録する。
     memo: HashMap<String, bool>,
     /// たどっている途中のデータ型の名前。
     seen: Vec<Oid>,
-    /// キーを作るために調べた型のノードの延べ数。
-    nodes: usize,
+    /// キーを作るために調べてよい型のノードの残りの個数。上限を超えたら `None` になる。
+    left: Option<usize>,
 }
 
 /// 型が値を持つかどうかの判定の状態である([`Tc::inhabited`])。
@@ -739,11 +738,12 @@ impl Tc {
     }
 
     /// 型から、判定の表のキーにする文字列を作る(Diktor の `ty_key` に対応する)。
-    /// `nodes` に、調べた型のノードの個数を足す。`nodes` が [`MAX_KEY_NODES`] を超えたら、途中でやめる。
-    fn ty_key(&mut self, ty: Ty, b: &mut String, nodes: &mut usize) -> R<()> {
+    /// `left` は、調べてよい型のノードの残りの個数である。なくなったら `None` に変え、キーを作るのを途中でやめる。
+    /// 途中でやめたキーは使ってはならない。
+    fn ty_key(&mut self, ty: Ty, b: &mut String, left: &mut Option<usize>) -> R<()> {
         guard()?;
-        *nodes += 1;
-        if *nodes > MAX_KEY_NODES {
+        *left = left.and_then(|n| n.checked_sub(1));
+        if left.is_none() {
             return Ok(());
         }
         let ty = self.repr(ty);
@@ -752,28 +752,28 @@ impl Tc {
                 b.push_str(&n.to_string());
                 b.push('[');
                 for a in args.iter() {
-                    self.ty_key(*a, b, nodes)?;
+                    self.ty_key(*a, b, left)?;
                     b.push(',');
                 }
                 b.push(']');
             }
             TyNode::Record(r) => {
                 b.push('{');
-                self.ty_key(r, b, nodes)?;
+                self.ty_key(r, b, left)?;
                 b.push('}');
             }
             TyNode::Variant(r) => {
                 b.push('<');
-                self.ty_key(r, b, nodes)?;
+                self.ty_key(r, b, left)?;
                 b.push('>');
             }
             TyNode::RowEmpty => b.push('.'),
             TyNode::RowExtend(l, f, rest) => {
                 b.push_str(&l.to_string());
                 b.push(':');
-                self.ty_key(f, b, nodes)?;
+                self.ty_key(f, b, left)?;
                 b.push(';');
-                self.ty_key(rest, b, nodes)?;
+                self.ty_key(rest, b, left)?;
             }
             TyNode::Arrow(..) | TyNode::App(..) | TyNode::Var(_) => b.push('_'),
         }
@@ -794,9 +794,13 @@ impl Tc {
             st.visited.clear();
             let r = self.inhabited_go(&mut st, ty)?;
             if st.steps > MAX_STEPS {
-                let mut st = Coarse::default();
+                let mut st = Coarse {
+                    memo: HashMap::default(),
+                    seen: Vec::new(),
+                    left: Some(MAX_KEY_NODES),
+                };
                 let r = self.inhabited_coarse(&mut st, ty)?;
-                return Ok(r || st.nodes > MAX_KEY_NODES);
+                return Ok(r || st.left.is_none());
             }
             if !st.changed {
                 return Ok(r);
@@ -819,8 +823,8 @@ impl Tc {
                 }
                 let ty = self.con(n, small);
                 let mut k = String::new();
-                // 型引数は縮めてあるので、ここではキーの長さを制限しない。
-                self.ty_key(ty, &mut k, &mut 0)?;
+                // 型構成子を取る引数は縮めないので、キーは長くなりうる。違う型を同じキーにしないように、制限しない。
+                self.ty_key(ty, &mut k, &mut Some(usize::MAX))?;
                 if !st.visited.contains(&k) && !st.empty.contains(&k) {
                     st.visited.insert(k.clone());
                     if !self.has_value(ty, &mut |tc, t| tc.inhabited_go(st, t))? {
@@ -880,15 +884,15 @@ impl Tc {
     /// 調べた型のノードが [`MAX_KEY_NODES`] を超えたら値を持つとみなし、呼び出し元もそれに従う。
     fn inhabited_coarse(&mut self, st: &mut Coarse, ty: Ty) -> R<bool> {
         guard()?;
-        if st.nodes > MAX_KEY_NODES {
+        if st.left.is_none() {
             return Ok(true);
         }
         let ty = self.repr(ty);
         match self.node(ty) {
             TyNode::Con(n, _) if self.d.datas.contains_key(&n) => {
                 let mut k = String::new();
-                self.ty_key(ty, &mut k, &mut st.nodes)?;
-                if st.nodes > MAX_KEY_NODES {
+                self.ty_key(ty, &mut k, &mut st.left)?;
+                if st.left.is_none() {
                     return Ok(true);
                 }
                 if let Some(r) = st.memo.get(&k) {
