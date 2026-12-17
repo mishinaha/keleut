@@ -26,6 +26,12 @@ CMD は、後ろに .kel のパスを付けて動かすコマンドである。
   swap と rec では、前も後も受理されれば、標準出力と終了コードが同じである。
   base と alias の前は、使わないエイリアスの宣言を足したプログラムである。宣言を足すことは §18.4 の変換ではないからである。
 
+--fault は、条件を 1 つ外して変換する。違いを検出できることを確かめるときに使う。
+  rename        1 つの出現だけ、名前を変えない
+  label         同じラベルどうしも入れ替える
+  cond1〜cond3  §18.2 の条件 1〜3 のどれかに反する 2 つの文だけを入れ替える
+  group         完全なシグネチャを持たない束縛を、群のほかの束縛が参照する再帰群だけを並べ替える
+
 比べて違いがあれば、その組を DIR に残して終了コード 1 で終わる。
 """
 
@@ -447,14 +453,28 @@ def shuffled(items, label, rng):
     return [rest[l].pop(0) for l in order]
 
 
+def row_aliases(s):
+    """: EffectRow と注釈した型エイリアスの名前。行の要素に書くと、展開して現れるラベルの並びになる。"""
+    out = set()
+    for a, b in s.statements():
+        k = a + (s.at(a) == "pub")
+        if s.at(k) == "type" and any(s.at(j) == "EffectRow" for j in range(a, b)):
+            out.add(s.at(k + 1))
+    return out
+
+
 def label_groups(s):
     """並べ替えられる要素の並びを、区間の列の列で返す。"""
     out = []
+    rows = row_aliases(s)
     types = type_sites(s)
     for _, parts, stmt, _, _ in types:
         for a, b, kind in parts:
             if kind == "union":
-                out.append([(x, y) for x, y in s.split(a, b, "|") if s.toks[x].kind == "hash"])
+                items = s.split(a, b, "|")
+                if all(s.toks[x].kind == "hash" for x, _ in items[:-1]):
+                    # 途中に書いたエイリアスは、展開すると同じラベルを含むことがある
+                    out.append([(x, y) for x, y in items if s.toks[x].kind == "hash"])
             elif kind == "brace":
                 out.append(brace_items(s, a))
     for k, t in enumerate(s.toks):
@@ -470,7 +490,7 @@ def label_groups(s):
         if t.text == "let" and s.at(k + 1) == "{" and k + 1 in s.partner:
             if s.at(s.partner[k + 1] + 1) in ("=", ":"):
                 out.append(brace_items(s, k + 1))
-    return [g for g in out if len(g) > 1]
+    return [g for g in out if len(g) > 1 and not any(s.at(x) in rows for x, _ in g)]
 
 
 def brace_items(s, k):
@@ -531,7 +551,7 @@ def t_base(s, rng, names, opts):
             continue
         e, target = s.parent[k], False
         while e >= 0:
-            # インスタンスの対象は除外 AX1 である
+            # インスタンスの対象は、エイリアスに置き換えられない
             target = target or s.at(e) == "[" and s.at(e - 2) in ("instance", "]")
             e = s.parent[e]
         if target:
@@ -547,7 +567,8 @@ def t_base(s, rng, names, opts):
 def t_alias(s, rng, names, opts):
     """型の部分式を 1 つずつエイリアスに替える。"""
     _, prelude_upper = names
-    declared, modules, holes, tparams, rows = set(), set(), {}, set(), set()
+    declared, modules, holes, tparams = set(), set(), {}, set()
+    rows = row_aliases(s)  # 書ける位置が限られる
     for k, t in enumerate(s.toks):
         if not is_upper(t):
             continue
@@ -557,9 +578,6 @@ def t_alias(s, rng, names, opts):
         b = s.at(s.parent[k]) if s.parent[k] >= 0 else ""
         if b == "[" and s.at(k + 1) == "[" and s.at(k + 2) == "_":
             holes[t.text] = s.text(k + 1, s.partner[k + 1] + 1)
-    for a, b in s.statements():
-        if s.at(a + (s.at(a) == "pub")) == "type" and any(s.at(k) == "EffectRow" for k in range(a, b)):
-            rows.add(s.at(a + (s.at(a) == "pub") + 1))  # 行のエイリアス。使える位置が限られる(除外 AX6)
     for k, t in enumerate(s.toks):
         # 宣言の名前の後ろの [ ... ] に並ぶ型パラメータ
         if t.text == "[" and (s.at(k - 2) in ("let", "rec", "and", "type", "newtype", "class", "val") or s.at(k - 1) == "instance"):
@@ -569,11 +587,11 @@ def t_alias(s, rng, names, opts):
     sites = []
     for start, parts, stmt, pub, head in type_sites(s):
         if stmt in ("type", "effect"):
-            continue  # 除外 AX4 と、エイリアスの宣言の右辺
+            continue  # 操作の型と、エイリアスの宣言の右辺
         for a, b, kind in parts:
             inner = [q for q in parts if a <= q[0] and q[1] <= b]
             if kind == "name" or any(q[2] == "bare_arrow" for q in inner) and (pub or a == start and head):
-                continue  # 名前だけの式と、除外 AX2、AX3
+                continue  # 名前だけの式と、@ を省略した矢印を含む pub の注釈と値束縛の先頭
             args = [q for q in parts if q[2] == "app" and q[0] < a and b <= q[1]]
             if kind == "brace" and args:
                 continue  # 型引数の位置の波括弧は、行かレコード型かを字句から判別できない
@@ -661,7 +679,7 @@ def t_swap(s, rng, names, opts):
     sts = [statement(s, a, b) for a, b in s.statements()]
     for i, st in enumerate(sts):
         if st.kind == "with":
-            # with の後ろの文は対象にしない(SX2)
+            # with と、その後ろの文は対象にしない
             rest = [x for x in sts[i:]]
             sts = sts[:i]
             break
@@ -692,14 +710,14 @@ def t_swap(s, rng, names, opts):
             continue
         broken = set()
         if x.binds & reach(i + 1) or y.binds & reach(i):
-            broken.add("S1")
+            broken.add("cond1")
         if x.binds & y.binds:
-            broken.add("S2")
+            broken.add("cond2")
         if x.kind == y.kind == "val":
-            broken.add("S3")
-        # 条件 S2 に反する 2 つの文は、綴りを数えるので S1 にも反する
-        allowed = {"S1", "S2"} if opts.fault == "S2" else {opts.fault}
-        if broken - allowed or opts.fault in ("S1", "S2", "S3") and opts.fault not in broken:
+            broken.add("cond3")
+        # 同じ名前を束縛する 2 つの文は、参照を綴りで数えるので、条件 1 にも反する
+        allowed = {"cond1", "cond2"} if opts.fault == "cond2" else {opts.fault}
+        if broken - allowed or opts.fault in ("cond1", "cond2", "cond3") and opts.fault not in broken:
             continue
         a, b = s.text(x.a, x.b), s.text(y.a, y.b)
         yield "swap", s.src, s.replace_spans([(x.a, x.b, b), (y.a, y.b, a)])
@@ -742,8 +760,8 @@ def t_rec(s, rng, names, opts):
             continue
         loose = {s.at(a) for a, b in members if not full_signature(s, a, b)}
         excluded = any(loose & {x.text for x in s.toks[a + 1 : b]} - {s.at(a)} for a, b in members)
-        if excluded != (opts.fault == "SX4"):
-            continue  # 除外 SX4
+        if excluded != (opts.fault == "group"):
+            continue  # 完全なシグネチャのない束縛を、群のほかの束縛が参照する
         texts = [s.text(a, b) for a, b in members]
         orders = [texts[::-1]]
         if len(texts) > 2:
@@ -815,7 +833,7 @@ def main():
     ap.add_argument("--timeout", type=float, default=20)
     ap.add_argument("--alias-per-file", type=int, default=5)
     ap.add_argument(
-        "--fault", choices=["rename", "label", "S1", "S2", "S3", "SX4"], help="条件を 1 つ外して変換する(違いを検出できることの確認用)"
+        "--fault", choices=["rename", "label", "cond1", "cond2", "cond3", "group"], help="条件を 1 つ外して変換する"
     )
     opts = ap.parse_args()
     names = prelude_names(opts.prelude)
