@@ -1,0 +1,3 @@
+type V[E]: EffectRow = E
+let f[E](g: () => Int32 @ {V[E], Console}): Int32 @ {V[E], Console} = g()
+echoln(show(f(fn() => 1)))

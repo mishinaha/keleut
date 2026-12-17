@@ -1,0 +1,4 @@
+let k = 1
+let a = 1
+let b = 2; -k
+echoln(show(a))
