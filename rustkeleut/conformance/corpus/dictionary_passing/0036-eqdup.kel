@@ -1,0 +1,4 @@
+newtype Y = Y(Int32)
+type instance Eq[Y] { let eq(a, b) = ??? }
+let put[R](n: Int32, r: {extends R}) = {a = n extends r}
+echoln(show(put(1, {a = Y(0)}) == put(2, {a = Y(0)})))

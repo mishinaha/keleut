@@ -349,6 +349,8 @@ dictionary_passing/0031-dexpval.kel	dictionary_passing.t:414
 dictionary_passing/0032-negrem.kel	dictionary_passing.t:426	
 dictionary_passing/0033-negremf.kel	dictionary_passing.t:443	
 dictionary_passing/0034-capdict.kel	dictionary_passing.t:454	
+dictionary_passing/0035-eqorder.kel	dictionary_passing.t:467	
+dictionary_passing/0036-eqdup.kel	dictionary_passing.t:480	
 dup_binding/0001-dup1.kel	dup_binding.t:8	
 dup_binding/0002-dup2.kel	dup_binding.t:19	
 dup_binding/0003-dup3.kel	dup_binding.t:30	
@@ -1043,6 +1045,7 @@ pub_effect_note/0009-pubrunleak.kel	pub_effect_note.t:98
 pub_effect_note/0010-pubruneff.kel	pub_effect_note.t:119	
 pub_effect_note/0011-pubrigidcall.kel	pub_effect_note.t:132	
 pub_effect_note/0012-purerigidcall.kel	pub_effect_note.t:140	
+readme/0001-skip.kel	readme.t:4	
 rec_sig/0001-rs1.kel	rec_sig.t:7	
 rec_sig/0002-rs2.kel	rec_sig.t:17	
 rec_sig/0003-rs3.kel	rec_sig.t:25	
