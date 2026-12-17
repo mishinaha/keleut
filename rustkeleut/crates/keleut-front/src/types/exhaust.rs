@@ -9,9 +9,24 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 /// 型が値を持つかどうかの 1 回の判定で調べる、型の延べ数の上限である。
-/// データ型のほかに、その型引数、行のフィールドの型、コンストラクタの引数の型も数えるので、判定の時間に比例する。
+/// データ型のほかに、その型引数、行のフィールドの型、コンストラクタの引数の型も数えるので、判定の時間の目安になる。
 /// Diktor の `max_steps` と同じ値にする。違う値にすると、2 つの実装で警告の有無が変わることがある。
 const MAX_STEPS: usize = 30000;
+
+/// 粗い規則([`Tc::inhabited_coarse`])の 1 回の判定で、キーを作るために調べる型のノードの延べ数の上限である。
+/// Diktor の `max_key_nodes` と同じ値にする。
+const MAX_KEY_NODES: usize = 1_000_000;
+
+/// 粗い規則による判定の状態である([`Tc::inhabited_coarse`])。
+#[derive(Default)]
+struct Coarse {
+    /// 調べ終えたデータ型の結果。型引数まで含めたキーで記録する。
+    memo: HashMap<String, bool>,
+    /// たどっている途中のデータ型の名前。
+    seen: Vec<Oid>,
+    /// キーを作るために調べた型のノードの延べ数。
+    nodes: usize,
+}
 
 /// 型が値を持つかどうかの判定の状態である([`Tc::inhabited`])。
 #[derive(Default)]
@@ -723,36 +738,42 @@ impl Tc {
         }
     }
 
-    fn ty_key(&mut self, ty: Ty, b: &mut String) -> R<()> {
+    /// 型から、判定の表のキーにする文字列を作る(Diktor の `ty_key` に対応する)。
+    /// `nodes` に、調べた型のノードの個数を足す。`nodes` が [`MAX_KEY_NODES`] を超えたら、途中でやめる。
+    fn ty_key(&mut self, ty: Ty, b: &mut String, nodes: &mut usize) -> R<()> {
         guard()?;
+        *nodes += 1;
+        if *nodes > MAX_KEY_NODES {
+            return Ok(());
+        }
         let ty = self.repr(ty);
         match self.node(ty) {
             TyNode::Con(n, args) => {
                 b.push_str(&n.to_string());
                 b.push('[');
                 for a in args.iter() {
-                    self.ty_key(*a, b)?;
+                    self.ty_key(*a, b, nodes)?;
                     b.push(',');
                 }
                 b.push(']');
             }
             TyNode::Record(r) => {
                 b.push('{');
-                self.ty_key(r, b)?;
+                self.ty_key(r, b, nodes)?;
                 b.push('}');
             }
             TyNode::Variant(r) => {
                 b.push('<');
-                self.ty_key(r, b)?;
+                self.ty_key(r, b, nodes)?;
                 b.push('>');
             }
             TyNode::RowEmpty => b.push('.'),
             TyNode::RowExtend(l, f, rest) => {
                 b.push_str(&l.to_string());
                 b.push(':');
-                self.ty_key(f, b)?;
+                self.ty_key(f, b, nodes)?;
                 b.push(';');
-                self.ty_key(rest, b)?;
+                self.ty_key(rest, b, nodes)?;
             }
             TyNode::Arrow(..) | TyNode::App(..) | TyNode::Var(_) => b.push('_'),
         }
@@ -773,7 +794,9 @@ impl Tc {
             st.visited.clear();
             let r = self.inhabited_go(&mut st, ty)?;
             if st.steps > MAX_STEPS {
-                return self.inhabited_coarse(&mut HashMap::default(), &[], ty);
+                let mut st = Coarse::default();
+                let r = self.inhabited_coarse(&mut st, ty)?;
+                return Ok(r || st.nodes > MAX_KEY_NODES);
             }
             if !st.changed {
                 return Ok(r);
@@ -796,7 +819,8 @@ impl Tc {
                 }
                 let ty = self.con(n, small);
                 let mut k = String::new();
-                self.ty_key(ty, &mut k)?;
+                // 型引数は縮めてあるので、ここではキーの長さを制限しない。
+                self.ty_key(ty, &mut k, &mut 0)?;
                 if !st.visited.contains(&k) && !st.empty.contains(&k) {
                     st.visited.insert(k.clone());
                     if !self.has_value(ty, &mut |tc, t| tc.inhabited_go(st, t))? {
@@ -851,33 +875,35 @@ impl Tc {
 
     /// 粗い規則で、型が値を持てば真を返す(Diktor の `inhabited_coarse` に対応する)。
     ///
-    /// `seen` は、たどっている途中のデータ型の名前である。同じ名前に戻ったら、値を持つとみなして打ち切る。
-    /// `memo` は、調べ終えたデータ型の結果を、型引数まで含めたキーで記録する。
-    fn inhabited_coarse(
-        &mut self,
-        memo: &mut HashMap<String, bool>,
-        seen: &[Oid],
-        ty: Ty,
-    ) -> R<bool> {
+    /// たどっている途中の同じ名前に戻ったら、値を持つとみなして打ち切る。
+    /// 粗い規則は型引数を縮めないので、宣言の列に沿って型引数が倍に増える型では、キーの長さが列の長さの指数になる。
+    /// 調べた型のノードが [`MAX_KEY_NODES`] を超えたら値を持つとみなし、呼び出し元もそれに従う。
+    fn inhabited_coarse(&mut self, st: &mut Coarse, ty: Ty) -> R<bool> {
         guard()?;
+        if st.nodes > MAX_KEY_NODES {
+            return Ok(true);
+        }
         let ty = self.repr(ty);
         match self.node(ty) {
             TyNode::Con(n, _) if self.d.datas.contains_key(&n) => {
                 let mut k = String::new();
-                self.ty_key(ty, &mut k)?;
-                if let Some(r) = memo.get(&k) {
-                    return Ok(*r);
-                }
-                if seen.contains(&n) {
+                self.ty_key(ty, &mut k, &mut st.nodes)?;
+                if st.nodes > MAX_KEY_NODES {
                     return Ok(true);
                 }
-                let mut s2 = vec![n];
-                s2.extend_from_slice(seen);
-                let r = self.has_value(ty, &mut |tc, t| tc.inhabited_coarse(memo, &s2, t))?;
-                memo.insert(k, r);
+                if let Some(r) = st.memo.get(&k) {
+                    return Ok(*r);
+                }
+                if st.seen.contains(&n) {
+                    return Ok(true);
+                }
+                st.seen.push(n);
+                let r = self.has_value(ty, &mut |tc, t| tc.inhabited_coarse(st, t))?;
+                st.seen.pop();
+                st.memo.insert(k, r);
                 Ok(r)
             }
-            _ => self.has_value(ty, &mut |tc, t| tc.inhabited_coarse(memo, seen, t)),
+            _ => self.has_value(ty, &mut |tc, t| tc.inhabited_coarse(st, t)),
         }
     }
 
