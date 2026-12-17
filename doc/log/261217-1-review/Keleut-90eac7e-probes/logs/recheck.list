@@ -1,0 +1,9 @@
+../diktor/test/annot_rows.t
+../diktor/test/arity.t
+../diktor/test/blocking_top.t
+../diktor/test/builtin_rows.t
+../diktor/test/builtin_sig.t
+../diktor/test/classes.t
+../diktor/test/constraint_kind.t
+../diktor/test/ctor_qual.t
+conformance/bytes/bytes.t

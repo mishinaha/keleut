@@ -1,0 +1,5 @@
+effect Log = { log: () => String }
+type Answer[R] = #No | R
+let x: Answer[{Console}] = #Console
+pub let answer: String = x match {case #Console => "yes" case #No => "no"}
+echoln(answer)

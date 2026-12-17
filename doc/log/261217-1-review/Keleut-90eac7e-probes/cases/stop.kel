@@ -1,0 +1,6 @@
+from "./module" import M
+effect Fail = { stop: () => Never }
+let x: Int32 = finally_(fn() => echoln("cleanup"), fn() => perform stop()) handle {
+  case stop() => { echoln("handler"); 42 }
+}
+echoln(show(x))

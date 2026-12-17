@@ -1,0 +1,3 @@
+effect Log = { log: () => String }
+type Answer[R] = #No | R
+pub let answer: Answer[{Log}] = #Log

@@ -1,0 +1,5 @@
+let apply[E](f: () => Unit @ E): Unit @ E = f()
+let skip[E,F](f: () => Unit @ E): Unit @ F = ()
+let noisy(): Unit @ Console = echoln("hello")
+let pure(): Unit @ {} = skip(noisy)
+pure()

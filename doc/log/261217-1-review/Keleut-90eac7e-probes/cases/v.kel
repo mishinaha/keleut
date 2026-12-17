@@ -1,0 +1,5 @@
+type Output: EffectRow = {Print}
+type V = #A | Output
+let v: V = #Print
+let n = v match {case #A => 0 case #Print => 1}
+echoln(show(n))

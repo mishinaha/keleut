@@ -1,0 +1,2 @@
+let f[R](r: {extends R}): () => Unit @ R = fn() => ()
+let x= f({x=1, z="a"})

@@ -1,0 +1,6 @@
+let s = show
+let t = s
+let v: (Int32) => String @ {} = t
+let again(): (Int32) => String @ {} = v
+echoln(v(1))
+echoln(again()(2))

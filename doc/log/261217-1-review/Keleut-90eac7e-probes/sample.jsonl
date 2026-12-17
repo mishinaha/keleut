@@ -1,0 +1,8 @@
+{"doc/sample.kel": "39a62a697fae924ef86903dffb597822630b3886392e65fe069f9fdfa76171ca", "diktor/test/sample/sample.kel": "39a62a697fae924ef86903dffb597822630b3886392e65fe069f9fdfa76171ca"}
+["check-rust", 1, "! doc/sample.kel:757:44: 型エラー: 未知の型: Instant\n", ""]
+["check-dk", 1, "! doc/sample.kel:757:44: 型エラー: 未知の型: Instant\n", ""]
+["dk", 0, "test\ntest\n", ""]
+["via-ir", 0, "test\ntest\n", ""]
+["interp", 0, "test\ntest\n", ""]
+["jit", 0, "test\ntest\n", ""]
+["wasm", 0, "test\ntest\n", ""]

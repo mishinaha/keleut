@@ -1,0 +1,2 @@
+effect E = { op: (Int32, Int32) => Unit }
+perform op(1, 2) handle { case op(x, y) => resume() }

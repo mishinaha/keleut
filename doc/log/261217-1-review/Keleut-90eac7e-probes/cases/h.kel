@@ -1,0 +1,5 @@
+type Output: EffectRow = {Heap[Int32]}
+type V = #A | Output
+let v: V = #Heap(42)
+let n = v match {case #A => 0 case #Heap(i) => i}
+echoln(show(n))

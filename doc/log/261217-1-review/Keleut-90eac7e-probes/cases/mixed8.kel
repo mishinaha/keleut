@@ -1,0 +1,3 @@
+let f[R](r: {extends R}): #A | R = #A
+let x = f({x=1})
+echoln(x match {case #A => "ok" case #x(_) => "x"})

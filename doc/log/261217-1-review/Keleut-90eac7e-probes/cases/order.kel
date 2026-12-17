@@ -1,0 +1,8 @@
+effect Exit = { stop: () => Never, pause: () => Unit }
+let invoke(f: () => Unit @ {Exit, Finally, Console}): Unit @ Console =
+  finally_(fn() => echoln("close"), f) handle {
+    case stop() => echoln("stop")
+    case pause() => echoln("pause")
+  }
+invoke(fn() => perform stop())
+invoke(fn() => perform pause())

@@ -1,0 +1,4 @@
+extern "C" let sin(x: Float64): Float64 @ {}
+let a = sin(2.5)
+echoln(show(a))
+if a == 0.5984721441039565 then echoln("yes") else ???

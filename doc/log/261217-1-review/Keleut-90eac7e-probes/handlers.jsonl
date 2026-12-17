@@ -1,0 +1,8 @@
+{"n": 10000, "mode": "emit", "code": 0, "out": "", "err": ""}
+{"n": 10000, "mode": "dk-ir", "code": 0, "out": "0\n", "err": ""}
+{"n": 10000, "mode": "interp", "code": 0, "out": "0\n", "err": ""}
+{"n": 10000, "mode": "wasm", "code": 0, "out": "0\n", "err": ""}
+{"n": 10001, "mode": "emit", "code": 0, "out": "", "err": ""}
+{"n": 10001, "mode": "dk-ir", "code": 0, "out": "0\n", "err": ""}
+{"n": 10001, "mode": "interp", "code": 0, "out": "0\n", "err": ""}
+{"n": 10001, "mode": "wasm", "code": 70, "out": "", "err": "keleut: 内部エラー: モジュールを読み込めません: CompileError: WebAssembly.Module(): Compiling function #10319:\"f24:main/x#p143\" failed: Requested length 10001 for array.new_fixed too large, maximum is 10000 @+746442\n"}

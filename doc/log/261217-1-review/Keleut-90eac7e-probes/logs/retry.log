@@ -1,0 +1,35 @@
+   Compiling keleut-llvm v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-llvm)
+   Compiling keleut-cli v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-cli)
+    Finished `release` profile [optimized] target(s) in 10.33s
+     Running tests/wasm_cmd.rs (target/release/deps/wasm_cmd-3db50f75445b5895)
+
+running 2 tests
+test return_節の鎖が重なっても既定の限度の内側で_interp_と同じ ... FAILED
+test worker_のスタックは_stack_cap_で切る ... FAILED
+
+failures:
+
+---- return_節の鎖が重なっても既定の限度の内側で_interp_と同じ stdout ----
+
+thread 'return_節の鎖が重なっても既定の限度の内側で_interp_と同じ' (122) panicked at crates/keleut-cli/tests/wasm_cmd.rs:1316:5:
+assertion `left == right` failed: keleut: 内部エラー: 実行スレッドを作れません(10691 MiB のスタック): EAGAIN
+
+  left: ([], [107, 101, 108, 101, 117, 116, 58, 32, 229, 134, 133, 233, 131, 168, 227, 130, 168, 227, 131, 169, 227, 131, 188, 58, 32, 229, 174, 159, 232, 161, 140, 227, 130, 185, 227, 131, 172, 227, 131, 131, 227, 131, 137, 227, 130, 146, 228, 189, 156, 227, 130, 140, 227, 129, 190, 227, 129, 155, 227, 130, 147, 40, 49, 48, 54, 57, 49, 32, 77, 105, 66, 32, 227, 129, 174, 227, 130, 185, 227, 130, 191, 227, 131, 131, 227, 130, 175, 41, 58, 32, 69, 65, 71, 65, 73, 78, 10], Some(70))
+ right: ([98, 111, 116, 116, 111, 109, 10, 48, 10], [], Some(0))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- worker_のスタックは_stack_cap_で切る stdout ----
+
+thread 'worker_のスタックは_stack_cap_で切る' (143) panicked at crates/keleut-cli/tests/wasm_cmd.rs:1139:5:
+assertion `left == right` failed
+  left: "keleut-host: path=worker stackSizeMb=16448\nkeleut: 内部エラー: 実行スレッドを作れません(16448 MiB のスタック): EAGAIN\n"
+ right: "keleut-host: path=worker stackSizeMb=16448\n"
+
+
+failures:
+    return_節の鎖が重なっても既定の限度の内側で_interp_と同じ
+    worker_のスタックは_stack_cap_で切る
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 23 filtered out; finished in 31.77s
+
+error: test failed, to rerun pass `-p keleut-cli --test wasm_cmd`

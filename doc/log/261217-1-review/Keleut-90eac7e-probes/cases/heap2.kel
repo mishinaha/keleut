@@ -1,0 +1,2 @@
+type R: EffectRow = {Print}
+let a(x: Ref[R, Int32]): Unit = ()

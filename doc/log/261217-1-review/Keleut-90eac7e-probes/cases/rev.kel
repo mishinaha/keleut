@@ -1,0 +1,4 @@
+newtype Y = Y(Int32)
+type instance Eq[Y] { let eq(a,b) = ??? }
+echoln(show({z = Y(1), a = 1} == {z = Y(1), a = 2}))
+echoln(show({z = Y(1), a = 1} == {z = Y(1), a = 1}))

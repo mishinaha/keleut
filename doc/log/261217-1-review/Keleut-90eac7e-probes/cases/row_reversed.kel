@@ -1,0 +1,3 @@
+let g[R](p: {y: Boolean, x: #A | R}): Int32 =
+  p match { case {y = true, x = #A} => 1 case {y = false, x = _} => 2 }
+echoln(show(g({x = #B, y = false})))

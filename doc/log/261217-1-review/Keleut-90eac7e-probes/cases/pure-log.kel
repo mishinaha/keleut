@@ -1,0 +1,5 @@
+effect Fail = { stop: () => Never }
+pub let pure(n: Int32): Int32 @ {} =
+  finally_(fn() => { let z = 42 / n; () }, fn() => perform stop())
+  handle { case stop() => 17 }
+echoln(show(pure(0)))

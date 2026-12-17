@@ -1,0 +1,5 @@
+pub module M {
+  pub type Int32 = Int64
+  pub type Option[A] = List[A]
+  pub type Unit = Int64
+}

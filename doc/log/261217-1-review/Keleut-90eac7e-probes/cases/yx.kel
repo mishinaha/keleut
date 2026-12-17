@@ -1,0 +1,3 @@
+newtype Box[A] = MkBox(A)
+newtype Alt = Bad(Box[Never]) | Good
+let f(p: {y: Alt, x: Box[Box[Never]]}): Int32 = p match { case {y = Good} => 0 }

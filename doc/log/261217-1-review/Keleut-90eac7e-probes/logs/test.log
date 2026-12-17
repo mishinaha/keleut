@@ -1,0 +1,757 @@
+   Compiling keleut-lir v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-lir)
+   Compiling kconform v0.1.0 (<work>/keleut/rustkeleut/crates/kconform)
+   Compiling keleut-interp v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-interp)
+   Compiling keleut-wasm v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-wasm)
+   Compiling keleut-rt v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-rt)
+   Compiling keleut-llvm v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-llvm)
+   Compiling keleut-cli v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-cli)
+   Compiling keleut-rtcore v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-rtcore)
+   Compiling keleut-front v0.1.0 (<work>/keleut/rustkeleut/crates/keleut-front)
+   Compiling kir v0.1.0 (<work>/keleut/rustkeleut/crates/kir)
+    Finished `release` profile [optimized] target(s) in 21.11s
+     Running unittests src/lib.rs (target/release/deps/kconform-e6235a81604050e0)
+
+running 11 tests
+test fieldsort::tests::入れ子とほかの値の形 ... ok
+test fieldsort::tests::レコードのフィールドをラベルの順に並べる ... ok
+test fieldsort::tests::同じラベルは元の順を保つ ... ok
+test fieldsort::tests::出力の比べ方 ... ok
+test fieldsort::tests::当てない行は変えない ... ok
+test fieldsort::tests::打ち切った表記は最初のレコードより後ろを除く ... ok
+test fieldsort::tests::操作と引数の組 ... ok
+test fieldsort::tests::文字列の中の括弧と逃がした引用符は数えない ... ok
+test fieldsort::tests::行の中の連結の直後から並べる ... ok
+test fieldsort::tests::読めない綴りは_none ... ok
+test fieldsort::tests::深さ_100000_の入れ子 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running unittests src/main.rs (target/release/deps/kconform-a551270671a2d529)
+
+running 45 tests
+test corpus::tests::後の呼び出しから旗を取る ... ok
+test corpus::tests::ヒアドキュメントの形 ... ok
+test cram::tests::dune_と同じく注釈の後の出力の行と取っておいた行を捨てる ... ok
+test corpus::tests::抜き出しと索引 ... ok
+test cram::tests::コマンドと続きの行と期待を分ける ... ok
+test cram::tests::最後の改行の有無は区別しない ... ok
+test known_diffs::tests::後段の間の差はどの項目にも当たらない ... ok
+test known_diffs::tests::未実装の条件は結果の行を見る ... ok
+test known_diffs::tests::欠けた鍵と知らない鍵は誤り ... ok
+test cram::tests::改行の直前の_cr_を_1_つだけ落とす ... ok
+test cram::tests::結果をすべて期待どおりにすると元の中身に戻る ... ok
+test known_diffs::tests::許す比較を分ける ... ok
+test known_diffs::tests::項目を読む ... ok
+test known_diffs::tests::組の名前と台帳の番号と重なりを確かめる ... ok
+test normalize::tests::打ち切りの記録のレコードを並べ替える ... ok
+test normalize::tests::種別の語の後ろを切る ... ok
+test normalize::tests::診断でない行は変えない ... ok
+test pairs::tests::keleut_の版の出力から後段_jit_を読む ... ok
+test normalize::tests::警告は印だけを残す ... ok
+test pairs::tests::llvm_の後段の組を見分ける ... ok
+test pairs::tests::既定の組は使える組のすべてで_llvm_の組を見分ける ... ok
+test pairs::tests::使える組と既定の組は名前の一覧にある ... ok
+test posix::tests::posix_の中の書き方は通す ... ok
+test pairs::tests::すべての名前を広げられる ... ok
+test runner::tests::コマンドの語としてのdiktorを見つける ... ok
+test posix::tests::posix_の外の書き方を見つける ... ok
+test runner::tests::パスは語の頭だけを_1_度置き換える ... ok
+test runner::tests::ヒアドキュメントの終わりの語 ... ok
+test runner::tests::色の指定とパスとスクリプトの位置の順に整える ... ok
+test shim::tests::diktor_のモードと入力を読む ... ok
+test shim::tests::keleut_run_の選択肢を_diktor_に写す ... ok
+test shim::tests::llvm_の組ではコマンドの後段より組の後段を優先する ... ok
+test shim::tests::二つの行に当たれば_ir_の旗を先に当てる ... ok
+test shim::tests::rust_のフロントエンドの組と_repl_の組を見分ける ... ok
+test shim::tests::実行の旗を_emit_kir_に写す ... ok
+test shim::tests::後段の組を見分ける ... ok
+test shim::tests::旗の引数を旗と取り違えない ... ok
+test shim::tests::網羅を厳しくする実行は組_dk_ir_でも実行にする ... ok
+test shim::tests::表のとおりに振り分ける ... ok
+test tests::後段の組の間の差は既知の差の項目でも許さない ... ok
+test util::tests::スクリプトの位置を除く ... ok
+test util::tests::引用 ... ok
+test util::tests::色の指定を除く ... ok
+test util::tests::並行の結果は元の順になる ... ok
+test posix::tests::すべての_t_が_posix_の_sh_で書かれている ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/selfcheck.rs (target/release/deps/selfcheck-c6b9879e9dd95676)
+
+running 8 tests
+test 出力の_cr_を_dune_と同じに扱う ... ok
+test シェルの誤りの位置と色の指定を_dune_と同じに除く ... ok
+test ヒアドキュメントからコーパスを抜き出す ... ok
+test 深さの試験群は_dk_と_kf_を走らせず_試験が無ければ失敗にする ... ok
+test 既知の差に載せた差は失敗にしない ... ok
+test 診断の本文の違いは正規化で消え_終了状態の違いは差になる ... ok
+test 記録どおりなら差は無く_shim_を通る ... ok
+test feature_llvm_を外した_keleut_では_llvm_の後段の組を除く ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running unittests src/main.rs (target/release/deps/keleut-237bb3e926a98713)
+
+running 18 tests
+test check_cmd::tests::選択肢を読む ... ok
+test check_cmd::tests::スタックの大きさから深さの限度を決める ... ok
+test compat_cmd::tests::モードは後に書いたものが効く ... ok
+test compat_cmd::tests::使い方の誤りを_diktor_と同じに見分ける ... ok
+test compat_cmd::tests::区切りの前は後段の選択肢で後は_diktor_の引数である ... ok
+test compat_cmd::tests::実行は組の選択肢と旗を_keleut_run_に渡す ... ok
+test emit_kir_cmd::tests::実行の_native_stack_からフロントエンドのスタックを決める ... ok
+test emit_kir_cmd::tests::選択肢を読む ... ok
+test front_cmd::tests::スタックが上限を超える限度は使い方の誤りになる ... ok
+test kir_cmd::tests::コマンド行を解釈する ... ok
+test kir_cmd::tests::使い方の誤り ... ok
+test lir_cmd::tests::コマンド行を解釈する ... ok
+test repl_cmd::tests::コマンドの行末の空白を除く ... ok
+test kir_cmd::tests::表の行の数 ... ok
+test repl_cmd::tests::選択肢を読む ... ok
+test tests::名前の無い呼び出しと知らない名前は使い方の誤りになる ... ok
+test tests::後段の一覧は_feature_llvm_に従う ... ok
+test run_cmd::tests::コマンド行を解釈する ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/check_cmd.rs (target/release/deps/check_cmd-886787565454680d)
+
+running 6 tests
+test 余白に満たないスタックは使い方の誤りである ... ok
+test import_の検索パスと開けない_import_先 ... ok
+test 小さいスタックでも深い入力で落ちない ... ok
+test 長い_import_の鎖も小さいスタックで型検査する ... ok
+test 深いヴァリアントのパターンの網羅性の検査 ... ok
+test 限度を超えた長いブロックを捨てても落ちない ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/compat_cmd.rs (target/release/deps/compat_cmd-20ef3179b383be8f)
+
+running 4 tests
+test 名前が_kir_で終わる入力もソースとして読む ... ok
+test 区切りの前の選択肢を後段に渡す ... ok
+test 使い方の誤りは_64_で終わる ... ok
+test diktor_の旗を対応するサブコマンドに写す ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/emit_kir_cmd.rs (target/release/deps/emit_kir_cmd-6cf1c3941ddb5aed)
+
+running 6 tests
+test 書き出せないときは_74 ... ok
+test バイナリとテキストを書く ... ok
+test 閉じた標準出力には書けずに_74 ... ok
+test 誤りの終了状態 ... ok
+test 深いプログラムのテキストを流しながら書く ... ok
+test 入れ子の限度を超えるプログラムは書かずに_1 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+
+     Running tests/gc_stress.rs (target/release/deps/gc_stress-20250403dbcc0c89)
+
+running 1 test
+test fixture_の_kir_を_gc_stress_でも記録どおりに走らせる ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/jit_cmd.rs (target/release/deps/jit_cmd-d9a64d636b7c0abe)
+
+running 6 tests
+test fixture_の_kir_を_jit_で記録どおりに走らせる ... ok
+test fixture_の_kir_を_jit_と_gc_stress_で記録どおりに走らせる ... ok
+test 翻訳の重い関数はインタプリタに残す ... ok
+test 翻訳の途中で実行が終われば翻訳を待たない ... ok
+test 段の設定のどれでも記録どおりに走らせる ... ok
+test 仮想メモリの上限の下で既定と段の設定のどれでも完走する ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.84s
+
+     Running tests/kir_cmd.rs (target/release/deps/kir_cmd-6d170aeb4cdc5eae)
+
+running 6 tests
+test tables_は_diktor_と一致する ... ok
+test 小さなスタックでも深い入力で落ちない ... ok
+test 読めない入力と書けない出力 ... ok
+test dis_はテキストを流しながら書く ... ok
+test kir_bad_はどれも_65_で拒否される ... ok
+test dis_と_asm_は_diktor_の出力と一致する ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/oom_cmd.rs (target/release/deps/oom_cmd-efcc5b8240d8d8fd)
+
+running 30 tests
+test repl_で予備を使った入力だけがメモリの不足になり次の入力は続く ... ok
+test repl_で形の表を広げられない入力だけがメモリの不足になり次の入力は続く ... ok
+test レコードの欄の確保の失敗で_cancel_節が走る_interp ... ok
+test repl_の起動と_reset_の形の登録の失敗はメモリ不足の_3_で終わる ... ok
+test 値のスタックの塊がすべて失敗しても予備の塊で_cancel_節が走る_interp ... ok
+test レコードの欄の確保の失敗で_cancel_節が走る_jit ... ok
+test 値のスタックの塊の確保の失敗で_cancel_節が走る_interp ... ok
+test 値のスタックの塊がすべて失敗しても予備の塊で_cancel_節が走る_jit ... ok
+test 呼び出しの引数の確保の失敗で_cancel_節が走る_interp ... ok
+test 呼び出しの引数の確保の失敗で_cancel_節が走る_jit ... ok
+test 値のスタックの塊の確保の失敗で_cancel_節が走る_jit ... ok
+test 回収の中の確保がすべて失敗しても_cancel_節が走る_interp ... ok
+test 回収の中の確保の一度の失敗で_cancel_節が走る_interp ... ok
+test 回収の中の確保がすべて失敗しても_cancel_節が走る_jit ... ok
+test 回収の中の確保の一度の失敗で_cancel_節が走る_jit ... ok
+test 実行の役割が予備を使った後の翻訳の確保の失敗でも_cancel_節が走る ... ok
+test 形の表を広げられなくても_cancel_節が走る_interp ... ok
+test cancel_節の中でも形の表を広げられなければ打ち切りを記録して巻き戻しを続ける_interp ... ok
+test 継続の写しを取れなければ取り出した区間から巻き戻す_interp ... ok
+test 形の表を広げられなくても_cancel_節が走る_jit ... ok
+test 継続の写しを取れなければ取り出した区間から巻き戻す_jit ... ok
+test 継続を置き直す塊を取れなくても注入で継続の中の_cancel_節が走る_interp ... ok
+test 継続を置き直す塊を取れなくても注入で継続の中の_cancel_節が走る_jit ... ok
+test cancel_節の中でも形の表を広げられなければ打ち切りを記録して巻き戻しを続ける_jit ... ok
+test 翻訳の確保の失敗のあとも予備が取り直されて_cancel_節が走る ... ok
+test 退避した状態語の表を広げられなくても_cancel_節が走る_interp ... ok
+test 翻訳の確保の失敗のあとはインタプリタで走り続ける ... ok
+test 退避した状態語の表を広げられなくても_cancel_節が走る_jit ... ok
+test 継続を置き直す塊を取れなくても注入で継続の中の_cancel_節が走る_gc_stress ... ok
+test 深い再帰の後の回収で塊を返し仮想メモリの上限に収まる ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.91s
+
+     Running tests/repl_cmd.rs (target/release/deps/repl_cmd-0159ef11ca0faae5)
+
+running 33 tests
+test repl_の表示の行を並べ替える ... ok
+test インスタンスも入力の単位で戻る ... ok
+test コーパスを_frontend_rust_で実行して_diktor_と比べる ... ok
+test コーパスを_repl_に読ませて_diktor_と比べる ... ok
+test コマンド ... ok
+test トップレベルの_print_はプレリュードの_with_stdout_に依らない ... ok
+test frontend_rust_の終了状態 ... ok
+test プレリュードなしと使い方の誤り ... ok
+test トップレベルの_println_を印字する ... ok
+test レコードのフィールドは型の行の順に表示する ... ok
+test プレリュードの誤りでセッションを終える ... ok
+test 仮想メモリの上限の下でも実行と下ろしのスレッドを縮めて続ける ... ok
+test 値の表示 ... ok
+test 上限を超えるレコードの表示は受理しなかった入力に依らない ... ok
+test 入力をまたいでエフェクトとインスタンスを使う ... ok
+test 前の入力の_module_の値と同じ名前のトップレベルの値を宣言できる ... ok
+test 入力ごとに足した単位だけを検証して下ろす ... ok
+test 前の入力の束縛を使える ... ok
+test 前の入力の形と値を後の入力で使う ... ok
+test 型エラーの入力は単一化の結果も戻る ... ok
+test kir_の入れ子の限度を超えた入力は受理しない ... ok
+test 実行時エラーの入力は戻り_それまでの出力は残る ... ok
+test 型エラーの入力だけが続いても入力の数に比例する時間で処理する ... ok
+test 後の入力で初めて_handle_を書く ... ok
+test 標準入力と受けて捨てる旗 ... ok
+test 正則でない再帰型の値の表示は受理しなかった入力に依らない ... ok
+test 続きの行を待つ ... ok
+test 資源の不足でセッションを_70_で終える ... ok
+test 配置を使うかどうかの判定は受理しなかった入力に依らない ... ok
+test 長い値の表示を打ち切ってもセッションは続く ... ok
+test 入力の数に比例する時間で処理する ... ok
+test 宣言と受理しない入力も入力の数に比例する時間で処理する ... ok
+test 実行時エラーで止まった入力の値は回収する ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.67s
+
+     Running tests/run_cmd.rs (target/release/deps/run_cmd-cb0126f7d5039b13)
+
+running 19 tests
+test dump_bytecode_は各関数の逆アセンブルを印字する ... ok
+test may_yield_の印の誤りは刈り込みのときだけ_70_になる ... ok
+test native_stack_は_kir_の読み込みのスタックも決める ... ok
+test source_only_は名前が_kir_で終わる入力もソースとして読む ... ok
+test コーパスの全件を_diktor_と比べる ... ok
+test 下げた_kir_の入れ子の限度は_kel_で_1_kir_で_65_になる ... ok
+test fixture_の_kir_を記録どおりに走らせる ... ok
+test native_stack_はフロントエンドのスタックも決める ... ok
+test 使い方の誤りと不正な_kir_と未実装の後段 ... ok
+test 仮想メモリの上限の下でも_jit_only_の深い再帰と構造的な_eq_は走る ... ok
+test 変換の役割の確保の失敗は_kel_で_1_kir_で_65_になる ... ok
+test 小さすぎるネイティブのスタックは使い方の誤りになる ... ok
+test 既定のフロントエンドは_rust_で_diktor_も選べる ... ok
+test 構造的な_eq_が移るスレッドを作れなければ_cancel_節が走り_3_になる_interp ... ok
+test 仮想メモリの上限の下で型検査の確保が尽きれば限度の行と_1_になる ... ok
+test 深い非末尾の再帰は限度の手前まで走り限度で止まる ... ok
+test 受け付ける最大の深さの木を捨てても落ちない ... ok
+test 構造的な_eq_が移るスレッドを作れなければ_cancel_節が走り_3_になる_jit ... ok
+test 仮想メモリの上限の下でも_kir_の入力は実行のスレッドを縮めて走る ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.89s
+
+     Running tests/wasm_cmd.rs (target/release/deps/wasm_cmd-2cbfe56e1665e50f)
+
+running 25 tests
+test build_の出力は_node_だけで走る ... ok
+test build_の起動の台本は閉じた標準出力で_run_と同じ ... ok
+test fixture_の_kir_を_wasm_で記録どおりに走らせる ... ok
+test g_の節の取り出しと再開を_interp_と比べる ... ok
+test cancel_節の中のハンドラ式を重ねても_jit_only_と同じ ... ok
+test cancel_節の中のハンドラ式を重ねても_interp_と同じ ... ok
+test cancel_節と_n_の節が交互に重なっても_interp_と同じ ... ok
+test worker_のスタックは_stack_cap_で切る ... FAILED
+test return_節の鎖が重なっても既定の限度の内側で_interp_と同じ ... FAILED
+test worker_の経路のスタックは_b_prog_で決まる ... ok
+test シグナルで終わっても一時の場所と_node_を残さない ... ok
+test 仮想メモリの上限の下でも止まったままにならない ... ok
+test 何度も呼ぶ大きな関数を_interp_と比べる ... ok
+test 取れないスタックの深さの限度は_70_になる ... ok
+test 多くの型のクロージャを呼ぶ関数の_1_段は_b_wasm_に収まる ... ok
+test 大きなフレームとブロックの多い関数を_interp_と比べる ... ok
+test 引数の多い関数を限度の近くまで再帰させる ... ok
+test 打ち切った値の表記はバックエンドによらない ... ok
+test 既定のプレリュードの_hello_は直接の経路を通る ... ok
+test 無視する扱いで起動されたシグナルでは_interp_と同じく終わらない ... ok
+test n_の節の鎖が重なっても既定の限度の内側で_interp_と同じ has been running for over 60 seconds
+test 線形メモリを広げられず形の表が満ちたらメモリの不足になる ... ok
+test worker_の経路で_g_の節の再開を重ねても_interp_と同じ ... ok
+test 閉じた標準出力は_74_になる ... ok
+test n_の節の鎖が重なっても既定の限度の内側で_interp_と同じ ... ok
+test return_節が重なっても既定の限度の内側で_interp_と同じ ... ok
+
+failures:
+
+---- worker_のスタックは_stack_cap_で切る stdout ----
+
+thread 'worker_のスタックは_stack_cap_で切る' (40964) panicked at crates/keleut-cli/tests/wasm_cmd.rs:1139:5:
+assertion `left == right` failed
+  left: "keleut-host: path=worker stackSizeMb=16448\nkeleut: 内部エラー: 実行スレッドを作れません(16448 MiB のスタック): EAGAIN\n"
+ right: "keleut-host: path=worker stackSizeMb=16448\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- return_節の鎖が重なっても既定の限度の内側で_interp_と同じ stdout ----
+
+thread 'return_節の鎖が重なっても既定の限度の内側で_interp_と同じ' (40956) panicked at crates/keleut-cli/tests/wasm_cmd.rs:1309:5:
+assertion `left == right` failed: 
+  left: ([], None)
+ right: ([98, 111, 116, 116, 111, 109, 10, 48, 10], Some(0))
+
+
+failures:
+    return_節の鎖が重なっても既定の限度の内側で_interp_と同じ
+    worker_のスタックは_stack_cap_で切る
+
+test result: FAILED. 23 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.41s
+
+error: test failed, to rerun pass `-p keleut-cli --test wasm_cmd`
+     Running unittests src/lib.rs (target/release/deps/keleut_front-2b2e7ff0aaa33bd9)
+
+running 14 tests
+test escape::tests::ocaml_と同じ ... ok
+test types::check::tests::プリミティブの既知名の表は_kir_の表と同じ名前を持つ ... ok
+test actions::tests::すべての規則に動作がある ... ok
+test types::check::tests::プレリュードの_extern_は既知名の表のとおりに宣言する ... ok
+test types::check::tests::プレリュードは_diktor_のものと同じ ... ok
+test types::emit::tests::ocaml_の_float_of_string ... ok
+test types::exhaust::tests::ocaml_の整数の読みと同じ ... ok
+test types::exhaust::tests::反例の候補はどちらかの読み方で一致すれば飛ばす ... ok
+test types::exhaust::tests::ocaml_の浮動小数の読みと同じ ... ok
+test types::exhaust::tests::数値のキーはリテラルの形ごとの値で決まる ... ok
+test types::load::tests::dirname_は_ocaml_と同じ ... ok
+test types::load::tests::表示の正規化 ... ok
+test types::pmap::tests::足して除いて引ける ... ok
+test tests::表は今の_parser_mly_から作ってある ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/emit.rs (target/release/deps/emit-1ae608477ea92a8b)
+
+running 2 tests
+test コーパスで_diktor_と同じ_kir_を書く ... ok
+test 書いた_kir_は検証を通り往復する ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/front.rs (target/release/deps/front-7b9d19d832f551e9)
+
+running 9 tests
+test ast_の印字 ... ok
+test diktor_と全件で比べる ... ok
+test トークンの列 ... ok
+test 不正な_utf8_は位置を付けて拒否する ... ok
+test 文脈は限度の失敗の後も使えて番号を続けて振る ... ok
+test 構文エラーの文面 ... ok
+test 深い入力は限度で止まる ... ok
+test 平らな長い列は限度に数えない ... ok
+test 既定の限度の深さを既定のスタックで印字できる ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+     Running tests/types.rs (target/release/deps/types-7ddddfc5653f8d91)
+
+running 11 tests
+test コーパスで_diktor_と同じ ... ok
+test 単位の鍵が_diktor_と同じ ... ok
+test 型エラーは位置と文面を出して_1_で終わる ... ok
+test プレリュードは下げた限度の下限で構文解析できる ... ok
+test 基本の型と別名 ... ok
+test 循環したカインドは型エラーになる ... ok
+test プレリュードの型と網羅性の警告 ... ok
+test 行多相と型変数の名前 ... ok
+test import_した名前を型検査する ... ok
+test 長い_import_の鎖の単位の鍵を小さいスタックで決める ... ok
+test 深い式も型検査する ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running unittests src/lib.rs (target/release/deps/keleut_interp-77830e73c61117b3)
+
+running 1 test
+test native::tests::文脈の欄の位置は_jit_のものと同じ ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/encode.rs (target/release/deps/encode-e5bc91b2fd36e020)
+
+running 1 test
+test すべての関数の命令の列をたどれる ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running unittests src/lib.rs (target/release/deps/keleut_lir-7029a69a1682bae6)
+
+running 5 tests
+test live::tests::差分から集合を作り直す ... ok
+test numeric::tests::フロントエンドの既知名の表は実装のシグネチャと合う ... ok
+test program::tests::表示名は最後の区切りの後で再束縛の印を除く ... ok
+test live::tests::少しずつ育つ集合は線形の量で持つ ... ok
+test bits::tests::取っておいた集合は素朴な写しと一致する ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/corpus.rs (target/release/deps/corpus-5c4a4465dd1a4249)
+
+running 3 tests
+test kir_corpus_dir_の_kir_をすべて下ろす ... ok
+test コーパスの全件を_diktor_で書き出して下ろす ... ok
+test fixture_をすべて下ろす ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/deep.rs (target/release/deps/deep-5f2944b970386072)
+
+running 17 tests
+test 浅い鎖の再開点と安全点は素朴な生存解析と一致する ... ok
+test 深さ_n_nest_の_let_で束ねたレコードの拡張の鎖 ... ok
+test 深さ_n_nest_の_not_の鎖 ... ok
+test 深さ_n_nest_の_and_の鎖 ... ok
+test 深さ_n_nest_のコンストラクタの鎖 ... ok
+test 深さ_n_nest_のガードの鎖 ... ok
+test 深さ_n_nest_のレコードの制限の鎖 ... ok
+test 深さ_n_nest_のレコードの拡張の鎖 ... ok
+test 深さ_n_nest_の_match_を引数に取る呼び出しの鎖 ... ok
+test 深さ_n_nest_のレコードの更新の鎖 ... ok
+test 深さ_n_nest_の引数の中の呼び出しの鎖 ... ok
+test 深さ_n_nest_の文字列のパターンの鎖 ... ok
+test match_を引数に取る呼び出しを_n_nest_個並べたコンストラクタ ... ok
+test 深さ_n_nest_のヴァリアントのパターンの鎖 ... ok
+test 深さ_n_nest_の構造的な辞書の鎖 ... ok
+test 深さ_n_nest_の除算の鎖 ... ok
+test 深さ_n_nest_の最初の節の中の呼び出しの鎖 ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.35s
+
+     Running tests/extend.rs (target/release/deps/extend-cb9be3e23e51ae1d)
+
+running 2 tests
+test 単位を_1_つずつ足す ... ok
+test 全体を_1_回で足すと_lower_と同じ ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/lower.rs (target/release/deps/lower-af638d0a3bca3143)
+
+running 15 tests
+test 安全点の集合は確保の被演算子を含む ... ok
+test ハンドラと_resume_と利用者の操作をエフェクトの命令に下ろす ... ok
+test yield_の刈り込みは呼び出しの印に従い外すとすべての再開点が受け取る ... ok
+test 前に定義した大域と同じ群の大域は初期化の検査を省く ... ok
+test 形の分かるレコードは位置で読む ... ok
+test 後で宣言する大域を読む無名関数は初期化の検査を残す ... ok
+test 実装の無いプリミティブは表示名と実装名で_17_と_18_を分ける ... ok
+test 整数の除算はゼロの検査を伴い深さを検査する ... ok
+test 捕獲は入口で読み再開点の集合に入る ... ok
+test 末尾の呼び出しは深さの命令を持たない ... ok
+test 検証器は壊した_lir_を拒否する ... ok
+test 浮動小数点数から整数への変換は_nan_と範囲を検査する ... ok
+test 辞書の引数を通るメソッドの呼び出しは引数を再開点の集合に入れない ... ok
+test 開いたレコードのパターンはラベルで読む ... ok
+test 検証器は表と辞書と捕獲の食い違いを拒否する ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/release/deps/keleut_llvm-e80560037cf99dd0)
+
+running 3 tests
+test run::tests::reads_own_virtual_size ... ok
+test run::tests::room_threshold ... ok
+test run::tests::statm_first_field ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/codegen.rs (target/release/deps/codegen-c58c7e9f03680dc0)
+
+running 6 tests
+test llvm_の版は_22 ... ok
+test 同じ絶対の記号を_2_度登録すると誤りを返す ... ok
+test 同じ記号を_2_度足すと誤りを返す ... ok
+test 最適化の列の_nul_は誤りになる ... ok
+test 確保の速い道は実行の役割の印を読む ... ok
+test fixture_の関数をすべて翻訳できる ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.15s
+
+     Running tests/small_stack.rs (target/release/deps/small_stack-78a76f5c109b747d)
+
+running 1 test
+test 小さなスタックで_1e7_段の相互の末尾再帰が完走する ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/tier_alt.rs (target/release/deps/tier_alt-6d6c60c178ed13d8)
+
+running 1 test
+test 交互の末尾呼び出しが_512k_のスタックで完走する ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.54s
+
+     Running unittests src/lib.rs (target/release/deps/keleut_rt-7e8f4f3c9a8a6bc9)
+
+running 28 tests
+test ctx::tests::名前の表示 ... ok
+test error::tests::文面と終了状態 ... ok
+test heap::tests::印の無い箱を回収して同じ区画を配り直す ... ok
+test gc::tests::表の添字を使い回す ... ok
+test heap::tests::大きさの種類の表 ... ok
+test heap::tests::予備の後もシステムから取れれば予備の扱いをやめる ... ok
+test heap::tests::境界にそろった領域を返し大きな箱にも領域を取る ... ok
+test heap::tests::大きな箱の失敗は予備に切り替えない ... ok
+test heap::tests::空のページは手元に戻る ... ok
+test out::tests::捨てる誤りではバッファを捨て後の書き込みは改めて試す ... ok
+test out::tests::ほかの誤りでは書けなかったバイトを残す ... ok
+test heap::tests::確保の失敗の後は予備から切り出し予備も尽きたら失敗する ... ok
+test show::tests::上限ちょうどまでは印を付けない ... ok
+test show::tests::上限に達した後は短い字句も書かない ... ok
+test show::tests::文字列は_ocaml_の規則で書く ... ok
+test show::tests::字句の途中で切らない ... ok
+test stack::tests::入らないフレームは次の塊に置き戻ると前の塊に戻る ... ok
+test stack::tests::塊を取れなかった後は予備の塊にフレームを置ける ... ok
+test stack::tests::使っている塊が最上段より後ろに残っていても回収で塊を返す ... ok
+test heap::tests::使い切った切り出し中のページの隣のページも掃除する ... ok
+test stack::tests::塊を取れなければ値スタックを変えずに失敗を返す ... ok
+test stack::tests::深く置いて戻った後の回収で塊を返す ... ok
+test stack::tests::注入を繰り返しても境目を越えるフレームは既定の大きさの塊を使い直す ... ok
+test stack::tests::継続の写しを塊としてつなぎ次の塊を後ろに残す ... ok
+test value::tests::即値の種類を区別する ... ok
+test out::tests::満ちるまで書かず短い書き込みと待ちを繰り返す ... ok
+test stack::tests::次の塊が無い所に写しをつなぐと入らないフレームは予備の塊に置く ... ok
+test stack::tests::範囲は次の塊の使い直しと戻った後の失敗でも使っている塊と一致する ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/alloc_wrap.rs (target/release/deps/alloc_wrap-706cae3274d1e149)
+
+running 6 tests
+keleut: テスト: rec_fields の確保を失敗させました
+keleut: テスト: jit の確保を失敗させました
+test 予備が無いときの翻訳の役割の失敗は予備を取り直してやり直す ... ok
+test 役割と場所の違う確保は失敗させない ... ok
+test 指定の誤りは文面を返す ... ok
+keleut: テスト: collect の確保を失敗させました
+keleut: テスト: collect の確保を失敗させました
+keleut: テスト: rec_fields の確保を失敗させました
+test 回収の_keep_の確保が失敗しても掃除は続く ... ok
+test 範囲の中の失敗は予備に触れず印も立てない ... ok
+test 範囲の外の_soft_の失敗は予備を返して印を立て確保をやり直す ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/keleut_rtcore-812f74b7aac6f7f3)
+
+running 3 tests
+test tests::libm_basic ... ok
+test tests::show_examples ... ok
+test tests::bytes_order ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fltcmp.rs (target/release/deps/fltcmp-56f87b6e47a51af5)
+
+running 1 test
+test fltcmp_and_boundary_match_glibc ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.55s
+
+     Running tests/libm.rs (target/release/deps/libm-5760cd9af3722b1b)
+
+running 1 test
+test libm_results_for_wasm_check ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/shapes.rs (target/release/deps/shapes-05c8ac5716de7a1f)
+
+running 1 test
+test shapes_match_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/symbols.rs (target/release/deps/symbols-02fda6d99bfdff93)
+
+running 1 test
+test no_libc_and_krt_prefix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/lib.rs (target/release/deps/keleut_wasm-fc026a5be63b5d39)
+
+running 10 tests
+test check::tests::命令の分け方 ... ok
+test meta::tests::名前の表示 ... ok
+test tests::b_prog_とスタックの大きさ ... ok
+test check::tests::rt_wasm_は検証に通る ... ok
+test check::tests::補助関数の外の除算を見つける ... ok
+test launch::tests::作ったプロセスがなく更新時刻が古い一時ディレクトリだけを削除する ... ok
+test tests::スタックの大きさは_m79_の記録の値 ... ok
+test tests::meta_に_b_prog_と_k_を書く ... ok
+test tests::cancel_節の中のハンドラ式の入れ子の段の数 ... ok
+test tests::同じ深さに重なる節の鎖 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/corpus.rs (target/release/deps/corpus-e74fcca96534a8d1)
+
+running 2 tests
+test コーパスの全件を_diktor_で書き出して翻訳する ... ok
+test fixture_をすべて翻訳して検査する ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running unittests src/lib.rs (target/release/deps/kir-a93c59ab7ff0290d)
+
+running 4 tests
+test binary::tests::sleb32_rules ... ok
+test binary::tests::sleb64_rules ... ok
+test binary::tests::writer_is_minimal ... ok
+test binary::tests::uleb_rules ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/binary_format.rs (target/release/deps/binary_format-a0e976805702cc0a)
+
+running 4 tests
+test tables ... ok
+test sections ... ok
+test header ... ok
+test skippable_section_and_padded_leb ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/depth.rs (target/release/deps/depth-1c3e8355a2c2dd12)
+
+running 4 tests
+test stack_probe ... ok
+test rejects_million_deep_binary ... ok
+test accepts_n_nest ... ok
+test rejects_n_nest_plus_one ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/fuzz.rs (target/release/deps/fuzz-51274323e67d81e4)
+
+running 4 tests
+test binary_truncation ... ok
+test binary_garbage ... ok
+test text_truncation_and_mutation ... ok
+test binary_bit_flips ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.02s
+
+     Running tests/roundtrip.rs (target/release/deps/roundtrip-33b1543179990536)
+
+running 2 tests
+test corpus_roundtrip ... ok
+test fixtures_roundtrip ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/text.rs (target/release/deps/text-de6f481ab5b39e7d)
+
+running 5 tests
+test names_must_resolve ... ok
+test whitespace_is_free ... ok
+test newer_minor_is_read ... ok
+test string_literals_are_bytes ... ok
+test non_canonical_spellings_are_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/verify.rs (target/release/deps/verify-600cd2c7b6c627cc)
+
+running 6 tests
+test cyclic_handlebody_has_no_owner ... ok
+test accepted_rewrites ... ok
+test originals_are_valid ... ok
+test mutations_are_rejected ... ok
+test extension_agrees_with_verify ... ok
+test long_handlebody_chain_is_linear ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.37s
+
+   Doc-tests kconform
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests keleut_front
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests keleut_interp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests keleut_lir
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests keleut_llvm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests keleut_rt
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests keleut_rtcore
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests keleut_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kir
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p keleut-cli --test wasm_cmd`

@@ -1,0 +1,3 @@
+from "./collision" import M.Console
+effect File = {write: (String) => Unit}
+perform Console.write("hi\n")

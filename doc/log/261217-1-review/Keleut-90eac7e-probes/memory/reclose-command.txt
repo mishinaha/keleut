@@ -1,0 +1,10 @@
+RustKeleut の release ビルドがあることを前提とする。Rust 1.98.0、Linux x86_64、bash、Python 3、patch を使った。
+計測用差分は一時ディレクトリへコピーした keleut-front のみに適用される。ソースの原本は変わらない。
+KELEUT はリポジトリ直下を指す。
+
+python3 gen-rows.py rows
+bash count-patch.sh "$KELEUT" rows/qone{500,1000,2000,3000}.kel rows/qsplit3000.kel rows/qcontrol3000.kel
+
+reverse=false は元の順、reverse=true は走査順だけを逆転した場合を表す。
+nodes は reclose_opened_tail の中で比較のため tvar(rv) を呼んだ回数で、型表全体のノード数ではない。
+sizeof は当該環境における TyNode 一つのバイト数を表す。

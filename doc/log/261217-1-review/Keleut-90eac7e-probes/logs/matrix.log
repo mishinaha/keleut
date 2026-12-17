@@ -1,0 +1,5 @@
+variant Counter({(True, 1, 1, True): 12, (False, 0, 0, True): 12})
+option Counter({(True, 1, 1, True): 12, (False, 0, 0, True): 12})
+record Counter({(True, 1, 1, True): 12, (False, 0, 0, True): 12})
+pair Counter({(True, 1, 1, True): 12, (False, 0, 0, True): 12})
+boolean Counter({(True, 0, 0, True): 12, (False, 0, 0, True): 12})

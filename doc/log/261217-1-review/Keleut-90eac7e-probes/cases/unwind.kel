@@ -1,0 +1,15 @@
+effect Fail = { stop: () => Never }
+effect Tick = { tick: () => Unit }
+effect Ask = { ask: () => Int32 }
+let r =
+  ((finally_(
+    fn() => { echoln("C1"); let i = perform ask(); echoln("C2=" + show(i)) },
+    fn() => finally_(fn() => { echoln("Z"); let y = 1 / 0; () },fn() => { perform tick(); perform stop() }))
+    handle { case stop() => { echoln("N"); 5 } })
+    handle { case tick() => {
+       echoln("G1")
+       let val_ = resume() handle { case ask() => { let er = resume(7); echoln("G3"); er + 100 } }
+       echoln("G2"); val_ + 10
+    } })
+    handle { case ask() => resume(1) }
+echoln(show(r))

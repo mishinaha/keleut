@@ -1,0 +1,4 @@
+type Out: EffectRow = {Console}
+type Answer = #No | #Console
+let x: Answer = #Console
+echoln(x match {case #Console => "yes" case #No => "no"})

@@ -1,0 +1,13 @@
+type class Functor[F[_]] {
+  val map[A,B,E]: (F[A], (A) => B @ E) => F[B] @ E
+}
+type instance Functor[List[_]] {
+  let rec map[A,B,E](xs: List[A], f: (A) => B @ E): List[B] @ E =
+    xs match { case Nil => Nil
+               case Cons(x, tail) => Cons(f(x), map(tail,f)) }
+}
+let f(n: Int32): Int32 @ Console = { echoln("f"+show(n)); n+1 }
+let g(n: Int32): Int32 @ Console = { echoln("g"+show(n)); n*2 }
+let xs = Cons(1,Cons(2,Nil))
+echoln(show(map(map(xs,f),g)))
+echoln(show(map(xs,fn(x) => g(f(x)))))

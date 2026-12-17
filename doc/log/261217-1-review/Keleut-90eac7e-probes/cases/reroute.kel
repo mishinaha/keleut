@@ -1,0 +1,7 @@
+effect Ask = { ask: () => Int32 }
+effect Tick = { tick: () => Unit }
+let r =
+  ({ perform tick(); perform ask() }
+    handle {case tick() => (resume() handle {case ask() => resume(7)})})
+    handle { case ask() => resume(1) }
+echoln(show(r))

@@ -1,0 +1,16 @@
+effect Record = { note: (Int32) => Unit }
+pub let sum_positive(xs: List[Int32]): Int32 @ Record = run h {
+  let acc = Ref.new(0)
+  let rec loop(ys) = ys match {
+    case Nil => ()
+    case Cons(x, rest) => {
+      if x > 0 then Ref.set(acc, Ref.get(acc) + x) else perform note(x)
+      loop(rest)
+    }
+  }
+  loop(xs)
+  Ref.get(acc)
+}
+let xs = Cons(3, Cons(-1, Cons(4, Nil)))
+let n = sum_positive(xs) handle { case note(i) => { echoln("skip " + show(i)); resume() } }
+echoln(show(n))

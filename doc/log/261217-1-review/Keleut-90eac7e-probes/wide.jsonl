@@ -1,0 +1,27 @@
+{"n": 10000, "whole": true, "mode": "emit", "code": 0, "out": "", "err": ""}
+{"n": 10000, "whole": true, "mode": "kir-verify", "code": 0, "out": "", "err": ""}
+{"n": 10000, "whole": true, "mode": "diktor-ir", "code": 0, "out": "false\n", "err": ""}
+{"n": 10000, "whole": true, "mode": "interp", "code": 0, "out": "false\n", "err": ""}
+{"n": 10000, "whole": true, "mode": "jit", "code": 0, "out": "false\n", "err": ""}
+{"n": 10000, "whole": true, "mode": "wasm", "code": 0, "out": "false\n", "err": ""}
+{"n": 10000, "whole": true, "mode": "build", "code": 0, "out": "", "err": ""}
+{"n": 10000, "whole": true, "mode": "node-validate", "code": 0, "out": "true\n", "err": ""}
+{"n": 10000, "whole": true, "mode": "launch", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": true, "mode": "emit", "code": 0, "out": "", "err": ""}
+{"n": 10001, "whole": true, "mode": "kir-verify", "code": 0, "out": "", "err": ""}
+{"n": 10001, "whole": true, "mode": "diktor-ir", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": true, "mode": "interp", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": true, "mode": "jit", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": true, "mode": "wasm", "code": 70, "out": "", "err": "keleut: 内部エラー: モジュールを読み込めません: CompileError: WebAssembly.Module(): Compiling function #483:\"f26:main/$init2#p76\" failed: Requested length 10001 for array.new_fixed too large, maximum is 10000 @+710065\n"}
+{"n": 10001, "whole": true, "mode": "build", "code": 0, "out": "", "err": ""}
+{"n": 10001, "whole": true, "mode": "node-validate", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": true, "mode": "launch", "code": 70, "out": "", "err": "keleut: 内部エラー: モジュールを読み込めません: CompileError: WebAssembly.Module(): Compiling function #483:\"f26:main/$init2#p76\" failed: Requested length 10001 for array.new_fixed too large, maximum is 10000 @+710065\n"}
+{"n": 10001, "whole": false, "mode": "emit", "code": 0, "out": "", "err": ""}
+{"n": 10001, "whole": false, "mode": "kir-verify", "code": 0, "out": "", "err": ""}
+{"n": 10001, "whole": false, "mode": "diktor-ir", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": false, "mode": "interp", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": false, "mode": "jit", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": false, "mode": "wasm", "code": 0, "out": "false\n", "err": ""}
+{"n": 10001, "whole": false, "mode": "build", "code": 0, "out": "", "err": ""}
+{"n": 10001, "whole": false, "mode": "node-validate", "code": 0, "out": "true\n", "err": ""}
+{"n": 10001, "whole": false, "mode": "launch", "code": 0, "out": "false\n", "err": ""}

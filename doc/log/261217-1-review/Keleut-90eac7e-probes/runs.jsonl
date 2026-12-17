@@ -1,0 +1,417 @@
+{"file": "arity1032.kel", "mode": "diktor", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "via-ir", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "interp", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "jit", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "wasm", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "kir", "identical": true, "bytes": 10318, "sha256": "c0a6ec7769423598aadf86a25a49d4a6c8f4d60680a62f149a2cf77e3bb4dd15"}
+{"file": "arity1032.kel", "mode": "diktor-kir", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "interp-kir", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "jit-kir", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1032.kel", "mode": "wasm-kir", "code": 0, "stdout": "1031\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "diktor", "code": 0, "stdout": "1032\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "via-ir", "code": 0, "stdout": "1032\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "interp", "code": 0, "stdout": "1032\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "jit", "code": 0, "stdout": "1032\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "wasm", "code": 70, "stdout": "", "stderr": "keleut: 内部エラー: 引数が 1033 個の呼び出しは扱えません(上限は 1032 個)\n"}
+{"file": "arity1033.kel", "mode": "kir", "identical": true, "bytes": 10323, "sha256": "59f02138c214365058a29607ea3e6f63c63319c73772f61f0ac9dd17bfce101e"}
+{"file": "arity1033.kel", "mode": "diktor-kir", "code": 0, "stdout": "1032\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "interp-kir", "code": 0, "stdout": "1032\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "jit-kir", "code": 0, "stdout": "1032\n", "stderr": ""}
+{"file": "arity1033.kel", "mode": "wasm-kir", "code": 70, "stdout": "", "stderr": "keleut: 内部エラー: 引数が 1033 個の呼び出しは扱えません(上限は 1032 個)\n"}
+{"file": "box.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": "⚠ このパターンには一致する値がありません\n"}
+{"file": "box.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": "⚠ このパターンには一致する値がありません\n"}
+{"file": "box.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": "⚠ このパターンには一致する値がありません\n"}
+{"file": "box.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": "⚠ このパターンには一致する値がありません\n"}
+{"file": "box.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": "⚠ このパターンには一致する値がありません\n"}
+{"file": "box.kel", "mode": "strict-diktor", "code": 1, "stdout": "", "stderr": "⚠ このパターンには一致する値がありません\n"}
+{"file": "box.kel", "mode": "strict-rust", "code": 1, "stdout": "", "stderr": "⚠ このパターンには一致する値がありません\n"}
+{"file": "box_guard.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば MkBox(_) が漏れています\n"}
+{"file": "box_guard.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば MkBox(_) が漏れています\n"}
+{"file": "box_guard.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば MkBox(_) が漏れています\n"}
+{"file": "box_guard.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば MkBox(_) が漏れています\n"}
+{"file": "box_guard.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば MkBox(_) が漏れています\n"}
+{"file": "box_guard.kel", "mode": "strict-diktor", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば MkBox(_) が漏れています\n"}
+{"file": "box_guard.kel", "mode": "strict-rust", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば MkBox(_) が漏れています\n"}
+{"file": "builtin.kel", "mode": "diktor", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "builtin.kel", "mode": "via-ir", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "builtin.kel", "mode": "interp", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "builtin.kel", "mode": "jit", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "builtin.kel", "mode": "wasm", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "cache.kel", "mode": "diktor", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "via-ir", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "interp", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "jit", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "wasm", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "kir", "identical": true, "bytes": 5334, "sha256": "1acc356ab87ff6928d2772a92519fa56a14e5d96456b0aadf44cfc227b8334fb"}
+{"file": "cache.kel", "mode": "diktor-kir-2", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "interp-kir-2", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "jit-kir-2", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "wasm-kir-2", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "diktor-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "interp-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "jit-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "cache.kel", "mode": "wasm-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "control.kel", "mode": "diktor", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "control.kel", "mode": "via-ir", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "control.kel", "mode": "interp", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "control.kel", "mode": "jit", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "control.kel", "mode": "wasm", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "crossrow.kel", "mode": "diktor", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow.kel", "mode": "via-ir", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow.kel", "mode": "interp", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow.kel", "mode": "jit", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow.kel", "mode": "wasm", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow2.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! crossrow2.kel:2:21: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "crossrow2.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! crossrow2.kel:2:21: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "crossrow2.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! crossrow2.kel:2:21: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "crossrow2.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! crossrow2.kel:2:21: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "crossrow2.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! crossrow2.kel:2:21: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "crossrow3.kel", "mode": "diktor", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow3.kel", "mode": "via-ir", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow3.kel", "mode": "interp", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow3.kel", "mode": "jit", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "crossrow3.kel", "mode": "wasm", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "display1.kel", "mode": "rust-check", "code": 0, "stdout": "apply : (() => {}) => {}\nskip : (() => {}) => {}\nnoisy : () => {} @ {Console}\npure : () => {} @ {}\n_ : {}\n", "stderr": ""}
+{"file": "display1.kel", "mode": "diktor-check", "code": 0, "stdout": "apply : (() => {}) => {}\nskip : (() => {}) => {}\nnoisy : () => {} @ {Console}\npure : () => {} @ {}\n_ : {}\n", "stderr": ""}
+{"file": "display1.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "display1.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "display1.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "display1.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "display1.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "display2.kel", "mode": "rust-check", "code": 1, "stdout": "apply : (() => {}) => {}\nskip : (() => {}) => {}\nnoisy : () => {} @ {Console}\n! display2.kel:4:31: 型エラー: ラベル Console がありません(行は閉じています)\n", "stderr": ""}
+{"file": "display2.kel", "mode": "diktor-check", "code": 1, "stdout": "apply : (() => {}) => {}\nskip : (() => {}) => {}\nnoisy : () => {} @ {Console}\n! display2.kel:4:31: 型エラー: ラベル Console がありません(行は閉じています)\n", "stderr": ""}
+{"file": "display2.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! display2.kel:4:31: 型エラー: ラベル Console がありません(行は閉じています)\n"}
+{"file": "display2.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! display2.kel:4:31: 型エラー: ラベル Console がありません(行は閉じています)\n"}
+{"file": "display2.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! display2.kel:4:31: 型エラー: ラベル Console がありません(行は閉じています)\n"}
+{"file": "display2.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! display2.kel:4:31: 型エラー: ラベル Console がありません(行は閉じています)\n"}
+{"file": "display2.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! display2.kel:4:31: 型エラー: ラベル Console がありません(行は閉じています)\n"}
+{"file": "eqxy.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! eqxy.kel:3:18: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません(行が閉じていません)\n"}
+{"file": "eqxy.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! eqxy.kel:3:18: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません(行が閉じていません)\n"}
+{"file": "eqxy.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! eqxy.kel:3:18: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません(行が閉じていません)\n"}
+{"file": "eqxy.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! eqxy.kel:3:18: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません(行が閉じていません)\n"}
+{"file": "eqxy.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! eqxy.kel:3:18: 型エラー: 行変数を含む型 #A | _R1 に Eq の構造的導出は適用できません(行が閉じていません)\n"}
+{"file": "eqyx.kel", "mode": "diktor", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "via-ir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "interp", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "jit", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "wasm", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "kir", "identical": true, "bytes": 5317, "sha256": "99ceb7734e8b4679444a4370e02853d089deebc2e36cac9007a9fafa5af7a5bd"}
+{"file": "eqyx.kel", "mode": "diktor-kir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "interp-kir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "jit-kir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "eqyx.kel", "mode": "wasm-kir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "full.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! full.kel:2:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! full.kel:2:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! full.kel:2:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! full.kel:2:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! full.kel:2:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full2.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! full2.kel:3:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full2.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! full2.kel:3:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full2.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! full2.kel:3:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full2.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! full2.kel:3:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "full2.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! full2.kel:3:1: 型エラー: 未知のエフェクト: Console\n"}
+{"file": "ghost7.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost7.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost7.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost7.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost7.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost8.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost8.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost8.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost8.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "ghost8.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "h.kel", "mode": "diktor", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "h.kel", "mode": "via-ir", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "h.kel", "mode": "interp", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "h.kel", "mode": "jit", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "h.kel", "mode": "wasm", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "heap1.kel", "mode": "rust-check", "code": 0, "stdout": "a : () => {} @ {Heap[{Print}]}\n", "stderr": ""}
+{"file": "heap1.kel", "mode": "diktor-check", "code": 0, "stdout": "a : () => {} @ {Heap[{Print}]}\n", "stderr": ""}
+{"file": "heap1.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "heap1.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "heap1.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "heap1.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "heap1.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "heap1a.kel", "mode": "rust-check", "code": 1, "stdout": "! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n", "stderr": ""}
+{"file": "heap1a.kel", "mode": "diktor-check", "code": 1, "stdout": "! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n", "stderr": ""}
+{"file": "heap1a.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heap1a.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heap1a.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heap1a.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heap1a.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! heap1a.kel:2:22: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heap2.kel", "mode": "rust-check", "code": 1, "stdout": "! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です\n", "stderr": ""}
+{"file": "heap2.kel", "mode": "diktor-check", "code": 1, "stdout": "! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です\n", "stderr": ""}
+{"file": "heap2.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です\n"}
+{"file": "heap2.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です\n"}
+{"file": "heap2.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です\n"}
+{"file": "heap2.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です\n"}
+{"file": "heap2.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! heap2.kel:2:10: 型エラー: 型構成子 Ref の第1引数のカインドが一致しません: Type を期待しましたが {Print} は Row です\n"}
+{"file": "heapvariant.kel", "mode": "diktor", "code": 0, "stdout": "x\n", "stderr": ""}
+{"file": "heapvariant.kel", "mode": "via-ir", "code": 0, "stdout": "x\n", "stderr": ""}
+{"file": "heapvariant.kel", "mode": "interp", "code": 0, "stdout": "x\n", "stderr": ""}
+{"file": "heapvariant.kel", "mode": "jit", "code": 0, "stdout": "x\n", "stderr": ""}
+{"file": "heapvariant.kel", "mode": "wasm", "code": 0, "stdout": "x\n", "stderr": ""}
+{"file": "heapvarianta.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! heapvarianta.kel:2:28: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heapvarianta.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! heapvarianta.kel:2:28: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heapvarianta.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! heapvarianta.kel:2:28: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heapvarianta.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! heapvarianta.kel:2:28: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "heapvarianta.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! heapvarianta.kel:2:28: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"}
+{"file": "help.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! help.kel:3:1: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください\n"}
+{"file": "help.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! help.kel:3:1: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください\n"}
+{"file": "help.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! help.kel:3:1: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください\n"}
+{"file": "help.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! help.kel:3:1: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください\n"}
+{"file": "help.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! help.kel:3:1: 型エラー: 操作 write は複数のエフェクト(Console, File)に属します。Console.write、File.write のどれかに修飾してください\n"}
+{"file": "import_ghost7.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! ghost7.kel:3:31: 型エラー: ラベル Ghost がありません(行は閉じています)\n"}
+{"file": "import_ghost7.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! ghost7.kel:3:31: 型エラー: ラベル Ghost がありません(行は閉じています)\n"}
+{"file": "import_ghost7.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! ghost7.kel:3:31: 型エラー: ラベル Ghost がありません(行は閉じています)\n"}
+{"file": "import_ghost7.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! ghost7.kel:3:31: 型エラー: ラベル Ghost がありません(行は閉じています)\n"}
+{"file": "import_ghost7.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! ghost7.kel:3:31: 型エラー: ラベル Ghost がありません(行は閉じています)\n"}
+{"file": "import_ghost8.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "import_ghost8.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "import_ghost8.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "import_ghost8.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "import_ghost8.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "importer2.kel", "mode": "diktor", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "importer2.kel", "mode": "via-ir", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "importer2.kel", "mode": "interp", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "importer2.kel", "mode": "jit", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "importer2.kel", "mode": "wasm", "code": 0, "stdout": "yes\n", "stderr": ""}
+{"file": "lib.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "lib.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "lib.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "lib.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "lib.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "libeq.kel", "mode": "kir-lines", "lines": ["(effect \"main/Log\" (op log 0 resume user))", "                      (dictapp (local 1) (env 0))", "          (dictapp (env 1) (env 0))", "    (dvariant", "      (field Log (drecord))"]}
+{"file": "libeq.kel", "mode": "diktor", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "libeq.kel", "mode": "via-ir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "libeq.kel", "mode": "interp", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "libeq.kel", "mode": "jit", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "libeq.kel", "mode": "wasm", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "libstd.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "libstd.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "libstd.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "libstd.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "libstd.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "main.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! lib.kel:3:9: 型エラー: 注釈された型を満たしません(ラベル Log がありません(行は閉じています))\n"}
+{"file": "main.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! lib.kel:3:9: 型エラー: 注釈された型を満たしません(ラベル Log がありません(行は閉じています))\n"}
+{"file": "main.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! lib.kel:3:9: 型エラー: 注釈された型を満たしません(ラベル Log がありません(行は閉じています))\n"}
+{"file": "main.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! lib.kel:3:9: 型エラー: 注釈された型を満たしません(ラベル Log がありません(行は閉じています))\n"}
+{"file": "main.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! lib.kel:3:9: 型エラー: 注釈された型を満たしません(ラベル Log がありません(行は閉じています))\n"}
+{"file": "maineq.kel", "mode": "kir-lines", "lines": ["(effect \"libeq.kel/Log\" (op log 0 resume user))", "                      (dictapp (local 1) (env 0))", "          (dictapp (env 1) (env 0))", "    (dvariant", "      (field \"%1.Log\" (drecord))"]}
+{"file": "maineq.kel", "mode": "diktor", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "maineq.kel", "mode": "via-ir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "maineq.kel", "mode": "interp", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "maineq.kel", "mode": "jit", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "maineq.kel", "mode": "wasm", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "mainstd.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mainstd.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mainstd.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mainstd.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mainstd.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "memo.kel", "mode": "kir-lines", "lines": ["                      (dictapp (local 1) (env 0))", "          (dictapp (env 1) (env 0))", "  (dictapp (global \"main/s\") (dparam 0)))", "  (dictapp (global \"main/t\") (dbuiltin \"builtin/Show\" \"builtin/Int32\")))", "  (dictapp (global \"main/t\") (dbuiltin \"builtin/Show\" \"builtin/Int32\")))"]}
+{"file": "memo.kel", "mode": "diktor", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "via-ir", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "interp", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "jit", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "wasm", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "kir", "identical": true, "bytes": 5338, "sha256": "3b284d89952bae1c94773c11c80a915d8c5d521be73025b5857addc2cac0abe6"}
+{"file": "memo.kel", "mode": "diktor-kir-2", "code": 3, "stdout": "1\n", "stderr": "実行時エラー: 論理的な深さが限度 2 を超えました\n"}
+{"file": "memo.kel", "mode": "interp-kir-2", "code": 3, "stdout": "1\n", "stderr": "実行時エラー: 論理的な深さが限度 2 を超えました\n"}
+{"file": "memo.kel", "mode": "jit-kir-2", "code": 3, "stdout": "1\n", "stderr": "実行時エラー: 論理的な深さが限度 2 を超えました\n"}
+{"file": "memo.kel", "mode": "wasm-kir-2", "code": 3, "stdout": "1\n", "stderr": "実行時エラー: 論理的な深さが限度 2 を超えました\n"}
+{"file": "memo.kel", "mode": "diktor-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "interp-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "jit-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "memo.kel", "mode": "wasm-kir-3", "code": 0, "stdout": "1\n2\n", "stderr": ""}
+{"file": "mixed7.kel", "mode": "rust-check", "code": 0, "stdout": "f : ({extends R1}) => () => {}\nx : () => {} @ {x[Int32], z[String]}\n", "stderr": ""}
+{"file": "mixed7.kel", "mode": "diktor-check", "code": 0, "stdout": "f : ({extends R1}) => () => {}\nx : () => {} @ {x[Int32], z[String]}\n", "stderr": ""}
+{"file": "mixed7.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mixed7.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mixed7.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mixed7.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mixed7.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "mixed8.kel", "mode": "rust-check", "code": 2, "stdout": "", "stderr": "mixed8.kel:3:38: 字句エラー: 予期しない文字です: #\n"}
+{"file": "mixed8.kel", "mode": "diktor-check", "code": 2, "stdout": "", "stderr": "mixed8.kel:3:38: 字句エラー: 予期しない文字です: #\n"}
+{"file": "mixed8.kel", "mode": "diktor", "code": 2, "stdout": "", "stderr": "mixed8.kel:3:38: 字句エラー: 予期しない文字です: #\n"}
+{"file": "mixed8.kel", "mode": "via-ir", "code": 2, "stdout": "", "stderr": "mixed8.kel:3:38: 字句エラー: 予期しない文字です: #\n"}
+{"file": "mixed8.kel", "mode": "interp", "code": 2, "stdout": "", "stderr": "mixed8.kel:3:38: 字句エラー: 予期しない文字です: #\n"}
+{"file": "mixed8.kel", "mode": "jit", "code": 2, "stdout": "", "stderr": "mixed8.kel:3:38: 字句エラー: 予期しない文字です: #\n"}
+{"file": "mixed8.kel", "mode": "wasm", "code": 2, "stdout": "", "stderr": "mixed8.kel:3:38: 字句エラー: 予期しない文字です: #\n"}
+{"file": "mixed9.kel", "mode": "rust-check", "code": 0, "stdout": "f : ({extends R1}) => #A | R1\nx : #A | #x(Int32)\n_ : {}\n⚠ match が非網羅的です。たとえば #x(_) が漏れています\n", "stderr": ""}
+{"file": "mixed9.kel", "mode": "diktor-check", "code": 0, "stdout": "f : ({extends R1}) => #A | R1\nx : #A | #x(Int32)\n_ : {}\n⚠ match が非網羅的です。たとえば #x(_) が漏れています\n", "stderr": ""}
+{"file": "mixed9.kel", "mode": "diktor", "code": 0, "stdout": "ok\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"file": "mixed9.kel", "mode": "via-ir", "code": 0, "stdout": "ok\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"file": "mixed9.kel", "mode": "interp", "code": 0, "stdout": "ok\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"file": "mixed9.kel", "mode": "jit", "code": 0, "stdout": "ok\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"file": "mixed9.kel", "mode": "wasm", "code": 0, "stdout": "ok\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"file": "order.kel", "mode": "diktor", "code": 0, "stdout": "close\nstop\npause\nclose\n", "stderr": ""}
+{"file": "order.kel", "mode": "via-ir", "code": 0, "stdout": "close\nstop\npause\nclose\n", "stderr": ""}
+{"file": "order.kel", "mode": "interp", "code": 0, "stdout": "close\nstop\npause\nclose\n", "stderr": ""}
+{"file": "order.kel", "mode": "jit", "code": 0, "stdout": "close\nstop\npause\nclose\n", "stderr": ""}
+{"file": "order.kel", "mode": "wasm", "code": 0, "stdout": "close\nstop\npause\nclose\n", "stderr": ""}
+{"file": "pure-log.kel", "mode": "diktor", "code": 0, "stdout": "17\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "pure-log.kel", "mode": "via-ir", "code": 0, "stdout": "17\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "pure-log.kel", "mode": "interp", "code": 0, "stdout": "17\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "pure-log.kel", "mode": "jit", "code": 0, "stdout": "17\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "pure-log.kel", "mode": "wasm", "code": 0, "stdout": "17\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "ref_fold.kel", "mode": "rust-check", "code": 0, "stdout": "sum_positive : (List[Int32]) => Int32 @ {Record}\nxs : List[Int32]\nn : Int32\n_ : {}\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "diktor-check", "code": 0, "stdout": "sum_positive : (List[Int32]) => Int32 @ {Record}\nxs : List[Int32]\nn : Int32\n_ : {}\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "diktor", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "via-ir", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "interp", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "jit", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "wasm", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "kir", "identical": true, "bytes": 5586, "sha256": "41cc1c9aa586fa4a86b5a7cbc73d8fe657198b5d844215acc3e85f819f2bb946"}
+{"file": "ref_fold.kel", "mode": "diktor-kir", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "interp-kir", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "jit-kir", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "ref_fold.kel", "mode": "wasm-kir", "code": 0, "stdout": "skip -1\n7\n", "stderr": ""}
+{"file": "rename.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "rename.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "rename.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "rename.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "rename.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "rename2.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! rename2.kel:2:38: 型エラー: 同じパターン内で変数 x が重複しています\n"}
+{"file": "rename2.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! rename2.kel:2:38: 型エラー: 同じパターン内で変数 x が重複しています\n"}
+{"file": "rename2.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! rename2.kel:2:38: 型エラー: 同じパターン内で変数 x が重複しています\n"}
+{"file": "rename2.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! rename2.kel:2:38: 型エラー: 同じパターン内で変数 x が重複しています\n"}
+{"file": "rename2.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! rename2.kel:2:38: 型エラー: 同じパターン内で変数 x が重複しています\n"}
+{"file": "reroute.kel", "mode": "diktor", "code": 0, "stdout": "7\n", "stderr": ""}
+{"file": "reroute.kel", "mode": "via-ir", "code": 0, "stdout": "7\n", "stderr": ""}
+{"file": "reroute.kel", "mode": "interp", "code": 0, "stdout": "7\n", "stderr": ""}
+{"file": "reroute.kel", "mode": "jit", "code": 0, "stdout": "7\n", "stderr": ""}
+{"file": "reroute.kel", "mode": "wasm", "code": 0, "stdout": "7\n", "stderr": ""}
+{"file": "restart.kel", "mode": "kir-lines", "lines": ["                      (dictapp (local 1) (env 0))", "          (dictapp (env 1) (env 0))", "  (handle ntail \"main/Fail\" (body \"main/x$h0.body\") (op stop T \"main/x$h0.op.stop\")))", "(fn \"main/x$h0.op.stop\" opclause yield", "(fn \"main/x$2\" lambda yield (params) (locals) (dicts 0) (caps) (result i32) (perform \"main/Fail\" stop))"]}
+{"file": "restart.kel", "mode": "diktor", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "via-ir", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "interp", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "jit", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "wasm", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "kir", "identical": true, "bytes": 5412, "sha256": "dbca179b35cfd98d31c3c2bd2d0ba4d3c12442b957eb6dd250372484b2879f3e"}
+{"file": "restart.kel", "mode": "diktor-kir", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "interp-kir", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "jit-kir", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "restart.kel", "mode": "wasm-kir", "code": 0, "stdout": "handler\ncleanup\n42\n", "stderr": ""}
+{"file": "rev.kel", "mode": "diktor", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "via-ir", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "interp", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "jit", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "wasm", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "kir", "identical": true, "bytes": 5443, "sha256": "f9324a86676f85cd5596c9ed5c08c699e502dabe65bfe0fb3227f5bd863bd568"}
+{"file": "rev.kel", "mode": "diktor-kir", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "interp-kir", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "jit-kir", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "rev.kel", "mode": "wasm-kir", "code": 3, "stdout": "false\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "row_order.kel", "mode": "diktor", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {x = _, y = true} が漏れています\n"}
+{"file": "row_order.kel", "mode": "via-ir", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {x = _, y = true} が漏れています\n"}
+{"file": "row_order.kel", "mode": "interp", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {x = _, y = true} が漏れています\n"}
+{"file": "row_order.kel", "mode": "jit", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {x = _, y = true} が漏れています\n"}
+{"file": "row_order.kel", "mode": "wasm", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {x = _, y = true} が漏れています\n"}
+{"file": "row_order.kel", "mode": "strict-diktor", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = _, y = true} が漏れています\n"}
+{"file": "row_order.kel", "mode": "strict-rust", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = _, y = true} が漏れています\n"}
+{"file": "row_reversed.kel", "mode": "diktor", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {y = true, x = _} が漏れています\n"}
+{"file": "row_reversed.kel", "mode": "via-ir", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {y = true, x = _} が漏れています\n"}
+{"file": "row_reversed.kel", "mode": "interp", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {y = true, x = _} が漏れています\n"}
+{"file": "row_reversed.kel", "mode": "jit", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {y = true, x = _} が漏れています\n"}
+{"file": "row_reversed.kel", "mode": "wasm", "code": 0, "stdout": "2\n", "stderr": "⚠ match が非網羅的です。たとえば {y = true, x = _} が漏れています\n"}
+{"file": "row_reversed.kel", "mode": "strict-diktor", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {y = true, x = _} が漏れています\n"}
+{"file": "row_reversed.kel", "mode": "strict-rust", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {y = true, x = _} が漏れています\n"}
+{"file": "same_closed.kel", "mode": "diktor", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "same_closed.kel", "mode": "via-ir", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "same_closed.kel", "mode": "interp", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "same_closed.kel", "mode": "jit", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "same_closed.kel", "mode": "wasm", "code": 0, "stdout": "true\n", "stderr": ""}
+{"file": "short.kel", "mode": "diktor", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "short.kel", "mode": "via-ir", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "short.kel", "mode": "interp", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "short.kel", "mode": "jit", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "short.kel", "mode": "wasm", "code": 0, "stdout": "hi\n", "stderr": ""}
+{"file": "sincase.kel", "mode": "diktor", "code": 0, "stdout": "0.5984721441039565\nyes\n", "stderr": ""}
+{"file": "sincase.kel", "mode": "via-ir", "code": 0, "stdout": "0.5984721441039565\nyes\n", "stderr": ""}
+{"file": "sincase.kel", "mode": "interp", "code": 3, "stdout": "0.5984721441039564\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "sincase.kel", "mode": "jit", "code": 3, "stdout": "0.5984721441039564\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "sincase.kel", "mode": "wasm", "code": 3, "stdout": "0.5984721441039564\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "sincase.kel", "mode": "kir", "identical": true, "bytes": 5314, "sha256": "020b1a75ba7926115b1efe2a2de285c8e4af1b22d695e217b293fd74c852736c"}
+{"file": "sincase.kel", "mode": "diktor-kir", "code": 0, "stdout": "0.5984721441039565\nyes\n", "stderr": ""}
+{"file": "sincase.kel", "mode": "interp-kir", "code": 3, "stdout": "0.5984721441039564\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "sincase.kel", "mode": "jit-kir", "code": 3, "stdout": "0.5984721441039564\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "sincase.kel", "mode": "wasm-kir", "code": 3, "stdout": "0.5984721441039564\n", "stderr": "実行時エラー: ??? に到達しました\n"}
+{"file": "std_shadow_original.kel", "mode": "diktor", "code": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"file": "std_shadow_original.kel", "mode": "via-ir", "code": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"file": "std_shadow_original.kel", "mode": "interp", "code": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"file": "std_shadow_original.kel", "mode": "jit", "code": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"file": "std_shadow_original.kel", "mode": "wasm", "code": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"file": "std_shadow_width.kel", "mode": "diktor", "code": 0, "stdout": "2147483648\n", "stderr": ""}
+{"file": "std_shadow_width.kel", "mode": "via-ir", "code": 0, "stdout": "2147483648\n", "stderr": ""}
+{"file": "std_shadow_width.kel", "mode": "interp", "code": 0, "stdout": "2147483648\n", "stderr": ""}
+{"file": "std_shadow_width.kel", "mode": "jit", "code": 0, "stdout": "2147483648\n", "stderr": ""}
+{"file": "std_shadow_width.kel", "mode": "wasm", "code": 0, "stdout": "2147483648\n", "stderr": ""}
+{"file": "stop.kel", "mode": "kir-lines", "lines": ["                      (dictapp (local 1) (env 0))", "          (dictapp (env 1) (env 0))", "  (handle ntail \"main/Fail\" (body \"main/x$h0.body\") (op stop N \"main/x$h0.op.stop\")))", "(fn \"main/x$h0.op.stop\" opclause yield", "(fn \"main/x$2\" lambda yield (params) (locals) (dicts 0) (caps) (result i32) (perform \"main/Fail\" stop))"]}
+{"file": "stop.kel", "mode": "diktor", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "via-ir", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "interp", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "jit", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "wasm", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "kir", "identical": true, "bytes": 5409, "sha256": "4f6b3a4f826a5d9b918d11797d94992761df2542e0ee15db7b577697fd50ab94"}
+{"file": "stop.kel", "mode": "diktor-kir", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "interp-kir", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "jit-kir", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "stop.kel", "mode": "wasm-kir", "code": 0, "stdout": "cleanup\nhandler\n42\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "diktor", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "via-ir", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "interp", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "jit", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "wasm", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "kir", "identical": true, "bytes": 5696, "sha256": "8b9b5e39674e6bc98b7b17bc482b5ed395920fc14724d16c2fbdf3ff6b6a9d4c"}
+{"file": "traversal.kel", "mode": "diktor-kir", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "interp-kir", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "jit-kir", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "traversal.kel", "mode": "wasm-kir", "code": 0, "stdout": "f1\nf2\ng2\ng3\n[4, 6]\nf1\ng2\nf2\ng3\n[4, 6]\n", "stderr": ""}
+{"file": "tuple_issue.kel", "mode": "diktor", "code": 0, "stdout": "45\n23\n", "stderr": ""}
+{"file": "tuple_issue.kel", "mode": "via-ir", "code": 0, "stdout": "45\n23\n", "stderr": ""}
+{"file": "tuple_issue.kel", "mode": "interp", "code": 0, "stdout": "45\n23\n", "stderr": ""}
+{"file": "tuple_issue.kel", "mode": "jit", "code": 0, "stdout": "45\n23\n", "stderr": ""}
+{"file": "tuple_issue.kel", "mode": "wasm", "code": 0, "stdout": "45\n23\n", "stderr": ""}
+{"file": "unwind.kel", "mode": "diktor", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "via-ir", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "interp", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "jit", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "wasm", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "kir", "identical": true, "bytes": 5807, "sha256": "63342de58de359717a698a277c904644efd4d12e63b9bd90718621b8193f1500"}
+{"file": "unwind.kel", "mode": "diktor-kir", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "interp-kir", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "jit-kir", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "unwind.kel", "mode": "wasm-kir", "code": 0, "stdout": "G1\nZ\nC1\nC2=7\nN\nG3\nG2\n115\n", "stderr": "cancel 節で例外が抑制されました: ゼロ除算です\n"}
+{"file": "v.kel", "mode": "diktor", "code": 0, "stdout": "1\n", "stderr": ""}
+{"file": "v.kel", "mode": "via-ir", "code": 0, "stdout": "1\n", "stderr": ""}
+{"file": "v.kel", "mode": "interp", "code": 0, "stdout": "1\n", "stderr": ""}
+{"file": "v.kel", "mode": "jit", "code": 0, "stdout": "1\n", "stderr": ""}
+{"file": "v.kel", "mode": "wasm", "code": 0, "stdout": "1\n", "stderr": ""}
+{"file": "variant.kel", "mode": "ast-rust", "code": 0, "stdout": "(dlet (binding a : (#V Int32) = (#V 42)))\n(exp\n (match a\n  (case (#V v) =>\n   (apply echoln (extend _item (apply show (extend _item v {})) {})))))\n", "stderr": ""}
+{"file": "variant.kel", "mode": "ast-diktor", "code": 0, "stdout": "(dlet (binding a : (#V Int32) = (#V 42)))\n(exp\n (match a\n  (case (#V v) =>\n   (apply echoln (extend _item (apply show (extend _item v {})) {})))))\n", "stderr": ""}
+{"file": "variant.kel", "mode": "diktor", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "variant.kel", "mode": "via-ir", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "variant.kel", "mode": "interp", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "variant.kel", "mode": "jit", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "variant.kel", "mode": "wasm", "code": 0, "stdout": "42\n", "stderr": ""}
+{"file": "variant_name.kel", "mode": "ast-rust", "code": 0, "stdout": "(dlet (binding u = {}))\n(dlet (binding a : (#V Int32) = (apply (#V u) (extend _item 42 {}))))\n(exp\n (match a\n  (case (#V v) =>\n   (apply echoln (extend _item (apply show (extend _item v {})) {})))))\n", "stderr": ""}
+{"file": "variant_name.kel", "mode": "ast-diktor", "code": 0, "stdout": "(dlet (binding u = {}))\n(dlet (binding a : (#V Int32) = (apply (#V u) (extend _item 42 {}))))\n(exp\n (match a\n  (case (#V v) =>\n   (apply echoln (extend _item (apply show (extend _item v {})) {})))))\n", "stderr": ""}
+{"file": "variant_name.kel", "mode": "diktor", "code": 1, "stdout": "", "stderr": "! variant_name.kel:2:20: 型エラー: 型が一致しません: #V | _R1 と _A => _B @ {Console, Blocking}\n"}
+{"file": "variant_name.kel", "mode": "via-ir", "code": 1, "stdout": "", "stderr": "! variant_name.kel:2:20: 型エラー: 型が一致しません: #V | _R1 と _A => _B @ {Console, Blocking}\n"}
+{"file": "variant_name.kel", "mode": "interp", "code": 1, "stdout": "", "stderr": "! variant_name.kel:2:20: 型エラー: 型が一致しません: #V | _R1 と _A => _B @ {Console, Blocking}\n"}
+{"file": "variant_name.kel", "mode": "jit", "code": 1, "stdout": "", "stderr": "! variant_name.kel:2:20: 型エラー: 型が一致しません: #V | _R1 と _A => _B @ {Console, Blocking}\n"}
+{"file": "variant_name.kel", "mode": "wasm", "code": 1, "stdout": "", "stderr": "! variant_name.kel:2:20: 型エラー: 型が一致しません: #V | _R1 と _A => _B @ {Console, Blocking}\n"}
+{"file": "xy.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = MkBox(_), y = Bad(_)} が漏れています\n"}
+{"file": "xy.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = MkBox(_), y = Bad(_)} が漏れています\n"}
+{"file": "xy.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = MkBox(_), y = Bad(_)} が漏れています\n"}
+{"file": "xy.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = MkBox(_), y = Bad(_)} が漏れています\n"}
+{"file": "xy.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = MkBox(_), y = Bad(_)} が漏れています\n"}
+{"file": "xy.kel", "mode": "strict-diktor", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = MkBox(_), y = Bad(_)} が漏れています\n"}
+{"file": "xy.kel", "mode": "strict-rust", "code": 1, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば {x = MkBox(_), y = Bad(_)} が漏れています\n"}
+{"file": "yx.kel", "mode": "diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "yx.kel", "mode": "via-ir", "code": 0, "stdout": "", "stderr": ""}
+{"file": "yx.kel", "mode": "interp", "code": 0, "stdout": "", "stderr": ""}
+{"file": "yx.kel", "mode": "jit", "code": 0, "stdout": "", "stderr": ""}
+{"file": "yx.kel", "mode": "wasm", "code": 0, "stdout": "", "stderr": ""}
+{"file": "yx.kel", "mode": "strict-diktor", "code": 0, "stdout": "", "stderr": ""}
+{"file": "yx.kel", "mode": "strict-rust", "code": 0, "stdout": "", "stderr": ""}

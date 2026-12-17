@@ -1,0 +1,2 @@
+type R: EffectRow = {Print}
+let a(): Unit @ Heap[{Print}] = ()

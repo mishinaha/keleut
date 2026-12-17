@@ -1,0 +1,692 @@
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:230 [kr-kw]: 期待出力との差分
+  $ diktor spec9.kel
+-  fired
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:387 [kr-kw]: 期待出力との差分
+  $ diktor valopen.kel
+-  p
+-  v
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:495 [kr-kw]: 期待出力との差分
+  $ diktor pubvalinit.kel
+-  init
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:545 [kr-kw]: 期待出力との差分
+  $ diktor recand.kel
+-  p
+-  g
+-  g
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:944 [kr-kw]: 期待出力との差分
+  $ diktor lamperform.kel
+-  x
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1052 [kr-kw]: 期待出力との差分
+  $ diktor noheadrun.kel
+-  b
+-  done
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1072 [kr-kw]: 期待出力との差分
+  $ diktor noheadif.kel
+-  p
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1554 [kr-kw]: 期待出力との差分
+  $ diktor reclosefn.kel
+-  n
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1565 [kr-kw]: 期待出力との差分
+  $ diktor reclosepat.kel
+-  1
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1578 [kr-kw]: 期待出力との差分
+  $ diktor instrowsub.kel
+-  p
+-  1
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1629 [kr-kw]: 期待出力との差分
+  $ diktor opprelude.kel; echo "exit: $?"
+-  a
+-  b
+-  c
+-  d
+-  3
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:230 [kr-kw]: ペア dk との差分
+  $ diktor spec9.kel
+-  fired
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:387 [kr-kw]: ペア dk との差分
+  $ diktor valopen.kel
+-  p
+-  v
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:495 [kr-kw]: ペア dk との差分
+  $ diktor pubvalinit.kel
+-  init
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:545 [kr-kw]: ペア dk との差分
+  $ diktor recand.kel
+-  p
+-  g
+-  g
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:944 [kr-kw]: ペア dk との差分
+  $ diktor lamperform.kel
+-  x
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1052 [kr-kw]: ペア dk との差分
+  $ diktor noheadrun.kel
+-  b
+-  done
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1072 [kr-kw]: ペア dk との差分
+  $ diktor noheadif.kel
+-  p
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1554 [kr-kw]: ペア dk との差分
+  $ diktor reclosefn.kel
+-  n
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1565 [kr-kw]: ペア dk との差分
+  $ diktor reclosepat.kel
+-  1
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1578 [kr-kw]: ペア dk との差分
+  $ diktor instrowsub.kel
+-  p
+-  1
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1629 [kr-kw]: ペア dk との差分
+  $ diktor opprelude.kel; echo "exit: $?"
+-  a
+-  b
+-  c
+-  d
+-  3
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/arity.t:157 [kr-kw]: 期待出力との差分
+  $ diktor ok.kel
+-  9
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/arity.t:157 [kr-kw]: ペア dk との差分
+  $ diktor ok.kel
+-  9
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/blocking_top.t:10 [kr-kw]: 期待出力との差分
+  $ diktor btop.kel
+-  4.0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/blocking_top.t:10 [kr-kw]: ペア dk との差分
+  $ diktor btop.kel
+-  4.0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:20 [kr-kw]: 期待出力との差分
+  $ diktor bshowweak.kel
+-  1
+-  2
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:61 [kr-kw]: 期待出力との差分
+  $ diktor barrlen.kel
+-  3
+-  3
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:81 [kr-kw]: 期待出力との差分
+  $ diktor brefget.kel
+-  k
+-  m
+-  2
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:106 [kr-kw]: 期待出力との差分
+  $ diktor bopweak.kel
+-  11
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:143 [kr-kw]: 期待出力との差分
+  $ diktor stdop.kel
+-  b
+-  true1
+-  a
+-  11
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:20 [kr-kw]: ペア dk との差分
+  $ diktor bshowweak.kel
+-  1
+-  2
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:61 [kr-kw]: ペア dk との差分
+  $ diktor barrlen.kel
+-  3
+-  3
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:81 [kr-kw]: ペア dk との差分
+  $ diktor brefget.kel
+-  k
+-  m
+-  2
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:106 [kr-kw]: ペア dk との差分
+  $ diktor bopweak.kel
+-  11
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:143 [kr-kw]: ペア dk との差分
+  $ diktor stdop.kel
+-  b
+-  true1
+-  a
+-  11
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:136 [kr-kw]: 期待出力との差分
+  $ diktor --no-prelude bs11.kel; echo "exit: $?"
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:181 [kr-kw]: 期待出力との差分
+  $ diktor --prelude bspre2.kel bsuse2.kel; echo "exit: $?"
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:293 [kr-kw]: 期待出力との差分
+  $ diktor --prelude bscon6.kel bsuse4.kel
+-  ok
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:136 [kr-kw]: ペア dk との差分
+  $ diktor --no-prelude bs11.kel; echo "exit: $?"
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:181 [kr-kw]: ペア dk との差分
+  $ diktor --prelude bspre2.kel bsuse2.kel; echo "exit: $?"
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:293 [kr-kw]: ペア dk との差分
+  $ diktor --prelude bscon6.kel bsuse4.kel
+-  ok
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:195 [kr-kw]: 期待出力との差分
+  $ diktor clsrow3.kel
+-  n
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:284 [kr-kw]: 期待出力との差分
+  $ diktor pshow.kel
+-  [1, 2, 3]
+-  [1]
+-  []
+-  Some(1)
+-  None
+-  [Some(1), None]
+-  [a, b]
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:306 [kr-kw]: 期待出力との差分
+  $ diktor pshowsplit.kel
+-  []
+-  [1]
+-  [1, 2]
+-  [1, 2, 3]
+-  [1, 2, 3, 4]
+-  [1, 2, 3, 4, 5]
+-  [1, 2, 3, 4, 5, 6]
+-  [1, 2, 3, 4, 5, 6, 7]
+-  [1, 2, 3, 4, 5, 6, 7, 8]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+-  [[1, 2, 3], [], [1, 2, 3, 4, 5]]
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:392 [kr-kw]: 期待出力との差分
+  $ diktor --prelude pshowpre.kel pshowuse.kel
+-  <7>
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:195 [kr-kw]: ペア dk との差分
+  $ diktor clsrow3.kel
+-  n
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:284 [kr-kw]: ペア dk との差分
+  $ diktor pshow.kel
+-  [1, 2, 3]
+-  [1]
+-  []
+-  Some(1)
+-  None
+-  [Some(1), None]
+-  [a, b]
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:306 [kr-kw]: ペア dk との差分
+  $ diktor pshowsplit.kel
+-  []
+-  [1]
+-  [1, 2]
+-  [1, 2, 3]
+-  [1, 2, 3, 4]
+-  [1, 2, 3, 4, 5]
+-  [1, 2, 3, 4, 5, 6]
+-  [1, 2, 3, 4, 5, 6, 7]
+-  [1, 2, 3, 4, 5, 6, 7, 8]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+-  [[1, 2, 3], [], [1, 2, 3, 4, 5]]
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:392 [kr-kw]: ペア dk との差分
+  $ diktor --prelude pshowpre.kel pshowuse.kel
+-  <7>
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:279 [kr-kw]: 期待出力との差分
+  $ diktor k30okhk.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:288 [kr-kw]: 期待出力との差分
+  $ diktor k31okregion.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:296 [kr-kw]: 期待出力との差分
+  $ diktor k32okpremise.kel; echo "exit: $?"
+-  w
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:305 [kr-kw]: 期待出力との差分
+  $ diktor k33okpremisehk.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:312 [kr-kw]: 期待出力との差分
+  $ diktor k34okmixed.kel; echo "exit: $?"
+-  a1
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:279 [kr-kw]: ペア dk との差分
+  $ diktor k30okhk.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:288 [kr-kw]: ペア dk との差分
+  $ diktor k31okregion.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:296 [kr-kw]: ペア dk との差分
+  $ diktor k32okpremise.kel; echo "exit: $?"
+-  w
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:305 [kr-kw]: ペア dk との差分
+  $ diktor k33okpremisehk.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:312 [kr-kw]: ペア dk との差分
+  $ diktor k34okmixed.kel; echo "exit: $?"
+-  a1
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/ctor_qual.t:19 [kr-kw]: 期待出力との差分
+  $ diktor cq1.kel; echo "exit: $?"
+-  70
+-  3
+-  b
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/ctor_qual.t:44 [kr-kw]: 期待出力との差分
+  $ (cd cq && diktor main.kel); echo "exit: $?"
+-  truefalse
+-  1
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/ctor_qual.t:19 [kr-kw]: ペア dk との差分
+  $ diktor cq1.kel; echo "exit: $?"
+-  70
+-  3
+-  b
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/ctor_qual.t:44 [kr-kw]: ペア dk との差分
+  $ (cd cq && diktor main.kel); echo "exit: $?"
+-  truefalse
+-  1
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/conformance/bytes/bytes.t:106 [kr-ki]: 期待出力との差分
+  $ python3 sock.py unix-stream keleut run hello.kel
+-  keleut: 標準出力に書き出せません: Transport endpoint is not connected
+-  74
++  Traceback (most recent call last):
++    File "$TESTCASE_ROOT/sock.py", line 3, in <module>
++      s = socket.socket(*kinds[sys.argv[1]])
++          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++    File "<python>/lib/python3.12/socket.py", line 233, in __init__
++      _socket.socket.__init__(self, family, type, proto, fileno)
++  PermissionError: [Errno 1] Operation not permitted
++  [1]
+差分: <work>/keleut/rustkeleut/conformance/bytes/bytes.t:106 [kr-kj]: 期待出力との差分
+  $ python3 sock.py unix-stream keleut run hello.kel
+-  keleut: 標準出力に書き出せません: Transport endpoint is not connected
+-  74
++  Traceback (most recent call last):
++    File "$TESTCASE_ROOT/sock.py", line 3, in <module>
++      s = socket.socket(*kinds[sys.argv[1]])
++          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++    File "<python>/lib/python3.12/socket.py", line 233, in __init__
++      _socket.socket.__init__(self, family, type, proto, fileno)
++  PermissionError: [Errno 1] Operation not permitted
++  [1]
+差分: <work>/keleut/rustkeleut/conformance/bytes/bytes.t:106 [kr-kw]: 期待出力との差分
+  $ python3 sock.py unix-stream keleut run hello.kel
+-  keleut: 標準出力に書き出せません: Transport endpoint is not connected
+-  74
++  Traceback (most recent call last):
++    File "$TESTCASE_ROOT/sock.py", line 3, in <module>
++      s = socket.socket(*kinds[sys.argv[1]])
++          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++    File "<python>/lib/python3.12/socket.py", line 233, in __init__
++      _socket.socket.__init__(self, family, type, proto, fileno)
++  PermissionError: [Errno 1] Operation not permitted
++  [1]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:230 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor spec9.kel
+-  fired
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:387 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor valopen.kel
+-  p
+-  v
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:495 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor pubvalinit.kel
+-  init
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:545 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor recand.kel
+-  p
+-  g
+-  g
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:944 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor lamperform.kel
+-  x
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1052 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor noheadrun.kel
+-  b
+-  done
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1072 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor noheadif.kel
+-  p
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1554 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor reclosefn.kel
+-  n
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1565 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor reclosepat.kel
+-  1
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1578 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor instrowsub.kel
+-  p
+-  1
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/annot_rows.t:1629 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor opprelude.kel; echo "exit: $?"
+-  a
+-  b
+-  c
+-  d
+-  3
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/arity.t:157 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor ok.kel
+-  9
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/blocking_top.t:10 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor btop.kel
+-  4.0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:20 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor bshowweak.kel
+-  1
+-  2
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:61 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor barrlen.kel
+-  3
+-  3
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:81 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor brefget.kel
+-  k
+-  m
+-  2
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:106 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor bopweak.kel
+-  11
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_rows.t:143 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor stdop.kel
+-  b
+-  true1
+-  a
+-  11
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:136 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor --no-prelude bs11.kel; echo "exit: $?"
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:181 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor --prelude bspre2.kel bsuse2.kel; echo "exit: $?"
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/builtin_sig.t:293 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor --prelude bscon6.kel bsuse4.kel
+-  ok
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:195 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor clsrow3.kel
+-  n
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:284 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor pshow.kel
+-  [1, 2, 3]
+-  [1]
+-  []
+-  Some(1)
+-  None
+-  [Some(1), None]
+-  [a, b]
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:306 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor pshowsplit.kel
+-  []
+-  [1]
+-  [1, 2]
+-  [1, 2, 3]
+-  [1, 2, 3, 4]
+-  [1, 2, 3, 4, 5]
+-  [1, 2, 3, 4, 5, 6]
+-  [1, 2, 3, 4, 5, 6, 7]
+-  [1, 2, 3, 4, 5, 6, 7, 8]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+-  [[1, 2, 3], [], [1, 2, 3, 4, 5]]
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/classes.t:392 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor --prelude pshowpre.kel pshowuse.kel
+-  <7>
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  [70]
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:279 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor k30okhk.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:288 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor k31okregion.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:296 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor k32okpremise.kel; echo "exit: $?"
+-  w
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:305 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor k33okpremisehk.kel; echo "exit: $?"
+-  ok
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/constraint_kind.t:312 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor k34okmixed.kel; echo "exit: $?"
+-  a1
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/ctor_qual.t:19 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ diktor cq1.kel; echo "exit: $?"
+-  70
+-  3
+-  b
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+差分: <work>/keleut/rustkeleut/../diktor/test/ctor_qual.t:44 [kr-kw]: バックエンドのペア kr-ki との差分(バックエンドの間は既知の差分に関係なく一致しなければならない)
+  $ (cd cq && diktor main.kel); echo "exit: $?"
+-  truefalse
+-  1
+-  exit: 0
++  keleut: 内部エラー: Node 26.9.0 以上が必要です(この Node は 24.24.0)
++  exit: 70
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:36 [kr-kj]: --backend interp を取り除いて jit で実行した
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:52 [kr-kj]: --backend interp を取り除いて jit で実行した
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:115 [kr-kj]: --backend interp を取り除いて jit で実行した
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:128 [kr-kj]: --backend interp を取り除いて jit で実行した
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:139 [kr-kj]: --backend interp を取り除いて jit で実行した
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:36 [kr-kw]: --backend interp がペアの wasm より優先された
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:52 [kr-kw]: --backend interp がペアの wasm より優先された
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:115 [kr-kw]: --backend interp がペアの wasm より優先された
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:128 [kr-kw]: --backend interp がペアの wasm より優先された
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/gc/gc.t:139 [kr-kw]: --backend interp がペアの wasm より優先された
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/oom/shape.t:31 [kr-kj]: --backend interp を取り除いて jit で実行した
+ペアのバックエンドの上書き: <work>/keleut/rustkeleut/conformance/oom/shape.t:31 [kr-kw]: --backend interp がペアの wasm より優先された
+kconform: ペア dk,dk-ir,kf,kr-ki,kr-kj,kr-kw,x-ir(基準 dk)、1561 個のテスト、6081 個のコマンド(期待出力と比較した 32347 個)、差分 99 件、既知の差分 276 件、失敗 0 件
+kconform: 正規化の前の期待出力との不一致 212 件、shim の呼び出し 44192 回、diktor を含むコマンド 24584 個のうち shim を通らないもの 0 個、使われなかった既知の差分 23 件

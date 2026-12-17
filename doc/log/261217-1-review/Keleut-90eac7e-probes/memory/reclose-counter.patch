@@ -1,0 +1,37 @@
+--- a/rustkeleut/crates/keleut-front/src/lib.rs
++++ b/rustkeleut/crates/keleut-front/src/lib.rs
+@@ -165,3 +165,21 @@
+         );
+     }
+ }
++use std::sync::atomic::{AtomicBool,AtomicU64,Ordering};
++pub static COUNTER:AtomicU64=AtomicU64::new(0);
++pub static FLIP:AtomicBool=AtomicBool::new(false);
++fn main() {
++ use types::check::*;
++ let lim=check_limits(DEFAULT_MAX_NEST,None).unwrap();
++ let files=std::env::args().skip(1).collect::<Vec<_>>();
++ for filename in files {
++   for flip in [false,true] {
++     FLIP.store(flip,Ordering::Relaxed);
++     COUNTER.store(0,Ordering::Relaxed);
++     let opts=CheckOptions{no_prelude:false,prelude:None,files:vec![filename.clone()], import_path:vec![],max_nest:lim.max_nest};
++     let out=on_check_stack(lim,||check_files(&opts,&mut types::load::StdFs)).unwrap().unwrap();
++     assert!(out.error.is_none()&&out.panic.is_none());
++     println!("{} reverse={} nodes={} sizeof={}",filename,flip,COUNTER.load(Ordering::Relaxed),std::mem::size_of::<types::TyNode>());
++   }
++ }
++}
+--- a/rustkeleut/crates/keleut-front/src/types/elab.rs
++++ b/rustkeleut/crates/keleut-front/src/types/elab.rs
+@@ -440,7 +440,10 @@
+             {
+                 let opened = self.opened_rows.clone();
+                 let mut found = false;
++                let mut opened = opened;
++                if crate::FLIP.load(std::sync::atomic::Ordering::Relaxed) { opened.reverse(); }
+                 for rv in opened {
++                    crate::COUNTER.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+                     let t = self.tvar(rv);
+                     let t = self.repr(t);
+                     if self.var_cell(t) == Some(r) {
