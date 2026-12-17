@@ -1,0 +1,7 @@
+newtype N1[E] = MkN1(N1[{Print extends E}], () => {} @ E) | End
+let f1(x: N1[{}]) = x match { case End => 1 }
+newtype N3[E] = MkN3(N3[{Print extends E}], () => {} @ E)
+let f3(MkN3(_, y): N3[{}]) = 1
+newtype N7[E] = MkN7(M7[{Print extends E}], () => {} @ E)
+newtype M7[E] = MkM7(N7[E], () => {} @ E)
+let f7(MkN7(_, _): N7[{}]) = 1

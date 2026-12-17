@@ -1446,6 +1446,8 @@ uninhabited_pattern/0003-elim.kel	uninhabited_pattern.t:58
 uninhabited_pattern/0004-keep.kel	uninhabited_pattern.t:77	--no-prelude
 uninhabited_pattern/0005-rec.kel	uninhabited_pattern.t:106	--no-prelude
 uninhabited_pattern/0006-valued.kel	uninhabited_pattern.t:131	
+uninhabited_pattern/0007-nested.kel	uninhabited_pattern.t:170	
+uninhabited_pattern/0008-growrow.kel	uninhabited_pattern.t:197	
 verify_fixes/0001-rowvar.kel	verify_fixes.t:6	
 verify_fixes/0002-vr.kel	verify_fixes.t:28	
 verify_fixes/0003-vrgen.kel	verify_fixes.t:45	

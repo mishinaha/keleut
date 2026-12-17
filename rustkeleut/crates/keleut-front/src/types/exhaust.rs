@@ -1,11 +1,29 @@
 //! 網羅性と到達不能の検査である(Diktor の exhaust.ml、第10章に当たる)。
 //! 判定には Maranget の usefulness のアルゴリズムを使う。
 
-use super::fx::HashMap;
-use super::{Fail, Oid, R, Resolved, TVar, Tc, Ty, TyNode, bug, guard};
+use super::fx::{HashMap, HashSet};
+use super::{Fail, KView, Oid, R, Resolved, TVar, Tc, Ty, TyNode, bug, guard};
 use crate::ast::{Number, Pat, PatKind};
 use crate::escape::ocaml_escaped;
+use std::collections::BTreeMap;
 use std::rc::Rc;
+
+/// 型が値を持つかどうかの 1 回の判定で調べる、データ型の延べ数の上限である。
+/// Diktor の `max_steps` と同じ値にする。違う値にすると、2 つの実装で警告の有無が変わることがある。
+const MAX_STEPS: usize = 10000;
+
+/// 型が値を持つかどうかの判定の状態である([`Tc::inhabited`])。
+#[derive(Default)]
+struct Inhabited {
+    /// 値を持たないと分かったデータ型のキー。入っていない型は値を持つと仮定する。
+    empty: HashSet<String>,
+    /// いまの巡で調べたデータ型のキー。
+    visited: HashSet<String>,
+    /// いまの巡で `empty` に追加したかどうか。
+    changed: bool,
+    /// 調べたデータ型の延べ数。
+    steps: usize,
+}
 
 /// パターンのリテラルである。
 /// バリアントは Diktor の `lit` と同じ順に宣言する。
@@ -740,62 +758,152 @@ impl Tc {
         Ok(())
     }
 
+    /// 型が値を持てば真を返す(Diktor の `inhabited` に対応する)。
+    ///
+    /// データ型の型引数が値の有無に関わるのは、その引数の型が値を持つかどうかだけなので、
+    /// 型引数を `Unit` か `Never` に縮めた型([`Tc::shrink_arg`])ごとに答えを記録する。
+    /// はじめはどの型も値を持つと仮定し、答えが変わらなくなるまで調べ直す。
+    /// 調べる型の延べ数が [`MAX_STEPS`] を超えたら、粗い規則([`Tc::inhabited_coarse`])で判定し直す。
+    /// 調べる順序と数え方は Diktor と同じなので、どちらの規則で答えるかも一致する。
     fn inhabited(&mut self, ty: Ty) -> R<bool> {
-        let mut memo = HashMap::default();
-        self.inhabited_go(&mut memo, &[], ty)
+        let mut st = Inhabited::default();
+        loop {
+            st.changed = false;
+            st.visited.clear();
+            let r = self.inhabited_go(&mut st, ty)?;
+            if st.steps > MAX_STEPS {
+                return self.inhabited_coarse(&mut HashMap::default(), &[], ty);
+            }
+            if !st.changed {
+                return Ok(r);
+            }
+        }
     }
 
-    fn inhabited_go(&mut self, memo: &mut HashMap<String, bool>, seen: &[Oid], ty: Ty) -> R<bool> {
+    fn inhabited_go(&mut self, st: &mut Inhabited, ty: Ty) -> R<bool> {
+        guard()?;
+        if st.steps > MAX_STEPS {
+            return Ok(true);
+        }
+        let ty = self.repr(ty);
+        match self.node(ty) {
+            TyNode::Con(n, args) if self.d.datas.contains_key(&n) => {
+                let mut small = Vec::new();
+                for a in args.iter() {
+                    small.push(self.shrink_arg(st, *a)?);
+                }
+                let ty = self.con(n, small);
+                let mut k = String::new();
+                self.ty_key(ty, &mut k)?;
+                if !st.visited.contains(&k) && !st.empty.contains(&k) {
+                    st.steps += 1;
+                    if st.steps > MAX_STEPS {
+                        return Ok(true);
+                    }
+                    st.visited.insert(k.clone());
+                    if !self.has_value(ty, &mut |tc, t| tc.inhabited_go(st, t))? {
+                        st.empty.insert(k.clone());
+                        st.changed = true;
+                    }
+                }
+                Ok(!st.empty.contains(&k))
+            }
+            _ => self.has_value(ty, &mut |tc, t| tc.inhabited_go(st, t)),
+        }
+    }
+
+    /// 型引数を、値の有無だけを残した型に置き換える。
+    ///
+    /// 型構成子を取る引数と、行の末尾の行変数は、そのまま残す。
+    /// 行の引数では、各フィールドの型を置き換えて、ラベルの順に並べる。
+    /// 同じラベルの重なりは、最初のフィールドと、残りに値を持たない型があるかどうかだけを残す。
+    /// レコードはすべてのフィールドが、ヴァリアントはラベルごとの最初のペイロードが、値の有無を決めるからである。
+    fn shrink_arg(&mut self, st: &mut Inhabited, a: Ty) -> R<Ty> {
+        let a = self.repr(a);
+        let k = self.kind_of(a)?;
+        match self.kview(k) {
+            KView::Arrow(..) => Ok(a),
+            KView::Row => {
+                let (fields, tail) = self.row_fields(a);
+                let mut by_label: BTreeMap<Oid, (bool, bool)> = BTreeMap::new();
+                for (l, f) in fields {
+                    let v = self.inhabited_go(st, f)?;
+                    by_label
+                        .entry(l)
+                        .and_modify(|(_, rest)| *rest &= v)
+                        .or_insert((v, true));
+                }
+                let (unit, never) = (self.t_unit, self.t_never);
+                let mut row = self.repr(tail);
+                for (l, (first, rest)) in by_label.into_iter().rev() {
+                    if !rest {
+                        row = self.extend(l, never, row);
+                    }
+                    row = self.extend(l, if first { unit } else { never }, row);
+                }
+                Ok(row)
+            }
+            _ => Ok(if self.inhabited_go(st, a)? {
+                self.t_unit
+            } else {
+                self.t_never
+            }),
+        }
+    }
+
+    /// 粗い規則で、型が値を持てば真を返す(Diktor の `inhabited_coarse` に対応する)。
+    ///
+    /// `seen` は、たどっている途中のデータ型の名前である。同じ名前に戻ったら、値を持つとみなして打ち切る。
+    /// `memo` は、調べ終えたデータ型の結果を、型引数まで含めたキーで記録する。
+    fn inhabited_coarse(
+        &mut self,
+        memo: &mut HashMap<String, bool>,
+        seen: &[Oid],
+        ty: Ty,
+    ) -> R<bool> {
         guard()?;
         let ty = self.repr(ty);
         match self.node(ty) {
             TyNode::Con(n, _) if self.d.datas.contains_key(&n) => {
                 let mut k = String::new();
                 self.ty_key(ty, &mut k)?;
-                match memo.get(&k) {
-                    Some(r) => Ok(*r),
-                    None => {
-                        if seen.contains(&n) {
-                            Ok(true)
-                        } else {
-                            let mut s2 = vec![n];
-                            s2.extend_from_slice(seen);
-                            let r = self.inhabited_expand(memo, &s2, ty)?;
-                            memo.insert(k, r);
-                            Ok(r)
-                        }
-                    }
+                if let Some(r) = memo.get(&k) {
+                    return Ok(*r);
                 }
+                if seen.contains(&n) {
+                    return Ok(true);
+                }
+                let mut s2 = vec![n];
+                s2.extend_from_slice(seen);
+                let r = self.has_value(ty, &mut |tc, t| tc.inhabited_coarse(memo, &s2, t))?;
+                memo.insert(k, r);
+                Ok(r)
             }
-            _ => self.inhabited_expand(memo, seen, ty),
+            _ => self.has_value(ty, &mut |tc, t| tc.inhabited_coarse(memo, seen, t)),
         }
     }
 
-    fn inhabited_expand(
-        &mut self,
-        memo: &mut HashMap<String, bool>,
-        seen: &[Oid],
-        ty: Ty,
-    ) -> R<bool> {
-        match self.complete_sig(ty) {
-            None => Ok(true),
-            Some(cs) => {
-                for c in cs {
-                    let subs = self.sub_types(&c, ty)?;
-                    let mut all = true;
-                    for s in subs {
-                        if !self.inhabited_go(memo, seen, s)? {
-                            all = false;
-                            break;
-                        }
-                    }
-                    if all {
-                        return Ok(true);
-                    }
+    /// 型が値を持つかどうかを、型の構造に従って調べる(Diktor の `has_value` に対応する)。
+    ///
+    /// 完全シグネチャのどれかのコンストラクタについて、引数の型がすべて値を持てば、その型は値を持つ。
+    /// 引数の型は `data` で調べる。
+    fn has_value(&mut self, ty: Ty, data: &mut dyn FnMut(&mut Tc, Ty) -> R<bool>) -> R<bool> {
+        let Some(cs) = self.complete_sig(ty) else {
+            return Ok(true);
+        };
+        for c in cs {
+            let mut all = true;
+            for s in self.sub_types(&c, ty)? {
+                if !data(self, s)? {
+                    all = false;
+                    break;
                 }
-                Ok(false)
+            }
+            if all {
+                return Ok(true);
             }
         }
+        Ok(false)
     }
 
     fn check_entry(&mut self, e: &Entry) -> R<Vec<String>> {
