@@ -1818,11 +1818,30 @@ fn 引数と辞書が多すぎる呼び出しは実行の前に_70_になる() {
             vec!["3"; n].join(", ")
         )
     };
+    let perform = |n: usize| {
+        format!(
+            "effect E = {{ op: ({}) => Int32 }}\nlet r = perform E.op({}) handle {{ case E.op({}) => resume(a{}) }}\necholn(show(r))\n",
+            vec!["Int32"; n].join(", "),
+            vec!["3"; n].join(", "),
+            (0..n)
+                .map(|i| format!("a{i}"))
+                .collect::<Vec<_>>()
+                .join(", "),
+            n - 1
+        )
+    };
     for (name, src, want) in [
         ("args1032", call(1032), Ok("start\n3\n")),
         (
             "args1033",
             call(1033),
+            Err("引数が 1033 個の呼び出しは扱えません(上限は 1032 個)"),
+        ),
+        // 操作節の関数は、内部の引数を 2 個足して数える。
+        ("perform1030", perform(1030), Ok("3\n")),
+        (
+            "perform1031",
+            perform(1031),
             Err("引数が 1033 個の呼び出しは扱えません(上限は 1032 個)"),
         ),
         ("own996", own_dicts_src(996, 1, 3), Ok("3\n")),
