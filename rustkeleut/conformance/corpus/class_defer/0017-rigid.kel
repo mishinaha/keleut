@@ -1,0 +1,1 @@
+let f[R](p: {x: Int32 extends R}): Boolean = p == p

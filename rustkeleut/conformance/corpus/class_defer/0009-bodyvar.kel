@@ -1,0 +1,28 @@
+let f(c) = {
+  let g() = {y = 1 extends c} == {y = 1 extends c}
+  let b: {x: Int32} = c
+  g()
+}
+echoln(show(f({x = 1})))
+let f2(c) = {
+  let g() = { let z = 1; let _ = {y = z extends c} == {y = z extends c}; z }
+  let b: {x: Int32} = c
+  g()
+}
+echoln(show(f2({x = 1})))
+newtype P[A] = MkP(Int32)
+type instance[A] Eq[P[_]] { let eq(p, q) = { let MkP(m) = p; let MkP(n) = q; m == n } }
+let f3(c) = {
+  let g() = {y = MkP(1) extends c} == {y = MkP(2) extends c}
+  let b: {x: Int32} = c
+  g()
+}
+echoln(show(f3({x = 1})))
+type class Fu[F[_]] { val mp[A, B]: (F[A], (A) => B) => F[B] }
+type instance Fu[Option[_]] { let mp(x, f) = x match { case Some(a) => Some(f(a)) case None => None } }
+let f4(x) = {
+  let g() = mp(x, fn(i) => 1) == mp(x, fn(i) => 2)
+  let _: Option[String] = x
+  g()
+}
+echoln(show(f4(Some("a"))))

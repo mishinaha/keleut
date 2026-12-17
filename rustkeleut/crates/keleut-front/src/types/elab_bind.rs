@@ -1,6 +1,7 @@
 //! 束縛と再帰群を精緻化する(Diktor の `elab.ml` の §11.28〜§11.30 に対応する)。
 
 use super::elab::{GroupRec, has_sub, irrefutable_pat, is_value, outer_eff_written};
+use super::unify::Deferral;
 use super::{
     Cell, DictInfo, Env, Evidence, Fail, GRef, Hole, Oid, R, TVar, Tc, Ty, TyNode, at, guard, terr,
 };
@@ -78,8 +79,9 @@ impl Tc {
         b: &LetBinding,
     ) -> R<Env> {
         guard()?;
+        let mark = self.deferred_mark();
         let r = self.elab_binding_inner(expected_params, env, level, eff, b);
-        at(b.meta.span, r)
+        self.at_from(mark, b.meta.span, r)
     }
 
     fn elab_binding_inner(
@@ -104,6 +106,7 @@ impl Tc {
         let lvl = level + 1;
         let mark = self.class_mark();
         let hmark = self.hole_mark();
+        let dmark = self.deferred_mark();
         let rigids = self.make_rigids(None, lvl, &b.tparams)?;
         let env_ty = env.with_types(&rigids);
         let fn_ty = match &b.params {
@@ -178,11 +181,17 @@ impl Tc {
                 for w in ws {
                     self.warn(w);
                 }
+                // 保留した制約は、型を決める処理(`ex_drain` と `reclose_opened_tail`)がすべて済んだ後で、
+                // 穴を解く `finish_binding_dicts` より前に調べ直す。
+                // 一般化しない束縛では、判定が型変数に付けた制約も `lower_levels` の対象にする。
                 if gen_ {
+                    let keep = self.outside(level, &[fn_ty])?;
+                    self.settle_deferred(keep, dmark)?;
                     self.check_ambiguity(false, level, &[fn_ty])?;
                     self.generalize(level, fn_ty)?;
                 } else {
                     self.reclose_opened_tail(lvl, fn_ty)?;
+                    self.settle_deferred(Deferral::Always, dmark)?;
                     self.lower_levels(mark, level, fn_ty)?;
                 }
                 self.release_rigids(&rigids)?;
@@ -205,6 +214,8 @@ impl Tc {
                 for w in ws {
                     self.warn(w);
                 }
+                self.settle_deferred(Deferral::Always, dmark)?;
+                self.lower_levels(mark, level, fn_ty)?;
                 self.release_rigids(&rigids)?;
                 self.check_tparam_kinds(&rigids)?;
                 self.finish_binding_dicts(b.meta.id, false, &rigids, hmark, fn_ty)?;
@@ -389,6 +400,7 @@ impl Tc {
         bs: &[LetBinding],
     ) -> R<Env> {
         guard()?;
+        let dmark = self.deferred_mark();
         // 再帰群の束縛は同時に束縛するので、同じ名前を 2 回束縛できない。位置は、2 回目の束縛の名前にする。
         for (k, b) in bs.iter().enumerate() {
             if let PatKind::Var(x) = &b.name.kind
@@ -507,6 +519,7 @@ impl Tc {
                 let pre = names[i].1;
                 let (sig_eff, sig_vty) = sigs[i];
                 let rigids = &tps[i];
+                let amark = self.deferred_mark();
                 let r = (|| -> R<()> {
                     self.group_stack[gidx].g_cur = Some(b.meta.id);
                     let pv = pre_vars
@@ -636,7 +649,7 @@ impl Tc {
                     group_rigids = shared;
                     Ok(())
                 })();
-                let r = at(b.meta.span, r);
+                let r = self.at_from(amark, b.meta.span, r);
                 match r {
                     Err(Fail::TypeAt(loc, msg)) if clash(&msg) => {
                         let note = self.group_note(
@@ -673,6 +686,9 @@ impl Tc {
         for w in ws {
             self.warn(w);
         }
+        // 保留した制約も、再帰群の全体について一度に調べる。
+        let keep = self.outside(level, &tys)?;
+        self.settle_deferred(keep, dmark)?;
         self.check_ambiguity(false, level, &tys)?;
         for t in &tys {
             self.generalize(level, *t)?;

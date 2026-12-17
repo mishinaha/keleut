@@ -1,0 +1,19 @@
+let id[A](x: A): A = x
+let fe[E](r: #A(Int32) | E, g: () => Unit @ E): () => Unit @ E = g
+let pure_(): Unit @ {} = ()
+let f() = {
+  let _ = {
+    let v = id(#A(1))
+    let s = v == v
+    echoln(show(s))
+    fe(v, pure_)
+  }
+  let k = {
+    let v = id(#A(1))
+    let s = v == v
+    echoln(show(s))
+    fe(v, pure_)
+  }
+  k()
+}
+f()

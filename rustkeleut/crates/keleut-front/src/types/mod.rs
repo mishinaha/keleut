@@ -337,6 +337,13 @@ pub struct Tc {
     class_seq: i64,
     pub(crate) literal_origins: Vec<(Cell, Oid, Span)>,
     pub(crate) holes: Vec<(i64, HoleId)>,
+    /// 判定を保留した制約。通し番号の小さい順に並ぶ([`Tc::settle_deferred`])。
+    deferred: Vec<unify::Deferred>,
+    /// `deferred` のうち、まだ位置の付いていない要求の通し番号。小さい順に並ぶ。
+    unlocated: Vec<i64>,
+    deferred_seq: i64,
+    /// まだ決まらない型への制約を保留してよい範囲。
+    pub(crate) deferral: unify::Deferral,
     pub(crate) decl_hole_floor: Oid,
     pub(crate) premise_origins: HashMap<DKey, (Ty, Oid)>,
     hole_seq: i64,
@@ -424,6 +431,10 @@ impl Tc {
             class_seq: 0,
             literal_origins: Vec::new(),
             holes: Vec::new(),
+            deferred: Vec::new(),
+            unlocated: Vec::new(),
+            deferred_seq: 0,
+            deferral: unify::Deferral::Never,
             decl_hole_floor: 0,
             premise_origins: HashMap::default(),
             hole_seq: 0,

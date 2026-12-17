@@ -1,0 +1,4 @@
+let f() = {
+  let g[T](k: T): Boolean = #A(k) == #A(k)
+  g(1)
+}

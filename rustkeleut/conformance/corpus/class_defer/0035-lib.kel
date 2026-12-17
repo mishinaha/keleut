@@ -1,0 +1,1 @@
+pub let is_red(c: #Red | #Blue): Boolean = #Red == c

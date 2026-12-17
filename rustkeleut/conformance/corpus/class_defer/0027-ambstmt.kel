@@ -1,0 +1,8 @@
+let id[A](x: A): A = x
+{
+  let v = id(#A(id(None)))
+  let s = v == v
+  v match { case #A(_) => 1 }
+  s
+}
+let z = 1

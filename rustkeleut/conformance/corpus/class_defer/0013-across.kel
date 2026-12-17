@@ -1,0 +1,4 @@
+let id[T](x: T): T = x
+let o = id(#A)
+let e = o == o
+let d: #A = o

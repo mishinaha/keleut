@@ -1,0 +1,21 @@
+let rec f(c) = c == #Red
+and g(x: #Red | #Blue): Boolean = f(x)
+echoln(show(g(#Red)) + " " + show(g(#Blue)))
+type class C[A] { val m: (A) => Boolean }
+newtype Z = Z(#A | #B)
+type instance C[Z] { let m(z) = { let Z(v) = z; let r = #A == v; r } }
+echoln(show(m(Z(#A))) + " " + show(m(Z(#B))))
+let id[T](x: T): T = x
+let p(c: #A | #B) = {
+  let (x, y) = (#A == c, c == #B)
+  let _ = #A == c
+  (x, y)
+}
+let (p1, p2) = p(#A)
+echoln(show(p1) + " " + show(p2))
+let k[A, E](f: (Int32) => A @ E): A @ E = f(1)
+with n = k()
+let o = id(#A)
+let e = o == o
+let d: #A = o
+echoln(show(e))

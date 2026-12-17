@@ -1,0 +1,28 @@
+let id[T](x: T): T = x
+let f(a) = {
+  let w = a.x
+  a == a
+  let b: {x: Int32, y: Int32} = a
+  w
+}
+echoln(show(f({x = 1, y = 2})))
+let g(v) = {
+  let same = v == #A
+  let w: #A | #B = v
+  same
+}
+echoln(show(g(#A)) + " " + show(g(#B)))
+let h() = {
+  let o = id(#A)
+  let e = { let k = fn() => o == o; k() }
+  let d: #A = o
+  e
+}
+echoln(show(h()))
+let i(v: #A | #B) = {
+  let x = fn() => v
+  let y = x()
+  let e = (#A == v)
+  e
+}
+echoln(show(i(#A)) + " " + show(i(#B)))

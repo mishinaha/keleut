@@ -29,6 +29,7 @@ use super::decls::{ROOT_UNIT, STD_UNIT};
 use super::elab::{is_value, pat_var_names};
 use super::emit::{ProgramMark, ReplUnit, ReplWriter, UnitSrc, WriterMark};
 use super::fx::HashMap;
+use super::unify::Deferral;
 use super::{DKey, Emit, Env, Evidence, Fail, GRef, OutLine, R, Tc, Ty, TyNode};
 use crate::ParseError;
 use crate::actions::Ctx;
@@ -772,10 +773,14 @@ impl Tc {
         self.start_input();
         let eff0 = self.toplevel_eff(&["Print".to_string()]);
         let mark = self.class_mark();
-        let t = self.elab_exp(env, 1, eff0, e)?;
-        for w in self.ex_drain(0, &[t], true)? {
-            self.warn(w);
-        }
+        let t = self.with_deferral(Deferral::Always, |tc| -> R<Ty> {
+            let t = tc.elab_exp(env, 1, eff0, e)?;
+            for w in tc.ex_drain(0, &[t], true)? {
+                tc.warn(w);
+            }
+            tc.settle_deferred(Deferral::Never, 0)?;
+            Ok(t)
+        })?;
         if is_value(e) {
             self.check_ambiguity(false, 0, &[t])?;
             self.generalize(0, t)?;

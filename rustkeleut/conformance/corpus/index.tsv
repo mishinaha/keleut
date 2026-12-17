@@ -210,6 +210,43 @@ builtin_sig/0028-bsprint1.kel	builtin_sig.t:327	?
 builtin_sig/0029-bsprint2.kel	builtin_sig.t:330	?
 builtin_sig/0030-bsprint3.kel	builtin_sig.t:345	?
 builtin_sig/0031-bsprint4.kel	builtin_sig.t:348	?
+class_defer/0001-fieldorder.kel	class_defer.t:8	
+class_defer/0002-caseorder.kel	class_defer.t:23	
+class_defer/0003-headorder.kel	class_defer.t:36	
+class_defer/0004-operand.kel	class_defer.t:55	
+class_defer/0005-stmtorder.kel	class_defer.t:84	
+class_defer/0006-stmthead.kel	class_defer.t:119	
+class_defer/0007-places.kel	class_defer.t:136	
+class_defer/0008-parts.kel	class_defer.t:168	
+class_defer/0009-bodyvar.kel	class_defer.t:183	
+class_defer/0010-open1.kel	class_defer.t:221	
+class_defer/0011-open2.kel	class_defer.t:227	
+class_defer/0012-open3.kel	class_defer.t:233	
+class_defer/0013-across.kel	class_defer.t:245	
+class_defer/0014-acrossmod.kel	class_defer.t:254	
+class_defer/0015-acrossstmt.kel	class_defer.t:265	
+class_defer/0016-inner.kel	class_defer.t:279	
+class_defer/0017-rigid.kel	class_defer.t:288	
+class_defer/0018-noeq1.kel	class_defer.t:298	
+class_defer/0019-noeq2.kel	class_defer.t:308	
+class_defer/0020-noeq3.kel	class_defer.t:316	
+class_defer/0021-noeq4.kel	class_defer.t:325	
+class_defer/0022-noeq5.kel	class_defer.t:334	
+class_defer/0023-noeq6.kel	class_defer.t:343	
+class_defer/0024-reclose.kel	class_defer.t:361	
+class_defer/0025-reclose2.kel	class_defer.t:375	
+class_defer/0026-amb.kel	class_defer.t:403	
+class_defer/0027-ambstmt.kel	class_defer.t:419	
+class_defer/0028-later.kel	class_defer.t:437	
+class_defer/0029-never.kel	class_defer.t:446	
+class_defer/0030-loc1.kel	class_defer.t:462	
+class_defer/0031-loc2.kel	class_defer.t:478	
+class_defer/0032-loc3.kel	class_defer.t:492	
+class_defer/0033-loc4.kel	class_defer.t:505	
+class_defer/0034-loc5.kel	class_defer.t:517	
+class_defer/0035-lib.kel	class_defer.t:531	?
+class_defer/0036-use.kel	class_defer.t:534	
+class_defer/0037-pre.kel	class_defer.t:544	?
 classes/0001-ml9b.kel	classes.t:12	--no-prelude
 classes/0002-ml9c.kel	classes.t:23	--no-prelude
 classes/0003-ml9d.kel	classes.t:35	--no-prelude

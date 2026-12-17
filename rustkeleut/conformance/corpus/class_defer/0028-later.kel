@@ -1,0 +1,5 @@
+let id[A](x: A): A = x
+let cl[A](x: #A(Option[A])): Unit = ()
+let e = { let v = id(#A(None)); let s = v == v; cl(v); v }
+let w: #A(Option[Int32]) = e
+echoln(show(e == w))

@@ -1,0 +1,8 @@
+let same1[A: Eq](p: {a: A, b: #A}): Boolean = p.a == p.a
+let same2[A: Eq](p: {b: #A, a: A}): Boolean = p.a == p.a
+let dup1[T](v: T): {a: T, b: T} = {a = v, b = v}
+let dup2[T](v: T): {b: T, a: T} = {a = v, b = v}
+echoln(show(same1(dup1(#A))))
+echoln(show(same1(dup2(#A))))
+echoln(show(same2(dup1(#A))))
+echoln(show(same2(dup2(#A))))

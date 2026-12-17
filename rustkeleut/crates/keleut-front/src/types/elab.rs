@@ -1562,8 +1562,9 @@ impl Tc {
     ) -> R<Env> {
         guard()?;
         self.set_ty(p.meta.id, expected);
+        let mark = self.deferred_mark();
         let r = self.elab_pat_inner(env, level, seen, expected, p);
-        at(p.meta.span, r)
+        self.at_from(mark, p.meta.span, r)
     }
 
     fn elab_pat_inner(
@@ -1870,8 +1871,9 @@ impl Tc {
     /// 式を精緻化し、その型を返す(Diktor の `elab_exp` に対応する)。
     pub(crate) fn elab_exp(&mut self, env: &Env, level: i32, eff: Ty, node: &Exp) -> R<Ty> {
         guard()?;
+        let mark = self.deferred_mark();
         let r = self.elab_exp_inner(env, level, eff, node);
-        let t = at(node.meta.span, r)?;
+        let t = self.at_from(mark, node.meta.span, r)?;
         let t = match node.kind {
             ExpKind::Ident(_) => self.open_closed_arrow(level, t)?,
             _ => t,
@@ -2374,8 +2376,9 @@ impl Tc {
         expected: Ty,
     ) -> R<()> {
         guard()?;
+        let mark = self.deferred_mark();
         let r = self.elab_check_inner(row_note, env, level, eff, node, expected);
-        at(node.meta.span, r)
+        self.at_from(mark, node.meta.span, r)
     }
 
     fn elab_check_fallback(

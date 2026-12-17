@@ -1,0 +1,15 @@
+let f(c: #Red | #Blue): String = if #Red == c then "r" else "b"
+echoln(f(#Red) + f(#Blue))
+let g(c: #Red | #Blue): String = if c != #Red then "b" else "r"
+echoln(g(#Red) + g(#Blue))
+let t(a: (Int32, #A | #B)): Boolean = (1, #A) == a
+echoln(show(t((1, #A))) + " " + show(t((1, #B))))
+let l(a: List[#A | #B]): Boolean = Cons(#A, Nil) == a
+echoln(show(l(Cons(#A, Nil))) + " " + show(l(Cons(#B, Nil))))
+let o(a: Option[#A | #B]): Boolean = Some(#B) == a
+echoln(show(o(Some(#B))) + " " + show(o(None)))
+let ap[A, B](x: A, f: (A) => B): B = f(x)
+let h(c: #A(Int32) | #B): Boolean = ap(#A(1), fn(k) => k == c)
+echoln(show(h(#A(1))) + " " + show(h(#A(2))) + " " + show(h(#B)))
+let r(p: {x: Int32, k: #A | #B}): Boolean = {k = #A, x = 1} == p
+echoln(show(r({x = 1, k = #A})) + " " + show(r({x = 1, k = #B})))

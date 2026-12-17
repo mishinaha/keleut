@@ -1,0 +1,3 @@
+from "./lib" import is_red
+let f(c: #Red | #Blue) = { let r = is_red(c) == (#Red == c); r }
+echoln(show(f(#Red)) + " " + show(f(#Blue)))

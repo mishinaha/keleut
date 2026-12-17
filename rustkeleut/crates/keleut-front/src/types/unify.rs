@@ -33,6 +33,30 @@ enum Shape {
     NonRegion(Ty),
 }
 
+/// 判定を保留した制約である(Diktor の `deferred`)。
+#[derive(Clone)]
+pub(crate) struct Deferred {
+    /// 通し番号。
+    seq: i64,
+    /// 要求を生じたノードの位置。[`Tc::locate`] が付けるまでは `None` である。
+    loc: Option<Span>,
+    ty: Ty,
+    cls: Oid,
+    via: Option<(Ty, Oid)>,
+}
+
+/// まだ決まらない型への制約を保留してよい範囲である(Diktor の `deferral`)。
+#[derive(Clone)]
+pub(crate) enum Deferral {
+    /// どの型も保留しない。
+    Never,
+    /// どの型も保留する。
+    Always,
+    /// 一般化する束縛の外側に残してよい型だけを保留する([`Tc::outside`])。
+    /// 値は、束縛の外側のレベルと、一般化する型から到達できる変数の識別子である。
+    Outside(i32, std::rc::Rc<HashSet<Oid>>),
+}
+
 impl Tc {
     // ---- カインド ----
 
@@ -235,6 +259,8 @@ impl Tc {
     /// 型構成子(`TyNode::Con`)なら、インスタンスがあることを確かめ、インスタンスの前提を型引数に再帰的に要求する。
     /// 構造的導出のあるクラスでは、閉じたレコードとヴァリアントの各フィールドの型に同じ制約を要求する。
     /// 制約を満たせないときは型エラーにする。
+    /// 行の末尾か型の適用の先頭がまだ決まっていない型([`Tc::undetermined_end`])への制約は、
+    /// `deferral` が許せば、判定を保留して一覧 `deferred` に追加する。
     ///
     /// `via` は、インスタンスの前提をたどって生じた要求のときだけ値を持つ。
     /// 値は、たどり始めた型とクラスの組(元の要求)で、型エラーのメッセージに添える。
@@ -323,6 +349,9 @@ impl Tc {
                         self.add_class(via, f, c)?;
                     }
                     Ok(())
+                } else if self.can_defer(rt)? {
+                    self.defer_class(via, t, c);
+                    Ok(())
                 } else {
                     let dc = self.display_of(c);
                     self.class_fail(via, Some(t), None, |s| {
@@ -331,6 +360,10 @@ impl Tc {
                         )
                     })
                 }
+            }
+            TyNode::App(..) if self.can_defer(rt)? => {
+                self.defer_class(via, t, c);
+                Ok(())
             }
             TyNode::App(..) => {
                 let dc = self.display_of(c);
@@ -1224,6 +1257,12 @@ impl Tc {
                     self.display_of(n)
                 )),
             },
+            TyNode::Record(_) | TyNode::Variant(_) | TyNode::App(..)
+                if self.undetermined_end(t) =>
+            {
+                let loc = loc.unwrap_or_default();
+                Ok(Evidence::Hole(self.new_hole(loc, c, t)))
+            }
             TyNode::Record(row) | TyNode::Variant(row) => {
                 let is_rec = matches!(self.node_ref(t), TyNode::Record(_));
                 let structural = self.find_class(c).is_some_and(|ci| ci.ci_derive_structural);
@@ -1233,7 +1272,11 @@ impl Tc {
                         self.display_of(c)
                     ));
                 }
-                let (mut fields, _) = self.row_fields(row);
+                let (mut fields, tail) = self.row_fields(row);
+                if !self.repr_is_empty(tail) {
+                    let s = self.show(t)?;
+                    return bug(format!("証拠: 行が閉じていません: {s}"));
+                }
                 self.sort_row_fields(&mut fields);
                 let mut evs = Vec::new();
                 for (l, f) in fields {
@@ -1257,15 +1300,175 @@ impl Tc {
         self.solve_holes_range(since, i64::MAX, params)
     }
 
+    // ---- 制約の判定の保留 ----
+
+    /// 行の末尾か、型の適用の先頭が、まだ決まっていない単一化変数であるかどうかを返す(Diktor の `undetermined`)。
+    fn undetermined_end(&mut self, t: Ty) -> bool {
+        let t = self.repr(t);
+        let end = match self.node(t) {
+            TyNode::Record(row) | TyNode::Variant(row) => self.row_fields(row).1,
+            TyNode::App(..) => {
+                let mut h = t;
+                while let TyNode::App(f, _) = self.node(h) {
+                    h = self.repr(f);
+                }
+                h
+            }
+            _ => return false,
+        };
+        let end = self.repr(end);
+        self.var_cell(end)
+            .is_some_and(|c| matches!(self.cell(c), TVar::Unbound(_)))
+    }
+
+    /// 型 `t` への制約の判定を、保留してよいかどうかを返す(Diktor の `can_defer`)。
+    fn can_defer(&mut self, t: Ty) -> R<bool> {
+        if !self.undetermined_end(t) {
+            return Ok(false);
+        }
+        match self.deferral.clone() {
+            Deferral::Never => Ok(false),
+            Deferral::Always => Ok(true),
+            Deferral::Outside(level, reach) => self.is_outside(level, &reach, t),
+        }
+    }
+
+    /// 型 `t` が、一般化する変数か束縛の型パラメータを含まなければ真を返す(Diktor の `outside` が返す関数)。
+    ///
+    /// 予約述語の付いた変数は、一般化のときに既定の型に決まるので、含んでいてよい。
+    fn is_outside(&mut self, level: i32, reach: &HashSet<Oid>, t: Ty) -> R<bool> {
+        guard()?;
+        let t = self.repr(t);
+        Ok(match self.node(t) {
+            TyNode::Var(v) => match self.cell(v) {
+                TVar::Unbound(i) => {
+                    i.vlevel <= level
+                        || !reach.contains(&i.vid)
+                        || i.vcls.iter().any(|c| self.is_predicate(*c))
+                }
+                TVar::Rigid(i) => i.vlevel <= level,
+                TVar::Generic(_) | TVar::Link(_) => false,
+            },
+            TyNode::RowEmpty => true,
+            TyNode::Con(_, args) => {
+                for a in args.iter() {
+                    if !self.is_outside(level, reach, *a)? {
+                        return Ok(false);
+                    }
+                }
+                true
+            }
+            TyNode::App(f, a) | TyNode::RowExtend(_, f, a) => {
+                self.is_outside(level, reach, f)? && self.is_outside(level, reach, a)?
+            }
+            TyNode::Arrow(p, r, e) => {
+                self.is_outside(level, reach, p)?
+                    && self.is_outside(level, reach, r)?
+                    && self.is_outside(level, reach, e)?
+            }
+            TyNode::Record(row) | TyNode::Variant(row) => self.is_outside(level, reach, row)?,
+        })
+    }
+
+    /// 型 `tys` を一般化する束縛の終わりに、保留した制約を外側に残してよい範囲を返す(Diktor の `outside`)。
+    ///
+    /// `level` は束縛の外側のレベルである。
+    pub(crate) fn outside(&mut self, level: i32, tys: &[Ty]) -> R<Deferral> {
+        let mut reach = HashSet::default();
+        if !self.deferred.is_empty() {
+            for &t in tys {
+                self.collect_vars(t, &mut reach)?;
+            }
+        }
+        Ok(Deferral::Outside(level, std::rc::Rc::new(reach)))
+    }
+
+    fn defer_class(&mut self, via: Option<(Ty, Oid)>, ty: Ty, cls: Oid) {
+        self.deferred_seq += 1;
+        let seq = self.deferred_seq;
+        self.deferred.push(Deferred {
+            seq,
+            loc: None,
+            ty,
+            cls,
+            via,
+        });
+        self.unlocated.push(seq);
+    }
+
+    /// 最後に保留した制約の通し番号を返す(Diktor の `deferred_mark`)。
+    pub(crate) fn deferred_mark(&self) -> i64 {
+        self.deferred_seq
+    }
+
+    /// `mark` より後に保留した、位置のない制約に位置を付ける(Diktor の `locate_deferred`)。
+    fn locate_deferred(&mut self, mark: i64, span: Span) {
+        while let Some(seq) = self.unlocated.pop_if(|n| *n > mark) {
+            if let Ok(i) = self.deferred.binary_search_by_key(&seq, |d| d.seq) {
+                self.deferred[i].loc = Some(span);
+            }
+        }
+    }
+
+    /// ノードの処理の結果 `r` に位置を付ける(Diktor の `at_node`)。
+    ///
+    /// 位置のない失敗には [`at`](super::at) と同じく位置を付ける。
+    /// 成功なら、入口で取った `mark` より後に保留した制約のうち、まだ位置のないものに位置を付ける。
+    /// 後で制約が満たされないと分かったとき、その位置でエラーを報告する。
+    pub(crate) fn at_from<T>(&mut self, mark: i64, span: Span, r: R<T>) -> R<T> {
+        if r.is_ok() && self.deferred_seq > mark {
+            self.locate_deferred(mark, span);
+        }
+        super::at(span, r)
+    }
+
+    /// `f` を実行する間だけ、保留してよい範囲を変える(Diktor の `with_deferral`)。
+    pub(crate) fn with_deferral<T>(&mut self, d: Deferral, f: impl FnOnce(&mut Tc) -> T) -> T {
+        let saved = std::mem::replace(&mut self.deferral, d);
+        let r = f(self);
+        self.deferral = saved;
+        r
+    }
+
+    /// `since` より後に保留した制約を、保留した順に調べ直す(Diktor の `settle_deferred`)。
+    ///
+    /// まだ決まらない型への制約のうち、`keep` が許すものは一覧に戻し、ほかは型エラーにする。
+    /// 一覧に戻した制約と、判定の途中で新しく保留した制約には、元の制約の位置を付ける。
+    pub(crate) fn settle_deferred(&mut self, keep: Deferral, since: i64) -> R<()> {
+        let start = self.deferred.partition_point(|d| d.seq <= since);
+        let mine = self.deferred.split_off(start);
+        if mine.is_empty() {
+            return Ok(());
+        }
+        let keep = match self.deferral {
+            Deferral::Never => Deferral::Never,
+            _ => keep,
+        };
+        self.with_deferral(keep, |tc| {
+            for d in mine {
+                let mark = tc.deferred_mark();
+                match (tc.add_class(d.via, d.ty, d.cls), d.loc) {
+                    (Ok(()), Some(loc)) => tc.locate_deferred(mark, loc),
+                    (Err(Fail::Type(msg)), Some(loc)) => return Err(Fail::TypeAt(loc, msg)),
+                    (r, _) => r?,
+                }
+            }
+            Ok(())
+        })
+    }
+
     /// 一覧 `holes` のうち、通し番号が `lo` より大きく `hi` 以下の穴を解き、一覧から外す(Diktor の `solve_holes_range`)。
     ///
     /// `params` は、囲む束縛の辞書パラメータのキーである。
-    /// 型がまだ単一化変数である穴と、`params` にキーのないスコーレム定数の穴は、解かずに新しい番号で一覧に追加し直す。
+    /// 型がまだ単一化変数である穴と、行の末尾か型の適用の先頭が決まっていない穴と、
+    /// `params` にキーのないスコーレム定数の穴は、解かずに新しい番号で一覧に追加し直す。
+    /// 閉じた行の判定を保留したまま解くと、制約を満たさない型の証拠を作ろうとして内部エラーになるので、
+    /// 先に [`Tc::settle_deferred`] を呼ぶ。
     pub(crate) fn solve_holes_range(&mut self, lo: i64, hi: i64, params: &[DKey]) -> R<()> {
-        let all = std::mem::take(&mut self.holes);
-        let (mine, older): (Vec<_>, Vec<_>) =
-            all.into_iter().partition(|(n, _)| *n > lo && *n <= hi);
-        self.holes = older;
+        // 一覧は番号の小さい順に並ぶ。
+        let start = self.holes.partition_point(|(n, _)| *n <= lo);
+        let end = self.holes.partition_point(|(n, _)| *n <= hi);
+        let mine: Vec<_> = self.holes.drain(start..end.max(start)).collect();
         for (_, h) in mine {
             if self.hole(h).h_sol.is_none() {
                 let ht = self.hole(h).h_ty;
@@ -1275,6 +1478,7 @@ impl Tc {
                 let cellv = self.var_cell(rt).map(|c| self.cell(c).clone());
                 match cellv {
                     Some(TVar::Unbound(_)) => self.note_hole(h),
+                    None if self.undetermined_end(rt) => self.note_hole(h),
                     Some(TVar::Rigid(i)) if !params.contains(&(i.vid, hc)) => self.note_hole(h),
                     _ => {
                         let ev = self.evidence_of(hl, params, h, hc, ht)?;
@@ -1297,7 +1501,7 @@ impl Tc {
 
     /// 単一化の状態を初期の状態に戻す(Diktor の `Unify.reset`)。
     ///
-    /// 制約の付いた型変数の一覧、リテラルの位置の記録、元の要求の表、辞書の穴の一覧を空にする。
+    /// 制約の付いた型変数の一覧、リテラルの位置の記録、元の要求の表、保留した制約と辞書の穴の一覧を空にする。
     /// あわせて `decl_hole_floor` を新しい番号に進め、これより前に作った穴を、既定化の失敗を報告する位置の候補から外す。
     /// 通し番号は戻さない。
     pub(crate) fn unify_reset(&mut self) {
@@ -1305,6 +1509,8 @@ impl Tc {
         self.literal_origins.clear();
         self.decl_hole_floor = self.new_oid();
         self.premise_origins.clear();
+        self.deferred.clear();
+        self.unlocated.clear();
         self.holes.clear();
     }
 }

@@ -1,0 +1,9 @@
+type class Pur[F[_]] { val pu[A]: (A) => F[A] }
+type instance Pur[Option[_]] { let pu(x) = Some(x) }
+let sh1[A: Show](p: {x: A, y: Option[Int32]}): String = show(p.x)
+let sh2[A: Show](p: {y: Option[Int32], x: A}): String = show(p.x)
+let eq1[A: Eq](p: {x: A, y: Option[Int32]}): Boolean = p.x == p.x
+let dup[T](v: T): {x: T, y: T} = {x = v, y = v}
+echoln(sh1(dup(pu(1))))
+echoln(sh2(dup(pu(1))))
+echoln(show(eq1(dup(pu(1)))))

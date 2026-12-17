@@ -5,6 +5,7 @@ use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo, UnitTab
 use super::elab::{pat_var_names, show_long_id};
 use super::elab_bind::Rigids;
 use super::fx::HashMap;
+use super::unify::Deferral;
 use super::{
     DictInfo, Emit, Env, Fail, GRef, KView, Kind, OutLine, R, TVar, Tc, Ty, TyNode, VarInfo, at,
     bug, display, terr,
@@ -784,6 +785,7 @@ impl Tc {
             }
         }
         let amark = self.hole_mark();
+        let dmark = self.deferred_mark();
         let (inf, adapter) = self.instantiate_ev(b.meta.span, lvl, inferred)?;
         let wrap = |r: R<()>| match r {
             Err(Fail::Type(msg)) => terr(format!(
@@ -847,6 +849,7 @@ impl Tc {
                 wrap(r)?;
             }
         }
+        self.settle_deferred(Deferral::Never, dmark)?;
         let mut params = mk.clone();
         params.extend_from_slice(pk);
         self.solve_holes_at(amark, &params)?;
@@ -877,6 +880,7 @@ impl Tc {
             return bug("instance: class 未登録");
         };
         let imark = self.hole_mark();
+        let dmark = self.deferred_mark();
         let head_rigids = self.make_rigids(None, 1, &i.tparams)?;
         let head_ty = self.con(con, head_rigids.iter().map(|(_, t, _)| *t).collect());
         let mut pk = Vec::new();
@@ -900,8 +904,9 @@ impl Tc {
                     let ep = self.expected_params_of(&ci, head_ty, &mname)?;
                     let env2 = self.elab_binding(ep, &env, 0, rho, b)?;
                     let inferred = *env2.values.get(mname.as_str()).expect("メソッド");
+                    let mark = self.deferred_mark();
                     let r = self.instance_subsume(&ci, head_ty, &pk, b, &mname, inferred);
-                    at(b.meta.span, r)?;
+                    self.at_from(mark, b.meta.span, r)?;
                     self.close_init_row(rho)?;
                 }
                 DeclKind::LetRec(bs) => {
@@ -914,14 +919,16 @@ impl Tc {
                             return bug("instance: 名前なし");
                         };
                         let inferred = *env2.values.get(mname.as_str()).expect("メソッド");
+                        let mark = self.deferred_mark();
                         let r = self.instance_subsume(&ci, head_ty, &pk, b, &mname, inferred);
-                        at(b.meta.span, r)?;
+                        self.at_from(mark, b.meta.span, r)?;
                     }
                     self.close_init_row(rho)?;
                 }
                 _ => return terr("インスタンス本体には let だけが書けます"),
             }
         }
+        self.settle_deferred(Deferral::Never, dmark)?;
         self.solve_holes_at(0.max(imark), &pk)?;
         self.release_rigids(&head_rigids)?;
         Ok(())
@@ -1247,9 +1254,12 @@ impl Tc {
             }
         }
         self.unify_reset();
-        for node in decls {
-            env = self.step(&env, eff0, node, emit)?;
-        }
+        env = self.with_deferral(Deferral::Always, |tc| -> R<Env> {
+            for node in decls {
+                env = tc.step(&env, eff0, node, emit)?;
+            }
+            Ok(env)
+        })?;
         if let Some(h) = self.unsolved_holes_oldest_first().first().copied() {
             let hd = self.hole(h).clone();
             return Err(Fail::TypeAt(
@@ -1323,15 +1333,17 @@ impl Tc {
     /// 宣言を 1 つ処理する(Diktor の `process_decls` の `step`)。
     fn step(&mut self, env: &Env, eff0: Ty, node: &Decl, emit: Emit) -> R<Env> {
         let wbefore = self.warnings.len();
+        let mark = self.deferred_mark();
         let r = self.with_decl_scope(node.meta.id, |tc| -> R<Env> {
             let env2 = tc.step_inner(env, eff0, node, emit)?;
+            tc.settle_deferred(Deferral::Never, 0)?;
             tc.default_numerics()?;
             tc.check_number_ranges()?;
             tc.solve_holes_at(0, &[])?;
             tc.opened_rows.clear();
             Ok(env2)
         });
-        let env2 = at(node.meta.span, r)?;
+        let env2 = self.at_from(mark, node.meta.span, r)?;
         match emit {
             Emit::None => {}
             Emit::All => {
@@ -1402,6 +1414,8 @@ impl Tc {
                     env3.tops = env3.tops.add(Rc::from(x.as_str()), g);
                 }
                 let bt = self.get_ty(b.meta.id)?;
+                // 判定が型変数に新しい制約を付けることがあるので、曖昧性検査、既定化、型の表示より前に行う。
+                self.settle_deferred(Deferral::Never, 0)?;
                 self.check_ambiguity(true, 0, &[bt])?;
                 self.default_numerics()?;
                 if emit != Emit::None {
@@ -1415,6 +1429,7 @@ impl Tc {
                 for b in bs {
                     tys.push(self.get_ty(b.meta.id)?);
                 }
+                self.settle_deferred(Deferral::Never, 0)?;
                 self.check_ambiguity(true, 0, &tys)?;
                 self.default_numerics()?;
                 if emit != Emit::None {
@@ -1433,6 +1448,7 @@ impl Tc {
                 for w in ws {
                     self.warn(w);
                 }
+                self.settle_deferred(Deferral::Never, 0)?;
                 if value && self.has_constrained_unbound(t)? {
                     self.check_ambiguity(false, 0, &[t])?;
                     self.generalize(0, t)?;
