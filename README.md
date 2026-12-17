@@ -20,12 +20,12 @@ opam install dune menhir sedlex
 dune build
 ```
 
-RustKeleut のビルドには、Rust 1.98 以降と LLVM 22 を使います。
+続けて、RustKeleut をビルドします。Rust 1.98 以降と LLVM 22 を使います。
 LLVM がないときは `--no-default-features` を付けると、JIT を除いてビルドします。
 WasmGC バックエンドの実行には、Node 26.9.0 以降が要ります。
 
 ```sh
-cd rustkeleut
+cd ../rustkeleut
 cargo build --release
 ```
 
