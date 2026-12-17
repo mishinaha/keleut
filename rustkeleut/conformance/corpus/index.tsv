@@ -749,6 +749,14 @@ invariants/0126-aliasparen_a.kel	invariants.t:1308	?
 invariants/0127-aliasparen_b.kel	invariants.t:1315	?
 invariants/0128-aliastail_a.kel	invariants.t:1322	?
 invariants/0129-aliastail_b.kel	invariants.t:1327	?
+invariants/0130-orderheap_a.kel	invariants.t:1341	?
+invariants/0131-orderheap_b.kel	invariants.t:1356	?
+invariants/0132-labelopen_a.kel	invariants.t:1376	?
+invariants/0133-labelopen_b.kel	invariants.t:1381	?
+invariants/0134-aliaselem_a.kel	invariants.t:1391	?
+invariants/0135-aliaselem_b.kel	invariants.t:1400	?
+invariants/0136-aliasorder_a.kel	invariants.t:1415	?
+invariants/0137-aliasorder_b.kel	invariants.t:1423	?
 ir_depth/0001-nontail.kel	ir_depth.t:13	
 ir_depth/0002-each.kel	ir_depth.t:51	
 ir_depth/0003-pinned.kel	ir_depth.t:61	

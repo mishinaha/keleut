@@ -712,7 +712,17 @@ def rec_members(s, k, b):
     return out + [(a, b)]
 
 
+def heap_of_type(s):
+    """Heap の引数に、大文字で始まる名前か型の式を書いているか。
+
+    そのようなプログラムでは、Heap の引数がリージョン変数でない型に決まりうるので、§18.2 の対象にしない。
+    """
+    return any(t.text == "Heap" and s.at(k + 1) == "[" and not is_lower(s.toks[k + 2]) for k, t in enumerate(s.toks))
+
+
 def t_swap(s, rng, names, opts):
+    if heap_of_type(s):
+        return
     sts = [statement(s, a, b) for a, b in s.statements()]
     for i, st in enumerate(sts):
         if st.kind == "with":
@@ -780,6 +790,8 @@ def full_signature(s, a, b):
 
 
 def t_rec(s, rng, names, opts):
+    if heap_of_type(s):
+        return
     for k, t in enumerate(s.toks):
         if t.text != "let" or s.at(k + 1) != "rec":
             continue
