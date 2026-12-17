@@ -36,7 +36,7 @@
 //! 補助関数の外にこれらの命令がないことは、[`crate::check`] の trap の検査が確かめる。
 //! 補助関数は、先に添字や長さを検査してから命令を使う。
 //! 実行時に決まる長さを `N_alloc_max` と比較する補助関数は、文字列の連結(`StrConcat`)と `MutableArray` の生成(`MArrayNew`)の 2 つで、長さが超えていればメモリ不足の `ERROR` を設定する。
-//! `AnyArrNew` と `StrNewData` は長さを検査しない。呼び出し元が渡す長さは、コード生成のときに決まる定数だからである。
+//! `AnyArrNew`、`I32ArrNew`、`StrNewData` は長さを検査しない。呼び出し元が渡す長さは、コード生成のときに決まる定数だからである。
 //! シェイプ表を拡張する `host.shapes_grow` が失敗したとき(ホストが線形メモリを拡張できないとき)も、メモリ不足の `ERROR` を設定する。
 //! 文字列をホストに渡す `Write` と `SOut` は、起動時にホストが確保した `STAGE` バイトの受け渡し用のバッファに、断片ごとにコピーする。
 //! そのため、起動の後にホストが線形メモリを確保するのは、シェイプ表を拡張するときだけである。
@@ -61,7 +61,9 @@ pub enum H {
     Aget,
     Aset,
     I32Get,
+    I32Set,
     AnyArrNew,
+    I32ArrNew,
     StrNewData,
     StrConcat,
     StrSub,
@@ -170,7 +172,9 @@ pub fn sig(cg: &mut Cg, h: H) -> (Vec<ValType>, Vec<ValType>, bool) {
         Aget => (vec![arr, I32], vec![EQ], true),
         Aset => (vec![arr, I32, EQ], vec![], true),
         I32Get => (vec![rv(true, t.i32arr), I32], vec![I32], true),
+        I32Set => (vec![rv(true, t.i32arr), I32, I32], vec![], true),
         AnyArrNew => (vec![I32], vec![rv(false, t.anyarr)], true),
+        I32ArrNew => (vec![I32], vec![rv(false, t.i32arr)], true),
         StrNewData => (vec![I32, I32], vec![rv(false, t.str_)], true),
         StrConcat => (vec![s, s], vec![s], true),
         StrSub => (vec![s, I32, I32], vec![s], true),
@@ -434,8 +438,24 @@ fn gen_h(cg: &mut Cg, h: H) -> Function {
                 .i32_const(0)
                 .end();
         }
+        I32Set => {
+            fb.i()
+                .local_get(1)
+                .local_get(0)
+                .array_len()
+                .i32_lt_u()
+                .if_(BlockType::Empty)
+                .local_get(0)
+                .local_get(1)
+                .local_get(2)
+                .array_set(t.i32arr)
+                .end();
+        }
         AnyArrNew => {
             fb.i().local_get(0).array_new_default(t.anyarr);
+        }
+        I32ArrNew => {
+            fb.i().local_get(0).array_new_default(t.i32arr);
         }
         StrNewData => {
             fb.i().local_get(0).local_get(1).array_new_data(t.str_, 0);

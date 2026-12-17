@@ -57,9 +57,13 @@ pub const P_DIRECT: u32 = 32;
 
 /// 1 つの呼び出しで配列にまとめて渡せる引数の個数の上限。
 ///
-/// まとめる引数の個数は `array.new_fixed` の要素数になる。
-/// V8 が許す要素数の上限は 10,000 である。
+/// 超える呼び出しがあるプログラムは、実行せずに拒否する(IRSpec 1 節)。
 pub const PACKED_MAX: u32 = 1000;
+
+/// Wasm の関数の引数の個数の上限。V8 と wasmparser が同じ値を使う。
+///
+/// メソッド自身の制約の辞書は、配列にまとめずに直接渡すので、この上限を超えることがある。
+const WASM_PARAMS_MAX: usize = 1000;
 
 /// LIR の引数が `n` 個の呼び出しで、Wasm の引数として渡す値の個数を返す。
 pub fn wire_arity(n: u32) -> u32 {
@@ -577,6 +581,8 @@ pub struct Stats {
     pub max_blocks: usize,
     /// 呼び出しの引数の個数の最大値。
     pub max_args: u32,
+    /// Wasm の引数が [`WASM_PARAMS_MAX`] 個を超えるメソッドの呼び出しの、メソッド自身の制約の辞書の個数(なければ 0)。
+    pub over_own: u32,
     /// 複数の Wasm の関数に分割した LIR の関数の個数。
     pub split_funcs: usize,
     /// 1 つの LIR の関数を分割してできた分割関数の個数の最大値。
@@ -795,6 +801,7 @@ impl<'p> Cg<'p> {
     }
 
     /// オペランドスタックに積んだ `n` 個の引数のうち、[`P_DIRECT`] 個を超える分を 1 つの配列にまとめる命令を生成する。
+    /// 再帰の間に残らないランタイム関数だけが使う。LIR の関数は、積む値を減らすために配列を先に作る。
     pub fn pack_args(&mut self, fb: &mut emit::Fb, n: u32) {
         self.stats.max_args = self.stats.max_args.max(n);
         if n > P_DIRECT {
@@ -832,6 +839,9 @@ impl<'p> Cg<'p> {
                 let mut p = vec![EQ];
                 p.extend(std::iter::repeat_n(EQ, *no as usize));
                 p.extend(self.m.arg_types(*n));
+                if p.len() > WASM_PARAMS_MAX {
+                    self.stats.over_own = self.stats.over_own.max(*no);
+                }
                 (p, vec![EQ], format!("callm{c}.{m}.{no}.{n}"), false)
             }
             FKey::DictApp(n) => {
@@ -937,7 +947,8 @@ pub struct Output {
 
 /// LIR のプログラムから WasmGC のモジュールを生成する。
 ///
-/// パス 12 を済ませていない関数があるときと、引数が `P_DIRECT + PACKED_MAX` 個を超える呼び出しがあるときは、エラーを返す。
+/// パス 12 を済ませていない関数があるとき、引数が `P_DIRECT + PACKED_MAX` 個を超える呼び出しがあるとき、
+/// メソッド自身の制約の辞書が多くて Wasm の引数の上限を超える呼び出しがあるときは、エラーを返す。
 /// 関数のコード生成が返すエラーも、そのまま返す。
 pub fn compile(prog: &Program, opts: &Options) -> Result<Output, String> {
     if prog.funcs.iter().any(|f| f.frame.is_none()) {
@@ -968,6 +979,12 @@ pub fn compile(prog: &Program, opts: &Options) -> Result<Output, String> {
             "引数が {} 個の呼び出しは扱えません(上限は {} 個)",
             cg.stats.max_args,
             P_DIRECT + PACKED_MAX
+        ));
+    }
+    if cg.stats.over_own > 0 {
+        return Err(format!(
+            "メソッド自身の制約の辞書が {} 個の呼び出しは扱えません(辞書と引数を合わせた上限は {WASM_PARAMS_MAX} 個)",
+            cg.stats.over_own
         ));
     }
     (cg.stats.cancel_nest, cg.stats.ret_chain) = clause_path(prog);

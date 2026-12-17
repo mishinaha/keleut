@@ -6,7 +6,7 @@
 //! `env` は自分を呼び出したクロージャで、直接呼び出しでは null である。
 //! `frame` は再開用エントリが渡すフレームの記録で、通常の呼び出しでは null である。
 //! N が [`crate::P_DIRECT`] を超える関数は、`eqref × N` の代わりに、先頭の `P_DIRECT` 個と、残りをまとめた配列 `(ref $anyarr)` を受け取る。
-//! 呼び出し元は、引数を積んだ後で、残りを `array.new_fixed` で配列にまとめる。
+//! 呼び出し元は、残りの引数の配列を先に作り、その後で先頭の `P_DIRECT` 個を積む。
 //! 呼び出し先は、関数の入口で配列を読み、残りの引数を通常のレジスタに置く。
 //! 関数は、状態ワードが設定されていれば null(番兵)を返す。
 //!
@@ -71,9 +71,10 @@
 //!
 //! レジスタは、パス 12 のスロットと Wasm の型の組ごとに 1 つのローカルを使う。
 //! 2 つのレジスタが同じ組を使うのは、生存区間が重ならないときだけである。
-//! 一時ローカルは Wasm の型ごとに 1 つで、使う型は 8 種類である。
-//! これに深さのローカルと `lastrp` のローカルを合わせても、ローカルの個数は、スロットと型の組の個数に `TMP_MAX`(10)を足した数を超えない。
-//! 1 段のバイト数の見積もり(`8 × K + 24 × P + 64`。K はローカルの個数、P は Wasm の引数の個数)が関数ごとの上限([`budget_of`])を超える関数は、
+//! 一時ローカルは Wasm の型ごとに 1 つで、使う型は 9 種類である。
+//! これに深さのローカルと `lastrp` のローカルを合わせても、ローカルの個数は、スロットと型の組の個数に `TMP_MAX`(11)を足した数を超えない。
+//! 1 段のバイト数の見積もり(`8 × K + 24 × P + 64`。K はローカルの個数、P は Wasm の引数の個数)に、
+//! 命令がオペランドスタックに同時に積む値の分([`pushed_max`] × 8)を足した値が、関数ごとの上限([`budget_of`])を超える関数は、
 //! レジスタを、関数の入口で確保する構造体のフィールドに置く。
 //! この方式を、大きなフレーム方式と呼ぶ。
 //! フィールドが多ければ、関数を小さな分割関数に分ける([`piece_max_big`])。
@@ -95,8 +96,13 @@ use crate::meta::{self, arg, kind};
 use crate::rt::{self, H};
 use crate::{B_WASM, Cg, E_RRES, E_RTH, FKey, cls, frame_estimate, pk};
 
-/// 1 回の `array.new_fixed` で作る要素の個数の上限。V8 の上限は 10,000 である。
-const NEW_FIXED_MAX: usize = 1000;
+/// 1 回の `array.new_fixed` で作る要素の個数の上限。
+///
+/// `array.new_fixed` は全要素をオペランドスタックに積んでから配列を作る。
+/// V8 が積んだ値をスタックに退避すると、その分だけ 1 段のバイト数が増えるので、個数を抑える([`pushed_max`])。
+/// これより多い要素の配列は、確保してから 1 要素ずつ書く。
+/// 小さくするほど 1 段は小さくなるが、要素の多い組やコンストラクタの構築が約 2 倍遅くなる。
+const NEW_FIXED_MAX: usize = 64;
 
 #[derive(Clone, Copy)]
 enum Loc {
@@ -444,6 +450,36 @@ struct Tr<'a, 'p> {
     budget: u64,
 }
 
+/// 関数の命令が、オペランドスタックに同時に積む値の個数の上界を返す。
+///
+/// V8 は、積んだ値をスタックに退避することがある。
+/// [`frame_estimate`] はローカルと引数だけを数えるので、この分は、レジスタを構造体に置くかどうかを決めるときに上限から引く。
+/// 配列にまとめる値は、一度に [`NEW_FIXED_MAX`] 個までしか積まない。
+/// メソッド自身の制約の辞書は、配列にまとめずにすべて積む。
+/// 最後に足す 4 個は、呼び出し先、辞書、まとめた配列、フレームの記録の分である。
+fn pushed_max(f: &keleut_lir::Func) -> u64 {
+    let inst = |i: &Inst| match i {
+        Inst::CallMethod { own, args, .. } => own.len() + args.len().min(NEW_FIXED_MAX),
+        _ => i.uses().len().min(NEW_FIXED_MAX),
+    };
+    let term = |t: &Term| match t {
+        Term::TailCallMethod { own, args, .. } => own.len() + args.len().min(NEW_FIXED_MAX),
+        _ => t.uses().len().min(NEW_FIXED_MAX),
+    };
+    let m = f
+        .blocks
+        .iter()
+        .flat_map(|b| {
+            b.insts
+                .iter()
+                .map(inst)
+                .chain(std::iter::once(term(&b.term)))
+        })
+        .max()
+        .unwrap_or(0);
+    (m + 4) as u64
+}
+
 /// 関数の 1 段に許す、見積もりバイト数の上限を返す。
 ///
 /// 論理的な 1 段に入る Wasm のフレームの合計が `B_wasm` に収まるようにする。
@@ -489,11 +525,11 @@ fn wtype(cg: &Cg, r: Rep) -> ValType {
 
 /// スロットに対応しないローカルの個数の上限。
 ///
-/// 一時ローカルは Wasm の型ごとに 1 つで、使う型は i32、i64、f64、eqref、文字列、`$anyarr`、`$Clo` と、
-/// 再開するときに読むフレームの記録の 8 種類である。
-/// これに、深さのローカルと、`propagate` を持つ関数の `lastrp` のローカルを加えて 10 個になる。
+/// 一時ローカルは Wasm の型ごとに 1 つで、使う型は i32、i64、f64、eqref、文字列、`$anyarr`、`$i32arr`、`$Clo` と、
+/// 再開するときに読むフレームの記録の 9 種類である。
+/// これに、深さのローカルと、`propagate` を持つ関数の `lastrp` のローカルを加えて 11 個になる。
 /// 大きなフレーム方式では多めの見積もりになる。
-const TMP_MAX: u64 = 10;
+const TMP_MAX: u64 = 11;
 
 /// yield を受け取る再開点 1 つにつき、フレームの記録を作る命令の分として見積もる重み。
 ///
@@ -553,7 +589,10 @@ pub fn generate(cg: &mut Cg, fid: FuncId) -> Result<Function, String> {
         .map(|r| (frame.slot[r], wt[r]))
         .collect::<std::collections::HashSet<_>>()
         .len();
-    let budget = budget_of(prog, fid);
+    let limit = budget_of(prog, fid);
+    // レジスタを構造体に置くかどうかは、命令が同時に積む値の分を引いた上限で決める。
+    // 生成した後の検査([`Tr::finish_estimate`])には、引く前の上限を使う。
+    let budget = limit.saturating_sub(8 * pushed_max(f));
     let big_est = frame_estimate(nkeys_est as u64 + TMP_MAX, u64::from(w) + 2) > budget;
     let save_est = if big_est {
         nkeys_est.div_ceil(BIG_CHUNK) + direct
@@ -785,7 +824,7 @@ pub fn generate(cg: &mut Cg, fid: FuncId) -> Result<Function, String> {
         split,
         lastrp,
         catch_posts: catch_posts.clone(),
-        budget,
+        budget: limit,
     };
     if split {
         // 入口: 直接受け取った引数を構造体に置き、最初の分割関数を末尾呼び出しで呼ぶ。
@@ -832,7 +871,7 @@ pub fn generate(cg: &mut Cg, fid: FuncId) -> Result<Function, String> {
             split,
             lastrp,
             catch_posts: catch_posts.clone(),
-            budget,
+            budget: limit,
         };
         y.part(true)?;
         let est = y.finish_estimate(u64::from(c) + 3)?;
@@ -1175,29 +1214,86 @@ impl<'a, 'p> Tr<'a, 'p> {
         self.fb.i().end();
     }
 
+    /// レジスタの値を並べた配列を作って積む。
     fn any_array(&mut self, regs: &[keleut_lir::Reg]) {
+        self.array_with(regs.len(), &|s, i| s.get(regs[i]));
+    }
+
+    /// `n` 個の値の配列を作って積む。`put(self, i)` は `i` 番目の値を積む。
+    fn array_with(&mut self, n: usize, put: &dyn Fn(&mut Self, usize)) {
         let t = self.t();
-        if regs.len() <= NEW_FIXED_MAX {
-            for r in regs {
-                self.get(*r);
+        if n <= NEW_FIXED_MAX {
+            for i in 0..n {
+                put(self, i);
             }
-            self.fb.i().array_new_fixed(t.anyarr, regs.len() as u32);
-        } else {
-            let new = self.cg.func(FKey::H(H::AnyArrNew));
-            let aset = self.cg.func(FKey::H(H::Aset));
-            let tl = self.tmp(rv(true, t.anyarr));
+            self.fb.i().array_new_fixed(t.anyarr, n as u32);
+            return;
+        }
+        let new = self.cg.func(FKey::H(H::AnyArrNew));
+        let aset = self.cg.func(FKey::H(H::Aset));
+        let tl = self.tmp(rv(true, t.anyarr));
+        self.fb.i().i32_const(n as i32).call(new).local_set(tl);
+        for i in 0..n {
+            self.fb.i().local_get(tl).i32_const(i as i32);
+            put(self, i);
+            self.fb.i().call(aset);
+        }
+        self.fb.i().local_get(tl).ref_as_non_null();
+    }
+
+    /// 定数を並べた `i32` の配列を作って積む。
+    fn i32_array(&mut self, vals: &[i32]) {
+        let t = self.t();
+        if vals.len() <= NEW_FIXED_MAX {
+            for v in vals {
+                self.fb.i().i32_const(*v);
+            }
+            self.fb.i().array_new_fixed(t.i32arr, vals.len() as u32);
+            return;
+        }
+        let new = self.cg.func(FKey::H(H::I32ArrNew));
+        let set = self.cg.func(FKey::H(H::I32Set));
+        let tl = self.tmp(rv(true, t.i32arr));
+        self.fb
+            .i()
+            .i32_const(vals.len() as i32)
+            .call(new)
+            .local_set(tl);
+        for (i, v) in vals.iter().enumerate() {
             self.fb
                 .i()
-                .i32_const(regs.len() as i32)
-                .call(new)
-                .local_set(tl);
-            for (i, r) in regs.iter().enumerate() {
-                self.fb.i().local_get(tl).i32_const(i as i32);
-                self.get(*r);
-                self.fb.i().call(aset);
-            }
-            self.fb.i().local_get(tl).ref_as_non_null();
+                .local_get(tl)
+                .i32_const(i as i32)
+                .i32_const(*v)
+                .call(set);
         }
+        self.fb.i().local_get(tl).ref_as_non_null();
+    }
+
+    /// 呼び出しの `n` 個の引数を積む。`put(self, i)` は `i` 番目の引数を積む。
+    ///
+    /// [`crate::P_DIRECT`] 個を超える分の配列を先に作って一時ローカルに置き、その後で先頭の `P_DIRECT` 個を積む。
+    /// 先頭の分を積んだまま配列を作ると、積む値が増えて 1 段のバイト数が増える。
+    fn args_with(&mut self, n: usize, put: &dyn Fn(&mut Self, usize)) {
+        self.cg.stats.max_args = self.cg.stats.max_args.max(n as u32);
+        let d = crate::P_DIRECT as usize;
+        if n <= d {
+            for i in 0..n {
+                put(self, i);
+            }
+            return;
+        }
+        self.array_with(n - d, &|s, i| put(s, d + i));
+        let tl = self.tmp(rv(true, self.t().anyarr));
+        self.fb.i().local_set(tl);
+        for i in 0..d {
+            put(self, i);
+        }
+        self.fb.i().local_get(tl).ref_as_non_null();
+    }
+
+    fn push_args(&mut self, args: &[keleut_lir::Reg]) {
+        self.args_with(args.len(), &|s, i| s.get(args[i]));
     }
 
     fn depth_check(&mut self, push: bool) {
@@ -1273,10 +1369,7 @@ impl<'a, 'p> Tr<'a, 'p> {
         // クロージャの型ごとに一時ローカルを追加すると、ローカルの個数に上限がなくなるからである。
         self.get(callee);
         self.fb.i().ref_cast_non_null(ht(cty));
-        for a in args {
-            self.get(*a);
-        }
-        self.cg.pack_args(&mut self.fb, n);
+        self.push_args(args);
         self.fb.i().ref_null(ht(t.frame));
         self.get(callee);
         self.fb.i().ref_cast_non_null(ht(cty)).struct_get(cty, 2);
@@ -1287,10 +1380,7 @@ impl<'a, 'p> Tr<'a, 'p> {
         }
         self.fb.i().else_();
         self.get(callee);
-        for a in args {
-            self.get(*a);
-        }
-        self.cg.pack_args(&mut self.fb, n);
+        self.push_args(args);
         if tail {
             self.fb.i().return_call(callv);
         } else {
@@ -1819,10 +1909,8 @@ impl<'a, 'p> Tr<'a, 'p> {
                 self.set(*dst);
             }
             DictRecord { dst, fields } | DictVariant { dst, fields } => {
-                for (l, _) in fields {
-                    self.fb.i().i32_const(l.0 as i32);
-                }
-                self.fb.i().array_new_fixed(t.i32arr, fields.len() as u32);
+                let labels: Vec<i32> = fields.iter().map(|(l, _)| l.0 as i32).collect();
+                self.i32_array(&labels);
                 let regs: Vec<keleut_lir::Reg> = fields.iter().map(|(_, r)| *r).collect();
                 self.any_array(&regs);
                 let ty = if matches!(i, DictRecord { .. }) {
@@ -1951,10 +2039,7 @@ impl<'a, 'p> Tr<'a, 'p> {
             Inst::CallDirect { func, args, .. } => {
                 let idx = self.cg.lir(*func);
                 self.fb.i().ref_null(ht(t.clo));
-                for a in args {
-                    self.get(*a);
-                }
-                self.cg.pack_args(&mut self.fb, args.len() as u32);
+                self.push_args(args);
                 self.fb.i().ref_null(ht(t.frame)).call(idx);
             }
             Inst::CallValue { callee, args, .. } => {
@@ -1975,19 +2060,16 @@ impl<'a, 'p> Tr<'a, 'p> {
                     args.len() as u32,
                 ));
                 self.get(*dict);
-                for r in own.iter().chain(args) {
+                for r in own {
                     self.get(*r);
                 }
-                self.cg.pack_args(&mut self.fb, args.len() as u32);
+                self.push_args(args);
                 self.fb.i().call(h);
             }
             Inst::DictApp { f, dicts, .. } => {
                 let h = self.cg.func(FKey::DictApp(dicts.len() as u32));
                 self.get(*f);
-                for r in dicts {
-                    self.get(*r);
-                }
-                self.cg.pack_args(&mut self.fb, dicts.len() as u32);
+                self.push_args(dicts);
                 self.fb.i().call(h);
             }
             Inst::Fx { op, args, .. } => match op {
@@ -2221,12 +2303,13 @@ impl<'a, 'p> Tr<'a, 'p> {
             .call(aget)
             .ref_cast_non_null(ht(cty))
             .local_tee(c);
-        for r in args {
-            self.get(*r);
-        }
-        self.get(hr);
-        self.fb.i().local_get(tj).ref_i31();
-        self.cg.pack_args(&mut self.fb, a);
+        self.args_with(a as usize, &|s, i| match i.checked_sub(args.len()) {
+            None => s.get(args[i]),
+            Some(0) => s.get(hr),
+            _ => {
+                s.fb.i().local_get(tj).ref_i31();
+            }
+        });
         self.fb
             .i()
             .ref_null(ht(t.frame))
@@ -2264,19 +2347,17 @@ impl<'a, 'p> Tr<'a, 'p> {
                     .i32_const(*effect as i32);
                 self.get(args[0]);
                 self.get(args[1]);
-                for (o, _) in ops {
-                    self.fb.i().i32_const(*o as i32);
-                }
-                self.fb.i().array_new_fixed(t.i32arr, nops as u32);
-                for (_, c) in ops {
-                    let c = match c {
+                let nums: Vec<i32> = ops.iter().map(|(o, _)| *o as i32).collect();
+                self.i32_array(&nums);
+                let classes: Vec<i32> = ops
+                    .iter()
+                    .map(|(_, c)| match c {
                         keleut_lir::ClauseClass::T => cls::T,
                         keleut_lir::ClauseClass::N => cls::N,
                         keleut_lir::ClauseClass::G => cls::G,
-                    };
-                    self.fb.i().i32_const(c);
-                }
-                self.fb.i().array_new_fixed(t.i32arr, nops as u32);
+                    })
+                    .collect();
+                self.i32_array(&classes);
                 self.any_array(&args[2..2 + nops]);
                 let (has_ret, has_cancel) = match op {
                     FxOp::HandlerNew {
@@ -2550,10 +2631,7 @@ impl<'a, 'p> Tr<'a, 'p> {
             Term::TailCallDirect { func, args, .. } => {
                 let idx = self.cg.lir(*func);
                 self.fb.i().ref_null(ht(t.clo));
-                for a in args {
-                    self.get(*a);
-                }
-                self.cg.pack_args(&mut self.fb, args.len() as u32);
+                self.push_args(args);
                 self.fb.i().ref_null(ht(t.frame)).return_call(idx);
             }
             Term::TailCallValue { callee, args, .. } => {
@@ -2574,10 +2652,10 @@ impl<'a, 'p> Tr<'a, 'p> {
                     args.len() as u32,
                 ));
                 self.get(*dict);
-                for r in own.iter().chain(args) {
+                for r in own {
                     self.get(*r);
                 }
-                self.cg.pack_args(&mut self.fb, args.len() as u32);
+                self.push_args(args);
                 self.fb.i().return_call(h);
             }
             Term::Error { kind: k, operand } => {
