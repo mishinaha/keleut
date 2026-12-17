@@ -712,16 +712,35 @@ def rec_members(s, k, b):
     return out + [(a, b)]
 
 
-def heap_of_type(s):
-    """Heap の引数に、大文字で始まる名前か型の式を書いているか。
+def types_in_rows(s):
+    """エフェクト行に値の型が含まれうるプログラムか。そのようなプログラムは、§18.2 の対象にしない。
 
-    そのようなプログラムでは、Heap の引数がリージョン変数でない型に決まりうるので、§18.2 の対象にしない。
+    次のどちらかを、綴りで多めに判定する。
+    同じ名前を、エフェクト行と、レコード型かヴァリアント型の行の両方に書く。
+    Heap の引数か Ref と MutableArray の第 1 引数に書いた名前を、ほかの型の位置にも書く。
     """
-    return any(t.text == "Heap" and s.at(k + 1) == "[" and not is_lower(s.toks[k + 2]) for k, t in enumerate(s.toks))
+    effect, other, region, value = set(), set(), set(), set()
+    for k, t in enumerate(s.toks):
+        if t.kind != "id" or t.text in KEYWORDS:
+            continue
+        p, e = s.at(k - 1), s.parent[k]
+        if p == "@" or p == "extends" and s.at(e - 1) == "@":
+            effect.add(t.text)
+        elif p in ("extends", "|"):
+            other.add(t.text)
+        if p == "[" and s.at(k - 2) in ("Heap", "Ref", "MutableArray"):
+            region.add(t.text)
+            if not is_lower(t):
+                return True  # 型構成子か、大文字の型パラメータ
+        elif p in (":", "=>", "(", ",") and e >= 0 and s.at(e) == "(" and s.at(k + 1) in (")", ",", "=>"):
+            value.add(t.text)
+        elif p == ":":
+            value.add(t.text)
+    return bool(effect & other or region & value)
 
 
 def t_swap(s, rng, names, opts):
-    if heap_of_type(s):
+    if types_in_rows(s):
         return
     sts = [statement(s, a, b) for a, b in s.statements()]
     for i, st in enumerate(sts):
@@ -790,7 +809,7 @@ def full_signature(s, a, b):
 
 
 def t_rec(s, rng, names, opts):
-    if heap_of_type(s):
+    if types_in_rows(s):
         return
     for k, t in enumerate(s.toks):
         if t.text != "let" or s.at(k + 1) != "rec":
