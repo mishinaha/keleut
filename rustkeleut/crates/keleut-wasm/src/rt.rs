@@ -2192,7 +2192,7 @@ fn gen_eq_struct(cg: &mut Cg, c: u32) -> Function {
     let labels = fb.local(rv(true, t.i32arr));
     let dicts = fb.local(rv(true, t.anyarr));
     let i = fb.local(I32);
-    let j = fb.local(I32);
+    let prev = fb.local(I32);
     let k = fb.local(I32);
     let l = fb.local(I32);
     let n = fb.local(I32);
@@ -2268,26 +2268,27 @@ fn gen_eq_struct(cg: &mut Cg, c: u32) -> Function {
         .local_set(dicts)
         .local_get(labels)
         .array_len()
-        .local_set(n);
+        .local_set(n)
+        .i32_const(-1)
+        .local_set(prev);
     for_range(&mut fb, i, n, |fb| {
         fb.i()
             .local_get(labels)
             .local_get(i)
             .call(i32get)
             .local_set(l)
+            // 同じラベルの項目は続けて並ぶので、直前のラベルと同じなら k を 1 増やし、違えば 0 に戻す。
+            .local_get(k)
+            .i32_const(1)
+            .i32_add()
             .i32_const(0)
-            .local_set(k);
-        for_range(fb, j, i, |fb| {
-            fb.i()
-                .local_get(labels)
-                .local_get(j)
-                .call(i32get)
-                .local_get(l)
-                .i32_eq()
-                .local_get(k)
-                .i32_add()
-                .local_set(k);
-        });
+            .local_get(l)
+            .local_get(prev)
+            .i32_eq()
+            .select()
+            .local_set(k)
+            .local_get(l)
+            .local_set(prev);
         fb.i()
             .local_get(1)
             .local_get(l)

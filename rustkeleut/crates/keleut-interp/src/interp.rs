@@ -1192,9 +1192,13 @@ impl<'p> Interp<'p> {
             DictView::Record(fs) => {
                 // 項目のラベル `l` が、辞書の中の同じラベルのうち 0 始まりで `k` 番目なら、両辺の外側から `k` 番目の `l` のフィールドを比較する。
                 // これは、前の項目で同名のフィールドを取り除いた残りから、最も外側のフィールドを取り出すのと同じ結果になり、メモリを確保しない。
+                // 項目はラベルの名前の昇順に並ぶ(検証器が確かめる)ので、直前の項目とラベルが同じなら `k` を 1 増やし、違えば 0 に戻す。
                 // a、b、d は eq_struct がルートスタックに置いている。
-                for (i, &(l, dl)) in fs.iter().enumerate() {
-                    let k = fs[..i].iter().filter(|(m, _)| *m == l).count() as u32;
+                let mut prev = None;
+                let mut k = 0u32;
+                for &(l, dl) in fs.iter() {
+                    k = if prev == Some(l) { k + 1 } else { 0 };
+                    prev = Some(l);
                     let xa = self.rt.rec_field(a, l, k);
                     let xb = self.rt.rec_field(b, l, k);
                     if !self.eq_item(class, dl, xa, xb, base)? {
