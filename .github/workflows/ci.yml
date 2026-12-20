@@ -302,9 +302,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: .github/ci/memwatch.sh report
 
-  # 全ペアの適合試験(--suite all)。3 通り × 5 本。
-  # 1 本のジョブは、ペアの組を 1 つか 2 つ、順に走らせる。
-  # 時間のかかる ka と kr-ka(種が 8 つ)は、基準のペアとだけ組にして 1 本にする。
+  # 全ペアの適合試験(--suite all)。3 通り × 9 本。
+  # ka と kr-ka は種が 8 つあって時間がかかるので、種を 4 つずつに分ける。
+  # ほかのジョブと合わせると、同時に走らせられる 20 本を超える。超えた分はランナーが空くのを待つ。
+  # 長い組を先に並べる。
   conform:
     needs: build
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
@@ -320,16 +321,24 @@ jobs:
           - name: no-yield-prune
             extra: "--extra=--no-yield-prune"
         batch:
-          - name: all1-4
-            groups: dk,dk-ir,kf,ki,x-ir,kr-ki kr-ki,kr-kj,kr-kt
-          - name: all2a-3
-            groups: ki,kj,kt ki,km,kw
-          - name: all2b
-            groups: ki,ka
-          - name: all5a
-            groups: kr-ki,kr-ka
-          - name: all5b
+          - name: ka-1
+            groups: ki,ka=1-4
+          - name: ka-2
+            groups: ki,ka=5-8
+          - name: kr-ka-1
+            groups: kr-ki,kr-ka=1-4
+          - name: kr-ka-2
+            groups: kr-ki,kr-ka=5-8
+          - name: all3
+            groups: ki,km,kw
+          - name: all5
             groups: kr-ki,kr-km,kr-kw
+          - name: all1
+            groups: dk,dk-ir,kf,ki,x-ir,kr-ki
+          - name: all2
+            groups: ki,kj,kt
+          - name: all4
+            groups: kr-ki,kr-kj,kr-kt
     name: conform (${{ matrix.variant.name }}, ${{ matrix.batch.name }})
     env:
       EXTRA: ${{ matrix.variant.extra }}
