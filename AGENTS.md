@@ -53,6 +53,18 @@ Run these commands inside `rustkeleut/` (no rustup is needed; only the x86_64 st
 - `target/release/kconform extract-corpus [--check]` — regenerate (or check) `conformance/corpus/` after `diktor/test` changes.
 - kconform finds the real Diktor through `--diktor`, then `KELEUT_DIKTOR`, then `../diktor/_build/install/default/bin/diktor`, and the `keleut` next to itself, so build both with `cargo build --release` first.
 
+## CI
+
+`.github/workflows/ci.yml` runs the closing acceptance on GitHub's standard runners (`ubuntu-24.04`, 4 vCPUs, 16 GB) as 21 parallel jobs; plan and measurements are in `doc/log/261220-1-ci.md` and `doc/log/261220-2-record.md`. It starts on a push to a branch whose name begins with `ja/ci/` and on a manual start (`gh workflow run ci.yml --ref BRANCH`); it does not start on pull requests or on pushes to `ja/bleeding`. A newer push to the same branch cancels the run in progress. Read results with `gh run list --branch BRANCH`, `gh run view ID` and `gh run view ID --log-failed`.
+
+- `build` installs the tools, builds Diktor and `cargo build --release`, and hands `keleut`, `kconform` and `diktor` to the other jobs as one tar file. It runs no checks, because a failure there skips every job that waits for it.
+- `dune` (does not wait for `build`) runs `dune runtest` and `dune build @runtest-via-ir`.
+- `light` runs `cargo fmt --check`, `kconform extract-corpus --check`, `kconform expect`, `kconform kir-roundtrip`, `kconform --pairs dk ../diktor/test/*.t` and `conformance/transform.py`.
+- `test (default)` and `test (nodef)` build the debug profile themselves and run `cargo clippy` and `cargo test --no-fail-fast -- --test-threads=4`, with `KELEUT_DIKTOR`, `KELEUT_FRONT_DIKTOR` and `KIR_DIKTOR` set.
+- `conform (VARIANT, allN)`, 15 jobs, run the five `--suite all` batches under the three variants (no `--extra`, `--extra=--gc-stress`, `--extra=--no-yield-prune`) with `--jobs 4`; `depth` runs the five `--suite depth` batches under the three variants in turn.
+
+The helper scripts are in `.github/ci/`: `setup.sh` installs LLVM 22 and clang 23 from `apt.llvm.org` and the pinned Rust toolchain, `env.sh` prints the environment and fails the job when a tool is missing (several tests pass without checking anything when Node or Diktor is absent), `memwatch.sh` records peak memory, `count.sh` writes test counts and failures as annotations, and `clean.sh` checks that the work tree is unchanged. Tool versions are pinned to those of the development machine (Rust in `RUSTUP_TOOLCHAIN`, OCaml 5.2.1 with dune 3.21.1, menhir 20260209 and sedlex 3.7, Node 26, Python 3.14); change them in the workflow when the development machine changes. The received binaries are unpacked into `$KBIN`, which must stay off PATH because kconform removes every PATH directory that holds a `diktor` or `keleut`. Actions are pinned by commit hash. A test that fails only on the runner is not removed from the workflow without a ledger number.
+
 ## Coding Style & Naming Conventions
 
 Follow existing OCaml code: two-space indentation, `snake_case` values and filenames, and capitalized modules and constructors. Preserve Japanese literate explanations and column-zero `(* ... *)` article blocks. Do not run `ocamlformat` or `dune fmt`; they break that layout despite the existing `.ocamlformat` file. In `rustkeleut/`, write rustdoc comments in Japanese, and format with `cargo fmt`; the literate layout does not apply there. Follow nearby `.kel` examples when editing the specification.
