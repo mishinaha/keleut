@@ -50,7 +50,7 @@ jobs:
       - name: OCaml のライブラリを入れる
         run: opam install --yes dune.3.21.1 menhir.20260209 sedlex.3.7
       - name: 環境
-        run: .github/ci/env.sh clang rust llvm ocaml
+        run: opam exec -- .github/ci/env.sh clang rust llvm ocaml
       - name: dune build
         working-directory: diktor
         run: opam exec -- dune build
@@ -114,7 +114,7 @@ jobs:
         run: opam install --yes dune.3.21.1 menhir.20260209 sedlex.3.7
       - name: 環境
         run: |
-          .github/ci/env.sh ocaml
+          opam exec -- .github/ci/env.sh ocaml
           .github/ci/memwatch.sh start
       - name: dune build
         if: ${{ !cancelled() }}
