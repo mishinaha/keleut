@@ -186,6 +186,20 @@ jobs:
         working-directory: rustkeleut
         run: |
           "$KBIN/kconform" --root "$PWD" --diktor "$KBIN/diktor" --pairs dk --jobs 4 ../diktor/test/*.t
+      # ほかのジョブは PATH の sh が dash のままで走る。ここでだけ、sh を bash にして走らせる。
+      - name: kconform --suite all(sh を bash にする)
+        if: ${{ !cancelled() }}
+        working-directory: rustkeleut
+        run: |
+          mkdir -p "$RUNNER_TEMP/bash-as-sh"
+          ln -sf "$(command -v bash)" "$RUNNER_TEMP/bash-as-sh/sh"
+          export PATH="$RUNNER_TEMP/bash-as-sh:$PATH"
+          sh -c 'echo "sh は ${BASH_VERSION:+bash }${BASH_VERSION:-bash ではない}"; [ -n "${BASH_VERSION:-}" ]'
+          "$KBIN/kconform" --root "$PWD" --diktor "$KBIN/diktor" --pairs dk,kr-ki --suite all --jobs 4 \
+            2>&1 | tee "$RUNNER_TEMP/bash.log"
+      - name: 試験の数
+        if: ${{ !cancelled() }}
+        run: .github/ci/count.sh kconform "$RUNNER_TEMP/bash.log"
       - name: transform.py
         if: ${{ !cancelled() }}
         working-directory: rustkeleut
@@ -289,6 +303,8 @@ jobs:
         run: .github/ci/memwatch.sh report
 
   # 全ペアの適合試験(--suite all)。3 通り × 5 本。
+  # 1 本のジョブは、ペアの組を 1 つか 2 つ、順に走らせる。
+  # 時間のかかる ka と kr-ka(種が 8 つ)は、基準のペアとだけ組にして 1 本にする。
   conform:
     needs: build
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
@@ -304,20 +320,20 @@ jobs:
           - name: no-yield-prune
             extra: "--extra=--no-yield-prune"
         batch:
-          - name: all1
-            pairs: dk,dk-ir,kf,ki,x-ir,kr-ki
-          - name: all2
-            pairs: ki,kj,kt,ka
-          - name: all3
-            pairs: ki,km,kw
-          - name: all4
-            pairs: kr-ki,kr-kj,kr-kt
-          - name: all5
-            pairs: kr-ki,kr-ka,kr-km,kr-kw
+          - name: all1-4
+            groups: dk,dk-ir,kf,ki,x-ir,kr-ki kr-ki,kr-kj,kr-kt
+          - name: all2a-3
+            groups: ki,kj,kt ki,km,kw
+          - name: all2b
+            groups: ki,ka
+          - name: all5a
+            groups: kr-ki,kr-ka
+          - name: all5b
+            groups: kr-ki,kr-km,kr-kw
     name: conform (${{ matrix.variant.name }}, ${{ matrix.batch.name }})
     env:
       EXTRA: ${{ matrix.variant.extra }}
-      PAIRS: ${{ matrix.batch.pairs }}
+      GROUPS_OF_PAIRS: ${{ matrix.batch.groups }}
       MEM_NAME: ${{ matrix.variant.name }} ${{ matrix.batch.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -344,8 +360,19 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: rustkeleut
         run: |
-          "$KBIN/kconform" --root "$PWD" --diktor "$KBIN/diktor" --pairs "$PAIRS" --suite all --jobs 4 $EXTRA \
-            2>&1 | tee "$RUNNER_TEMP/conform.log"
+          bad=0
+          for pairs in $GROUPS_OF_PAIRS; do
+            echo "::group::all $pairs"
+            t0=$(date +%s)
+            rc=0
+            "$KBIN/kconform" --root "$PWD" --diktor "$KBIN/diktor" --pairs "$pairs" --suite all --jobs 4 $EXTRA \
+              2>&1 | tee -a "$RUNNER_TEMP/conform.log" || rc=$?
+            echo "::endgroup::"
+            echo "all $pairs: exit=$rc sec=$(( $(date +%s) - t0 ))" | tee -a "$RUNNER_TEMP/conform-summary.txt"
+            [ "$rc" = 0 ] || { bad=1; echo "::error::all $pairs: 終了コード $rc"; }
+          done
+          sed 's/^/::notice::時間 /' "$RUNNER_TEMP/conform-summary.txt"
+          exit $bad
       - name: 試験の数
         if: ${{ !cancelled() }}
         run: .github/ci/count.sh kconform "$RUNNER_TEMP/conform.log"
@@ -396,7 +423,7 @@ jobs:
               [ "$rc" = 0 ] || { bad=1; echo "::error::depth ${extra:-none} $pairs: 終了コード $rc"; }
             done
           done
-          cat "$RUNNER_TEMP/depth-summary.txt"
+          sed 's/^/::notice::時間 /' "$RUNNER_TEMP/depth-summary.txt"
           exit $bad
       - name: 試験の数
         if: ${{ !cancelled() }}
