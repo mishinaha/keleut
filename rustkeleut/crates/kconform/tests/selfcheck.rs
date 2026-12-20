@@ -42,13 +42,23 @@ fn setup(d: &Path) -> PathBuf {
 }
 
 fn kconform(d: &Path, fake: &Path, args: &[&str]) -> (i32, String) {
+    kconform_with_path(d, fake, args, None)
+}
+
+/// `path` があれば、それを PATH にして kconform を動かす。
+fn kconform_with_path(
+    d: &Path,
+    fake: &Path,
+    args: &[&str],
+    path: Option<&std::ffi::OsStr>,
+) -> (i32, String) {
     // サブコマンドは、ここで追加するオプション(`--root` など)より前に置く。
     let (sub, rest) = match args.first() {
         Some(&s) if !s.starts_with('-') && !s.contains('/') => (vec![s], &args[1..]),
         _ => (vec![], args),
     };
-    let out = Command::new(env!("CARGO_BIN_EXE_kconform"))
-        .args(sub)
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_kconform"));
+    cmd.args(sub)
         .arg("--root")
         .arg(d)
         .arg("--diktor")
@@ -56,9 +66,11 @@ fn kconform(d: &Path, fake: &Path, args: &[&str]) -> (i32, String) {
         .arg("--known-diffs")
         .arg(d.join("known-diffs.toml"))
         .args(rest)
-        .env("TMPDIR", d)
-        .output()
-        .unwrap();
+        .env("TMPDIR", d);
+    if let Some(p) = path {
+        cmd.env("PATH", p);
+    }
+    let out = cmd.output().unwrap();
     (
         out.status.code().unwrap_or(-1),
         String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -159,9 +171,25 @@ fn sh_is_bash() -> bool {
     out.stdout.starts_with(b"bash")
 }
 
+/// `sh` という名前で bash を指すリンクだけを持つディレクトリを作り、それを先頭に置いた PATH を返す。
+/// bash が PATH になければパニックする。
+fn path_with_bash_as_sh(d: &Path) -> std::ffi::OsString {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let bash = std::env::split_paths(&path)
+        .map(|p| p.join("bash"))
+        .find(|p| p.is_file())
+        .expect("PATH に bash がない");
+    let dir = d.join("bash-as-sh");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink(&bash, dir.join("sh")).unwrap();
+    std::env::join_paths(std::iter::once(dir).chain(std::env::split_paths(&path))).unwrap()
+}
+
 /// シェルのエラーメッセージと終了コードは、`sh` の実装ごとに違う。
-/// `sh` が bash のときは、dune の cram が書いた [`SHELL_MESSAGES`] と 1 字まで比べる。dune と同じ結果になることを確かめるのは、このときだけである。
-/// ほかの `sh` のときは、期待出力を目印の行にした `.t` を `--promote` で書き直させ、シェルに依らない性質だけを確かめる。
+/// dune の cram が書いた [`SHELL_MESSAGES`] は bash のものなので、`sh` を bash にした PATH で動かして 1 字まで比べる。
+/// dune と同じ結果になることは、これで確かめる。
+/// PATH の `sh` が bash でないときは、その `sh` でも動かし、シェルに依らない性質を確かめる。
+/// 期待出力を目印の行にした `.t` を `--promote` で書き直させる。
 /// 確かめるのは、目印の行が実際の出力に置き換わったこと、コマンドごとのスクリプトのパスがどの行にも残らないこと、
 /// 色の指定が除かれること、失敗する 3 つのコマンドが 0 でない終了コードの行を持つことである。
 /// 書き直した `.t` をもう一度の実行と比べることはしない。
@@ -171,11 +199,13 @@ fn シェルの誤りの位置と色の指定を_dune_と同じに除く() {
     let d = Dir::new("shellmsg");
     let fake = setup(&d.0);
     let t = d.0.join("shellmsg.t");
+    std::fs::write(&t, SHELL_MESSAGES).unwrap();
+    let path = path_with_bash_as_sh(&d.0);
+    let (code, out) =
+        kconform_with_path(&d.0, &fake, &["expect", t.to_str().unwrap()], Some(&path));
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("差分 0 件"), "{out}");
     if sh_is_bash() {
-        std::fs::write(&t, SHELL_MESSAGES).unwrap();
-        let (code, out) = kconform(&d.0, &fake, &["expect", t.to_str().unwrap()]);
-        assert_eq!(code, 0, "{out}");
-        assert!(out.contains("差分 0 件"), "{out}");
         return;
     }
     // 各コマンドの期待出力を、どのシェルも出さない目印の 1 行にする。
