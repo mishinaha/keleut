@@ -40,6 +40,8 @@ options:
                       kr-kj, kr-kt, kr-ka, kr-km are left out, with a note, when keleut was built
                       without the llvm feature, and naming them is then an error;
                       --suite depth leaves out dk and kf and rejects them)
+                      a seeded pair (ka, km, kr-ka, kr-km) may be limited to some of its
+                      seeds: ka=3 or ka=1-4
   --root DIR          the rustkeleut directory (default: the one kconform was built from)
   --diktor PATH       the real diktor (default: $KELEUT_DIKTOR, else ROOT/../diktor/_build/install/default/bin/diktor)
   --keleut PATH       the real keleut (default: $KCONFORM_KELEUT, else keleut next to kconform)
@@ -933,21 +935,38 @@ fn main_default(o: &Options) -> u8 {
             .collect()
     });
     let mut run_pairs = Vec::new();
-    for n in &names {
-        if depth && NOT_IN_DEPTH.contains(&n.as_str()) {
+    // シードの範囲(`ka=1-4`)を除いた、ペアの名前。
+    let mut base_names: Vec<&str> = Vec::new();
+    for spec in &names {
+        let n = match pairs::split_spec(spec) {
+            Ok((n, _)) => n,
+            Err(e) => {
+                eprintln!("kconform: {e}");
+                return 64;
+            }
+        };
+        base_names.push(n);
+        if depth && NOT_IN_DEPTH.contains(&n) {
             eprintln!(
                 "kconform: ペア {n} は深さのテストでは実行しません(深さのテストは dk-ir と RustKeleut のペアで比較する)"
             );
             return 64;
         }
-        let Some(ps) = pairs::expand(n) else {
-            eprintln!(
-                "kconform: unknown pair: {n} (pairs: {})",
-                pairs::NAMES.join(",")
-            );
-            return 64;
+        let ps = match pairs::expand_spec(spec) {
+            Ok(Some(ps)) => ps,
+            Ok(None) => {
+                eprintln!(
+                    "kconform: unknown pair: {n} (pairs: {})",
+                    pairs::NAMES.join(",")
+                );
+                return 64;
+            }
+            Err(e) => {
+                eprintln!("kconform: {e}");
+                return 64;
+            }
         };
-        if !pairs::AVAILABLE.contains(&n.as_str()) {
+        if !pairs::AVAILABLE.contains(&n) {
             eprintln!(
                 "kconform: ペア {n} はまだ使えません(使えるペア: {})",
                 pairs::AVAILABLE.join(",")
@@ -956,9 +975,9 @@ fn main_default(o: &Options) -> u8 {
         }
         run_pairs.extend(ps);
     }
-    let jit_names: Vec<&str> = names
+    let jit_names: Vec<&str> = base_names
         .iter()
-        .map(String::as_str)
+        .copied()
         .filter(|n| pairs::needs_jit(n))
         .collect();
     if !jit_names.is_empty() && !keleut_has_jit(o) {

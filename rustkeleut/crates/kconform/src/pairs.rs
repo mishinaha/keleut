@@ -167,6 +167,70 @@ pub fn expand(name: &str) -> Option<Vec<Pair>> {
     })
 }
 
+/// シードの範囲。最初と最後のシード(1 から数える)の組である。
+pub type SeedRange = (u32, u32);
+
+/// `--pairs` の 1 つの項目を、ペアの名前とシードの範囲に分ける。
+///
+/// 項目は、ペアの名前(`ka`)か、名前の後ろに `=` とシードの範囲を付けたもの(`ka=3`、`ka=1-4`)である。
+/// 範囲のない項目では、範囲を `None` にして返す。
+/// 範囲の書き方が正しくなければ、エラーメッセージを返す。
+/// 名前が既知かどうか、範囲がそのペアのシードに収まるかどうかは、[`expand_spec`] が確かめる。
+pub fn split_spec(spec: &str) -> Result<(&str, Option<SeedRange>), String> {
+    let Some((name, range)) = spec.split_once('=') else {
+        return Ok((spec, None));
+    };
+    let bad = || format!("ペア {spec} のシードの範囲が読めません(N か N-M の形で書く)");
+    let (lo, hi) = match range.split_once('-') {
+        Some((a, b)) => (a, b),
+        None => (range, range),
+    };
+    let num = |t: &str| -> Result<u32, String> {
+        if t.is_empty() || !t.bytes().all(|c| c.is_ascii_digit()) {
+            return Err(bad());
+        }
+        t.parse().map_err(|_| bad())
+    };
+    let (lo, hi) = (num(lo)?, num(hi)?);
+    if lo == 0 || lo > hi {
+        return Err(bad());
+    }
+    Ok((name, Some((lo, hi))))
+}
+
+/// `--pairs` の 1 つの項目を、個々の構成の並びに展開する。
+///
+/// シードの範囲を付けた項目(`ka=1-4`)は、その範囲のシードの構成だけに展開する。
+/// 1 つのペアのシードを複数の実行に分けるときに使う。
+/// 未知の名前なら `Ok(None)` を返す。
+/// シードのないペアに範囲を付けたときと、範囲がペアのシードに収まらないときは、エラーメッセージを返す。
+pub fn expand_spec(spec: &str) -> Result<Option<Vec<Pair>>, String> {
+    let (name, range) = split_spec(spec)?;
+    let Some(ps) = expand(name) else {
+        return Ok(None);
+    };
+    let Some((lo, hi)) = range else {
+        return Ok(Some(ps));
+    };
+    if ps.len() == 1 && ps[0].label == ps[0].name {
+        return Err(format!(
+            "ペア {name} にはシードがないので、範囲を付けられません({spec})"
+        ));
+    }
+    let n = ps.len() as u32;
+    if hi > n {
+        return Err(format!(
+            "ペア {name} のシードは 1 から {n} までです({spec})"
+        ));
+    }
+    Ok(Some(
+        ps.into_iter()
+            .skip(lo as usize - 1)
+            .take((hi - lo + 1) as usize)
+            .collect(),
+    ))
+}
+
 /// ペアのオプションが LLVM バックエンドで実行するものなら真を返す。
 ///
 /// `--backend jit` があるか、`--backend` がなく `interp-only` でない `--tier` があるときに真を返す。
@@ -219,6 +283,36 @@ mod tests {
             assert_eq!(kr[0].args[2..], k[0].args[2..]);
         }
         assert_eq!(expand("ki").unwrap()[0].args, EXPECT_ARGS);
+    }
+
+    #[test]
+    fn シードの範囲を付けた項目を広げる() {
+        let labels = |spec: &str| -> Vec<String> {
+            expand_spec(spec)
+                .unwrap()
+                .unwrap()
+                .into_iter()
+                .map(|p| p.label)
+                .collect()
+        };
+        assert_eq!(labels("ka").len(), 8);
+        assert_eq!(labels("ka=1-4"), ["ka=1", "ka=2", "ka=3", "ka=4"]);
+        assert_eq!(labels("kr-ka=5-8")[0], "kr-ka=5");
+        assert_eq!(labels("kr-ka=5-8").len(), 4);
+        assert_eq!(labels("km=3"), ["km=3"]);
+        assert_eq!(labels("ki"), ["ki"]);
+        // 範囲で分けた構成を合わせると、分けないときと同じになる。
+        let whole = expand("ka").unwrap();
+        let mut parts = expand_spec("ka=1-4").unwrap().unwrap();
+        parts.extend(expand_spec("ka=5-8").unwrap().unwrap());
+        assert_eq!(parts, whole);
+        assert_eq!(expand_spec("zz=1").unwrap(), None);
+        for bad in [
+            "ka=", "ka=0", "ka=9", "ka=3-2", "ka=1-9", "ka=a", "ka=1-", "ka=-2", "ka=+1", "ki=1",
+            "dk=1-1", "ka=1-2-3",
+        ] {
+            assert!(expand_spec(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]
