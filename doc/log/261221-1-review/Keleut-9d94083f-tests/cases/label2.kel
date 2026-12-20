@@ -1,0 +1,3 @@
+newtype Tag[E] = Tag
+type Test[E] = {b: () => Tag[E] @ E, a: Tag[{Console}]}
+echoln("ok")

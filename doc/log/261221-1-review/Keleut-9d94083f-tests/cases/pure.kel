@@ -1,0 +1,6 @@
+effect Stop = { stop: () => Never }
+let f(): Int32 @ {} =
+  finally_(fn() => __panic("cleanup"), fn() => perform stop()) handle {
+    case stop() => 42
+  }
+echoln(show(f()))

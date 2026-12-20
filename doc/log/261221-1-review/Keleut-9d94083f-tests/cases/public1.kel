@@ -1,0 +1,3 @@
+type Pure[X]: EffectRow = {}
+type Callback[E] = () => Unit @ E
+pub let f(g: () => Unit @ Pure[() => Unit]): Unit = g()

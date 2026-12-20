@@ -1,0 +1,17 @@
+プログラム: 変換を試した 4
+違い: checks/extra/tag1.label0.a.kel と tag1.label0.b.kel: 0 b'ok\n' と 1 b'' [bin/diktor]
+違い: checks/extra/tag1.label0.a.kel と tag1.label0.b.kel: 0 b'ok\n' と 1 b'' [bin/keleut run --backend interp]
+違い: checks/extra/class1.label1.a.kel と class1.label1.b.kel: 0 b'' と 1 b'' [bin/diktor]
+違い: checks/extra/class1.label1.a.kel と class1.label1.b.kel: 0 b'' と 1 b'' [bin/keleut run --backend interp]
+違い: checks/extra/label1.label2.a.kel と label1.label2.b.kel: 0 b'ok\n' と 1 b'' [bin/diktor]
+違い: checks/extra/label1.label2.a.kel と label1.label2.b.kel: 0 b'ok\n' と 1 b'' [bin/keleut run --backend interp]
+違い: checks/extra/callback1.label3.a.kel と callback1.label3.b.kel: 0 b'a\nb\n' と 1 b'' [bin/diktor]
+違い: checks/extra/callback1.label3.a.kel と callback1.label3.b.kel: 0 b'a\nb\n' と 1 b'' [bin/keleut run --backend interp]
+
+bin/diktor
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない
+label      4         0     4     0             0             0             0             0
+
+bin/keleut run --backend interp
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない
+label      4         0     4     0             0             0             0             0

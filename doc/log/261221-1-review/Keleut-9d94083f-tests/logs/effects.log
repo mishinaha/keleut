@@ -1,0 +1,4 @@
+seed 7888, cases 1400
+direct vs stress {3: 723, 0: 677}
+KIR vs interpreter {3: 899, 0: 501}
+WasmGC builds 1400

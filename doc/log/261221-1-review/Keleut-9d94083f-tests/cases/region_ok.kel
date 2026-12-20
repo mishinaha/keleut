@@ -1,0 +1,10 @@
+let read() = run outer {
+  let cell = Ref.new(7)
+  let g = run inner {
+    let a = Ref.new(cell)
+    let b = Ref.get(a)
+    fn() => Ref.get(b)
+  }
+  g()
+}
+echoln(show(read()))

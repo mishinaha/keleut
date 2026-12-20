@@ -1,0 +1,4 @@
+type Id[A] = A
+type Box[E] = {g: () => Unit @ E, f: () => Unit @ Id[E]}
+let call[E](r: Box[E]): Unit @ E = { r.f(); r.g() }
+call({f = fn() => echoln("a"), g = fn() => echoln("b")})

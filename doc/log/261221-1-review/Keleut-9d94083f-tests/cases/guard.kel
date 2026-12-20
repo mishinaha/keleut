@@ -1,0 +1,5 @@
+effect Ask = { ask: () => Int32 }
+let r = finally_(fn() => echo("C"), fn() => perform Ask.ask() + 1) handle {
+  case Ask.ask() => { echo("P"); let v = resume(40); echo("R"); v + 1 }
+}
+echoln(show(r))

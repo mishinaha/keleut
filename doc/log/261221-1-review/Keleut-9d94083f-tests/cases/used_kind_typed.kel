@@ -1,0 +1,8 @@
+newtype Box[A] = Box(A)
+type instance[A] Add[Box[_]] {
+  let add(x: Box[A],y) = {
+    let q: Option[A[Int32]] = None
+    q match { case None => x case Some(_) => y }
+  }
+}
+echoln(show((Box(1) + Box(2)) match { case Box(v) => v }))

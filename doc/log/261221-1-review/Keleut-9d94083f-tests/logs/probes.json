@@ -1,0 +1,987 @@
+{
+  "callback1.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "call : ({f: () => {} @ R1, g: () => {} @ R1}) => {} @ R1\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "call : ({f: () => {} @ R1, g: () => {} @ R1}) => {} @ R1\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "a\nb\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "a\nb\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "a\nb\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "callback2.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/callback2.kel:2:51: 型エラー: エフェクト位置の型のカインドが Row ではありません: ς1 :: Type\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/callback2.kel:2:51: 型エラー: エフェクト位置の型のカインドが Row ではありません: ς1 :: Type\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/callback2.kel:2:51: 型エラー: エフェクト位置の型のカインドが Row ではありません: ς1 :: Type\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/callback2.kel:2:51: 型エラー: エフェクト位置の型のカインドが Row ではありません: ς1 :: Type\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/callback2.kel:2:51: 型エラー: エフェクト位置の型のカインドが Row ではありません: ς1 :: Type\n"
+    }
+  },
+  "class1.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "class2.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/class2.kel:3:37: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが R1 は Row です\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/class2.kel:3:37: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが R1 は Row です\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/class2.kel:3:37: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが R1 は Row です\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/class2.kel:3:37: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが R1 は Row です\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/class2.kel:3:37: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが R1 は Row です\n"
+    }
+  },
+  "compose.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "value : Compose[Option, List, Int32]\ninspect : (Compose[F, G, A]) => F[G[A]]\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "value : Compose[Option, List, Int32]\ninspect : (Compose[F, G, A]) => F[G[A]]\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "Some([1])\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "Some([1])\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "Some([1])\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "compose2.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/compose2.kel:2:24: 型エラー: 型構成子 Option には型引数が必要です\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/compose2.kel:2:24: 型エラー: 型構成子 Option には型引数が必要です\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/compose2.kel:2:24: 型エラー: 型構成子 Option には型引数が必要です\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/compose2.kel:2:24: 型エラー: 型構成子 Option には型引数が必要です\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/compose2.kel:2:24: 型エラー: 型構成子 Option には型引数が必要です\n"
+    }
+  },
+  "compose3.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/compose3.kel:2:24: 型エラー: _ はこの位置では使えません(インスタンスの対象の型の List[_] 専用)\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/compose3.kel:2:24: 型エラー: _ はこの位置では使えません(インスタンスの対象の型の List[_] 専用)\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/compose3.kel:2:24: 型エラー: _ はこの位置では使えません(インスタンスの対象の型の List[_] 専用)\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/compose3.kel:2:24: 型エラー: _ はこの位置では使えません(インスタンスの対象の型の List[_] 専用)\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/compose3.kel:2:24: 型エラー: _ はこの位置では使えません(インスタンスの対象の型の List[_] 専用)\n"
+    }
+  },
+  "dict.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "format : [F: PairView, A: Show] (F[A]) => String\n_ : {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "format : [F: PairView, A: Show] (F[A]) => String\n_ : {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "key : 1\n2 : true\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "key : 1\n2 : true\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "key : 1\n2 : true\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "dup1.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "p : Pair\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "p : Pair\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "dup2.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/dup2.kel:2:9: 型エラー: フィールド x が二重に指定されています\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/dup2.kel:2:9: 型エラー: フィールド x が二重に指定されています\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/dup2.kel:2:9: 型エラー: フィールド x が二重に指定されています\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/dup2.kel:2:9: 型エラー: フィールド x が二重に指定されています\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/dup2.kel:2:9: 型エラー: フィールド x が二重に指定されています\n"
+    }
+  },
+  "guard.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "r : Int32\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "r : Int32\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "PCR42\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "PCR42\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "PCR42\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "label1.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "label2.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/label2.kel:2:45: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/label2.kel:2:45: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/label2.kel:2:45: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/label2.kel:2:45: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/label2.kel:2:45: 型エラー: エフェクトラベルはこの位置(レコード型)では使えません\n"
+    }
+  },
+  "mixed_row.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "wrap : ({x: Int32 extends R1}) => () => {} @ R1\ng : () => {} @ {y[Int32]}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "wrap : ({x: Int32 extends R1}) => () => {} @ R1\ng : () => {} @ {y[Int32]}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "order1.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "idf : (A) => A\nsame : (A, A) => A\ntie : (A, () => {} @ {Heap[Option[A]]}) => A\nmk : () => () => {} @ {}\np : () => {}\nq : () => {}\ns1 : () => () => {}\ns2 : () => Option[() => {} @ {}]\nt : () => Int32\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "idf : (A) => A\nsame : (A, A) => A\ntie : (A, () => {} @ {Heap[Option[A]]}) => A\nmk : () => () => {} @ {}\np : () => {}\nq : () => {}\ns1 : () => () => {}\ns2 : () => Option[() => {} @ {}]\nt : () => Int32\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "-2147483648\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "-2147483648\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "-2147483648\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "order2.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "idf : (A) => A\nsame : (A, A) => A\ntie : (A, () => {} @ {Heap[Option[A]]}) => A\nmk : () => () => {} @ {}\np : () => {}\nq : () => {}\ns2 : () => Option[() => {} @ {}]\ns1 : () => () => {}\nt : () => Int64\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "idf : (A) => A\nsame : (A, A) => A\ntie : (A, () => {} @ {Heap[Option[A]]}) => A\nmk : () => () => {} @ {}\np : () => {}\nq : () => {}\ns2 : () => Option[() => {} @ {}]\ns1 : () => () => {}\nt : () => Int64\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "2147483648\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "2147483648\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "2147483648\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "protect.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/protect.kel:1:65: 型エラー: 行 ς1 は注釈で固定された行変数なので、ラベル Finally を追加できません(注釈側に Finally を(必要なら引数つきで)書き足してください)\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/protect.kel:1:65: 型エラー: 行 ς1 は注釈で固定された行変数なので、ラベル Finally を追加できません(注釈側に Finally を(必要なら引数つきで)書き足してください)\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/protect.kel:1:65: 型エラー: 行 ς1 は注釈で固定された行変数なので、ラベル Finally を追加できません(注釈側に Finally を(必要なら引数つきで)書き足してください)\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/protect.kel:1:65: 型エラー: 行 ς1 は注釈で固定された行変数なので、ラベル Finally を追加できません(注釈側に Finally を(必要なら引数つきで)書き足してください)\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/protect.kel:1:65: 型エラー: 行 ς1 は注釈で固定された行変数なので、ラベル Finally を追加できません(注釈側に Finally を(必要なら引数つきで)書き足してください)\n"
+    }
+  },
+  "protect_row.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "protect : (() => A @ {Finally extends R1}) => A @ R1\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "protect : (() => A @ {Finally extends R1}) => A @ R1\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "public1.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "f : (() => {} @ {}) => {} @ {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "f : (() => {} @ {}) => {} @ {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "public2.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/public2.kel:3:9: 型エラー: pub な宣言には完全な型注釈が必要です(注釈の中の矢印に @ がありません)\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/public2.kel:3:9: 型エラー: pub な宣言には完全な型注釈が必要です(注釈の中の矢印に @ がありません)\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/public2.kel:3:9: 型エラー: pub な宣言には完全な型注釈が必要です(注釈の中の矢印に @ がありません)\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/public2.kel:3:9: 型エラー: pub な宣言には完全な型注釈が必要です(注釈の中の矢印に @ がありません)\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/public2.kel:3:9: 型エラー: pub な宣言には完全な型注釈が必要です(注釈の中の矢印に @ がありません)\n"
+    }
+  },
+  "public3.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "f : (() => {} @ {}) => {} @ {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "f : (() => {} @ {}) => {} @ {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "public4.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "f : (() => {} @ {}) => {} @ {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "f : (() => {} @ {}) => {} @ {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "pure.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "f : () => Int32 @ {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "f : () => Int32 @ {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "42\n",
+      "stderr": "cancel 節で例外が抑制されました: panic: cleanup\n"
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "42\n",
+      "stderr": "cancel 節で例外が抑制されました: panic: cleanup\n"
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "42\n",
+      "stderr": "cancel 節で例外が抑制されました: panic: cleanup\n"
+    },
+    "identical-kir": true
+  },
+  "region_bad.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/region_bad.kel:1:17: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/region_bad.kel:1:17: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/region_bad.kel:1:17: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/region_bad.kel:1:17: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/region_bad.kel:1:17: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"
+    }
+  },
+  "region_ok.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "read : () => Int32\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "read : () => Int32\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "right_kind.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/right_kind.kel:6:20: 型エラー: カインドが一致しません: _F :: [_] Type と ς1\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/right_kind.kel:6:20: 型エラー: カインドが一致しません: _F :: [_] Type と ς1\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/right_kind.kel:6:20: 型エラー: カインドが一致しません: _F :: [_] Type と ς1\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/right_kind.kel:6:20: 型エラー: カインドが一致しません: _F :: [_] Type と ς1\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/right_kind.kel:6:20: 型エラー: カインドが一致しません: _F :: [_] Type と ς1\n"
+    }
+  },
+  "right_kind_typed.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "task\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "task\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "task\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "sin18.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "sin : (Float64) => Float64 @ {}\n_ : {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "sin : (Float64) => Float64 @ {}\n_ : {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "-0.750987246771676\nA\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "-0.750987246771676\nA\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "-0.7509872467716762\nB\n",
+      "stderr": ""
+    },
+    "identical-kir": true,
+    "from-same-ir-diktor": {
+      "status": 0,
+      "stdout": "-0.750987246771676\nA\n",
+      "stderr": ""
+    },
+    "from-same-ir-rust": {
+      "status": 0,
+      "stdout": "-0.7509872467716762\nB\n",
+      "stderr": ""
+    }
+  },
+  "tag1.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "_ : {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "_ : {}\n_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "tag2.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/tag2.kel:3:26: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが {Console} は Row です\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/tag2.kel:3:26: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが {Console} は Row です\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/tag2.kel:3:26: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが {Console} は Row です\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/tag2.kel:3:26: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが {Console} は Row です\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/tag2.kel:3:26: 型エラー: 型構成子 Tag の第1引数のカインドが一致しません: Type を期待しましたが {Console} は Row です\n"
+    }
+  },
+  "used_kind.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "used_kind_typed.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/used_kind_typed.kel:4:19: 型エラー: 型構成子ではない型に型引数が適用されています\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/used_kind_typed.kel:4:19: 型エラー: 型構成子ではない型に型引数が適用されています\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/used_kind_typed.kel:4:19: 型エラー: 型構成子ではない型に型引数が適用されています\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/used_kind_typed.kel:4:19: 型エラー: 型構成子ではない型に型引数が適用されています\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/used_kind_typed.kel:4:19: 型エラー: 型構成子ではない型に型引数が適用されています\n"
+    }
+  },
+  "wrong_kind.kel": {
+    "diktor-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 0,
+      "stdout": "_ : {}\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "diktor-ir": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "identical-kir": true
+  },
+  "wrong_kind_typed.kel": {
+    "diktor-check": {
+      "status": 1,
+      "stdout": "! cases/wrong_kind_typed.kel:3:41: 型エラー: 型構成子ではない型に型引数が適用されています\n",
+      "stderr": ""
+    },
+    "rust-check": {
+      "status": 1,
+      "stdout": "! cases/wrong_kind_typed.kel:3:41: 型エラー: 型構成子ではない型に型引数が適用されています\n",
+      "stderr": ""
+    },
+    "diktor": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/wrong_kind_typed.kel:3:41: 型エラー: 型構成子ではない型に型引数が適用されています\n"
+    },
+    "diktor-ir": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/wrong_kind_typed.kel:3:41: 型エラー: 型構成子ではない型に型引数が適用されています\n"
+    },
+    "rust": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "! cases/wrong_kind_typed.kel:3:41: 型エラー: 型構成子ではない型に型引数が適用されています\n"
+    }
+  },
+  "one.repl": {
+    "diktor": {
+      "status": 0,
+      "stdout": "! <stdin>:1:12: 型エラー: module M のコンパニオン型 M は既存の型 M と同名です(module 内の型とトップレベルの型は同名にできません)\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "! <stdin>:1:12: 型エラー: module M のコンパニオン型 M は既存の型 M と同名です(module 内の型とトップレベルの型は同名にできません)\n",
+      "stderr": ""
+    }
+  },
+  "reverse.repl": {
+    "diktor": {
+      "status": 0,
+      "stdout": "! <stdin>:2:12: 型エラー: module M のコンパニオン型 M は既存の型 M と同名です(module 内の型とトップレベルの型は同名にできません)\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "! <stdin>:2:12: 型エラー: module M のコンパニオン型 M は既存の型 M と同名です(module 内の型とトップレベルの型は同名にできません)\n",
+      "stderr": ""
+    }
+  },
+  "split.repl": {
+    "diktor": {
+      "status": 0,
+      "stdout": "! <stdin>:3:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と String)\ny : Int32 = 1\n",
+      "stderr": ""
+    },
+    "rust": {
+      "status": 0,
+      "stdout": "! <stdin>:3:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と String)\ny : Int32 = 1\n",
+      "stderr": ""
+    }
+  }
+}

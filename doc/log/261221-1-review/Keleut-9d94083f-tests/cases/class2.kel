@@ -1,0 +1,4 @@
+newtype Tag[E] = Tag
+type class Reader[A] {
+  val readTag[E]: (() => A @ E, {b: Tag[E], a: Tag[{}]}) => A
+}

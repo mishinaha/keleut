@@ -1,0 +1,4 @@
+pub newtype Compose[F[_], G[_], A] = Compose(F[G[A]])
+let value = Compose(Some(Cons(1, Nil)))
+let inspect(x) = x match { case Compose(v) => v }
+echoln(show(inspect(value)))

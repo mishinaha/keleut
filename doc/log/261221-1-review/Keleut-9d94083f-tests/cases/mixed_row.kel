@@ -1,0 +1,2 @@
+let wrap[E](value: {x:Int32 extends E}): () => Unit @ E = fn() => ()
+let g = wrap({x=1,y=2})

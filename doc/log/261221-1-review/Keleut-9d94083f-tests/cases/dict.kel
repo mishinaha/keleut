@@ -1,0 +1,8 @@
+type class PairView[F[_]] { val view[A: Show]: (F[A]) => String }
+newtype Pair[K,V] = Pair(K,V)
+type instance[K: Show] PairView[Pair[_,_]] {
+    let view(p) = p match { case Pair(k,v) => show(k) + " : " + show(v) }
+}
+let format[F[_]: PairView, A: Show](x: F[A]): String = view(x)
+echoln(format(Pair("key", 1)))
+echoln(format(Pair(2, true)))

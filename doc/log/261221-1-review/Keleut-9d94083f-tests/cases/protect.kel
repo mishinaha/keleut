@@ -1,0 +1,1 @@
+let protect[A, E](f: () => A @ E): A @ E = finally_(fn() => (), f)

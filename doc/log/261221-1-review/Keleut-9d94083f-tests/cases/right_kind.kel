@@ -1,0 +1,9 @@
+newtype Task[E] = Task(() => Unit @ E)
+newtype Wrap[F,E] = Wrap(F[E], () => Unit @ E)
+type instance[F,E] Show[Wrap[_,_]] {
+  let show(x) = {
+    let pp[T](v: F[T]): String = "task"
+    x match { case Wrap(v, _) => pp(v) }
+  }
+}
+echoln(show(Wrap(Task(fn() => ()), fn() => ())))

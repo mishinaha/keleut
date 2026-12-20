@@ -1,0 +1,4 @@
+newtype Pair = Pair(x: Int32, x: String)
+let p = Pair(1, x = "ok")
+let Pair(x = a) = p
+echoln(show(a))

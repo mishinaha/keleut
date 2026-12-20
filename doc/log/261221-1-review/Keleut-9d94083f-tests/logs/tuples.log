@@ -1,0 +1,36 @@
+tuple2-index.kir rec_restrict 1
+tuple2-unpack.kir rec_restrict 0
+tuple2-first.kir rec_restrict 0
+tuple8-index.kir rec_restrict 7
+tuple8-unpack.kir rec_restrict 0
+tuple8-first.kir rec_restrict 0
+tuple16-index.kir rec_restrict 15
+tuple16-unpack.kir rec_restrict 0
+tuple16-first.kir rec_restrict 0
+tuple64-index.kir rec_restrict 63
+tuple64-unpack.kir rec_restrict 0
+tuple64-first.kir rec_restrict 0
+tuple65-index.kir rec_restrict 64
+tuple65-unpack.kir rec_restrict 0
+tuple65-first.kir rec_restrict 0
+tuple100-index.kir rec_restrict 99
+tuple100-unpack.kir rec_restrict 0
+tuple100-first.kir rec_restrict 0
+tuple100-first.kir median_ms 7.02 6.34 7.02 13.92 9.72 6.13
+tuple100-index.kir median_ms 548.46 512.66 792.27 517.63 548.46 556.4
+tuple100-unpack.kir median_ms 7.41 11.91 7.28 5.87 8.38 7.41
+tuple16-first.kir median_ms 7.16 7.12 7.22 7.61 6.44 7.16
+tuple16-index.kir median_ms 32.25 28.46 38.67 26.33 33.69 32.25
+tuple16-unpack.kir median_ms 6.67 10.03 7.51 5.66 6.49 6.67
+tuple2-first.kir median_ms 6.93 6.93 8.94 6.34 7.09 5.86
+tuple2-index.kir median_ms 7.32 7.26 6.83 7.32 8.14 7.63
+tuple2-unpack.kir median_ms 5.88 10.76 5.47 7.54 5.78 5.88
+tuple64-first.kir median_ms 8.82 8.82 11.16 8.81 7.5 11.88
+tuple64-index.kir median_ms 249.4 260.72 245.22 249.4 260.75 240.9
+tuple64-unpack.kir median_ms 7.61 9.47 7.61 7.9 7.57 7.56
+tuple65-first.kir median_ms 8.4 7.05 8.47 8.4 11.84 6.21
+tuple65-index.kir median_ms 252.26 241.93 252.26 283.56 270.69 243.26
+tuple65-unpack.kir median_ms 7.13 11.38 7.13 6.0 7.37 6.69
+tuple8-first.kir median_ms 7.61 7.61 7.53 9.9 5.82 8.1
+tuple8-index.kir median_ms 12.87 12.87 12.31 15.9 19.54 12.29
+tuple8-unpack.kir median_ms 6.43 6.43 8.61 5.78 6.4 7.05

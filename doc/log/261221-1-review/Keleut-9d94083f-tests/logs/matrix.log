@@ -1,0 +1,12 @@
+class record phantom {0: 12, 1: 12}
+class record alias {0: 12, 1: 12}
+class record fixed {0: 24}
+class variant phantom {1: 12, 0: 12}
+class variant alias {1: 12, 0: 12}
+class variant fixed {0: 24}
+effect record phantom {0: 12, 1: 12}
+effect record alias {0: 12, 1: 12}
+effect record fixed {0: 24}
+effect variant phantom {1: 12, 0: 12}
+effect variant alias {1: 12, 0: 12}
+effect variant fixed {0: 24}

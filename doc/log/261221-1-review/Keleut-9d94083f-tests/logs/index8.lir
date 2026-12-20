@@ -1,0 +1,49 @@
+)
+(fn #24 "main/loop" lambda yield (params r0 r1 r2) (caps 0)
+  (frame (any 5) (raw 5) (slots r0:any@a0 r1:any@a1 r2:any@a2 r3:i32@w0 r4:i32@w1 r5:i32@w2 r6:bool@w3 r7:bool@w2 r8:bool@w4 r9:any@a3 r10:bool@w2 r11:bool@w4 r12:i32@w2 r13:i32@w4 r14:any@a3 r15:any@a4 r16:any@a3 r17:any@a4 r18:any@a3 r19:any@a4 r20:any@a3 r21:any@a4 r22:i32@w0 r23:i32@w2 r24:any@a3 r25:any@a4 r26:any@a3))
+  (safepoint b3 3 (live r0 r4 r13))
+  (safepoint b3 4 (live r0 r4 r13 r14))
+  (safepoint b3 5 (live r0 r4 r13 r15))
+  (safepoint b3 6 (live r0 r4 r13 r16))
+  (safepoint b3 7 (live r0 r4 r13 r17))
+  (safepoint b3 8 (live r0 r4 r13 r18))
+  (safepoint b3 9 (live r0 r4 r13 r19))
+  b0:
+    depth_enter
+    r3:i32 = unbox r1
+    r4:i32 = unbox r2
+    r5:i32 = const i32 0
+    depth_check
+    r6:bool = i32.eq r3 r5
+    r7:bool = const bool true
+    r8:bool = bool.eq r6 r7
+    branch r8 b1 b2
+  b1:
+    r9:any = box r4
+    return r9
+  b2:
+    r10:bool = const bool false
+    r11:bool = bool.eq r6 r10
+    branch r11 b3 b4
+  b3:
+    r12:i32 = const i32 1
+    depth_check
+    r13:i32 = i32.sub r3 r12
+    r14:any = rec_restrict r0 _item
+    r15:any = rec_restrict r14 _item
+    r16:any = rec_restrict r15 _item
+    r17:any = rec_restrict r16 _item
+    r18:any = rec_restrict r17 _item
+    r19:any = rec_restrict r18 _item
+    r20:any = rec_restrict r19 _item
+    r21:any = rec_field r20 _item 0
+    depth_check
+    r22:i32 = unbox r21
+    r23:i32 = i32.add r4 r22
+    r24:any = box r13
+    r25:any = box r23
+    tail_call_direct yield #24 "main/loop" (r0 r24 r25)
+  b4:
+    r26:any = box r6
+    error 4 r26
+)

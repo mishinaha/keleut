@@ -1,0 +1,5 @@
+newtype Tag[E] = Tag
+type Out: EffectRow = {Console}
+effect Test = { op: ({b: Tag[Out], a: Tag[{}]}) => Unit }
+perform Test.op({a = Tag, b = Tag}) handle { case Test.op(_) => resume() }
+echoln("ok")
