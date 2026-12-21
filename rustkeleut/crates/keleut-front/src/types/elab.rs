@@ -53,6 +53,25 @@ pub(crate) struct PubScope {
     ps_alias: Option<String>,
 }
 
+/// エフェクト行と、データの行(レコード型とヴァリアント型の行)を取り違えたときの診断の文言である。
+const ROW_KINDS_DIFFER: &str = "エフェクト行とデータの行は別のカインドです";
+
+pub(crate) fn row_kind_clash() -> String {
+    format!("行の種類が合いません({ROW_KINDS_DIFFER}): ")
+}
+
+/// インスタンスの型パラメータのカインドの決まり方を述べる文である。
+/// 注釈を書いたときの診断と、その型パラメータを行の位置に書いたときの診断が使う。
+pub(crate) const INSTANCE_PARAM_KIND_NOTE: &str = "カインドは対象の型から決まります";
+
+/// クラスパラメータのカインドの決まり方を述べる文を返す(Diktor の `class_param_kind_note`)。
+pub(crate) fn class_param_kind_note(param: &TypeParam) -> String {
+    format!(
+        "クラスパラメータのカインドは、Type か、{}[_] と書いた型構成子です",
+        param.name
+    )
+}
+
 /// 二項演算子に対応する型クラスとメソッドの名前を返す(Diktor の `Prims.bin_op_sem` に対応する)。
 /// `And` と `Or` には `None` を返す。
 pub(crate) fn bin_op_sem(op: BinOp) -> Option<(&'static str, &'static str)> {
@@ -413,7 +432,7 @@ impl Tc {
             TyNode::Arrow(a, ret, e) => {
                 let (_, tail) = self.row_fields(e);
                 if self.repr_is_empty(tail) {
-                    let v = self.new_row_var(level);
+                    let v = self.new_eff_var(level);
                     if let Some(rv) = self.var_cell(v) {
                         self.opened_rows.push(rv);
                     }
@@ -697,18 +716,60 @@ impl Tc {
 
     // ---- カインドのエラー ----
 
-    fn kind_raw_is(&self, k: Kind, row: bool) -> bool {
-        matches!(
-            (self.kinds[k.0 as usize], row),
-            (super::KNode::Row, true) | (super::KNode::Star, false)
-        )
+    /// カインドのノードが、代表までたどらなくても `Type` なら真を返す(Diktor の構造の一致 `KStar`)。
+    fn kind_raw_is_star(&self, k: Kind) -> bool {
+        matches!(self.kinds[k.0 as usize], super::KNode::Star)
     }
 
-    fn kind_error<T>(&mut self, what: &str, expected: &str, ty: Ty) -> R<T> {
-        let k = self.kind_of(ty)?;
-        let annot = match self.kview(k) {
-            KView::Var(_) => String::new(),
-            _ => format!(" :: {}", self.show_kind(k)?),
+    /// 型の式を読んだ結果の型から求めるカインドを返す(Diktor の `syn_kind_of`)。
+    ///
+    /// 行変数で終わらない、空でない行は、エフェクト行である。
+    /// 型の式として書ける行のうち、ラベルを並べた形になるのはエフェクト行だけだからである。
+    /// レコード型とヴァリアント型の行は、型パラメータ、`Row` エイリアス、空の行 `{}` でしか書けない(LangSpec §3.2)。
+    /// 空の行は、形からは種類が決まらないので、[`Tc::kind_of`] が返す閉じた行の定数のままにする。
+    fn syn_kind_of(&mut self, ty: Ty) -> R<Kind> {
+        let r = self.repr(ty);
+        let k = self.kind_of(r)?;
+        if matches!(self.node_ref(r), TyNode::RowExtend(..)) && self.kview(k) == KView::AnyRow {
+            return Ok(self.k_eff_row);
+        }
+        Ok(k)
+    }
+
+    /// 行の位置に、行でない型パラメータ `n` を書いたときの診断を作る(Diktor の `not_row_param`)。
+    ///
+    /// `tv` は `n` の型、`k` はそのカインドで、`rk` はその位置に求める行のカインドである。
+    /// `n` のカインドが `Type` なら、束縛子に書くカインドの注釈を案内する。
+    /// クラスパラメータとインスタンスの型パラメータにはカインドの注釈を書けないので、
+    /// 案内の代わりに、そのカインドの決まり方を述べる(`Env` の `kind_fixed`)。
+    fn not_row_param(&mut self, env: &Env, n: &str, tv: Ty, k: Kind, rk: Kind) -> R<String> {
+        let (pos, word) = match self.kview(rk) {
+            KView::Row => ("データの行", "Row"),
+            _ => ("エフェクト行", "EffectRow"),
+        };
+        let ks = self.show_kind(k)?;
+        let fixed = env.kind_fixed.iter().find(|(t, _)| *t == tv);
+        let tail = match (self.kview(k), fixed) {
+            (KView::Star, Some((_, note))) => format!("({note})"),
+            (KView::Star, None) => {
+                format!("({pos}のパラメータは、束縛子に {n}: {word} と書いてください)")
+            }
+            _ => String::new(),
+        };
+        Ok(format!(
+            "型パラメータ {n} のカインドは {ks} なので、{pos}の位置には書けません{tail}"
+        ))
+    }
+
+    /// 値の型の位置のカインドの照合と、行の位置のカインドの照合が共通に使う診断である(Diktor の `kind_error`)。
+    ///
+    /// `kind` は、呼び出し元が型の式から求めたカインドである([`Tc::kind_of_exp`])。
+    /// カインドがまだ決まっていない変数のときと、閉じた行の定数のときは、メッセージにカインドを添えない。
+    /// 閉じた行の定数は、言語のカインドではないからである。
+    pub(crate) fn kind_error<T>(&mut self, kind: Kind, what: &str, expected: &str, ty: Ty) -> R<T> {
+        let annot = match self.kview(kind) {
+            KView::Var(_) | KView::AnyRow => String::new(),
+            _ => format!(" :: {}", self.show_kind(kind)?),
         };
         let s = self.show(ty)?;
         terr(format!(
@@ -716,29 +777,134 @@ impl Tc {
         ))
     }
 
-    fn unresolved_kind(&mut self, ty: Ty) -> R<bool> {
-        let k = self.kind_of(ty)?;
-        Ok(matches!(self.kview(k), KView::Var(_)))
-    }
-
-    pub(crate) fn check_value_kind(&mut self, what: &str, ty: Ty) -> R<()> {
-        let k = self.kind_of(ty)?;
+    /// 型の式から求めたカインド `kind` を `Type` と合わせる(Diktor の `check_value_kind`)。
+    /// カインドがまだ決まっていない型パラメータは、この照合で `Type` に決まる。
+    pub(crate) fn check_value_kind(&mut self, kind: Kind, what: &str, ty: Ty) -> R<()> {
         let s = self.k_star;
-        if !self.same_kind(k, s)? {
-            return self.kind_error(what, "Type", ty);
+        if !self.same_kind(kind, s)? {
+            return self.kind_error(kind, what, "Type", ty);
         }
         Ok(())
     }
 
-    pub(crate) fn check_alias_body_kind(&mut self, name: &str, ty: Ty) -> R<()> {
-        let k = self.kind_of(ty)?;
-        if let KView::Row = self.kview(k) {
-            let s = self.show(ty)?;
-            return terr(format!(
-                "Type エイリアス {name} の本体のカインドが Type ではありません: {s} :: Row(行に名前を付けるには : EffectRow を付けてください)"
-            ));
+    /// カインドの注釈のないエイリアスと `: Type` のエイリアスの本体のカインドが `Type` であることを調べる
+    /// (Diktor の `check_alias_body_kind`)。
+    ///
+    /// `k` は、本体の型の式から求めたカインドである([`Tc::kind_of_exp`])。
+    /// 本体が行なら、本体のカインドに合う注釈(`: EffectRow` か `: Row`)を案内する。
+    /// 本体が型構成子のエイリアスと、本体がリージョンのエイリアスも、エラーにする。
+    /// 型エイリアスの結果のカインドは、`Type`、`EffectRow`、`Row` のどれかだからである。
+    /// カインドは合わせずに調べるだけなので、カインド変数を決めることはない。
+    pub(crate) fn check_alias_body_kind(&mut self, name: &str, k: Kind, ty: Ty) -> R<()> {
+        let note = match self.kview(k) {
+            KView::EffRow => {
+                " :: EffectRow(エフェクト行に名前を付けるには : EffectRow を付けてください)"
+                    .to_string()
+            }
+            KView::Row => {
+                " :: Row(データの行に名前を付けるには : Row を付けてください)".to_string()
+            }
+            KView::AnyRow => {
+                "(行に名前を付けるには : EffectRow か : Row を付けてください)".to_string()
+            }
+            KView::Region => {
+                " :: Region(リージョンに名前を付ける型エイリアスは書けません)".to_string()
+            }
+            KView::Arrow(..) => format!(
+                " :: {}(型構成子に名前を付ける型エイリアスは書けません)",
+                self.show_kind(k)?
+            ),
+            KView::Star | KView::Var(_) => return Ok(()),
+        };
+        let s = self.show(ty)?;
+        terr(format!(
+            "Type エイリアス {name} の本体のカインドが Type ではありません: {s}{note}"
+        ))
+    }
+
+    // ---- カインドの注釈 ----
+
+    /// カインドの注釈に書く 3 つの語を、カインドに読み替える(Diktor の `kind_of_word`)。
+    ///
+    /// `EffectRow` はエフェクト行の、`Row` はレコード型とヴァリアント型の行の、`Region` はリージョンのカインドである。
+    pub(crate) fn kind_of_word(&self, w: &str) -> Option<Kind> {
+        match w {
+            "EffectRow" => Some(self.k_eff_row),
+            "Row" => Some(self.k_row),
+            "Region" => Some(self.k_region),
+            _ => None,
         }
-        Ok(())
+    }
+
+    /// 型パラメータの制約の位置に書いた語の並びを返す(Diktor の `constraint_words`)。
+    ///
+    /// カインドの注釈の語は、1 語だけを書いたときにカインドとして読む([`Tc::kind_annot`])。
+    /// 型クラスの制約と `+` で並べた形は、ここで型エラーにする。
+    /// 制約の位置を読む関数は、どれもこの関数を通す。
+    fn constraint_words<'a>(&self, tp: &'a TypeParam) -> R<&'a [LongId]> {
+        if tp.classes.len() >= 2 {
+            for li in &tp.classes {
+                if let [w] = li.0.as_slice()
+                    && self.kind_of_word(w).is_some()
+                {
+                    return terr(format!(
+                        "型パラメータ {} のカインドの注釈 {w} は、型クラスの制約と + で並べて書けません(カインドの注釈は 1 語だけで書きます)",
+                        tp.name
+                    ));
+                }
+            }
+        }
+        Ok(&tp.classes)
+    }
+
+    /// 型パラメータの制約の位置が 1 語だけで、その語がカインドの注釈の語なら、そのカインドを返す(Diktor の `kind_annot`)。
+    ///
+    /// この 3 つの名前の型クラスは宣言できないので、型クラスの制約と紛れることはない。
+    pub(crate) fn kind_annot(&self, tp: &TypeParam) -> R<Option<Kind>> {
+        Ok(match self.constraint_words(tp)? {
+            [LongId(c)] if c.len() == 1 => self.kind_of_word(&c[0]),
+            _ => None,
+        })
+    }
+
+    /// カインドの注釈を除いた、型クラスの制約の並びを返す(Diktor の `constraint_classes`)。
+    pub(crate) fn constraint_classes<'a>(&self, tp: &'a TypeParam) -> R<&'a [LongId]> {
+        Ok(match self.kind_annot(tp)? {
+            Some(_) => &[],
+            None => tp.classes.as_slice(),
+        })
+    }
+
+    /// 書いた形だけで決まるカインドを返す(Diktor の `written_kind`)。
+    ///
+    /// 何も付けなければ `Type`、`F[_]` は型構成子、注釈があればそのカインドである。
+    /// `[_]` と注釈の両方を書いた形は、型エラーにする。
+    pub(crate) fn written_kind(&mut self, tp: &TypeParam) -> R<Kind> {
+        match self.kind_annot(tp)? {
+            Some(k) => {
+                if tp.arity > 0 {
+                    return terr(format!(
+                        "型パラメータ {} に、[_] とカインドの注釈の両方は書けません",
+                        tp.name
+                    ));
+                }
+                Ok(k)
+            }
+            None => Ok(self.k_arrow(tp.arity)),
+        }
+    }
+
+    /// 関数、メソッド、extern、ローカル関数の型パラメータのカインドを返す(Diktor の `fn_kind`)。
+    ///
+    /// 注釈か `[_]` があれば、書いた形で決まる。
+    /// どちらもなければカインド変数にし、使われた位置から決める。
+    /// カインド変数は、基底のカインドのどれかに決まり、型構成子のカインドには決まらない。
+    pub(crate) fn fn_kind(&mut self, tp: &TypeParam) -> R<Kind> {
+        if self.kind_annot(tp)?.is_some() || tp.arity > 0 {
+            self.written_kind(tp)
+        } else {
+            Ok(self.new_kind_var())
+        }
     }
 
     fn unknown_type(&self, n: &str, oid: Oid) -> String {
@@ -787,7 +953,7 @@ impl Tc {
             return self.expand_alias(env, level, expanding, &info, &[]);
         }
         if let Some(k) = self.d.con_kinds.get(&oid).copied() {
-            if self.kind_raw_is(k, false) {
+            if self.kind_raw_is_star(k) {
                 Ok(self.con0(oid))
             } else {
                 terr(format!("型構成子 {name} には型引数が必要です"))
@@ -844,6 +1010,19 @@ impl Tc {
                     let n = &comps[0];
                     match env.types.get(n.as_str()).copied() {
                         Some(t0) => {
+                            // 適用される側の型パラメータは、束縛子に [_] を書いたものでなければならない。
+                            // [_] を書かない型パラメータのカインドは、型構成子のカインドにならないからである。
+                            // 型引数を読む前に調べる。
+                            let r0 = self.repr(t0);
+                            if let Some(c0) = self.var_cell(r0) {
+                                let vk = self.var_info_of(c0)?.vkind;
+                                if !matches!(self.kview(vk), KView::Arrow(..)) {
+                                    return terr(format!(
+                                        "型パラメータ {n} に型引数は付けられません(型構成子のパラメータは、束縛子に {n}[{}] と書いてください)",
+                                        vec!["_"; args.len()].join(", ")
+                                    ));
+                                }
+                            }
                             for a in args {
                                 check_no_hole(a)?;
                             }
@@ -854,14 +1033,11 @@ impl Tc {
                                 self.kind_of(acc2)?;
                                 let ka = self.kind_of(acc)?;
                                 if let KView::Arrow(d, _) = self.kview(ka) {
-                                    let kat = self.kind_of(at_)?;
+                                    let kat = self.kind_of_exp(env, a, at_)?;
                                     if !self.same_kind(d, kat)? {
-                                        let ds = self.show_kind(d)?;
-                                        let s = self.show(at_)?;
-                                        let kat2 = self.kind_of(at_)?;
-                                        let ks = self.show_kind(kat2)?;
+                                        let m = self.arg_kind_mismatch(d, kat, at_)?;
                                         return terr(format!(
-                                            "型引数のカインドが一致しません: {ds} を期待しましたが {s} は {ks} です"
+                                            "型引数のカインドが一致しません: {m}"
                                         ));
                                     }
                                 }
@@ -902,10 +1078,13 @@ impl Tc {
                     param_tys.push(self.value_type(env, level, expanding, "矢印の引数の型", p)?);
                 }
                 let eff = match eff_opt {
-                    Some(e) => self.eff_elab(true, env, level, expanding, e)?,
+                    Some(e) => {
+                        let rk = self.k_eff_row;
+                        self.eff_elab(rk, env, level, expanding, e)?
+                    }
                     None => {
                         if outer {
-                            self.new_row_var(level)
+                            self.new_eff_var(level)
                         } else {
                             self.row_empty
                         }
@@ -917,6 +1096,17 @@ impl Tc {
                 Ok(self.arrow(p, rt, eff))
             }
             TypeExpKind::BraceRow(elems, ext) => {
+                // エフェクトラベルを含む波括弧は、エフェクト行を書いたもので、レコード型にならない。
+                // extends の右を型として読むと、そこに書いたエフェクト行の型パラメータに、
+                // 行の種類が合わないという診断が先に出る。
+                // そこで、extends の右をエフェクト行として読み、その中の誤りを先に報告してから、型エラーにする。
+                if elems.iter().any(|e| matches!(e, BraceElem::Label(..))) {
+                    if let Some(e) = ext {
+                        let rk = self.k_eff_row;
+                        self.row_elab(rk, env, level, expanding, e)?;
+                    }
+                    return terr("エフェクトラベルはこの位置(レコード型)では使えません");
+                }
                 let tail = match ext {
                     None => self.row_empty,
                     Some(e) => {
@@ -928,21 +1118,19 @@ impl Tc {
                         let r = self.repr(tt);
                         match self.node(r) {
                             TyNode::Record(row) => row,
-                            TyNode::App(..) if self.unresolved_kind(r)? => {
-                                return self.kind_error("extends の右の型", "Row", r);
-                            }
                             _ => {
-                                let k = self.kind_of(r)?;
-                                let ok = self.kind_raw_is(k, true) || {
-                                    let k2 = self.kind_of(r)?;
-                                    let kr = self.k_row;
-                                    self.same_kind(k2, kr)?
-                                };
-                                if ok {
+                                let k = self.kind_of_exp(env, e, r)?;
+                                let kr = self.k_row;
+                                if self.same_kind(k, kr)? {
                                     r
                                 } else {
-                                    return terr(
-                                        "extends の右は行かレコード型でなければなりません",
+                                    return self.data_row_mismatch(
+                                        env,
+                                        e,
+                                        r,
+                                        k,
+                                        "extends の右は行かレコード型でなければなりません"
+                                            .to_string(),
                                     );
                                 }
                             }
@@ -1024,11 +1212,8 @@ impl Tc {
                                     }
                                     row
                                 }
-                                TyNode::App(..) if self.unresolved_kind(r)? => {
-                                    return self.kind_error("ヴァリアント型の末尾の型", "Row", r);
-                                }
                                 _ => {
-                                    let k = self.kind_of(r)?;
+                                    let k = self.kind_of_exp(env, te, r)?;
                                     let kr = self.k_row;
                                     if self.same_kind(k, kr)? {
                                         if is_last {
@@ -1040,9 +1225,13 @@ impl Tc {
                                         }
                                     } else {
                                         let s = self.show(r)?;
-                                        return terr(format!(
-                                            "ヴァリアント型の要素になれない型です: {s}"
-                                        ));
+                                        return self.data_row_mismatch(
+                                            env,
+                                            te,
+                                            r,
+                                            k,
+                                            format!("ヴァリアント型の要素になれない型です: {s}"),
+                                        );
                                     }
                                 }
                             }
@@ -1075,11 +1264,21 @@ impl Tc {
         t: &TypeExp,
     ) -> R<Ty> {
         let ty = self.ty_elab(env, level, expanding, false, t)?;
-        let r = self.check_value_kind(what, ty);
+        let r = (|| {
+            let k = self.kind_of_exp(env, t, ty)?;
+            self.check_value_kind(k, what, ty)
+        })();
         at(t.meta.span, r)?;
         Ok(ty)
     }
 
+    /// 型引数を、宣言されたパラメータのカインドに合わせて読む(Diktor の `elab_con_args`)。
+    ///
+    /// 読み終えたらカインドを合わせる。
+    /// newtype と型エイリアスのパラメータのカインドは、登録の時点で決まっているので、
+    /// どちらで読むかの判定に、まだ決まっていないカインド変数は来ない。
+    /// 関数の型パラメータのように、カインドがまだ決まっていない型引数は、この照合でパラメータのカインドに決まる。
+    /// 呼び出し元が引数の個数を先に調べるので、`k` の矢印は `args` の個数だけある。
     fn con_args(
         &mut self,
         env: &Env,
@@ -1095,24 +1294,15 @@ impl Tc {
             let (pk, kr) = match self.kview(k) {
                 KView::Arrow(a2, r) => (a2, r),
                 _ => {
-                    let s = self.k_star;
-                    (self.new_kind_var(), s)
+                    return bug(format!(
+                        "elab_con_args: {cname} の引数がカインドの矢印より多い"
+                    ));
                 }
             };
             check_no_hole(a)?;
-            let ambiguous = self.speculating
-                && matches!(self.kview(pk), KView::Var(_))
-                && matches!(&a.kind, TypeExpKind::BraceRow(e, _) if e.is_empty());
-            let t = if ambiguous {
-                self.t_unit
-            } else {
-                match self.kview(pk) {
-                    KView::Row => self.eff_elab(false, env, level, expanding, a)?,
-                    _ => self.ty_elab(env, level, expanding, false, a)?,
-                }
-            };
-            if !ambiguous && !self.arg_kind_ok(pk, t)? {
-                let m = self.arg_kind_mismatch(pk, t)?;
+            let (t, ak) = self.arg_elab(env, level, expanding, pk, a)?;
+            if !self.same_kind(pk, ak)? {
+                let m = self.arg_kind_mismatch(pk, ak, t)?;
                 return terr(format!(
                     "型構成子 {cname} の第{}引数のカインドが一致しません: {m}",
                     i + 1
@@ -1124,23 +1314,84 @@ impl Tc {
         Ok(out)
     }
 
-    fn arg_kind_ok(&mut self, pk: Kind, t: Ty) -> R<bool> {
-        let rt = self.repr(t);
-        let is_app = matches!(self.node_ref(rt), TyNode::App(..));
-        if matches!(self.kview(pk), KView::Row) && is_app {
-            let k = self.kind_of(t)?;
-            Ok(matches!(self.kview(k), KView::Row))
-        } else {
-            let k = self.kind_of(t)?;
-            Ok(self.same_kind(pk, k)?)
+    /// レコード型の `extends` の右とヴァリアント型の末尾に書いた式 `t` が、データの行にならなかったときの診断を返す
+    /// (Diktor の `data_row_mismatch`)。
+    ///
+    /// `ty` は `t` を読んだ結果の型、`k` はそのカインドである。
+    /// エフェクト行なら、行の種類が合わないと報告する。
+    /// 式が型パラメータの名前だけなら、書いた名前で報告し、行でない型パラメータには注釈を案内する
+    /// (行の位置を読む [`Tc::row_elab`] の診断と同じ文言)。
+    /// どちらでもなければ、位置ごとの文言 `otherwise` で報告する。
+    fn data_row_mismatch<T>(
+        &mut self,
+        env: &Env,
+        t: &TypeExp,
+        ty: Ty,
+        k: Kind,
+        otherwise: String,
+    ) -> R<T> {
+        let ke = self.k_eff_row;
+        let is_eff = self.kind_fits(k, ke)?;
+        match &t.kind {
+            TypeExpKind::Ident(LongId(c)) if c.len() == 1 && env.types.contains(c[0].as_str()) => {
+                let n = &c[0];
+                if is_eff {
+                    terr(format!("{}{n}", row_kind_clash()))
+                } else {
+                    let tv = *env.types.get(n.as_str()).expect("型パラメータ");
+                    let kr = self.k_row;
+                    let m = self.not_row_param(env, n, tv, k, kr)?;
+                    terr(m)
+                }
+            }
+            _ => {
+                if is_eff {
+                    let s = self.show(ty)?;
+                    terr(format!("{}{s}", row_kind_clash()))
+                } else {
+                    terr(otherwise)
+                }
+            }
         }
     }
 
-    fn arg_kind_mismatch(&mut self, pk: Kind, t: Ty) -> R<String> {
-        let k0 = self.kind_of(t)?;
-        let k = self.kind_repr(k0);
+    /// 型引数 `a` を、渡す先のパラメータのカインド `pk` に合わせて読み、読んだ結果と、そのカインドを返す(Diktor の `elab_arg`)。
+    ///
+    /// `pk` が `EffectRow` か `Row` なら、その行のカインドを求める位置として [`Tc::row_elab`] で読む。
+    /// それ以外なら型として読み、カインドを式から求める([`Tc::kind_of_exp`])。
+    /// 返したカインドは、呼び出し元が [`Tc::same_kind`] で `pk` と合わせる。
+    /// 行の位置を [`Tc::eff_elab`] でなく [`Tc::row_elab`] で読むのは、読んだ結果が行にならなかったことを、
+    /// 呼び出し元が型構成子名と引数の位置を添えて報告するからである。
+    fn arg_elab(
+        &mut self,
+        env: &Env,
+        level: i32,
+        expanding: &[Oid],
+        pk: Kind,
+        a: &TypeExp,
+    ) -> R<(Ty, Kind)> {
+        match self.kview(pk) {
+            KView::EffRow | KView::Row => self.row_elab(pk, env, level, expanding, a),
+            _ => {
+                let t = self.ty_elab(env, level, expanding, false, a)?;
+                let k = self.kind_of_exp(env, a, t)?;
+                Ok((t, k))
+            }
+        }
+    }
+
+    /// 型引数の照合が失敗したときの診断の後半を作る(Diktor の `arg_kind_mismatch`)。
+    ///
+    /// `pk` は期待したカインド、`k` は型引数 `t` のカインドである。
+    /// 照合が失敗したときに、型引数のカインドがまだ決まっていないのは、
+    /// 型構成子を取るパラメータに、`[_]` を書かない型パラメータを渡したときだけである。
+    /// 閉じた行の定数は、行とだけ述べる。
+    fn arg_kind_mismatch(&mut self, pk: Kind, k: Kind, t: Ty) -> R<String> {
         let tail = match self.kview(k) {
-            KView::Var(_) => " は行になりません".to_string(),
+            KView::Var(_) => {
+                " は型構成子になりません(束縛子に [_] を書いていない型パラメータです)".to_string()
+            }
+            KView::AnyRow => " は行です".to_string(),
             _ => format!(" は {} です", self.show_kind(k)?),
         };
         let s = self.show(t)?;
@@ -1203,24 +1454,75 @@ impl Tc {
     /// [`Tc::find_row_alias`] はグローバルな名前を引き直すので、
     /// モジュールの中の型と同じ名前の `EffectRow` エイリアスがトップレベルにあると、取り違える。
     fn is_row_alias(&mut self, env: &Env, t: &TypeExp) -> bool {
+        self.alias_of_exp(env, t)
+            .is_some_and(|i| i.al_kind.as_deref() == Some("EffectRow"))
+    }
+
+    /// 型の位置に書いた式の先頭が、`Row` エイリアスの名前であるかどうかを返す(Diktor の `is_data_row_alias`)。
+    fn is_data_row_alias(&mut self, env: &Env, t: &TypeExp) -> bool {
+        self.alias_of_exp(env, t)
+            .is_some_and(|i| i.al_kind.as_deref() == Some("Row"))
+    }
+
+    /// データの行の位置に書いた、型パラメータでない名前 `n`(`t` は、その名前か、その適用)が、
+    /// エフェクト行を作る名前であるかどうかを返す(Diktor の `names_effect_row`)。
+    ///
+    /// `EffectRow` エイリアスと、エフェクト名がそれである。
+    /// 名前は型の位置と同じ規則([`Tc::resolve_con`])で引くので、モジュールの中の型とエイリアスは、
+    /// 同じ名前のトップレベルの `EffectRow` エイリアスと標準環境のエフェクトを隠す。
+    fn names_effect_row(&mut self, env: &Env, t: &TypeExp, n: &str) -> bool {
+        match self.alias_of_exp(env, t) {
+            Some(info) => info.al_kind.as_deref() == Some("EffectRow"),
+            None => {
+                let o = self.intern(n);
+                let rc = self.resolve_con(o);
+                !self.d.con_kinds.contains_key(&rc) && {
+                    let o = self.intern(n);
+                    let ru = self.resolve_unit(o);
+                    self.d.effects.contains_key(&ru)
+                }
+            }
+        }
+    }
+
+    /// 型の位置に書いた式の先頭がエイリアスの名前なら、そのエイリアスを返す(Diktor の `alias_of_exp`)。
+    ///
+    /// 名前は、型の位置と同じ順で引く。型パラメータが先で、次が [`Tc::resolve_con`] で解決した名前である。
+    fn alias_of_exp(&mut self, env: &Env, t: &TypeExp) -> Option<Rc<super::AliasInfo>> {
         let li = match &t.kind {
             TypeExpKind::Ident(li) => li,
             TypeExpKind::Apply(head, _) => match &head.kind {
                 TypeExpKind::Ident(li) => li,
-                _ => return false,
+                _ => return None,
             },
-            _ => return false,
+            _ => return None,
         };
         let n = show_long_id(li);
         if env.types.contains(n.as_str()) {
-            return false;
+            return None;
         }
         let o = self.intern(&n);
         let o = self.resolve_con(o);
-        self.d
-            .aliases
-            .get(&o)
-            .is_some_and(|i| i.al_kind.as_deref() == Some("EffectRow"))
+        self.d.aliases.get(&o).cloned()
+    }
+
+    /// 型の式 `t` を読んだ結果 `ty` のカインドを返す(Diktor の `kind_of_exp`)。
+    ///
+    /// 式の先頭が `EffectRow` エイリアスか `Row` エイリアスなら、そのエイリアスの結果のカインドである。
+    /// エイリアスを展開した結果が空の行でも、エイリアスの宣言から行の種類が決まる。
+    /// そのため、空の行に展開される `Row` エイリアスをエフェクト行の位置に書いた形も、
+    /// 空の行に展開される `EffectRow` エイリアスをデータの行の位置に書いた形も、カインドの不一致になる。
+    /// それ以外の式のカインドは、読んだ結果の型から求める([`Tc::syn_kind_of`])。
+    pub(crate) fn kind_of_exp(&mut self, env: &Env, t: &TypeExp, ty: Ty) -> R<Kind> {
+        match self
+            .alias_of_exp(env, t)
+            .as_ref()
+            .and_then(|i| i.al_kind.as_deref())
+        {
+            Some("EffectRow") => Ok(self.k_eff_row),
+            Some("Row") => Ok(self.k_row),
+            _ => self.syn_kind_of(ty),
+        }
     }
 
     fn unknown_effect(&mut self, n: &str) -> String {
@@ -1307,20 +1609,9 @@ impl Tc {
         let mut arg_tys = Vec::new();
         for (a, &pk) in args.iter().zip(info.al_kinds.iter()) {
             check_no_hole(a)?;
-            let ambiguous = self.speculating
-                && matches!(self.kview(pk), KView::Var(_))
-                && matches!(&a.kind, TypeExpKind::BraceRow(e, _) if e.is_empty());
-            let t = if ambiguous {
-                self.ty_elab(env, level, expanding, false, a)?;
-                self.new_var_k(pk, Vec::new(), level)
-            } else {
-                match self.kview(pk) {
-                    KView::Row => self.eff_elab(false, env, level, expanding, a)?,
-                    _ => self.ty_elab(env, level, expanding, false, a)?,
-                }
-            };
-            if !ambiguous && !self.arg_kind_ok(pk, t)? {
-                let m = self.arg_kind_mismatch(pk, t)?;
+            let (t, ak) = self.arg_elab(env, level, expanding, pk, a)?;
+            if !self.same_kind(pk, ak)? {
+                let m = self.arg_kind_mismatch(pk, ak, t)?;
                 return terr(format!(
                     "型エイリアス {} の型引数のカインドが一致しません: {m}",
                     self.display_of(info.al_name)
@@ -1341,7 +1632,11 @@ impl Tc {
         self.d.current_module = info.al_module.clone();
         self.d.current_unit = info.al_unit;
         let r = match info.al_kind.as_deref() {
-            Some("EffectRow") => self.eff_elab(true, &env2, level, &exp2, &info.al_body),
+            Some("EffectRow") => {
+                let rk = self.k_eff_row;
+                self.eff_elab(rk, &env2, level, &exp2, &info.al_body)
+            }
+            Some("Row") => self.row_alias_body(&env2, level, &exp2, &info.al_body),
             _ => self.ty_elab(&env2, level, &exp2, false, &info.al_body),
         };
         self.d.current_module = saved;
@@ -1349,22 +1644,58 @@ impl Tc {
         r
     }
 
+    /// `Row` エイリアスの右辺を読む(Diktor の `elab_row_alias_body`)。
+    ///
+    /// 右辺に書けるのは、`Row` の型パラメータ、`Row` エイリアスの使用、空の行 `{}` である(LangSpec §3.3)。
+    /// `{}` は空の行として読み、ほかの形は型として読む。
+    /// 読んだ結果のカインドが `Row` であることは、宣言を検査するときに調べる。
+    fn row_alias_body(&mut self, env: &Env, level: i32, expanding: &[Oid], t: &TypeExp) -> R<Ty> {
+        match &t.kind {
+            TypeExpKind::BraceRow(elems, None) if elems.is_empty() => Ok(self.row_empty),
+            _ => self.ty_elab(env, level, expanding, false, t),
+        }
+    }
+
+    /// 行の位置に書いた型の式を読み、読んだ結果のカインドを `rk` と照合する(Diktor の `elab_eff`)。
+    ///
+    /// `rk` は、この位置に求める行のカインドである。
+    /// 照合は、変数を書き換えずに調べる。まだ決まっていないカインドは、合わないものとして扱う。
+    /// 診断の名詞句は、`rk` が `Row` なら「データの行の位置の型」、それ以外は「エフェクト位置の型」である。
     fn eff_elab(
         &mut self,
-        check_row: bool,
+        rk: Kind,
         env: &Env,
         level: i32,
         expanding: &[Oid],
         t: &TypeExp,
     ) -> R<Ty> {
         guard()?;
-        let r = self.eff_elab_inner(check_row, env, level, expanding, t);
-        at(t.meta.span, r)
+        let (ty, k) = self.row_elab(rk, env, level, expanding, t)?;
+        let r = (|| {
+            let fits = match self.kview(k) {
+                KView::Var(_) => false,
+                _ => self.kind_fits(k, rk)?,
+            };
+            if !fits {
+                let what = if self.kview(rk) == KView::Row {
+                    "データの行の位置の型"
+                } else {
+                    "エフェクト位置の型"
+                };
+                let expected = self.show_kind(rk)?;
+                return self.kind_error(k, what, &expected, ty);
+            }
+            Ok(())
+        })();
+        at(t.meta.span, r)?;
+        Ok(ty)
     }
 
     /// エフェクトのラベル `n`(解決した名前は `e`)の引数を読む(Diktor の `elab_label_arg` に対応する)。
     ///
-    /// 引数を取るのは `Heap` だけで、リージョンを表すカインド `Type` の型を 1 個取る(LangSpec §13.1、§14.1)。
+    /// 引数を取るのは `Heap` だけで、カインドが `Region` の型を 1 個取る(LangSpec §13.1、§14.1)。
+    /// `Region` の型は、`run` のリージョン変数か、`Region` の型パラメータである。
+    /// カインドの注釈のない型パラメータを書くと、この照合がそのカインドを `Region` に決める。
     fn eff_label_arg(
         &mut self,
         env: &Env,
@@ -1375,57 +1706,150 @@ impl Tc {
         args: &[TypeExp],
     ) -> R<Ty> {
         match args {
-            [a] if e == self.eff_heap => self.value_type(
-                env,
-                level,
-                expanding,
-                &format!("エフェクト {n} の型引数"),
-                a,
-            ),
+            [a] if e == self.eff_heap => {
+                let ty = self.ty_elab(env, level, expanding, false, a)?;
+                let r = (|| {
+                    let k = self.kind_of_exp(env, a, ty)?;
+                    let kr = self.k_region;
+                    if !self.same_kind(k, kr)? {
+                        return self.kind_error(
+                            k,
+                            &format!("エフェクト {n} の型引数"),
+                            "Region",
+                            ty,
+                        );
+                    }
+                    Ok(())
+                })();
+                at(a.meta.span, r)?;
+                Ok(ty)
+            }
             _ if e == self.eff_heap => terr(format!("エフェクト {n} には型引数が 1 個必要です")),
             [] => Ok(self.t_unit),
             _ => terr(format!("エフェクト {n} は型引数を取りません")),
         }
     }
 
-    fn eff_elab_inner(
+    /// 行の位置に書いた型の式を読み、読んだ結果と、そのカインドを返す(Diktor の `elab_row`)。
+    ///
+    /// `rk` は、この位置に求める行のカインドである。
+    /// `@` の右、エフェクト行の `extends` の右、`EffectRow` エイリアスの右辺では `EffectRow` で、
+    /// 行を取るパラメータへの型引数では、そのパラメータのカインド(`EffectRow` か `Row`)である。
+    /// エフェクト名と `EffectRow` エイリアスが作る行は、`EffectRow` の位置にしか書けない。
+    /// 最後の分岐を除いて、返すカインドは `rk` である。`rk` に合わない書き方は、それぞれの分岐が型エラーにする。
+    /// 最後の分岐は、型として読んだ結果と、式から求めたカインドを、照合せずに返す。照合は呼び出し元が行う。
+    /// [`Tc::eff_elab`] は行の位置の型の診断で報告し、型引数を読む [`Tc::con_args`] と [`Tc::expand_alias`] は、
+    /// 型構成子名と引数の位置を添えて報告する。
+    fn row_elab(
         &mut self,
-        check_row: bool,
+        rk: Kind,
         env: &Env,
         level: i32,
         expanding: &[Oid],
         t: &TypeExp,
-    ) -> R<Ty> {
+    ) -> R<(Ty, Kind)> {
+        guard()?;
+        let r = self.row_elab_inner(rk, env, level, expanding, t);
+        at(t.meta.span, r)
+    }
+
+    /// エフェクト行だけが書ける形を、データの行の位置に書いていれば、型エラーにする(Diktor の `eff_only`)。
+    fn eff_only(&mut self, rk: Kind) -> R<()> {
+        if self.kview(rk) != KView::EffRow {
+            return terr("データの行(レコードとヴァリアント)の位置に、エフェクト行は書けません");
+        }
+        Ok(())
+    }
+
+    /// 行の位置に書いた式を型として読み、読んだ結果と、式から求めたカインドを返す。照合は呼び出し元が行う。
+    fn row_as_type(
+        &mut self,
+        env: &Env,
+        level: i32,
+        expanding: &[Oid],
+        t: &TypeExp,
+    ) -> R<(Ty, Kind)> {
+        let ty = self.ty_elab(env, level, expanding, false, t)?;
+        let k = self.kind_of_exp(env, t, ty)?;
+        Ok((ty, k))
+    }
+
+    fn row_elab_inner(
+        &mut self,
+        rk: Kind,
+        env: &Env,
+        level: i32,
+        expanding: &[Oid],
+        t: &TypeExp,
+    ) -> R<(Ty, Kind)> {
+        // 型パラメータでない名前 1 つか、その適用なら、その名前。
+        let plain_name = match &t.kind {
+            TypeExpKind::Ident(LongId(c)) if c.len() == 1 => Some(&c[0]),
+            TypeExpKind::Apply(head, _) => match &head.kind {
+                TypeExpKind::Ident(LongId(c)) if c.len() == 1 => Some(&c[0]),
+                _ => None,
+            },
+            _ => None,
+        }
+        .filter(|n| !env.types.contains(n.as_str()));
         match &t.kind {
             TypeExpKind::Ident(LongId(c)) if c.len() == 1 && env.types.contains(c[0].as_str()) => {
-                let tv = *env.types.get(c[0].as_str()).expect("型パラメータ");
-                let k = self.kind_of(tv)?;
-                let kr = self.k_row;
-                if self.same_kind(k, kr)? {
-                    Ok(tv)
+                let n = &c[0];
+                let tv = *env.types.get(n.as_str()).expect("型パラメータ");
+                let k = self.syn_kind_of(tv)?;
+                let ka = self.k_any_row;
+                if self.same_kind(k, rk)? {
+                    Ok((tv, rk))
+                } else if self.kind_fits(k, ka)? {
+                    terr(format!("{}{n}", row_kind_clash()))
                 } else {
-                    terr(format!("行カインドではない型パラメータです: {}", c[0]))
+                    let m = self.not_row_param(env, n, tv, k, rk)?;
+                    terr(m)
+                }
+            }
+            _ if plain_name.is_some() && self.kview(rk) == KView::Row => {
+                // データの行の位置(Row のパラメータへの型引数と、その中の extends の右)に書いた、
+                // 型パラメータでない名前と、その適用。
+                // 名前は、データの行のほかの位置と同じく、型の位置の順で引く。
+                // モジュールの中では、同じモジュールの宣言が、同じ名前のトップレベルのエイリアスと標準環境のエフェクトを隠す
+                // (LangSpec §15.1)。
+                // Row エイリアスなら、型として読む。型の位置の読み方がエイリアスを展開する。
+                // EffectRow エイリアスとエフェクト名は、エフェクト行を書いたものとして型エラーにする。
+                // それ以外(型、Type エイリアス、宣言のない名前)は型として読み、
+                // カインドの不一致か未知の型として報告されるようにする。
+                let n = plain_name.expect("名前");
+                if self.is_data_row_alias(env, t) {
+                    let ty = self.ty_elab(env, level, expanding, false, t)?;
+                    Ok((ty, self.k_row))
+                } else {
+                    if self.names_effect_row(env, t, n) {
+                        self.eff_only(rk)?;
+                    }
+                    self.row_as_type(env, level, expanding, t)
                 }
             }
             TypeExpKind::Ident(LongId(c)) if c.len() == 1 => {
                 let n = &c[0];
                 match self.find_alias(n)? {
-                    Some(info) => {
-                        if info.al_kind.as_deref() == Some("EffectRow") {
-                            self.expand_alias(env, level, expanding, &info, &[])
-                        } else {
-                            terr(format!(
-                                "エフェクト位置に Type エイリアス {n} は使えません(: EffectRow を付けてください)"
-                            ))
+                    Some(info) => match info.al_kind.as_deref() {
+                        Some("EffectRow") => {
+                            let ty = self.expand_alias(env, level, expanding, &info, &[])?;
+                            Ok((ty, rk))
                         }
-                    }
+                        Some("Row") => terr(format!(
+                            "エフェクト位置に Row エイリアス {n} は使えません({ROW_KINDS_DIFFER})"
+                        )),
+                        _ => terr(format!(
+                            "エフェクト位置に Type エイリアス {n} は使えません(: EffectRow を付けてください)"
+                        )),
+                    },
                     None => {
                         let o = self.intern(n);
                         let e = self.resolve_unit(o);
                         if self.d.effects.contains_key(&e) {
                             let field = self.eff_label_arg(env, level, expanding, n, e, &[])?;
                             let em = self.row_empty;
-                            Ok(self.extend(e, field, em))
+                            Ok((self.extend(e, field, em), rk))
                         } else {
                             let m = self.unknown_effect(n);
                             terr(m)
@@ -1443,16 +1867,18 @@ impl Tc {
                 if !is_param && self.find_row_alias(n).is_some() {
                     let (oid, info) = self.find_row_alias(n).expect("行の別名");
                     self.check_con_visible(oid)?;
-                    return self.expand_alias(env, level, expanding, &info, args);
+                    let ty = self.expand_alias(env, level, expanding, &info, args)?;
+                    return Ok((ty, rk));
                 }
                 let o = self.intern(n);
                 let ru = self.resolve_unit(o);
                 if self.d.effects.contains_key(&ru) {
+                    self.eff_only(rk)?;
                     let field = self.eff_label_arg(env, level, expanding, n, ru, args)?;
                     let em = self.row_empty;
-                    return Ok(self.extend(ru, field, em));
+                    return Ok((self.extend(ru, field, em), rk));
                 }
-                if !is_param {
+                if self.kview(rk) == KView::EffRow && !is_param {
                     let o = self.intern(n);
                     let oid = self.resolve_con(o);
                     if !(self.d.aliases.contains_key(&oid) || self.d.con_kinds.contains_key(&oid)) {
@@ -1460,16 +1886,26 @@ impl Tc {
                         return terr(m);
                     }
                 }
-                self.eff_default(check_row, env, level, expanding, t)
+                self.row_as_type(env, level, expanding, t)
+            }
+            TypeExpKind::BraceRow(elems, _)
+                if self.kview(rk) == KView::Row
+                    && elems
+                        .iter()
+                        .any(|e| matches!(e, BraceElem::Field(l, _) if l == "_item")) =>
+            {
+                // データの行の位置に書いたタプル型。
+                // 行としては読まず、型として読んで、カインドの不一致として報告されるようにする。
+                self.row_as_type(env, level, expanding, t)
             }
             TypeExpKind::BraceRow(elems, ext) => {
                 let tail = match ext {
                     None => self.row_empty,
                     Some(e) => {
-                        let tt = self.eff_elab(true, env, level, expanding, e)?;
+                        // 下の検査は、eff_elab の照合が先にエラーにするので失敗しないが、念のために残してある。
+                        let tt = self.eff_elab(rk, env, level, expanding, e)?;
                         let k = self.kind_of(tt)?;
-                        let kr = self.k_row;
-                        if self.same_kind(k, kr)? {
+                        if self.kind_fits(k, rk)? {
                             tt
                         } else {
                             return terr("extends の右は行でなければなりません");
@@ -1480,6 +1916,7 @@ impl Tc {
                 for elem in elems.iter().rev() {
                     match elem {
                         BraceElem::Label(li, args) => {
+                            self.eff_only(rk)?;
                             let n = show_long_id(li);
                             let is_param = env.types.contains(n.as_str());
                             if args.is_empty() && is_param {
@@ -1491,6 +1928,11 @@ impl Tc {
                                     let ex =
                                         self.expand_alias(env, level, expanding, &info, args)?;
                                     acc = self.splice_row(&n, ex, acc)?;
+                                }
+                                Some(info) if info.al_kind.as_deref() == Some("Row") => {
+                                    return terr(format!(
+                                        "エフェクト行に Row エイリアス {n} は置けません({ROW_KINDS_DIFFER})"
+                                    ));
                                 }
                                 Some(_) => {
                                     return terr(format!(
@@ -1512,32 +1954,21 @@ impl Tc {
                             }
                         }
                         BraceElem::Field(l, _) => {
+                            if self.kview(rk) == KView::Row {
+                                return terr(format!(
+                                    "Row のパラメータへの型引数に、フィールド {l} を並べた行は書けません(書けるのは、Row の型パラメータ、Row エイリアス、空の行 {{}} です)"
+                                ));
+                            }
                             return terr(format!("エフェクト行にフィールド {l} は書けません"));
                         }
                     }
                 }
-                Ok(acc)
+                Ok((acc, rk))
             }
-            _ => self.eff_default(check_row, env, level, expanding, t),
+            // 最後の分岐。修飾した名前と、文法が型の式を取る位置に書いた、上のどれでもない式が来る。
+            // 型として読んだ結果と、式から求めたカインドを返す。ここでは照合しない。
+            _ => self.row_as_type(env, level, expanding, t),
         }
-    }
-
-    fn eff_default(
-        &mut self,
-        check_row: bool,
-        env: &Env,
-        level: i32,
-        expanding: &[Oid],
-        t: &TypeExp,
-    ) -> R<Ty> {
-        let ty = self.ty_elab(env, level, expanding, false, t)?;
-        if check_row {
-            let k = self.kind_of(ty)?;
-            if !matches!(self.kview(k), KView::Row) {
-                return self.kind_error("エフェクト位置の型", "Row", ty);
-            }
-        }
-        Ok(ty)
     }
 
     /// 型注釈を精緻化する(Diktor の `elab_type_outer` に対応する)。
@@ -1576,14 +2007,24 @@ impl Tc {
         t: &TypeExp,
     ) -> R<Ty> {
         let ty = self.elab_type_outer(env, level, t)?;
-        let r = self.check_value_kind(what, ty);
+        let r = (|| {
+            let k = self.kind_of_exp(env, t, ty)?;
+            self.check_value_kind(k, what, ty)
+        })();
         at(t.meta.span, r)?;
         Ok(ty)
     }
 
     /// エフェクト行を書く位置の型の式を精緻化する(Diktor の `elab_eff` に対応する)。
     pub(crate) fn elab_eff(&mut self, env: &Env, level: i32, t: &TypeExp) -> R<Ty> {
-        let r = self.eff_elab(true, env, level, &[], t);
+        let rk = self.k_eff_row;
+        let r = self.eff_elab(rk, env, level, &[], t);
+        at(t.meta.span, r)
+    }
+
+    /// `Row` エイリアスの右辺を精緻化する(Diktor の `elab_row_alias_body` に対応する)。
+    pub(crate) fn elab_row_alias_body(&mut self, env: &Env, level: i32, t: &TypeExp) -> R<Ty> {
+        let r = self.row_alias_body(env, level, &[], t);
         at(t.meta.span, r)
     }
 
@@ -1812,8 +2253,9 @@ impl Tc {
 
     /// 型パラメータ `name` に付けた制約のクラス `c` が、`name` のカインド `kind` を取ることを検査する(Diktor の `check_constraint_kind` に対応する)。
     ///
-    /// `kind` は既定化した後のカインドなので、`same_kind` は比較だけを行う。
-    /// 行変数に付けた型クラスの制約(LangSpec §12.1)も、この検査でエラーになる。
+    /// どちらのカインドも決まっているので、変数を書き換えない [`Tc::kind_fits`] で調べる。
+    /// 行変数とリージョンの型パラメータに付けた型クラスの制約(LangSpec §12.1)も、この検査でエラーになる。
+    /// クラスパラメータのカインドは、行にもリージョンにもならないからである。
     /// `who` は、診断で `name` の前に置く語である。
     pub(crate) fn check_constraint_kind(
         &mut self,
@@ -1825,7 +2267,7 @@ impl Tc {
         let Some(ci) = self.find_class(c) else {
             return Ok(());
         };
-        if self.same_kind(ci.ci_param_kind, kind)? {
+        if self.kind_fits(ci.ci_param_kind, kind)? {
             return Ok(());
         }
         let cls = self.display_of(c);
@@ -2067,7 +2509,7 @@ impl Tc {
                 for (p, t) in l.params.iter().zip(param_tys.iter()) {
                     env2 = self.elab_pat(&env2, level, &mut seen, *t, p)?;
                 }
-                let body_eff = self.new_row_var(level);
+                let body_eff = self.new_eff_var(level);
                 let tr = self.elab_exp(&env2, level, body_eff, &l.body)?;
                 for (p, t) in l.params.iter().zip(param_tys.iter()) {
                     if !irrefutable_pat(p) {
@@ -2240,7 +2682,7 @@ impl Tc {
                 let note = op_row_note(&format!("操作 {dop} の引数の型"));
                 self.elab_check(Some(&note), env, level, eff, arg, args_row)?;
                 let u = self.t_unit;
-                let rv = self.new_row_var(level);
+                let rv = self.new_eff_var(level);
                 let want = self.extend(eff_name, u, rv);
                 let r = self.unify(eff, want);
                 if let Some(msg) = type_msg(&r) {
@@ -2301,7 +2743,7 @@ impl Tc {
             },
             ExpKind::Run(h, body) => {
                 let result = self.new_var(level);
-                let ks = self.k_star;
+                let ks = self.k_region;
                 let heap = self.new_rigid(ks, Vec::new(), level + 1);
                 let mut env2 = env.clone();
                 env2.types = env2.types.add(Rc::from(h.as_str()), heap);
@@ -3075,7 +3517,7 @@ impl Tc {
     /// 型パラメータ `tp` に書いた制約の型クラスを解決して返す(Diktor の `class_names_of` に対応する)。
     pub(crate) fn class_names_of(&mut self, tp: &TypeParam) -> R<Vec<Oid>> {
         let mut out = Vec::new();
-        for li in &tp.classes {
+        for li in self.constraint_classes(tp)? {
             let s = show_long_id(li);
             let o = self.intern(&s);
             let c = self.resolve_class(o);
@@ -3095,6 +3537,10 @@ impl Tc {
     /// 型パラメータごとにスコーレム定数を作る(Diktor の `make_rigids` に対応する)。
     /// スコーレム定数は、型パラメータを固定した定数で、コードでは `Rigid` と書く。
     /// 型パラメータの名前、型、セルの組の並びを返す。
+    ///
+    /// `kinds` は、呼び出し元が先に決めたカインドの並びである。
+    /// 型エイリアスの表のカインドと、インスタンスの対象の型構成子の引数のカインドを渡す。
+    /// 渡さなければ、型パラメータごとに [`Tc::fn_kind`] で決める。
     pub(crate) fn make_rigids(
         &mut self,
         kinds: Option<&[Kind]>,
@@ -3103,16 +3549,13 @@ impl Tc {
     ) -> R<Vec<(String, Ty, Cell)>> {
         let kinds: Vec<Kind> = match kinds {
             Some(ks) if ks.len() == tparams.len() => ks.to_vec(),
-            _ => tparams
-                .iter()
-                .map(|tp| {
-                    if tp.arity > 0 {
-                        self.k_arrow(tp.arity)
-                    } else {
-                        self.new_kind_var()
-                    }
-                })
-                .collect(),
+            _ => {
+                let mut ks = Vec::new();
+                for tp in tparams {
+                    ks.push(self.fn_kind(tp)?);
+                }
+                ks
+            }
         };
         let mut out = Vec::new();
         for (tp, kind) in tparams.iter().zip(kinds) {

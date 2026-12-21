@@ -61,19 +61,21 @@ pub(crate) enum Deferral {
 impl Tc {
     // ---- カインド ----
 
+    /// カインド `k` から矢印を `n` 個取り除いた結果を返す(Diktor の `drop_arrows`)。
+    ///
+    /// 矢印でないカインドに型引数が付いていれば、型エラーにする。
+    /// まだ決まっていないカインド変数も、矢印でないカインドである。カインド変数は型構成子のカインドに決まらない。
     fn drop_arrows(&mut self, k: Kind, n: usize) -> R<Kind> {
         let mut k = k;
         for _ in 0..n {
             match self.kview(k) {
                 KView::Arrow(_, r) => k = r,
-                KView::Var(r) => {
-                    let res = self.new_kind_var();
-                    let arg = self.new_kind_var();
-                    let ar = self.k_arrow2(arg, res);
-                    self.set_klink(r, ar);
-                    k = res;
-                }
-                KView::Star | KView::Row => {
+                KView::Star
+                | KView::EffRow
+                | KView::Row
+                | KView::Region
+                | KView::AnyRow
+                | KView::Var(_) => {
                     return terr("型構成子ではない型に型引数が適用されています");
                 }
             }
@@ -91,11 +93,21 @@ impl Tc {
     }
 
     /// 型 `t` のカインドを返す(Diktor の `kind_of`)。
+    ///
+    /// 行のカインドは、末尾の行変数のカインドである。
+    /// 行変数で終わらない行(閉じた行)は、エフェクト行なのかデータの行なのかが型の形からは決まらないので、
+    /// 内部の定数(`k_any_row`)を返す。カインド変数は作らない。
     pub(crate) fn kind_of(&mut self, t: Ty) -> R<Kind> {
         guard()?;
         let t = self.repr(t);
         match self.node(t) {
-            TyNode::RowEmpty | TyNode::RowExtend(..) => Ok(self.k_row),
+            TyNode::RowEmpty | TyNode::RowExtend(..) => {
+                let (_, tail) = self.row_fields(t);
+                match self.node(tail) {
+                    TyNode::Var(c) => Ok(self.var_info_of(c)?.vkind),
+                    _ => Ok(self.k_any_row),
+                }
+            }
             TyNode::Var(c) => Ok(self.var_info_of(c)?.vkind),
             TyNode::Con(n, args) => {
                 let k = self.con_kind(n, args.len());
@@ -106,6 +118,20 @@ impl Tc {
                 self.drop_arrows(k, 1)
             }
             TyNode::Arrow(..) | TyNode::Record(_) | TyNode::Variant(_) => Ok(self.k_star),
+        }
+    }
+
+    /// カインドの不一致の診断に表示する型を文字列にする(Diktor の `show_kinded`)。
+    ///
+    /// 引数に `Type` でないものがある型構成子には、`Cb :: [EffectRow] Type` のようにカインドを添える。
+    /// 添えないと、引数の個数が合っているのにカインドが合わない理由を、診断から読み取れない。
+    fn show_kinded(&mut self, t: Ty) -> R<String> {
+        let k = self.kind_of(t)?;
+        let s = self.show(t)?;
+        if self.has_non_type_arg(k)? {
+            Ok(format!("{s} :: {}", self.show_kind(k)?))
+        } else {
+            Ok(s)
         }
     }
 
@@ -272,9 +298,9 @@ impl Tc {
             None => return terr(format!("未知のクラス: {}", self.display_of(c))),
         };
         let kt = self.kind_of(t)?;
-        if !self.same_kind(ci.ci_param_kind, kt)? {
+        if !self.kind_fits(ci.ci_param_kind, kt)? {
             let ks = self.show_kind(ci.ci_param_kind)?;
-            let ts = self.show(t)?;
+            let ts = self.show_kinded(t)?;
             return terr(format!(
                 "クラス {} は {} のクラスですが、{} に要求されました",
                 self.display_of(c),
@@ -427,11 +453,11 @@ impl Tc {
         match self.cell(v).clone() {
             TVar::Unbound(i) => {
                 let kt = self.kind_of(t)?;
-                if !self.same_kind(i.vkind, kt)? {
+                if !self.kind_fits(i.vkind, kt)? {
                     let tv = self.tvar(v);
                     let a = self.show(tv)?;
                     let k = self.show_kind(i.vkind)?;
-                    let b = self.show(t)?;
+                    let b = self.show_kinded(t)?;
                     return terr(format!("カインドが一致しません: {a} :: {k} と {b}"));
                 }
                 self.occurs_adjust(v, i.vlevel, t)?;
@@ -479,9 +505,17 @@ impl Tc {
                     cur = rest;
                 }
                 TyNode::Var(v) => match self.cell(v).clone() {
-                    TVar::Unbound(i) if self.same_kind(i.vkind, self.k_row)? => {
-                        let f2 = self.new_var(i.vlevel);
-                        let rest2 = self.new_row_var(i.vlevel);
+                    // 行変数かどうかは、閉じた行の定数と合うかどうかで調べる。変数は書き換えない。
+                    // 新しい変数のカインドは、作るときに決める。
+                    // フィールドの型の変数は、元の行変数がエフェクト行の変数でラベルが Heap のときだけリージョンで、
+                    // それ以外は Type である。残りの行変数は、元の行変数と同じカインドを持つ。
+                    TVar::Unbound(i) if self.kind_fits(i.vkind, self.k_any_row)? => {
+                        let fkind = match self.kview(i.vkind) {
+                            KView::EffRow if label == self.eff_heap => self.k_region,
+                            _ => self.k_star,
+                        };
+                        let f2 = self.new_var_k(fkind, Vec::new(), i.vlevel);
+                        let rest2 = self.new_var_k(i.vkind, Vec::new(), i.vlevel);
                         let ext = self.extend(label, f2, rest2);
                         // 変数に付いた制約は、`bind` と同じく、Link を張る前に、拡張した行へ渡す。
                         // 行をパラメータに取るクラスはないので、`add_class` が必ず型エラーにする。
@@ -491,7 +525,7 @@ impl Tc {
                         self.set_tv(v, TVar::Link(ext));
                         break (f2, rest2);
                     }
-                    TVar::Rigid(i) if self.same_kind(i.vkind, self.k_row)? => {
+                    TVar::Rigid(i) if self.kind_fits(i.vkind, self.k_any_row)? => {
                         let tv = self.tvar(v);
                         let s = self.show(tv)?;
                         let dl = self.display_of(label);

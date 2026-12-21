@@ -119,18 +119,11 @@ fn run_nest(
 
 /// (ファイル名, ソース)の並びをメモリ上のファイルとして型検査し、[`run`] と同じ形式の出力と終了コードを返す。
 fn check(files: &[(&str, &str)], no_prelude: bool) -> (String, u8) {
-    check_on(files, no_prelude, None)
-}
-
-/// [`check`] と同じだが、型検査のスレッドのスタックサイズ `native_stack` を指定する。
-/// `None` は既定のサイズである。
-/// サイズを指定すると、構文解析の上限はそのスタックに収まる値に下がる。
-fn check_on(files: &[(&str, &str)], no_prelude: bool, native_stack: Option<usize>) -> (String, u8) {
     let files: Vec<(String, String)> = files
         .iter()
         .map(|(a, b)| (a.to_string(), b.to_string()))
         .collect();
-    let limits = check_limits(keleut_front::DEFAULT_MAX_NEST, native_stack).unwrap();
+    let limits = check_limits(keleut_front::DEFAULT_MAX_NEST, None).unwrap();
     let max_nest = limits.max_nest;
     on_check_stack(limits, move || {
         let map: HashMap<String, Vec<u8>> = files
@@ -201,23 +194,235 @@ fn プレリュードの型と網羅性の警告() {
 }
 
 #[test]
-fn 循環したカインドは型エラーになる() {
-    // 定義域の側の循環である。X のカインド k が [k] Type になる。
-    let src = "newtype Callback[E] = Callback(() => {} @ E)\nnewtype N2[X] = MkN2(Callback[X[X]])\nlet f2(n: N2[{}]): Int32 = 0\n";
-    // 検査に漏れがあると、再帰はスタックを使い切るまで続く。既定のサイズ(8 GiB)ではなく小さいスタックで検査する。
-    let (out, code) = check_on(&[("k.kel", src)], true, Some(16 << 20));
+fn 型パラメータへの適用からカインドは循環しない() {
+    // カインド変数は基底のカインドにしか決まらないので、自分自身への適用を書いても、カインドは循環しない。
+    // カインドは書いた形から作る有限の形にしかならないので、カインドの照合の再帰は、書いた形の深さで止まる。
+    // [_] を書いた型パラメータを自分自身に適用した形は、型引数のカインドの不一致になる。
+    let src = "newtype Callback[E: EffectRow] = Callback(() => {} @ E)\nnewtype N2[X[_]] = MkN2(Callback[X[X]])\n";
+    let (out, code) = check(&[("k.kel", src)], true);
     assert_eq!(code, 1);
     assert_eq!(
         out,
-        "! k.kel:2:31: 型エラー: カインドの occurs check に失敗しました(無限カインドが発生します)\n"
+        "! k.kel:2:34: 型エラー: 型引数のカインドが一致しません: Type を期待しましたが F は [_] Type です\n"
     );
-    // 値域の側の循環である。適用の結果のカインドが、適用した型構成子のカインド自身になる。
+    // [_] を書かない型パラメータへの適用は、型引数を読む前に型エラーになる。
     let src = "newtype Q[F, G] = MkQ(Q[F[G], G])\n";
-    let (out, code) = check_on(&[("q.kel", src)], true, Some(16 << 20));
+    let (out, code) = check(&[("q.kel", src)], true);
     assert_eq!(code, 1);
     assert_eq!(
         out,
-        "! q.kel:1:23: 型エラー: カインドの occurs check に失敗しました(無限カインドが発生します)\n"
+        "! q.kel:1:25: 型エラー: 型パラメータ F に型引数は付けられません(型構成子のパラメータは、束縛子に F[_] と書いてください)\n"
+    );
+}
+
+/// プレリュードなしで `src` を型検査し、出力と終了コードが `out` と `code` であることを確かめる。
+fn expect(src: &str, out: &str, code: u8) {
+    assert_eq!(check(&[("p.kel", src)], true), (out.to_string(), code));
+}
+
+#[test]
+fn 型宣言のカインドは書いた形で決まる() {
+    // newtype と型エイリアスの型パラメータのカインドは、パラメータに書いた形だけで決まる。本体での使い方は、カインドを決めない。
+    // 何も書かないパラメータは Type である。
+    expect(
+        "newtype Cb[E] = MkCb(() => {} @ E)\n",
+        "! p.kel:1:33: 型エラー: 型パラメータ E のカインドは Type なので、エフェクト行の位置には書けません(エフェクト行のパラメータは、束縛子に E: EffectRow と書いてください)\n",
+        1,
+    );
+    // 注釈があれば、後ろで宣言される型の行のパラメータにも、宣言の順によらず行を渡せる。
+    expect(
+        "newtype A[X: EffectRow] = MkA(Cb[{extends X}])\nnewtype Cb[E: EffectRow] = MkCb(() => {} @ E)\nlet f(c: Cb[{}], a: A[{}]): Int32 = 0\n",
+        "f : (Cb[{}], A[{}]) => Int32\n",
+        0,
+    );
+    // [_] と注釈の両方は書けない。
+    expect(
+        "newtype N[F[_]: EffectRow] = MkN(Int32)\n",
+        "! p.kel:1:1: 型エラー: 型パラメータ F に、[_] とカインドの注釈の両方は書けません\n",
+        1,
+    );
+    // 型構成子に名前を付ける型エイリアスは書けない。
+    expect(
+        "type Q[H[_]] = H\n",
+        "! p.kel:1:16: 型エラー: Type エイリアス Q の本体のカインドが Type ではありません: ς1 :: [_] Type(型構成子に名前を付ける型エイリアスは書けません)\n",
+        1,
+    );
+    // 結果の注釈に書けるのは Type、EffectRow、Row である。
+    expect(
+        "type X: Region = Int32\n",
+        "! p.kel:1:1: 型エラー: 型エイリアス X の結果のカインドの注釈に Region は書けません(書けるのは Type、EffectRow、Row です)\n",
+        1,
+    );
+    // 空のデータの行のエイリアスは書ける。
+    expect(
+        "type E: Row = {}\nlet k(x: {a: Int32 extends E}): Int32 = x.a\n",
+        "k : ({a: Int32}) => Int32\n",
+        0,
+    );
+}
+
+#[test]
+fn カインドの注釈の語は制約の位置に_1_語だけ書く() {
+    // EffectRow、Row、Region は、制約の位置に 1 語だけ書いたときにカインドの注釈として読む。
+    // 3 語の名前の型クラスは宣言できない。
+    expect(
+        "type class Row[A] { val r: (A) => Int32 }\n",
+        "! p.kel:1:1: 型エラー: Row はカインドの注釈に使う語です(EffectRow、Row、Region という名前の型クラスは宣言できません)\n",
+        1,
+    );
+    // 型クラスの制約と + で並べた形は、ほかの検査より先に型エラーになる。
+    expect(
+        "let f[E: EffectRow + Nope](x: Int32): Int32 = x\n",
+        "! p.kel:1:5: 型エラー: 型パラメータ E のカインドの注釈 EffectRow は、型クラスの制約と + で並べて書けません(カインドの注釈は 1 語だけで書きます)\n",
+        1,
+    );
+    // クラスパラメータに注釈は書けない。
+    expect(
+        "type class C[A: EffectRow] { val c: (A) => Int32 }\n",
+        "! p.kel:1:1: 型エラー: クラスパラメータ A にカインドの注釈は書けません(クラスパラメータのカインドは、Type か、A[_] と書いた型構成子です)\n",
+        1,
+    );
+    // Type は注釈の語ではない。
+    expect(
+        "let f[A: Type](x: A): Int32 = 1\n",
+        "! p.kel:1:5: 型エラー: 未知のクラス: Type\n",
+        1,
+    );
+    // [_] と注釈の両方の診断は、前の型パラメータの未知のクラスより先に出る。
+    expect(
+        "let g[A: Nope, F[_]: Row](x: A): Int32 = 1\n",
+        "! p.kel:1:5: 型エラー: 型パラメータ F に、[_] とカインドの注釈の両方は書けません\n",
+        1,
+    );
+    // インスタンスの型パラメータの注釈の診断は、予約された述語の診断より先に出る。
+    expect(
+        "type instance[A: Row] Integral[Option[_]] { }\n",
+        "! p.kel:1:1: 型エラー: インスタンスの型パラメータ A にカインドの注釈は書けません(カインドは対象の型から決まります)\n",
+        1,
+    );
+}
+
+#[test]
+fn 型構成子のパラメータは束縛子に書く() {
+    // [_] を書かない型パラメータに型引数を付けた形は、どの宣言でも型エラーである。
+    // 診断は、型引数を読む前に出る。
+    expect(
+        "let g[F, A](x: F[Nope]): Int32 = 1\n",
+        "! p.kel:1:16: 型エラー: 型パラメータ F に型引数は付けられません(型構成子のパラメータは、束縛子に F[_] と書いてください)\n",
+        1,
+    );
+    // 自分自身への適用も、同じ診断になる。
+    expect(
+        "let f[X](x: X[X]): Int32 = 1\n",
+        "! p.kel:1:13: 型エラー: 型パラメータ X に型引数は付けられません(型構成子のパラメータは、束縛子に X[_] と書いてください)\n",
+        1,
+    );
+    // カインド変数は、型構成子のカインドに決まらない。
+    expect(
+        "newtype Fix[F[_]] = MkFix(F[Int32])\nlet g[X](x: Fix[X]): Int32 = 1\n",
+        "! p.kel:2:13: 型エラー: 型構成子 Fix の第1引数のカインドが一致しません: [_] Type を期待しましたが ς1 は型構成子になりません(束縛子に [_] を書いていない型パラメータです)\n",
+        1,
+    );
+    // インスタンスの束縛子の形は、対象の型の引数のカインドと合わせる。
+    expect(
+        "type class Sz[A] { val sz: (A) => Int32 }\nnewtype H[G[_]] = MkH(G[Int32])\ntype instance[F] Sz[H[_]] { let sz(x) = 1 }\n",
+        "! p.kel:3:1: 型エラー: インスタンスの型パラメータ F のカインドが対象の型 H の引数と一致しません\n",
+        1,
+    );
+    // インスタンスの型パラメータは、本体の中でも、対象の型の引数のカインドを持つ。
+    expect(
+        "type class Sz[A] { val sz: (A) => Int32 }\nnewtype Box[A] = MkBox(A)\ntype instance[A] Sz[Box[_]] { let sz(x) = { let g: () => {} @ A = fn() => {}; 1 } }\n",
+        "! p.kel:3:63: 型エラー: 型パラメータ A のカインドは Type なので、エフェクト行の位置には書けません(インスタンスの型パラメータのカインドは対象の型から決まります)\n",
+        1,
+    );
+}
+
+#[test]
+fn エフェクト行とデータの行とリージョンは別のカインドである() {
+    // 1 つの型パラメータを、2 つのカインドに使うことはできない。
+    // データの行に決まった型パラメータは、エフェクト行の位置に書けない。
+    expect(
+        "newtype Rec[R: Row] = MkRec({a: Int32 extends R})\nlet f[X](x: Rec[X], g: () => {} @ X): Int32 = 1\n",
+        "! p.kel:2:35: 型エラー: 行の種類が合いません(エフェクト行とデータの行は別のカインドです): X\n",
+        1,
+    );
+    // エフェクトラベルを含む波括弧は、extends の右をエフェクト行として読んでから型エラーにする。
+    expect(
+        "effect Log = { log: (String) => {} }\nnewtype Rec[R: Row] = MkRec({a: Int32 extends R})\nlet f[R](x: Rec[R], y: {Log extends R}): Int32 = 1\n",
+        "! p.kel:3:37: 型エラー: 行の種類が合いません(エフェクト行とデータの行は別のカインドです): R\n",
+        1,
+    );
+    // Row エイリアスは、エフェクト行の位置に書けない。
+    expect(
+        "type E: Row = {}\nlet bad(x: Int32): Int32 @ E = x\n",
+        "! p.kel:2:28: 型エラー: エフェクト位置に Row エイリアス E は使えません(エフェクト行とデータの行は別のカインドです)\n",
+        1,
+    );
+    // 展開した結果が空の行でも、Row エイリアスの適用はエフェクト行にならない。
+    expect(
+        "type V[R: Row]: Row = R\nlet f(x: Int32): Int32 @ V[{}] = x\n",
+        "! p.kel:2:26: 型エラー: エフェクト位置の型のカインドが EffectRow ではありません: {} :: Row\n",
+        1,
+    );
+    // エフェクト名は、データの行の位置に書けない。
+    expect(
+        "effect Log = { log: (String) => {} }\nnewtype Rec[R: Row] = MkRec({a: Int32 extends R})\nlet f(x: Rec[Log]): Int32 = 1\n",
+        "! p.kel:3:14: 型エラー: データの行(レコードとヴァリアント)の位置に、エフェクト行は書けません\n",
+        1,
+    );
+    // 波括弧の中のラベルは、名前を引く前に、エフェクト行を書いたものとして型エラーにする。
+    expect(
+        "newtype Rec[R: Row] = MkRec({a: Int32 extends R})\nlet f(x: Rec[{Nope}]): Int32 = 1\n",
+        "! p.kel:2:14: 型エラー: データの行(レコードとヴァリアント)の位置に、エフェクト行は書けません\n",
+        1,
+    );
+    // 引数つきのラベルは、引数を読む前に型エラーにする。
+    expect(
+        "newtype Rec[R: Row] = MkRec({a: Int32 extends R})\nlet f(x: Rec[Heap[Int32]]): Int32 = 1\n",
+        "! p.kel:2:14: 型エラー: データの行(レコードとヴァリアント)の位置に、エフェクト行は書けません\n",
+        1,
+    );
+    // データの行の位置に書いた型は、型構成子の適用の位置で報告する。
+    expect(
+        "newtype Rec[R: Row] = MkRec({a: Int32 extends R})\nlet f(x: Rec[Int32]): Int32 = 1\n",
+        "! p.kel:2:10: 型エラー: 型構成子 Rec の第1引数のカインドが一致しません: Row を期待しましたが Int32 は Type です\n",
+        1,
+    );
+    // Row のパラメータへの型引数に、フィールドを並べた行は書けない。
+    expect(
+        "newtype Rec[R: Row] = MkRec({a: Int32 extends R})\nlet f(x: Rec[{b: Int32}]): Int32 = 1\n",
+        "! p.kel:2:14: 型エラー: Row のパラメータへの型引数に、フィールド b を並べた行は書けません(書けるのは、Row の型パラメータ、Row エイリアス、空の行 {} です)\n",
+        1,
+    );
+    // リージョンは値の型にならない。
+    expect(
+        "let v[h](r: Ref[h, Int32], x: h): Int32 = 1\n",
+        "! p.kel:1:31: 型エラー: 型注釈のカインドが Type ではありません: ς1 :: Region\n",
+        1,
+    );
+    // Heap の引数はリージョンである。
+    expect(
+        "let f(x: Int32): Int32 @ Heap[Int32] = x\n",
+        "! p.kel:1:31: 型エラー: エフェクト Heap の型引数のカインドが Region ではありません: Int32 :: Type\n",
+        1,
+    );
+    // クラスパラメータには注釈を書けないので、診断は注釈を案内しない。
+    expect(
+        "type class C[T] { val c: (T) => {} @ T }\n",
+        "! p.kel:1:38: 型エラー: 型パラメータ T のカインドは Type なので、エフェクト行の位置には書けません(クラスパラメータのカインドは、Type か、T[_] と書いた型構成子です)\n",
+        1,
+    );
+    // モジュールの中の Row エイリアスは、データの行の位置で、同じ名前のトップレベルの EffectRow エイリアスを隠す。
+    expect(
+        "type V[E: EffectRow]: EffectRow = E\nnewtype Rec[R: Row] = MkRec({a: Int32 extends R})\nmodule M {\n  type V[R: Row]: Row = R\n  pub let f[R](x: Rec[V[R]]): Int32 = 1\n}\n",
+        "M.f : (Rec[R1]) => Int32 @ {}\n",
+        0,
+    );
+    // 引数に Type でないものがある型構成子は、診断にカインドを表示する。
+    expect(
+        "newtype Cb[E: EffectRow] = MkCb(() => {} @ E)\ntype class Fun[F[_]] { val fm[A]: (F[A]) => Int32 }\ntype instance Fun[Cb[_]] { let fm(x) = 1 }\n",
+        "! p.kel:3:1: 型エラー: インスタンスの対象の型 Cb のカインドがクラス Fun のパラメータと一致しません(対象の型のカインドは [EffectRow] Type、クラス Fun のパラメータのカインドは [_] Type です)\n",
+        1,
     );
 }
 

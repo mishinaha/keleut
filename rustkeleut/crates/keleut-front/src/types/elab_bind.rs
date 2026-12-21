@@ -120,7 +120,7 @@ impl Tc {
                 let fn_eff = match &b.eff {
                     Some(e) => self.elab_eff(&env_ty, lvl, e)?,
                     None if b.is_pub => self.new_pub_pure_row(),
-                    None => self.new_row_var(lvl),
+                    None => self.new_eff_var(lvl),
                 };
                 let ret_ty = match &b.ret {
                     Some(t) => self.elab_value_type(&env_ty, lvl, "返り値の型注釈", t)?,
@@ -565,7 +565,7 @@ impl Tc {
                             }
                             let fn_eff = match sig_eff {
                                 Some(e) => e,
-                                None => self.new_row_var(lvl),
+                                None => self.new_eff_var(lvl),
                             };
                             let ret_ty = match &b.ret {
                                 Some(t) => {
@@ -896,6 +896,7 @@ impl Tc {
         Env {
             values,
             types: super::pmap::PMap::new(),
+            kind_fixed: Rc::from(Vec::new()),
             resume_ty: None,
             no_resume: None,
             tops,

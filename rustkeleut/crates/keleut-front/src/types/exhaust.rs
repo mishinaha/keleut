@@ -858,7 +858,7 @@ impl Tc {
         let k = self.kind_of(a)?;
         match self.kview(k) {
             KView::Arrow(..) => Ok(a),
-            KView::Row => {
+            KView::EffRow | KView::Row | KView::AnyRow => {
                 let (fields, tail) = self.row_fields(a);
                 let mut by_label: BTreeMap<Oid, (bool, bool)> = BTreeMap::new();
                 for (l, f) in fields {

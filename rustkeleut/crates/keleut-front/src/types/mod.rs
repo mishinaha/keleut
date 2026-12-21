@@ -101,22 +101,69 @@ pub enum TVar {
     Rigid(VarInfo),
 }
 
-/// カインドのノードである。
+/// カインドのノードである(Diktor の `Type.kind`)。
+///
+/// 型構成子でない言語のカインド(`Star`、`EffRow`、`Row`、`Region`)を、基底のカインドと呼ぶ。
+/// カインド変数が取れるのは、基底のカインドだけである。
 #[derive(Clone, Copy, Debug)]
 enum KNode {
     Star,
+    /// エフェクト行のカインドである。
+    EffRow,
+    /// レコード型とヴァリアント型の行のカインドである。
     Row,
+    /// リージョンのカインドである。
+    Region,
+    /// 閉じた行(行変数で終わらない行)のカインドを表す内部の定数である。
+    /// `EffRow` とも `Row` とも合う。言語のカインドではないので、型パラメータや行変数は持たない。
+    AnyRow,
     Arrow(Kind, Kind),
-    Var(Oid, Option<Kind>),
+    /// カインド変数である。
+    /// 1 つ目の項目は、ほかの変数と合わせたときに張るリンクである。
+    /// 2 つ目の項目は、変数が取りうる基底のカインドの集合で、基底のカインドごとに 1 ビットを割り当てる([`KView::base_bit`])。
+    /// 集合の要素が 1 つの変数は、そのカインドに決まった変数である。
+    Var(Option<Kind>, u8),
 }
 
 /// 代表までたどったカインドの構造である([`Tc::kview`] が返す)。
+///
+/// `Var` は、まだ決まっていないカインド変数である。
+/// 集合の要素が 1 つになった変数は、基底のカインドとして返る。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KView {
     Star,
+    EffRow,
     Row,
+    Region,
+    AnyRow,
     Arrow(Kind, Kind),
     Var(Kind),
+}
+
+/// 基底のカインドの全部を表す集合である。
+const ALL_BASES: u8 = 15;
+
+impl KView {
+    /// 基底のカインドを、カインド変数の集合の中で表すビットを返す(Diktor の `base_bit`)。
+    /// 基底のカインドでないものには 0 を返す。
+    fn base_bit(self) -> u8 {
+        match self {
+            KView::Star => 1,
+            KView::EffRow => 2,
+            KView::Row => 4,
+            KView::Region => 8,
+            KView::AnyRow | KView::Arrow(..) | KView::Var(_) => 0,
+        }
+    }
+
+    /// 変数でないカインドが合う、基底のカインドの集合を返す(Diktor の `fit_set`)。
+    /// 基底のカインドは自分だけと合い、閉じた行の定数は 2 つの行のカインドと合う。型構成子のカインドは 0 である。
+    fn fit_set(self) -> u8 {
+        match self {
+            KView::AnyRow => KView::EffRow.base_bit() | KView::Row.base_bit(),
+            k => k.base_bit(),
+        }
+    }
 }
 
 /// グローバルへの参照である(Diktor の `Tree.gref`)。
@@ -315,7 +362,10 @@ pub struct Tc {
     pub(crate) t_unit: Ty,
     pub(crate) row_empty: Ty,
     pub(crate) k_star: Kind,
+    pub(crate) k_eff_row: Kind,
     pub(crate) k_row: Kind,
+    pub(crate) k_region: Kind,
+    pub(crate) k_any_row: Kind,
 
     // ---- 木の注釈 ----
     pub(crate) node_ty: fx::NodeMap<Ty>,
@@ -360,7 +410,6 @@ pub struct Tc {
     pub(crate) ranged_numbers: Vec<(bool, Span, Ty, crate::ast::Number)>,
     pub(crate) pub_pure_cells: HashSet<Cell>,
     pub(crate) opened_rows: Vec<Cell>,
-    pub(crate) speculating: bool,
     pub(crate) group_stack: Vec<elab::GroupRec>,
 
     // ---- 網羅性(exhaust.ml) ----
@@ -372,6 +421,10 @@ pub struct Tc {
 pub struct Env {
     pub(crate) values: PMap<Rc<str>, Ty>,
     pub(crate) types: PMap<Rc<str>, Ty>,
+    /// 束縛子にカインドの注釈を書けない型パラメータ(クラスパラメータとインスタンスの型パラメータ)の型と、
+    /// そのカインドの決まり方を述べる文の並びである(Diktor の `kind_fixed`)。新しいものが先頭にある。
+    /// 行の位置の診断が、注釈の案内の代わりに表示する。
+    pub(crate) kind_fixed: Rc<[(Ty, Rc<str>)]>,
     pub(crate) resume_ty: Option<(Ty, Ty)>,
     pub(crate) no_resume: Option<elab::NoResume>,
     pub(crate) tops: PMap<Rc<str>, GRef>,
@@ -417,7 +470,10 @@ impl Tc {
             t_unit: Ty(0),
             row_empty: Ty(0),
             k_star: Kind(0),
+            k_eff_row: Kind(0),
             k_row: Kind(0),
+            k_region: Kind(0),
+            k_any_row: Kind(0),
             node_ty: fx::NodeMap::default(),
             resolved: fx::NodeMap::default(),
             dict: fx::NodeMap::default(),
@@ -447,13 +503,15 @@ impl Tc {
             ranged_numbers: Vec::new(),
             pub_pure_cells: HashSet::default(),
             opened_rows: Vec::new(),
-            speculating: false,
             group_stack: Vec::new(),
             pending: Vec::new(),
         };
         tc.row_empty = tc.mk(TyNode::RowEmpty);
         tc.k_star = tc.mk_kind(KNode::Star);
+        tc.k_eff_row = tc.mk_kind(KNode::EffRow);
         tc.k_row = tc.mk_kind(KNode::Row);
+        tc.k_region = tc.mk_kind(KNode::Region);
+        tc.k_any_row = tc.mk_kind(KNode::AnyRow);
         // syntax.ml の Type の定数。Diktor が定義している順に intern する。
         tc.l_item = tc.intern("_item");
         tc.o_boolean = tc.intern("Boolean");
@@ -744,6 +802,13 @@ impl Tc {
         self.new_var_k(k, Vec::new(), level)
     }
 
+    /// エフェクト行の変数を作る(Diktor の `new_eff_var`)。
+    pub(crate) fn new_eff_var(&mut self, level: i32) -> Ty {
+        let k = self.k_eff_row;
+        self.new_var_k(k, Vec::new(), level)
+    }
+
+    /// レコード型とヴァリアント型の行の変数を作る(Diktor の `new_row_var`)。
     pub(crate) fn new_row_var(&mut self, level: i32) -> Ty {
         let k = self.k_row;
         self.new_var_k(k, Vec::new(), level)
@@ -794,9 +859,10 @@ impl Tc {
     }
 
     /// 新しいカインド変数を作る(Diktor の `new_kind_var`)。
+    ///
+    /// 作った直後の集合は、基底のカインドの全部である。通し番号は取らない。
     pub(crate) fn new_kind_var(&mut self) -> Kind {
-        let id = self.new_oid();
-        self.mk_kind(KNode::Var(id, None))
+        self.mk_kind(KNode::Var(None, ALL_BASES))
     }
 
     pub(crate) fn k_arrow2(&mut self, a: Kind, b: Kind) -> Kind {
@@ -815,16 +881,23 @@ impl Tc {
     }
 
     /// カインドを代表までたどる(Diktor の `kind_repr`)。
+    ///
+    /// リンクをたどり、集合の要素が 1 つの変数は、その基底のカインドにして返す。
+    /// 返り値のノードが変数なら、それはまだ決まっていない変数である。
     pub(crate) fn kind_repr(&mut self, k: Kind) -> Kind {
         match self.kinds[k.0 as usize] {
-            KNode::Var(id, Some(next)) => {
+            KNode::Var(Some(next), set) => {
                 let k2 = self.kind_repr(next);
                 if k2 != next {
                     self.kind_trail.record(&self.kinds, k.0 as usize);
-                    self.kinds[k.0 as usize] = KNode::Var(id, Some(k2));
+                    self.kinds[k.0 as usize] = KNode::Var(Some(k2), set);
                 }
                 k2
             }
+            KNode::Var(None, 1) => self.k_star,
+            KNode::Var(None, 2) => self.k_eff_row,
+            KNode::Var(None, 4) => self.k_row,
+            KNode::Var(None, 8) => self.k_region,
             _ => k,
         }
     }
@@ -834,111 +907,178 @@ impl Tc {
         let k = self.kind_repr(k);
         match self.kinds[k.0 as usize] {
             KNode::Star => KView::Star,
+            KNode::EffRow => KView::EffRow,
             KNode::Row => KView::Row,
+            KNode::Region => KView::Region,
+            KNode::AnyRow => KView::AnyRow,
             KNode::Arrow(a, b) => KView::Arrow(a, b),
             KNode::Var(..) => KView::Var(k),
         }
     }
 
-    pub(crate) fn set_klink(&mut self, k: Kind, to: Kind) {
-        if let KNode::Var(id, _) = self.kinds[k.0 as usize] {
-            self.kind_trail.record(&self.kinds, k.0 as usize);
-            self.kinds[k.0 as usize] = KNode::Var(id, Some(to));
+    /// まだ決まっていないカインド変数 `k` の集合を返す。`k` は [`Tc::kind_repr`] の結果でなければならない。
+    fn kset(&self, k: Kind) -> u8 {
+        match self.kinds[k.0 as usize] {
+            KNode::Var(_, set) => set,
+            _ => 0,
         }
     }
 
-    /// 2 つのカインドを単一化し、一致させられれば真を返す(Diktor の `same_kind`)。
+    /// カインド変数 `k` を `to` にリンクする(Diktor の `set_klink`)。入力を取り消せるように、書き換える前の値を記録する。
+    fn set_klink(&mut self, k: Kind, to: Kind) {
+        if let KNode::Var(_, set) = self.kinds[k.0 as usize] {
+            self.kind_trail.record(&self.kinds, k.0 as usize);
+            self.kinds[k.0 as usize] = KNode::Var(Some(to), set);
+        }
+    }
+
+    /// カインド変数 `k` の集合を `set` にする(Diktor の `set_kset`)。入力を取り消せるように、書き換える前の値を記録する。
+    fn set_kset(&mut self, k: Kind, set: u8) {
+        if let KNode::Var(link, _) = self.kinds[k.0 as usize] {
+            self.kind_trail.record(&self.kinds, k.0 as usize);
+            self.kinds[k.0 as usize] = KNode::Var(link, set);
+        }
+    }
+
+    /// 2 つのカインドを合わせ、合ったかどうかを返す(Diktor の `same_kind`)。
     ///
-    /// カインド変数をリンクする前に、相手のカインドの中にその変数が現れないことを確かめる(occurs check)。
-    /// 現れるときにリンクすると、カインドが循環する。
-    /// そのときは、偽を返さずに型エラーを返す。
-    /// [`guard`] は、検査に漏れがあって循環ができたときに、再帰を限度の診断([`Fail::Limit`])で止めるために残す。
+    /// まだ決まっていないカインド変数の集合は、相手と合う基底のカインドだけに絞る。
+    /// 変数どうしは、集合の積が空でなければ合い、片方をもう片方にリンクして、リンク先の集合を積にする。
+    /// 変数と型構成子のカインドは合わない。
+    /// 型注釈の中で型パラメータを使った位置から、そのカインドを決める箇所が呼ぶ。
     pub(crate) fn same_kind(&mut self, a: Kind, b: Kind) -> R<bool> {
         guard()?;
         let ra = self.kind_repr(a);
         let rb = self.kind_repr(b);
-        Ok(
-            match (self.kinds[ra.0 as usize], self.kinds[rb.0 as usize]) {
-                (KNode::Star, KNode::Star) | (KNode::Row, KNode::Row) => true,
-                (KNode::Arrow(a1, a2), KNode::Arrow(b1, b2)) => {
-                    self.same_kind(a1, b1)? && self.same_kind(a2, b2)?
+        Ok(match (self.kview(ra), self.kview(rb)) {
+            (KView::Arrow(a1, a2), KView::Arrow(b1, b2)) => {
+                self.same_kind(a1, b1)? && self.same_kind(a2, b2)?
+            }
+            (KView::Var(_), KView::Var(_)) => {
+                ra == rb || {
+                    let s = self.kset(ra) & self.kset(rb);
+                    s != 0 && {
+                        if s != self.kset(rb) {
+                            self.set_kset(rb, s);
+                        }
+                        self.set_klink(ra, rb);
+                        true
+                    }
                 }
-                (KNode::Var(..), KNode::Var(..)) if ra == rb => true,
-                (KNode::Var(..), _) => {
-                    self.kind_occurs_check(ra, rb)?;
-                    self.set_klink(ra, rb);
+            }
+            (KView::Var(r), k) | (k, KView::Var(r)) => {
+                let s = self.kset(r) & k.fit_set();
+                s != 0 && {
+                    if s != self.kset(r) {
+                        self.set_kset(r, s);
+                    }
                     true
                 }
-                (_, KNode::Var(..)) => {
-                    self.kind_occurs_check(rb, ra)?;
-                    self.set_klink(rb, ra);
-                    true
-                }
-                _ => false,
-            },
-        )
-    }
-
-    /// カインド `k` の中に、決まっていないカインド変数 `r` が現れれば真を返す(Diktor の `kind_occurs`)。
-    /// `r` は [`Tc::kind_repr`] の結果でなければならない。
-    fn kind_occurs(&mut self, r: Kind, k: Kind) -> R<bool> {
-        guard()?;
-        let k = self.kind_repr(k);
-        Ok(match self.kinds[k.0 as usize] {
-            KNode::Var(..) => k == r,
-            KNode::Arrow(a, b) => self.kind_occurs(r, a)? || self.kind_occurs(r, b)?,
-            KNode::Star | KNode::Row => false,
+            }
+            (x, y) => x.fit_set() & y.fit_set() != 0,
         })
     }
 
-    /// カインド変数 `r` が `k` の中に現れれば、型エラーを返す。
-    fn kind_occurs_check(&mut self, r: Kind, k: Kind) -> R<()> {
-        if self.kind_occurs(r, k)? {
-            return terr("カインドの occurs check に失敗しました(無限カインドが発生します)");
-        }
-        Ok(())
+    /// 2 つのカインドが合うかどうかを返す(Diktor の `kind_fits`)。カインド変数は書き換えない。
+    ///
+    /// 返り値は、その時点で [`Tc::same_kind`] を呼んだときの返り値と同じである。
+    /// カインドの手がかりにしない位置(単一化と、宣言のカインドどうしの照合)は、この関数で調べる。
+    pub(crate) fn kind_fits(&mut self, a: Kind, b: Kind) -> R<bool> {
+        guard()?;
+        let ra = self.kind_repr(a);
+        let rb = self.kind_repr(b);
+        Ok(match (self.kview(ra), self.kview(rb)) {
+            (KView::Arrow(a1, a2), KView::Arrow(b1, b2)) => {
+                self.kind_fits(a1, b1)? && self.kind_fits(a2, b2)?
+            }
+            (KView::Var(_), KView::Var(_)) => ra == rb || self.kset(ra) & self.kset(rb) != 0,
+            (KView::Var(r), k) | (k, KView::Var(r)) => self.kset(r) & k.fit_set() != 0,
+            (x, y) => x.fit_set() & y.fit_set() != 0,
+        })
     }
 
-    /// 決まらずに残ったカインド変数を `Type` に決める(Diktor の `default_kind`)。
+    /// どの位置にも使われなかったカインド変数を `Type` に決める(Diktor の `default_kind`)。
+    ///
+    /// 残る変数の集合は、基底のカインドの全部である。
+    /// `Type` を含まない集合が残る経路はないので、来たら内部エラーにする。
     pub(crate) fn default_kind(&mut self, k: Kind) -> R<()> {
-        guard()?;
-        match self.kview(k) {
-            KView::Var(r) => {
-                let s = self.k_star;
-                self.set_klink(r, s)
+        if let KView::Var(r) = self.kview(k) {
+            if self.kset(r) & KView::Star.base_bit() != 0 {
+                self.set_kset(r, KView::Star.base_bit());
+            } else {
+                return bug("default_kind: Type を含まない集合のカインド変数が残っています");
             }
-            KView::Arrow(a, b) => {
-                self.default_kind(a)?;
-                self.default_kind(b)?;
-            }
-            KView::Star | KView::Row => {}
         }
         Ok(())
     }
 
-    /// 矢印のカインドが取る引数の個数を返す(Diktor の `show_kind` の `args` と、elab.ml の `arity`)。
-    pub(crate) fn kind_arity(&mut self, k: Kind) -> R<usize> {
-        guard()?;
-        match self.kview(k) {
-            KView::Arrow(_, r) => Ok(1 + self.kind_arity(r)?),
-            _ => Ok(0),
+    /// 矢印のカインドが取る引数のカインドの並びを返す(Diktor の `show_kind` の `args`)。
+    fn kind_args(&mut self, k: Kind) -> R<Vec<Kind>> {
+        let mut out = Vec::new();
+        let mut cur = k;
+        while let KView::Arrow(a, r) = self.kview(cur) {
+            guard()?;
+            out.push(a);
+            cur = r;
         }
+        Ok(out)
+    }
+
+    /// 矢印のカインドが取る引数の個数を返す(Diktor の elab.ml の `arity`)。
+    pub(crate) fn kind_arity(&mut self, k: Kind) -> R<usize> {
+        Ok(self.kind_args(k)?.len())
     }
 
     /// カインドを文字列にする(Diktor の `show_kind`)。
+    ///
+    /// 型構成子のカインドは、引数がすべて `Type` なら `[_, _] Type` のように `_` を並べ、
+    /// `Type` でない引数があれば `[Region, Type] Type` のように引数のカインドを並べる。
+    /// まだ決まっていない変数は、集合に残っている基底のカインドを並べる。
     pub(crate) fn show_kind(&mut self, k: Kind) -> R<String> {
+        guard()?;
         Ok(match self.kview(k) {
             KView::Star => "Type".to_string(),
+            KView::EffRow => "EffectRow".to_string(),
             KView::Row => "Row".to_string(),
+            KView::Region => "Region".to_string(),
+            KView::AnyRow => "EffectRow か Row".to_string(),
             KView::Arrow(..) => {
-                let n = self.kind_arity(k)?;
-                format!("[{}] Type", vec!["_"; n].join(", "))
+                let ks = self.kind_args(k)?;
+                let all_star = ks.iter().all(|a| self.kview(*a) == KView::Star);
+                let mut shown = Vec::new();
+                for a in ks {
+                    shown.push(if all_star {
+                        "_".to_string()
+                    } else {
+                        self.show_kind(a)?
+                    });
+                }
+                format!("[{}] Type", shown.join(", "))
             }
-            KView::Var(r) => match self.kinds[r.0 as usize] {
-                KNode::Var(id, _) => format!("?k{id}"),
-                _ => unreachable!(),
-            },
+            KView::Var(r) => {
+                let set = self.kset(r);
+                [
+                    (KView::Star, "Type"),
+                    (KView::EffRow, "EffectRow"),
+                    (KView::Row, "Row"),
+                    (KView::Region, "Region"),
+                ]
+                .iter()
+                .filter(|(b, _)| set & b.base_bit() != 0)
+                .map(|(_, n)| *n)
+                .collect::<Vec<_>>()
+                .join(" か ")
+            }
         })
+    }
+
+    /// 引数に `Type` でないものがある型構成子のカインドなら真を返す(Diktor の `has_non_type_arg`)。
+    ///
+    /// カインドの不一致の診断は、このカインドを持つ型構成子に、カインドを添えて表示する。
+    /// このカインドの型構成子は、引数の個数が同じでも、`Type` を取る型構成子の位置には合わないからである。
+    pub(crate) fn has_non_type_arg(&mut self, k: Kind) -> R<bool> {
+        let ks = self.kind_args(k)?;
+        Ok(ks.iter().any(|a| self.kview(*a) != KView::Star))
     }
 
     // ---- 木の注釈 ----

@@ -921,11 +921,14 @@ impl Tc {
         let ref_oid = self.intern("Ref");
         let arr_oid = self.intern("Array");
         let marr_oid = self.intern("MutableArray");
-        let k2 = self.k_arrow(2);
+        // Ref と MutableArray は、第 1 引数がリージョン、第 2 引数が Type である。
+        let (k1, kr) = (self.k_arrow(1), self.k_region);
+        let k2 = self.k_arrow2(kr, k1);
         self.d.con_kinds.insert(ref_oid, k2);
         let k1 = self.k_arrow(1);
         self.d.con_kinds.insert(arr_oid, k1);
-        let k2 = self.k_arrow(2);
+        let (k1, kr) = (self.k_arrow(1), self.k_region);
+        let k2 = self.k_arrow2(kr, k1);
         self.d.con_kinds.insert(marr_oid, k2);
         let ginfo = |tc: &mut Tc| VarInfo {
             vid: tc.new_oid(),
@@ -933,7 +936,13 @@ impl Tc {
             vkind: tc.k_star,
             vcls: Vec::new(),
         };
-        let p = vec![ginfo(self), ginfo(self)];
+        let rinfo = |tc: &mut Tc| VarInfo {
+            vid: tc.new_oid(),
+            vlevel: 0,
+            vkind: tc.k_region,
+            vcls: Vec::new(),
+        };
+        let p = vec![rinfo(self), ginfo(self)];
         let _ = self.add_data(DataInfo {
             dd_name: ref_oid,
             dd_params: p,
@@ -947,7 +956,7 @@ impl Tc {
             dd_ctors: Vec::new(),
             dd_opaque: true,
         });
-        let p = vec![ginfo(self), ginfo(self)];
+        let p = vec![rinfo(self), ginfo(self)];
         let _ = self.add_data(DataInfo {
             dd_name: marr_oid,
             dd_params: p,
@@ -965,7 +974,8 @@ impl Tc {
             ef_ops: Vec::new(),
         });
         let star = self.k_star;
-        let row = self.k_row;
+        let row = self.k_eff_row;
+        let region = self.k_region;
         let unit = self.t_unit;
         let i32t = self.t_int32;
         let empty = self.row_empty;
@@ -974,7 +984,7 @@ impl Tc {
         macro_rules! ha {
             () => {{
                 let a = self.generic(star, Vec::new());
-                let h = self.generic(star, Vec::new());
+                let h = self.generic(region, Vec::new());
                 (h, a)
             }};
         }
@@ -1037,7 +1047,7 @@ impl Tc {
 
     fn register_pinned(&mut self) {
         let star = self.k_star;
-        let row = self.k_row;
+        let row = self.k_eff_row;
         let e = self.generic(row, Vec::new());
         let a = self.generic(star, Vec::new());
         let blk = self.eff_blocking;

@@ -121,7 +121,7 @@ impl Tc {
             Some(n) => n.clone(),
             None => {
                 let base = match self.kview(i.vkind) {
-                    KView::Row => {
+                    KView::EffRow | KView::Row => {
                         st.row_count += 1;
                         format!("R{}", st.row_count)
                     }

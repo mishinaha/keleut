@@ -2,17 +2,19 @@
 //! (Diktor の elab.ml の §11.31〜§11.41 と §11.43。§11.42 に当たる処理は flatten.rs にある)。
 
 use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo, UnitTable};
-use super::elab::{pat_var_names, show_long_id};
+use super::elab::{
+    INSTANCE_PARAM_KIND_NOTE, class_param_kind_note, pat_var_names, row_kind_clash, show_long_id,
+};
 use super::elab_bind::Rigids;
 use super::fx::HashMap;
 use super::unify::Deferral;
 use super::{
-    DictInfo, Emit, Env, Fail, GRef, KView, Kind, OutLine, R, TVar, Tc, Ty, TyNode, VarInfo, at,
-    bug, display, terr,
+    DictInfo, Emit, Env, Fail, GRef, KView, OutLine, R, TVar, Tc, Ty, TyNode, VarInfo, at, bug,
+    display, terr,
 };
 use crate::ast::{
     ClassDecl, Decl, DeclKind, Effect, InstanceDecl, LetBinding, LongId, Newtype, PatKind,
-    TypeAlias, TypeExpKind, TypeParam,
+    TypeExpKind, TypeParam,
 };
 use std::rc::Rc;
 
@@ -29,16 +31,11 @@ fn binding_name(b: &LetBinding) -> Option<String> {
     }
 }
 
-/// 試しに行った検査が型エラーか未実装で失敗したとき、その失敗を捨てる
-/// (Diktor の `with Type_error _ | Type_error_at _ | NotImplemented _ | NotImplemented_at _ -> ()`)。
-fn swallow(r: R<()>) -> R<()> {
-    match r {
-        Err(Fail::Type(_) | Fail::TypeAt(..) | Fail::NotImpl(_) | Fail::NotImplAt(..)) => Ok(()),
-        r => r,
-    }
-}
-
 impl Tc {
+    /// newtype の型パラメータの型環境を作る(Diktor の `newtype_param_env`)。
+    ///
+    /// パラメータごとのカインドは、パス 1a が型構成子のカインドに入れたものを取り出す。
+    /// パス 1a は、パラメータに書いた形だけからカインドを決めている。
     fn newtype_param_env(&mut self, env: &Env, n: &Newtype) -> (Vec<VarInfo>, Env) {
         let no = self.intern(&n.name);
         let k = self.con_kind(no, n.params.len());
@@ -83,42 +80,6 @@ impl Tc {
         (params, env2)
     }
 
-    fn speculate_newtype(&mut self, env: &Env, n: &Newtype) -> R<()> {
-        let (_, env2) = self.newtype_param_env(env, n);
-        self.speculating = true;
-        let mut r = Ok(());
-        'outer: for c in &n.ctors {
-            for f in &c.fields {
-                let x = self.elab_type(&env2, 1, &f.ty).map(|_| ());
-                if let Err(e) = swallow(x) {
-                    r = Err(e);
-                    break 'outer;
-                }
-            }
-        }
-        self.speculating = false;
-        r
-    }
-
-    fn speculate_alias(&mut self, env: &Env, t: &TypeAlias) -> R<()> {
-        let o = self.intern(&t.name);
-        let Some(info) = self.d.aliases.get(&o).cloned() else {
-            return Ok(());
-        };
-        self.speculating = true;
-        let r = (|| -> R<()> {
-            let rigids = self.make_rigids(Some(&info.al_kinds), 1, &info.al_params)?;
-            let env_ty = env.with_types(&rigids);
-            match info.al_kind.as_deref() {
-                Some("EffectRow") => self.elab_eff(&env_ty, 1, &info.al_body)?,
-                _ => self.elab_type(&env_ty, 1, &info.al_body)?,
-            };
-            Ok(())
-        })();
-        self.speculating = false;
-        swallow(r)
-    }
-
     fn register_newtype(&mut self, env: &Env, n: &Newtype) -> R<()> {
         let (params, env2) = self.newtype_param_env(env, n);
         let mut ctors = Vec::new();
@@ -135,7 +96,10 @@ impl Tc {
                 }
                 let ty = self.elab_type(&env2, 1, &f.ty)?;
                 let what = format!("コンストラクタ {} のフィールドの型", display(&c.name));
-                let r = self.check_value_kind(&what, ty);
+                let r = (|| {
+                    let k = self.kind_of_exp(&env2, &f.ty, ty)?;
+                    self.check_value_kind(k, &what, ty)
+                })();
                 at(f.ty.meta.span, r)?;
                 self.generalize(0, ty)?;
                 let fi_label = f.label.as_ref().map(|l| self.intern(l));
@@ -281,6 +245,13 @@ impl Tc {
                 "{dn} は予約されたリテラル述語です(ユーザ宣言不可、D8)"
             ));
         }
+        // カインドの注釈の語は、型クラスの名前にできない。
+        // 制約の位置に 1 語だけ書いたその語は、カインドの注釈として読むからである。
+        if self.kind_of_word(&dn).is_some() {
+            return terr(format!(
+                "{dn} はカインドの注釈に使う語です(EffectRow、Row、Region という名前の型クラスは宣言できません)"
+            ));
+        }
         let param = match c.params.as_slice() {
             [p] => p,
             _ => {
@@ -294,6 +265,13 @@ impl Tc {
         } else {
             self.k_star
         };
+        if self.kind_annot(param)?.is_some() {
+            return terr(format!(
+                "クラスパラメータ {} にカインドの注釈は書けません({})",
+                param.name,
+                class_param_kind_note(param)
+            ));
+        }
         if !param.classes.is_empty() {
             return terr(
                 "クラスパラメータに制約は書けません(スーパークラスは入れないという設計上の決定です。両方が必要なときは [A: Eq + Ord] のように並べて書いてください)",
@@ -312,13 +290,12 @@ impl Tc {
         for v in &c.vals {
             let mut mt_params = Vec::new();
             for tp in &v.tparams {
-                let kind = if tp.arity > 0 {
-                    self.k_arrow(tp.arity)
-                } else {
-                    self.new_kind_var()
-                };
+                // カインドは、注釈か [_] があれば書いた形で決まる。
+                // どちらもなければ、型パラメータを使った位置から決める。
+                // 決まらなかったカインドは、メソッドの型を一般化した直後に Type に決める。
+                let kind = self.fn_kind(tp)?;
                 let mut classes = Vec::new();
-                for li in &tp.classes {
+                for li in self.constraint_classes(tp)? {
                     let o = self.intern(&show_long_id(li));
                     classes.push(self.resolve_class(o));
                 }
@@ -336,6 +313,11 @@ impl Tc {
             for (n, t) in &mt_params {
                 env2.types = env2.types.add(Rc::from(n.as_str()), *t);
             }
+            // クラスパラメータにはカインドの注釈を書けないので、行の位置の診断は、注釈の案内の代わりに、
+            // クラスパラメータのカインドの決まり方を述べる。
+            let mut fixed = vec![(pvar, Rc::from(class_param_kind_note(param).as_str()))];
+            fixed.extend(env.kind_fixed.iter().cloned());
+            env2.kind_fixed = Rc::from(fixed);
             let ty = self.elab_type_outer(&env2, 1, &v.ty)?;
             let rt = self.repr(ty);
             let ty = match (&v.ty.kind, self.node(rt)) {
@@ -483,6 +465,15 @@ impl Tc {
 
     fn register_instance(&mut self, i: &InstanceDecl) -> R<()> {
         let (cls, con, holes) = self.instance_head(i)?;
+        // インスタンスの型パラメータのカインドは対象の型構成子から決まるので、注釈は書かせない。
+        for tp in &i.tparams {
+            if self.kind_annot(tp)?.is_some() {
+                return terr(format!(
+                    "インスタンスの型パラメータ {} にカインドの注釈は書けません({INSTANCE_PARAM_KIND_NOTE})",
+                    tp.name
+                ));
+            }
+        }
         if self.reserved_predicate(cls) {
             return terr(format!(
                 "{} は予約されたリテラル述語です(インスタンスは宣言できません、D8)",
@@ -497,17 +488,22 @@ impl Tc {
         }
         let mut k = self.con_kind(con, holes);
         // 対象の型の引数のカインド。
+        // 束縛子のカインドが、型構成子がその位置に要求するカインドと合うことも調べる。
+        // [_] を書いた束縛子は、同じ個数の Type を取る型構成子の位置にだけ対応させられる。
+        // [_] を書かない束縛子は、型構成子を取る位置には対応させられない。
+        // どちらのカインドも決まっているので、変数を書き換えずに調べる。
         let mut con_args = Vec::new();
         for tp in &i.tparams {
             match self.kview(k) {
                 KView::Arrow(a, r) => {
                     con_args.push(a);
-                    let kb = if tp.arity > 0 {
-                        self.k_arrow(tp.arity)
+                    let fits = if tp.arity > 0 {
+                        let kb = self.k_arrow(tp.arity);
+                        self.kind_fits(a, kb)?
                     } else {
-                        self.new_kind_var()
+                        !matches!(self.kview(a), KView::Arrow(..))
                     };
-                    if !self.same_kind(a, kb)? {
+                    if !fits {
                         return terr(format!(
                             "インスタンスの型パラメータ {} のカインドが対象の型 {} の引数と一致しません",
                             tp.name,
@@ -523,9 +519,20 @@ impl Tc {
                 }
             }
         }
-        if !self.same_kind(ci.ci_param_kind, k)? {
+        if !self.kind_fits(ci.ci_param_kind, k)? {
+            // 引数に Type でないものがある型構成子は、引数の個数が合っていても合わないので、2 つのカインドを添える。
+            let note = if self.has_non_type_arg(k)? {
+                format!(
+                    "(対象の型のカインドは {}、クラス {} のパラメータのカインドは {} です)",
+                    self.show_kind(k)?,
+                    i.class,
+                    self.show_kind(ci.ci_param_kind)?
+                )
+            } else {
+                String::new()
+            };
             return terr(format!(
-                "インスタンスの対象の型 {} のカインドがクラス {} のパラメータと一致しません",
+                "インスタンスの対象の型 {} のカインドがクラス {} のパラメータと一致しません{note}",
                 self.display_of(con),
                 i.class
             ));
@@ -805,7 +812,7 @@ impl Tc {
                 wrap(r)?;
                 let (_, tail) = self.row_fields(ie);
                 let ie = if self.repr_is_empty(tail) && !self.repr_is_empty(ie) {
-                    let v = self.new_row_var(lvl);
+                    let v = self.new_eff_var(lvl);
                     self.row_append(ie, v)?
                 } else {
                     ie
@@ -875,13 +882,26 @@ impl Tc {
     }
 
     fn check_instance_bodies(&mut self, env: &Env, inode: &Decl, i: &InstanceDecl) -> R<()> {
-        let (cls, con, _) = self.instance_head(i)?;
+        let (cls, con, holes) = self.instance_head(i)?;
         let Some(ci) = self.find_class(cls) else {
             return bug("instance: class 未登録");
         };
         let imark = self.hole_mark();
         let dmark = self.deferred_mark();
-        let head_rigids = self.make_rigids(None, 1, &i.tparams)?;
+        // 束縛子は、対象の型構成子の対応する位置の引数のカインドを持つ。
+        // 本体の中の型注釈も、このカインドで照合する。
+        let mut head_kinds = Vec::new();
+        let mut hk = self.con_kind(con, holes);
+        while head_kinds.len() < i.tparams.len() {
+            match self.kview(hk) {
+                KView::Arrow(a, r) => {
+                    head_kinds.push(a);
+                    hk = r;
+                }
+                _ => break,
+            }
+        }
+        let head_rigids = self.make_rigids(Some(&head_kinds), 1, &i.tparams)?;
         let head_ty = self.con(con, head_rigids.iter().map(|(_, t, _)| *t).collect());
         let mut pk = Vec::new();
         for (_, _, r) in &head_rigids {
@@ -893,14 +913,25 @@ impl Tc {
             }
         }
         self.set_dict(inode.meta.id, DictInfo::Instance(pk.clone()));
-        let env = env.with_types(&head_rigids);
+        let mut env = env.with_types(&head_rigids);
+        // インスタンスの型パラメータにはカインドの注釈を書けないので、行の位置の診断は、注釈の案内の代わりに、
+        // そのカインドの決まり方を述べる。
+        let note: Rc<str> = Rc::from(format!(
+            "インスタンスの型パラメータの{INSTANCE_PARAM_KIND_NOTE}"
+        ));
+        let mut fixed: Vec<(Ty, Rc<str>)> = head_rigids
+            .iter()
+            .map(|(_, t, _)| (*t, note.clone()))
+            .collect();
+        fixed.extend(env.kind_fixed.iter().cloned());
+        env.kind_fixed = Rc::from(fixed);
         for d in &i.body {
             match &d.kind {
                 DeclKind::Let(b) => {
                     let Some(mname) = binding_name(b) else {
                         return bug("instance: 名前なし");
                     };
-                    let rho = self.new_row_var(0);
+                    let rho = self.new_eff_var(0);
                     let ep = self.expected_params_of(&ci, head_ty, &mname)?;
                     let env2 = self.elab_binding(ep, &env, 0, rho, b)?;
                     let inferred = *env2.values.get(mname.as_str()).expect("メソッド");
@@ -910,7 +941,7 @@ impl Tc {
                     self.close_init_row(rho)?;
                 }
                 DeclKind::LetRec(bs) => {
-                    let rho = self.new_row_var(0);
+                    let rho = self.new_eff_var(0);
                     let ci2 = ci.clone();
                     let ep = move |tc: &mut Tc, m: &str| tc.expected_params_of(&ci2, head_ty, m);
                     let env2 = self.elab_rec_bindings(false, &ep, &env, 0, rho, bs)?;
@@ -980,9 +1011,9 @@ impl Tc {
         }
     }
 
-    fn no_param_constraints(what: &str, tparams: &[TypeParam]) -> R<()> {
+    fn no_param_constraints(&self, what: &str, tparams: &[TypeParam]) -> R<()> {
         for tp in tparams {
-            if !tp.classes.is_empty() {
+            if !self.constraint_classes(tp)?.is_empty() {
                 return terr(format!(
                     "{what} の型パラメータ {} には型クラスの制約を書けません",
                     tp.name
@@ -1030,27 +1061,34 @@ impl Tc {
         emit: Emit,
     ) -> R<Env> {
         let eff0 = self.toplevel_eff(toplevel_extra);
-        // パス 1a: 型の名前、型パラメータの個数から決まるカインドの形、エフェクトの名前を登録する。
+        // パス 1a: 型の名前、型構成子と型エイリアスのカインド、エフェクトの名前を登録する。
+        // newtype と型エイリアスの型パラメータのカインドは、パラメータに書いた形だけで、ここで決まる。
+        // パス 1a が終わると、すべての型構成子とエイリアスのカインドが決まっているので、
+        // 後のパスは本体を 1 度だけ読めばよく、カインドの既定化も要らない。
         for node in decls {
             let r = self.with_decl_scope(node.meta.id, |tc| match &node.kind {
                 DeclKind::Type(t) => {
-                    Tc::no_param_constraints(
+                    tc.no_param_constraints(
                         &format!("型エイリアス {}", display(&t.name)),
                         &t.params,
                     )?;
+                    // 結果のカインドの注釈に書けるのは、Type、EffectRow、Row の 3 語である。
+                    // 省略は Type と同じである。リージョンのエイリアスは書けない。
+                    match t.kind.as_deref() {
+                        None | Some("Type" | "EffectRow" | "Row") => {}
+                        Some(w) => {
+                            return terr(format!(
+                                "型エイリアス {} の結果のカインドの注釈に {w} は書けません(書けるのは Type、EffectRow、Row です)",
+                                display(&t.name)
+                            ));
+                        }
+                    }
                     tc.register_companion(&t.name)?;
                     let al_name = tc.intern(&t.name);
-                    let al_kinds = t
-                        .params
-                        .iter()
-                        .map(|tp| {
-                            if tp.arity > 0 {
-                                tc.k_arrow(tp.arity)
-                            } else {
-                                tc.new_kind_var()
-                            }
-                        })
-                        .collect();
+                    let mut al_kinds = Vec::new();
+                    for tp in &t.params {
+                        al_kinds.push(tc.written_kind(tp)?);
+                    }
                     tc.add_alias(super::AliasInfo {
                         al_name,
                         al_params: t.params.clone(),
@@ -1062,7 +1100,7 @@ impl Tc {
                     })
                 }
                 DeclKind::Newtype(n) => {
-                    Tc::no_param_constraints(&format!("newtype {}", display(&n.name)), &n.params)?;
+                    tc.no_param_constraints(&format!("newtype {}", display(&n.name)), &n.params)?;
                     let no = tc.intern(&n.name);
                     tc.claim_type_name("newtype", no)?;
                     tc.register_companion(&n.name)?;
@@ -1075,11 +1113,7 @@ impl Tc {
                     }
                     let mut k = tc.k_star;
                     for tp in n.params.iter().rev() {
-                        let a = if tp.arity > 0 {
-                            tc.k_arrow(tp.arity)
-                        } else {
-                            tc.new_kind_var()
-                        };
+                        let a = tc.written_kind(tp)?;
                         k = tc.k_arrow2(a, k);
                     }
                     let no = tc.intern(&n.name);
@@ -1093,24 +1127,6 @@ impl Tc {
                 _ => Ok(()),
             });
             at(node.meta.span, r)?;
-        }
-        // パス 1a の 2 回目の走査: 決まったカインドが増えなくなるまで、newtype と型エイリアスを試しに検査する。
-        let mut prev = self.kinds_settled(decls)?;
-        loop {
-            for node in decls {
-                let r = self.with_decl_scope(node.meta.id, |tc| match &node.kind {
-                    DeclKind::Newtype(n) => tc.speculate_newtype(env, n),
-                    DeclKind::Type(t) => tc.speculate_alias(env, t),
-                    _ => Ok(()),
-                });
-                at(node.meta.span, r)?;
-            }
-            let now = self.kinds_settled(decls)?;
-            if now > prev {
-                prev = now;
-            } else {
-                break;
-            }
         }
         // パス 1b: newtype、effect、type class を登録する。
         let mut class_checks: Vec<(usize, Vec<ClassCheck>)> = Vec::new();
@@ -1138,8 +1154,7 @@ impl Tc {
                 class_checks.push((idx, checks));
             }
         }
-        // パス 1b の後処理: メソッドの型パラメータのクラス名を検査し、register_class が返した検査(run_class_check)を実行し、
-        // 型エイリアスを試しに検査する。
+        // パス 1b の後処理: メソッドの型パラメータのクラス名を検査し、register_class が返した検査(run_class_check)を実行する。
         for (idx, node) in decls.iter().enumerate() {
             let r = self.with_decl_scope(node.meta.id, |tc| match &node.kind {
                 DeclKind::Class(c) => {
@@ -1155,58 +1170,7 @@ impl Tc {
                     }
                     Ok(())
                 }
-                DeclKind::Type(t) => tc.speculate_alias(&env, t),
                 _ => Ok(()),
-            });
-            at(node.meta.span, r)?;
-        }
-        // パス 1b の後処理の 2 回目の走査: newtype と型エイリアスの、決まらなかったカインドを既定化する。
-        // 型パラメータへの適用が行として使われていれば、エラーにする。
-        for node in decls {
-            let r = self.with_decl_scope(node.meta.id, |tc| -> R<()> {
-                match &node.kind {
-                    DeclKind::Newtype(n) => {
-                        let no = tc.intern(&n.name);
-                        let k = tc.con_kind(no, n.params.len());
-                        tc.default_kind(k)?;
-                        if let Some(dd) = tc.d.datas.get(&no).cloned() {
-                            for i in &dd.dd_params {
-                                tc.default_kind(i.vkind)?;
-                            }
-                            for (tp, i) in n.params.iter().zip(dd.dd_params.iter()) {
-                                if let KView::Arrow(..) = tc.kview(i.vkind)
-                                    && tc.codomain_is_row(i.vkind)?
-                                {
-                                    return terr(format!(
-                                        "newtype {} の型パラメータ {} への適用が行として使われています(行を返す型構成子はありません)",
-                                        n.name, tp.name
-                                    ));
-                                }
-                            }
-                        }
-                        Ok(())
-                    }
-                    DeclKind::Type(t) => {
-                        let o = tc.intern(&t.name);
-                        if let Some(info) = tc.d.aliases.get(&o).cloned() {
-                            for k in &info.al_kinds {
-                                tc.default_kind(*k)?;
-                            }
-                            for (tp, k) in info.al_params.iter().zip(info.al_kinds.iter()) {
-                                if let KView::Arrow(..) = tc.kview(*k)
-                                    && tc.codomain_is_row(*k)?
-                                {
-                                    return terr(format!(
-                                        "型エイリアス {} の型パラメータ {} への適用が行として使われています(行を返す型構成子はありません)",
-                                        t.name, tp.name
-                                    ));
-                                }
-                            }
-                        }
-                        Ok(())
-                    }
-                    _ => Ok(()),
-                }
             });
             at(node.meta.span, r)?;
         }
@@ -1273,63 +1237,6 @@ impl Tc {
         Ok(env)
     }
 
-    /// カインドの値域が行なら真を返す(Diktor の `codomain k = KRow`)。
-    ///
-    /// カインドの単一化が occurs check をするので、カインドは循環しない。
-    /// 検査に漏れがあって循環ができたときに備えて、矢印をたどる回数に上限(2^24 回)を置き、超えたらスタックが足りないときと同じ `処理系の限度` のエラーにする。
-    fn codomain_is_row(&mut self, k: Kind) -> R<bool> {
-        let mut cur = k;
-        for _ in 0..(1u32 << 24) {
-            match self.kview(cur) {
-                KView::Arrow(_, r) => cur = r,
-                KView::Row => return Ok(true),
-                _ => return Ok(false),
-            }
-        }
-        Err(Fail::Limit)
-    }
-
-    /// 矢印のカインドの引数のうち、カインドが決まっているものの個数を返す(Diktor の `settled` の `count`)。
-    fn count_known(&mut self, k: Kind) -> R<usize> {
-        super::guard()?;
-        match self.kview(k) {
-            KView::Arrow(a, r) => {
-                let known = usize::from(!matches!(self.kview(a), KView::Var(_)));
-                Ok(known + self.count_known(r)?)
-            }
-            _ => Ok(0),
-        }
-    }
-
-    fn kinds_settled(&mut self, decls: &[Decl]) -> R<usize> {
-        let mut acc = 0;
-        for node in decls {
-            let r = self.with_decl_scope(node.meta.id, |tc| -> R<usize> {
-                Ok(match &node.kind {
-                    DeclKind::Newtype(n) => {
-                        let no = tc.intern(&n.name);
-                        let k = tc.con_kind(no, n.params.len());
-                        tc.count_known(k)?
-                    }
-                    DeclKind::Type(t) => {
-                        let o = tc.intern(&t.name);
-                        match tc.d.aliases.get(&o).cloned() {
-                            Some(info) => info
-                                .al_kinds
-                                .iter()
-                                .filter(|k| !matches!(tc.kview(**k), KView::Var(_)))
-                                .count(),
-                            None => 0,
-                        }
-                    }
-                    _ => 0,
-                })
-            });
-            acc += r?;
-        }
-        Ok(acc)
-    }
-
     /// 宣言を 1 つ処理する(Diktor の `process_decls` の `step`)。
     fn step(&mut self, env: &Env, eff0: Ty, node: &Decl, emit: Emit) -> R<Env> {
         let wbefore = self.warnings.len();
@@ -1376,17 +1283,41 @@ impl Tc {
                     Some("EffectRow") => {
                         self.elab_eff(&env_ty, lvl, &info.al_body)?;
                     }
+                    Some("Row") => {
+                        // 結果の注釈が Row のエイリアスは、データの行のエイリアスである。
+                        // 右辺に書けるのは、Row の型パラメータ、Row エイリアスの使用、空の行 {} である。
+                        // {} のほかは型として読み、カインドを構造で調べる。
+                        // 空の行 {} のカインドは、閉じた行の定数である。
+                        let body = &info.al_body;
+                        let ty = self.elab_row_alias_body(&env_ty, lvl, body)?;
+                        let r = (|| -> R<()> {
+                            let k = self.kind_of_exp(&env_ty, body, ty)?;
+                            match self.kview(k) {
+                                KView::Row | KView::AnyRow => Ok(()),
+                                KView::EffRow => {
+                                    let s = self.show(ty)?;
+                                    terr(format!("{}{s}", row_kind_clash()))
+                                }
+                                _ => self.kind_error(
+                                    k,
+                                    &format!("Row エイリアス {} の本体", display(&t.name)),
+                                    "Row",
+                                    ty,
+                                ),
+                            }
+                        })();
+                        at(body.meta.span, r)?;
+                    }
                     _ => {
-                        let ty = self.elab_type(&env_ty, lvl, &info.al_body)?;
-                        let rt = self.repr(ty);
-                        let bare_param = match self.var_cell(rt) {
-                            Some(r2) => rigids.iter().any(|(_, _, r)| *r == r2),
-                            None => false,
-                        };
-                        if !bare_param {
-                            let r = self.check_alias_body_kind(display(&t.name), ty);
-                            at(info.al_body.meta.span, r)?;
-                        }
+                        // 注釈のないエイリアスと Type のエイリアスの本体は、カインドが Type でなければならない。
+                        // 展開した本体が型パラメータそのものであるエイリアス(type Id[A] = A)も、同じ検査を通る。
+                        let body = &info.al_body;
+                        let ty = self.elab_type(&env_ty, lvl, body)?;
+                        let r = (|| {
+                            let k = self.kind_of_exp(&env_ty, body, ty)?;
+                            self.check_alias_body_kind(display(&t.name), k, ty)
+                        })();
+                        at(body.meta.span, r)?;
                     }
                 }
                 self.release_rigids(&rigids)?;
@@ -1518,7 +1449,7 @@ impl Tc {
                         let (b, u, e) = (self.eff_blocking, self.t_unit, self.row_empty);
                         self.extend(b, u, e)
                     }
-                    None => self.new_row_var(lvl),
+                    None => self.new_eff_var(lvl),
                 };
                 let ret_ty = match &ex.ret {
                     Some(t) => self.elab_value_type(&env_ty, lvl, "返り値の型注釈", t)?,
@@ -1573,7 +1504,12 @@ impl Tc {
                                     TyNode::Var(cell) => {
                                         let cell = *cell;
                                         ex.tparams.iter().zip(rigids.iter()).any(
-                                            |(tp, (_, _, c))| *c == cell && tp.classes.is_empty(),
+                                            |(tp, (_, _, c))| {
+                                                *c == cell
+                                                    && self
+                                                        .constraint_classes(tp)
+                                                        .is_ok_and(|cs| cs.is_empty())
+                                            },
                                         )
                                     }
                                     _ => false,
