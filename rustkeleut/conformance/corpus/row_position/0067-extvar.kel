@@ -1,0 +1,2 @@
+type Id[A] = A
+let f[B](r: {a: Int32 extends Id[B]}): Int32 = r.a

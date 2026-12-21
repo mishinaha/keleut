@@ -1,0 +1,1 @@
+let f[B](x: B, r: {a: Int32 extends B}): Int32 = r.a

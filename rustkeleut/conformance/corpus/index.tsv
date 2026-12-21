@@ -1584,6 +1584,13 @@ row_position/0060-twice2.kel	row_position.t:536
 row_position/0061-twice3.kel	row_position.t:542	
 row_position/0062-once.kel	row_position.t:549	
 row_position/0063-rowhidden.kel	row_position.t:561	
+row_position/0064-extrec.kel	row_position.t:576	
+row_position/0065-extint.kel	row_position.t:604	
+row_position/0066-extnew.kel	row_position.t:610	
+row_position/0067-extvar.kel	row_position.t:617	
+row_position/0068-extparam.kel	row_position.t:624	
+row_position/0069-vartail.kel	row_position.t:633	
+row_position/0070-rowargrec.kel	row_position.t:640	
 run_exit/0001-exitok.kel	run_exit.t:10	
 run_exit/0002-exittype.kel	run_exit.t:23	
 run_exit/0003-exitrt.kel	run_exit.t:68	

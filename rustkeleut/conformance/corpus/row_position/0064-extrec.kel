@@ -1,0 +1,18 @@
+type P = {b: Int32}
+type Id[A] = A
+type F[A] = {b: A}
+let f1(r: {a: Int32 extends {b: Int32}}): Int32 = r.a + r.b
+let f2(r: {a: Int32 extends P}): Int32 = r.a + r.b
+let f3(r: {a: Int32 extends Id[{b: Int32}]}): Int32 = r.a + r.b
+let f4(r: {a: Int32 extends F[Int32]}): Int32 = r.a + r.b
+let f5[R](r: {a: Int32 extends {b: Int32 extends R}}): Int32 = r.a + r.b
+let f6(r: {extends P}): Int32 = r.b
+let f7(r: {a: Int32 extends {a: String}}): String = (r \ a).a
+let f8(r: {a: Int32 extends (Int32, Int32)}): Int32 = r.a + r._0 + r._1
+let f9(r: {a: Int32 extends ()}): Int32 = r.a
+let same(r: {a: Int32 extends P}): {b: Int32, a: Int32} = r
+let v = {a = 1, b = 2}
+echoln(show(f1(v) + f2(v) + f3(v) + f4(v) + f6({b = 2}) + same(v).b))
+echoln(show(f5({a = 1, b = 2, c = 3})))
+echoln(f7({a = 1 extends {a = "s"}}))
+echoln(show(f8({a = 1 extends (2, 3)}) + f9({a = 4})))

@@ -1,0 +1,2 @@
+newtype N = MkN({b: Int32})
+let f(r: {a: Int32 extends N}): Int32 = r.a

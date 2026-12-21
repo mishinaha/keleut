@@ -1,0 +1,2 @@
+type P = {b: Int32}
+let f(v: #A | P): Int32 = 1
