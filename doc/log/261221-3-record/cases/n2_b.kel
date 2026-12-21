@@ -1,0 +1,3 @@
+type Out: EffectRow = {Console}
+let f[F](x: {b: () => Unit @ F[Out], a: () => Unit @ F[F[Out]]}): Unit = ()
+echoln("ok")

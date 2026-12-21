@@ -1,0 +1,11 @@
+733c733
+<             if not is_lower(t):
+---
+>             if not is_lower(t) and os.environ.get("TR_EXCL", "both") in ("both", "heap"):
+739c739,742
+<     return bool(effect & other or region & value)
+---
+>     keep = os.environ.get("TR_EXCL", "both")
+>     row = bool(effect & other) and keep in ("both", "row")
+>     heap = bool(region & value) and keep in ("both", "heap")
+>     return row or heap

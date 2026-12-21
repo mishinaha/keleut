@@ -1,0 +1,239 @@
+diff --git a/lib/driver.ml b/lib/driver.ml
+index 51d030a..1016145 100644
+--- a/lib/driver.ml
++++ b/lib/driver.ml
+@@ -706,6 +706,28 @@ let parse_string ~filename source =
+   Sedlexing.set_filename lexbuf filename;
+   parse_with (Lexer'.from_sedlex lexbuf)
+ 
++(* 試作(計画 261221-2 の案 2b): 埋め込みのプレリュードのうち、行を取る型パラメータを持つ
++   2 つの関数に、カインドの注釈を足した文字列を使う。
++   注釈の綴りは、KSPIKE に 2b がないときは型クラスの制約として読まれるので、
++   prelude.kel そのものには書けない。
++   --prelude PATH で渡したファイルは書き換えない *)
++let spike_prelude_source =
++  if not Elab.spike_2b then Prelude_embed.source
++  else
++    let replace_once ~old ~by s =
++      let n = String.length old and m = String.length s in
++      let rec find i =
++        if i + n > m then bug ("試作 2b: プレリュードに " ^ old ^ " がありません")
++        else if String.sub s i n = old then i
++        else find (i + 1)
++      in
++      let i = find 0 in
++      String.sub s 0 i ^ by ^ String.sub s (i + n) (m - i - n)
++    in
++    Prelude_embed.source
++    |> replace_once ~old:"let with_stdout[A, E](" ~by:"let with_stdout[A, E: EffectRow]("
++    |> replace_once ~old:"let finally_[A, E](" ~by:"let finally_[A, E: EffectRow]("
++
+ (* ## 16.4 プレリュードの読み込み
+ 
+    第15章(prelude.kel)は、ビルド時に OCaml の文字列定数へ埋め込まれ、`Prelude_embed.source` になる。
+@@ -741,7 +763,7 @@ let load_prelude options =
+          山括弧付きの名前は、実在しないもの(埋め込みと文字列の API)だけに使う *)
+       | Some path ->
+           (path, with_input (fun () -> In_channel.with_open_bin path In_channel.input_all))
+-      | None -> ("<prelude>", Prelude_embed.source)
++      | None -> ("<prelude>", spike_prelude_source)
+     in
+     let filename, source = source in
+     parse_string ~filename source
+@@ -785,7 +807,7 @@ let load_prelude options =
+    平坦化を省くと、プレリュードに module が入ったときに、
+    API の経路だけが型検査の内部エラー(平坦化されていない module)になる *)
+ let embedded_prelude () =
+-  Elab.flatten_modules ~unit:Decls.std_unit (parse_string ~filename:"<prelude>" Prelude_embed.source)
++  Elab.flatten_modules ~unit:Decls.std_unit (parse_string ~filename:"<prelude>" spike_prelude_source)
+ 
+ (* 出力行と診断を整形する。
+    行の種別は第11章が値として渡し、表示の形式は本章が決める。
+diff --git a/lib/elab.ml b/lib/elab.ml
+index 6cea7d2..0c66e14 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -879,6 +879,54 @@ let check_alias_body_kind name ty =
+    型としても行としても読める記述をパラメータとの照合に使わない *)
+ let speculating = ref false
+ 
++(* ---- 試作(計画 261221-2 の案 2)----
++   環境変数 KSPIKE のトークン 2a と 2b で切り替える。2b は 2a を含む。
++   トークンがなければ、下の関数はどれも元の式と同じ値を返す。
++   - 2a: newtype と型エイリアスの型パラメータのカインドを、書いた形だけで決める。
++     インスタンスの型パラメータは、対象の型構成子の引数のカインドを持つ。
++   - 2b: 関数、メソッド、extern の型パラメータも、書いた形だけで決める。 *)
++let spike_tokens =
++  match Sys.getenv_opt "KSPIKE" with
++  | None -> []
++  | Some s -> List.map String.trim (String.split_on_char ',' s)
++
++let spike_2b = List.mem "2b" spike_tokens
++let spike_2a = spike_2b || List.mem "2a" spike_tokens
++
++(* カインドの注釈の綴りを、カインドに読み替える。
++   読み替えはこの関数だけで行う。
++   EffectRow と Row は、どちらもいまの 1 つの行のカインドに読む。
++   Region は Type に読む(リージョンのカインドは案 3 が足す) *)
++let spike_kind_of_word = function "EffectRow" | "Row" -> Some KRow | "Region" -> Some KStar | _ -> None
++
++(* 型パラメータの制約の並びが 1 語だけで、その語がカインドの綴りなら、そのカインドを返す。
++   同じ名前の型クラスがあっても、カインドの注釈として読む *)
++let spike_annot (tp : type_param) =
++  if not spike_2a then None
++  else match tp.tp_classes with [ LongId [ w ] ] -> spike_kind_of_word w | _ -> None
++
++(* カインドの注釈を除いた、型クラスの制約の並び *)
++let spike_classes (tp : type_param) = match spike_annot tp with Some _ -> [] | None -> tp.tp_classes
++
++(* 書いた形だけで決まるカインド。何も付けなければ Type、F[_] は型構成子、注釈があればそのカインド *)
++let spike_written_kind (tp : type_param) =
++  match spike_annot tp with
++  | Some k ->
++      if tp.tp_arity > 0 then type_error ("型パラメータ " ^ tp.tp_name ^ " に、[_] とカインドの注釈の両方は書けません");
++      k
++  | None -> if tp.tp_arity > 0 then k_arrow tp.tp_arity else KStar
++
++(* newtype と型エイリアスの型パラメータのカインド *)
++let spike_decl_kind (tp : type_param) =
++  if spike_2a then spike_written_kind tp else if tp.tp_arity > 0 then k_arrow tp.tp_arity else new_kind_var ()
++
++(* 関数、メソッド、extern の型パラメータのカインド。
++   2a だけのときは、注釈があればそのカインドに決め、なければいまのとおり推論する *)
++let spike_fn_kind (tp : type_param) =
++  if spike_2b || spike_annot tp <> None then spike_written_kind tp
++  else if tp.tp_arity > 0 then k_arrow tp.tp_arity
++  else new_kind_var ()
++
+ (* 非修飾名 n が、エイリアスの表にも宣言表にもなかったときの診断メッセージを作る。
+    メッセージは引数の有無によらず同じである(W と W[A] の両方)。
+    スコープの外の module に同名の型があれば、修飾名の候補を添える。
+@@ -3597,7 +3645,7 @@ and class_names_of tp =
+       if Decls.reserved_predicate c then
+         type_error (show_long_id li ^ " は予約されたリテラル述語です(制約には書けません、D8)");
+       c)
+-    tp.tp_classes
++    (spike_classes tp)
+ 
+ and make_rigids ?kinds level tparams =
+   (* kinds は、型エイリアスの表が持つカインドのセル(al_kinds)である。
+@@ -3606,7 +3654,7 @@ and make_rigids ?kinds level tparams =
+   let kinds =
+     match kinds with
+     | Some ks when List.length ks = List.length tparams -> ks
+-    | _ -> List.map (fun (tp : type_param) -> if tp.tp_arity > 0 then k_arrow tp.tp_arity else new_kind_var ()) tparams
++    | _ -> List.map spike_fn_kind tparams
+   in
+   List.map2
+     (fun tp kind ->
+@@ -5301,8 +5349,8 @@ let register_class env (c : T.class_decl') =
+             (fun tp ->
+               (* カインドは型パラメータを使った位置から推論する。決まらなかったカインドは、
+                  メソッドの型を一般化した直後に KStar に決める(既定化。第1章 §1.6) *)
+-              let kind = if tp.tp_arity > 0 then k_arrow tp.tp_arity else new_kind_var () in
+-              let classes = List.map (fun li -> Decls.resolve_class (intern (show_long_id li))) tp.tp_classes in
++              let kind = spike_fn_kind tp in
++              let classes = List.map (fun li -> Decls.resolve_class (intern (show_long_id li))) (spike_classes tp) in
+               (tp.tp_name, TVar (ref (Generic { vid = new_oid (); vlevel = 0; vkind = kind; vcls = classes }))))
+             v.T.cv_tparams
+         in
+@@ -5533,6 +5581,12 @@ let instance_head (i : T.instance_decl') =
+ 
+ let register_instance (i : T.instance_decl') =
+   let cls, con, holes = instance_head i in
++  (* 試作 2a: インスタンスの型パラメータのカインドは対象から決まるので、注釈は書かせない *)
++  List.iter
++    (fun (tp : type_param) ->
++      if spike_annot tp <> None then
++        type_error ("インスタンスの型パラメータ " ^ tp.tp_name ^ " にカインドの注釈は書けません(カインドは対象の型から決まります)"))
++    i.T.ins_tparams;
+   (* 予約述語は、宣言のクラス名を取り出した時点で拒否する。add_instance にも同じ検査が
+      あるが、add_instance を呼ぶのは未知の型構成子、カインド、メソッドの網羅の検査より
+      後なので、宣言の書き方によっては、予約述語とは別の理由のエラーが先に出てしまう *)
+@@ -5958,7 +6012,17 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+      束縛子はスコーレム定数にし、前提をその vcls に入れる。
+      束縛子が 0 個なら、対象の型は TCon (con, []) である。
+      束縛子の名前は、本体の型のスコープに入る *)
+-  let head_rigids = make_rigids 1 i.T.ins_tparams in
++  (* 試作 2a: 束縛子は、対象の型構成子の対応する位置の引数のカインドを持つ。
++     本体の中の型注釈も、このカインドで照合する *)
++  let head_kinds =
++    if not spike_2a then None
++    else
++      let rec peel k n =
++        if n = 0 then [] else match kind_repr k with KArrow (a, r) -> a :: peel r (n - 1) | _ -> []
++      in
++      Some (peel (Decls.con_kind con _holes) (List.length i.T.ins_tparams))
++  in
++  let head_rigids = make_rigids ?kinds:head_kinds 1 i.T.ins_tparams in
+   let head_ty = TCon (con, List.map (fun (_, t, _) -> t) head_rigids) in
+   (* 前提の辞書パラメータのキーを求める。
+      順序はインスタンス表の ii_premises と同じで、束縛子の順に、束縛子ごとに制約の順で並べる *)
+@@ -6270,7 +6334,7 @@ let with_decl_module node f = Decls.with_decl_scope (Tree.oid_of node) f
+ let no_param_constraints what (tparams : type_param list) =
+   List.iter
+     (fun (tp : type_param) ->
+-      if tp.tp_classes <> [] then
++      if spike_classes tp <> [] then
+         type_error (what ^ " の型パラメータ " ^ tp.tp_name ^ " には型クラスの制約を書けません"))
+     tparams
+ 
+@@ -6301,10 +6365,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+               (* パラメータごとのカインドのセルを作る。
+                  F[_] と書いてあれば、この時点でカインドが決まる。
+                  それ以外は、1a′ と 1b の後処理が、本体を試しに精緻化して推論する *)
+-              al_kinds =
+-                List.map
+-                  (fun (tp : type_param) -> if tp.tp_arity > 0 then k_arrow tp.tp_arity else new_kind_var ())
+-                  t.T.ta_params;
++              al_kinds = List.map spike_decl_kind t.T.ta_params;
+               al_kind = t.T.ta_kind;
+               al_body = t.T.ta_body;
+               al_module = !Decls.current_module;
+@@ -6326,7 +6387,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+              本体で決まったカインドが、そのまま型構成子のカインドになる *)
+           Hashtbl.replace Decls.con_kinds (intern n.T.nt_name)
+             (List.fold_right
+-               (fun (tp : type_param) acc -> KArrow ((if tp.tp_arity > 0 then k_arrow tp.tp_arity else new_kind_var ()), acc))
++               (fun (tp : type_param) acc -> KArrow (spike_decl_kind tp, acc))
+                n.T.nt_params KStar)
+       | T.DEffect e ->
+           (* エフェクトの名前はここで表に登録し、操作は 1b で登録する。
+@@ -6369,7 +6430,8 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+     let now = settled () in
+     if now > prev then speculate_until_stable now
+   in
+-  speculate_until_stable (settled ());
++  (* 試作 2a: カインドは書いた形で決まっているので、試しに読まない *)
++  if not spike_2a then speculate_until_stable (settled ());
+   (* パス 1b: newtype のコンストラクタ、effect の操作、type class を登録する。
+      相互再帰と前方参照を許す。
+      クラスのメソッドの型パラメータの検査は class_checks に保持し、後処理で行う *)
+@@ -6429,7 +6491,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+              本体が途中でエラーになる宣言では、エラーの位置より後の使い方が推論に使われず、
+              カインドは Type に既定化される。
+              ただし、そのプログラムはパス 2 の同じ箇所でエラーになる *)
+-          speculate_alias env t)
++          if not spike_2a then speculate_alias env t)
+       | _ -> ())
+     decls;
+   (* 1b の後処理の 2 つ目のループ: カインドを既定化する。
+@@ -6612,6 +6674,9 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+                  本体のカインドはパラメータのカインドで、型宣言のグループの中の使い方で決まる。
+                  この場合は検査しない *)
+               let bare_param =
++                (* 試作 2a: type Id[A] = A の特則を使わない。結果のカインドは注釈で決まる *)
++                (not spike_2a)
++                &&
+                 match Type.repr ty with
+                 | TVar r' -> List.exists (fun (_, _, r) -> r == r') rigids
+                 | _ -> false
+@@ -6743,7 +6808,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+                    match repr t with
+                    | TVar r ->
+                        List.exists2
+-                         (fun (tp : type_param) (_, _, r') -> r' == r && tp.tp_classes = [])
++                         (fun (tp : type_param) (_, _, r') -> r' == r && spike_classes tp = [])
+                          ex.T.ex_tparams rigids
+                    | _ -> false
+                  in

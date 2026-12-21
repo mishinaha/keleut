@@ -1,0 +1,626 @@
+diff --git a/lib/decls.ml b/lib/decls.ml
+index cf1c10a..9d79811 100644
+--- a/lib/decls.ml
++++ b/lib/decls.ml
+@@ -1198,13 +1198,15 @@ let builtin_ops : (string * Type.ty) list ref = ref []
+ 
+ let register_ref_array () =
+   let ref_oid = intern "Ref" and arr_oid = intern "Array" and marr_oid = intern "MutableArray" in
+-  Hashtbl.replace con_kinds ref_oid (Type.k_arrow 2);
++  (* 試作 3a: Ref と MutableArray の第 1 引数はリージョンである(3a でなければ k_region () は KStar) *)
++  Hashtbl.replace con_kinds ref_oid (Type.KArrow (Type.k_region (), Type.k_arrow 1));
+   Hashtbl.replace con_kinds arr_oid (Type.k_arrow 1);
+-  Hashtbl.replace con_kinds marr_oid (Type.k_arrow 2);
++  Hashtbl.replace con_kinds marr_oid (Type.KArrow (Type.k_region (), Type.k_arrow 1));
+   let ginfo () = { Type.vid = new_oid (); vlevel = 0; vkind = Type.KStar; vcls = [] } in
+-  add_data { dd_name = ref_oid; dd_params = [ ginfo (); ginfo () ]; dd_ctors = []; dd_opaque = true };
++  let rinfo () = { (ginfo ()) with Type.vkind = Type.k_region () } in
++  add_data { dd_name = ref_oid; dd_params = [ rinfo (); ginfo () ]; dd_ctors = []; dd_opaque = true };
+   add_data { dd_name = arr_oid; dd_params = [ ginfo () ]; dd_ctors = []; dd_opaque = true };
+-  add_data { dd_name = marr_oid; dd_params = [ ginfo (); ginfo () ]; dd_ctors = []; dd_opaque = true };
++  add_data { dd_name = marr_oid; dd_params = [ rinfo (); ginfo () ]; dd_ctors = []; dd_opaque = true };
+   (* 操作を持たない組み込みのエフェクトラベル *)
+   add_effect { ef_name = Type.eff_heap; ef_ops = [] };
+   add_effect { ef_name = Type.eff_blocking; ef_ops = [] };
+@@ -1212,30 +1214,30 @@ let register_ref_array () =
+   let heap_row h = Type.TRowExtend (Type.eff_heap, h, Type.TRowEmpty) in
+   let def name ty = builtin_ops := !builtin_ops @ [ (name, ty) ] in
+   (* Ref.new : [h, A] (A) => Ref[h, A] @ {Heap[h]} *)
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "Ref.new" (arrow [ a ] (Type.TCon (ref_oid, [ h; a ])) (heap_row h)));
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "Ref.get" (arrow [ Type.TCon (ref_oid, [ h; a ]) ] a (heap_row h)));
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "Ref.set" (arrow [ Type.TCon (ref_oid, [ h; a ]); a ] Type.t_unit (heap_row h)));
+   (* Array は不変(sample.kel §10)。読み出しの行は閉じた空の行で、使うときに開く *)
+   (let a = generic () in
+    def "Array.length" (arrow [ Type.TCon (arr_oid, [ a ]) ] Type.t_int32 Type.TRowEmpty));
+   (let a = generic () in
+    def "Array.get" (arrow [ Type.TCon (arr_oid, [ a ]); Type.t_int32 ] a Type.TRowEmpty));
+-  (let a = generic () and e = generic ~kind:Type.KRow () in
++  (let a = generic () and e = generic ~kind:(Type.k_eff_row ()) () in
+    def "Array.each" (arrow [ Type.TCon (arr_oid, [ a ]); arrow [ a ] Type.t_unit e ] Type.t_unit e));
+   (* MutableArray は h を型に持つ。すべての操作が Heap[h] を要求する。length が
+      要求するのも、sample.kel §10 のシグネチャの一覧のとおりである *)
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "MutableArray.new" (arrow [ Type.t_int32; a ] (Type.TCon (marr_oid, [ h; a ])) (heap_row h)));
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "MutableArray.length" (arrow [ Type.TCon (marr_oid, [ h; a ]) ] Type.t_int32 (heap_row h)));
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "MutableArray.get" (arrow [ Type.TCon (marr_oid, [ h; a ]); Type.t_int32 ] a (heap_row h)));
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "MutableArray.set" (arrow [ Type.TCon (marr_oid, [ h; a ]); Type.t_int32; a ] Type.t_unit (heap_row h)));
+-  (let h = generic () and a = generic () in
++  (let h = generic ~kind:(Type.k_region ()) () and a = generic () in
+    def "MutableArray.freeze" (arrow [ Type.TCon (marr_oid, [ h; a ]) ] (Type.TCon (arr_oid, [ a ])) (heap_row h)))
+ 
+ (* ## 6.11b pinned
+@@ -1255,7 +1257,7 @@ let register_pinned () =
+      取り除くのは型の上だけの操作である。run が実行時には本体を評価するだけなのと
+      同じである(§14.4)。@ Blocking の関数はトップレベルから直接呼べる(sample.kel §9、sample.kel §12)。
+      pinned が必要なのは、注釈で行を閉じた内側の文脈で @ Blocking の関数を呼ぶときである *)
+-  (let a = generic () and e = generic ~kind:Type.KRow () in
++  (let a = generic () and e = generic ~kind:(Type.k_eff_row ()) () in
+    def "pinned" (arrow [ arrow [] a (Type.TRowExtend (Type.eff_blocking, Type.t_unit, e)) ] a e))
+ 
+ (* ## 6.12 組み込みのクラスと数値インスタンス
+diff --git a/lib/elab.ml b/lib/elab.ml
+index 6cea7d2..dab7aa7 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -472,7 +472,7 @@ let open_closed_arrow level ty =
+       let _, tail = row_fields e in
+       match repr tail with
+       | TRowEmpty ->
+-          let v = new_row_var level in
++          let v = new_eff_var level in
+           (match v with TVar rv -> opened_rows := rv :: !opened_rows | _ -> ());
+           TArrow (a, r, row_append e v)
+       | _ -> ty)
+@@ -845,8 +845,17 @@ let check_pub_annots ~tparams ~params ~ret =
+    この分岐は実行されない。
+    この分岐が実行されるのは、構造の一致で判定するエフェクト位置だけだが、
+    メッセージを作る箇所を 1 つにまとめている *)
++(* 試作 3b: 型の式を読んだ結果のカインド。
++   型の式を読んだ結果が、行変数でない行(TRowExtend)になるのは、エフェクト行のときだけである。
++   データの行は、レコード型かヴァリアント型の中か、行変数としてしか書けないからである。
++   閉じた行の種類は行の形からは決まらない(Unify.kind_of)ので、ここで決める *)
++let syn_kind_of ty = match repr ty with TRowExtend _ when kspike_3b -> KEffRow | _ -> Unify.kind_of ty
++
++(* 試作 3b: カインドが行(種類を問わない)かどうかを、構造の一致で調べる *)
++let is_row_kind k = match kind_repr k with KRow | KEffRow | KVar { k_lim = 2; _ } -> true | _ -> false
++
+ let kind_error what ~expected ty =
+-  let k = kind_repr (Unify.kind_of ty) in
++  let k = kind_repr (syn_kind_of ty) in
+   let annot = match k with KVar _ -> "" | _ -> " :: " ^ show_kind k in
+   type_error (what ^ "のカインドが " ^ expected ^ " ではありません: " ^ Show.show ty ^ annot)
+ 
+@@ -867,7 +876,10 @@ let check_value_kind what ty = if not (same_kind (Unify.kind_of ty) KStar) then
+    未確定のカインド変数を決めてしまうことはない *)
+ let check_alias_body_kind name ty =
+   match kind_repr (Unify.kind_of ty) with
+-  | KRow ->
++  | KRegion ->
++      (* 試作 3a: type Reg[h] = h の形は書けない *)
++      type_error ("Type エイリアス " ^ name ^ " の本体のカインドが Type ではありません: " ^ Show.show ty ^ " :: Region")
++  | KRow | KEffRow | KVar { k_lim = 2; _ } ->
+       type_error
+         ("Type エイリアス " ^ name ^ " の本体のカインドが Type ではありません: " ^ Show.show ty
+        ^ " :: Row(行に名前を付けるには : EffectRow を付けてください)")
+@@ -958,10 +970,10 @@ let rec elab_type env level ~expanding ?(outer = false) (((_, te) as t) : T.type
+               ignore (Unify.kind_of acc');
+               (match kind_repr (Unify.kind_of acc) with
+               | KArrow (d, _) ->
+-                  if not (same_kind d (Unify.kind_of at)) then
++                  if not (same_kind d (syn_kind_of at)) then
+                     type_error
+                       ("型引数のカインドが一致しません: " ^ show_kind d ^ " を期待しましたが " ^ Show.show at ^ " は "
+-                     ^ show_kind (Unify.kind_of at) ^ " です")
++                     ^ show_kind (syn_kind_of at) ^ " です")
+               | _ -> ());
+               acc')
+             t
+@@ -1076,10 +1088,17 @@ let rec elab_type env level ~expanding ?(outer = false) (((_, te) as t) : T.type
+       let eff =
+         match eff_opt with
+         | Some e -> elab_eff env level ~expanding e
+-        | None -> if outer then new_row_var level else TRowEmpty
++        | None -> if outer then new_eff_var level else TRowEmpty
+       in
+       TArrow (TRecord (closed_item_row param_tys), elab_value_type env level ~expanding "矢印の返り値の型" ret, eff)
+   | T.EBraceRow (elems, ext) ->
++      (* 試作 3b: エフェクトラベルを含む波括弧はレコード型にならず、下でエラーになる。
++         その前に extends の右を型として読むと、そこに書いた型パラメータのカインドを
++         データの行に決めてしまう。試しに精緻化している間(speculating)は、
++         診断を捨ててもカインドは残る。そこで、エフェクト行として読んでからエラーにする *)
++      if kspike_3b && List.exists (function T.BLabel _ -> true | T.BField _ -> false) elems then (
++        (match ext with Some t -> ignore (elab_eff ~check_row:false env level ~expanding t) | None -> ());
++        type_error "エフェクトラベルはこの位置(レコード型)では使えません");
+       let tail =
+         match ext with
+         | None -> TRowEmpty
+@@ -1094,7 +1113,9 @@ let rec elab_type env level ~expanding ?(outer = false) (((_, te) as t) : T.type
+                    same_kind で Row に決めず、§11.5 の arg_kind_ok と同じくエラーにする *)
+                 kind_error "extends の右の型" ~expected:"Row" t'
+             | t' ->
+-                if Unify.kind_of t' = KRow || same_kind (Unify.kind_of t') KRow then t'
++                if syn_kind_of t' = KRow || same_kind (syn_kind_of t') KRow then t'
++                else if kspike_3b && kind_repr (syn_kind_of t') = KEffRow then
++                  type_error ("行の種類が合いません(エフェクト行とデータの行は別のカインドです): " ^ Show.show t')
+                 else type_error "extends の右は行かレコード型でなければなりません")
+       in
+       let row =
+@@ -1140,8 +1161,10 @@ let rec elab_type env level ~expanding ?(outer = false) (((_, te) as t) : T.type
+                     (* 型変数への適用 F[E] は、extends の右と同じく構造の一致で調べる *)
+                     kind_error "ヴァリアント型の末尾の型" ~expected:"Row" t'
+                 | t' ->
+-                    if same_kind (Unify.kind_of t') KRow then
++                    if same_kind (syn_kind_of t') KRow then
+                       if is_last then t' else type_error "ヴァリアント型の途中に行変数は置けません"
++                    else if kspike_3b && kind_repr (syn_kind_of t') = KEffRow then
++                      type_error ("行の種類が合いません(エフェクト行とデータの行は別のカインドです): " ^ Show.show t')
+                     else type_error ("ヴァリアント型の要素になれない型です: " ^ Show.show t')))
+           ts
+       in
+@@ -1277,7 +1300,7 @@ and elab_con_args env level ~expanding cname k args =
+         let t =
+           if ambiguous then t_unit
+           else
+-            match kind_repr pk with KRow -> elab_eff ~check_row:false env level ~expanding a | _ -> elab_type env level ~expanding a
++            if is_row_kind pk then elab_eff ~check_row:false ~rk:pk env level ~expanding a else elab_type env level ~expanding a
+         in
+         if (not ambiguous) && not (arg_kind_ok pk t) then
+           type_error
+@@ -1301,12 +1324,14 @@ and elab_con_args env level ~expanding cname k args =
+ and arg_kind_ok pk t =
+   match (kind_repr pk, repr t) with
+   | KRow, TApp _ -> kind_repr (Unify.kind_of t) = KRow
+-  | _ -> same_kind pk (Unify.kind_of t)
++  | KEffRow, TApp _ -> kind_repr (Unify.kind_of t) = KEffRow
++  | KVar { k_lim = 2; _ }, TApp _ -> is_row_kind (Unify.kind_of t)
++  | _ -> same_kind pk (syn_kind_of t)
+ 
+ (* カインドが未確定のときは、kind_error が :: を添えないのと同じ理由(§11.3)で、
+    カインドを表示しない *)
+ and arg_kind_mismatch pk t =
+-  let k = kind_repr (Unify.kind_of t) in
++  let k = kind_repr (syn_kind_of t) in
+   show_kind pk ^ " を期待しましたが " ^ Show.show t
+   ^ match k with KVar _ -> " は行になりません" | _ -> " は " ^ show_kind k ^ " です"
+ 
+@@ -1385,6 +1410,13 @@ and is_row_alias env ((_, te) : T.type_exp) =
+    エフェクトの宣言には型パラメータを書けないので、ほかのエフェクトは引数を取らない *)
+ and elab_label_arg env level ~expanding n args =
+   match args with
++  | [ a ] when kspike_3a && Decls.resolve_unit (intern n) = eff_heap ->
++      (* 試作 3a: Heap の引数はリージョンである。型エイリアスを展開した後の型で調べる *)
++      let ty = elab_type env level ~expanding a in
++      at_node a (fun () ->
++          if not (same_kind (Unify.kind_of ty) KRegion) then
++            kind_error ("エフェクト " ^ n ^ " の型引数") ~expected:"Region" ty);
++      ty
+   | [ a ] when Decls.resolve_unit (intern n) = eff_heap -> elab_value_type env level ~expanding ("エフェクト " ^ n ^ " の型引数") a
+   | _ when Decls.resolve_unit (intern n) = eff_heap -> type_error ("エフェクト " ^ n ^ " には型引数が 1 個必要です")
+   | [] -> t_unit
+@@ -1467,12 +1499,13 @@ and expand_alias env level ~expanding info args =
+           in
+           let t =
+             if ambiguous then (
+-              ignore (elab_type env level ~expanding a);
++              (* 試作 3b: 行の種類が 2 つあるので、extends の右の R は、種類を決めずに行とだけ決める *)
++              if kspike_3b then ignore (elab_eff ~check_row:false ~rk:(k_any_row ()) env level ~expanding a)
++              else ignore (elab_type env level ~expanding a);
+               new_var ~kind:pk level)
+             else
+-              match kind_repr pk with
+-              | KRow -> elab_eff ~check_row:false env level ~expanding a
+-              | _ -> elab_type env level ~expanding a
++              if is_row_kind pk then elab_eff ~check_row:false ~rk:pk env level ~expanding a
++              else elab_type env level ~expanding a
+           in
+           if (not ambiguous) && not (arg_kind_ok pk t) then
+             type_error
+@@ -1676,13 +1709,24 @@ and expand_alias env level ~expanding info args =
+    `~expanding` に空リストを渡す同名の関数で隠す。
+    以降の呼び出し元は、展開中の名前の集合を渡さなくてよい。 *)
+ 
+-and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp) : ty =
++and elab_eff ?(check_row = true) ?(rk = k_eff_row ()) env level ~expanding ((_, te) as t : T.type_exp) : ty =
+   at_node t @@ fun () ->
++  (* 試作 3b: rk は、この位置に求める行のカインドである。@ の右と EffectRow エイリアスの本体では
++     エフェクト行で、行を取る型パラメータへの型引数では、そのパラメータのカインドである。
++     エフェクト名と EffectRow エイリアスが作る行は、エフェクト行の位置にしか書けない。
++     3b でなければ rk は KRow で、eff_only は何もしない *)
++  let eff_only () =
++    if not (same_kind rk (k_eff_row ())) then type_error "データの行(レコードとヴァリアント)の位置に、エフェクト行は書けません"
++  in
+   match te with
+   | T.EIdent (LongId [ n ]) when SMap.mem n env.types ->
+       let tv = SMap.find n env.types in
+-      if same_kind (Unify.kind_of tv) KRow then tv else type_error ("行カインドではない型パラメータです: " ^ n)
++      if same_kind (syn_kind_of tv) rk then tv
++      else if kspike_3b && same_kind (syn_kind_of tv) (k_any_row ()) then
++        type_error ("行の種類が合いません(エフェクト行とデータの行は別のカインドです): " ^ n)
++      else type_error ("行カインドではない型パラメータです: " ^ n)
+   | T.EIdent (LongId [ n ]) -> (
++      eff_only ();
+       match find_alias n with
+       | Some info ->
+           if info.Decls.al_kind = Some "EffectRow" then expand_alias env level ~expanding info []
+@@ -1700,10 +1744,12 @@ and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp
+          @ Heap[E] と @ {Heap[E]} は同じエイリアスを指す *)
+       let oid, info = Option.get (find_row_alias n) in
+       Decls.check_con_visible oid;
++      eff_only ();
+       expand_alias env level ~expanding info args
+   | T.EApply ((_, T.EIdent (LongId [ n ])), args) when Hashtbl.mem Decls.effects (Decls.resolve_unit (intern n)) ->
+       (* @ Heap[h] は @ {Heap[h]} の略記である。
+          sample.kel:469 の略記の規則は、引数つきのラベルを除外していない *)
++      eff_only ();
+       TRowExtend
+         ( Decls.resolve_unit (intern n),
+           elab_label_arg env level ~expanding n args,
+@@ -1732,13 +1778,14 @@ and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp
+                これが最後の分岐に来る経路の 1 つである。
+                下の検査は、最後の分岐の照合が先にエラーにするので失敗しないが、
+                念のために残してある(§11.6) *)
+-            let tt = elab_eff env level ~expanding t in
+-            if same_kind (Unify.kind_of tt) KRow then tt else type_error "extends の右は行でなければなりません")
++            let tt = elab_eff ~rk env level ~expanding t in
++            if same_kind (syn_kind_of tt) rk then tt else type_error "extends の右は行でなければなりません")
+       in
+       List.fold_right
+         (fun elem acc ->
+           match elem with
+           | T.BLabel (li, args) -> (
++              eff_only ();
+               let n = show_long_id li in
+               (* 型パラメータでなければエイリアスを先に調べ、引数の有無で経路を分けない。
+                  エフェクト名と型名は同じ名前空間(claim_type_name)にあるので、
+@@ -1784,7 +1831,13 @@ and elab_eff ?(check_row = true) env level ~expanding ((_, te) as t : T.type_exp
+          (F[E] と、カインドがまだ推論されていないエイリアスの適用)、
+          same_kind で調べると、検査ではなく Row への既定化になるからである(§11.6) *)
+       let ty = elab_type env level ~expanding t in
+-      if check_row && kind_repr (Unify.kind_of ty) <> KRow then kind_error "エフェクト位置の型" ~expected:"Row" ty;
++      let fits =
++        match (kind_repr rk, kind_repr (syn_kind_of ty)) with
++        | KVar _, k -> is_row_kind k
++        | (KRow | KEffRow), KVar { k_lim = 2; _ } -> true
++        | k1, k2 -> k1 = k2
++      in
++      if check_row && not fits then kind_error "エフェクト位置の型" ~expected:(show_kind rk) ty;
+       ty
+ 
+ (* 束縛の最も外側の矢印が注釈としてそのまま書かれている位置を読む関数。
+@@ -2298,7 +2351,7 @@ and elab_exp' env level eff node e =
+       let param_tys = List.map (fun _ -> new_var level) l_params in
+       let seen = ref [] in
+       let env2 = List.fold_left2 (fun env p t -> elab_pat env level seen t p) env l_params param_tys in
+-      let body_eff = new_row_var level in
++      let body_eff = new_eff_var level in
+       let tr = elab_exp env2 level body_eff l_body in
+       (* 反駁可能な引数パターンは網羅性検査のキューに入れる。
+          let のパターン束縛と同じ扱いである。
+@@ -2625,7 +2678,7 @@ and elab_exp' env level eff node e =
+       in
+       check_call_arity ("操作 " ^ display_of op ^ " は") arg args_row;
+       elab_check ~row_note:(op_row_note ("操作 " ^ display_of op ^ " の引数の型")) env level eff arg args_row;
+-      (try Unify.unify eff (TRowExtend (eff_name, t_unit, new_row_var level))
++      (try Unify.unify eff (TRowExtend (eff_name, t_unit, new_eff_var level))
+        with Type_error msg ->
+          (* pub で @ を省略した宣言の本体の行は、new_pub_pure_row が作る専用のセルである(§11.26)。
+             その行と衝突したときだけ、pub の規則を明記して案内する。
+@@ -2749,7 +2802,7 @@ and elab_exp' env level eff node e =
+       (* 結果用の変数はスコープの外の level で作り、スコーレム定数は level+1 で作る。
+          本体は level+1 と、Heap[h] を追加した行で推論する *)
+       let result = new_var level in
+-      let heap = new_rigid (level + 1) in
++      let heap = new_rigid ~kind:(k_region ()) (level + 1) in
+       let env2 = { env with types = SMap.add h heap env.types } in
+       let t = elab_exp env2 (level + 1) (TRowExtend (eff_heap, heap, eff)) body in
+       Unify.unify result t;
+@@ -3969,7 +4022,7 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+           match b.T.lb_eff with
+           | Some e -> elab_eff env_ty lvl e
+           | None when b.T.lb_pub -> new_pub_pure_row ()
+-          | None -> new_row_var lvl
++          | None -> new_eff_var lvl
+         in
+         let ret_ty = match b.T.lb_ret with Some t -> elab_value_type env_ty lvl "返り値の型注釈" t | None -> new_var lvl in
+         let body_ty = elab_exp env2 lvl fn_eff b.T.lb_body in
+@@ -4555,7 +4608,7 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+                let param_tys = method_param_tys lvl (match snd b.T.lb_name with T.PVar x -> expected_params x | _ -> None) params in
+                let env2 = List.fold_left2 (fun env p t -> elab_pat env lvl seen t p) env_ty params param_tys in
+                (* 本体を検査する行は、先に pre に置いた行と同じものを使う(§11.29) *)
+-               let fn_eff = match sig_eff with Some e -> e | None -> new_row_var lvl in
++               let fn_eff = match sig_eff with Some e -> e | None -> new_eff_var lvl in
+                let ret_ty = match b.T.lb_ret with Some t -> elab_value_type env_ty lvl "返り値の型注釈" t | None -> new_var lvl in
+                let body_ty = elab_exp env2 lvl fn_eff b.T.lb_body in
+                Unify.unify ret_ty (subsume_closed lvl body_ty ret_ty);
+@@ -6041,7 +6094,7 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+         (* 実装の最も外側の行が空でない閉じた行なら、使用時に行を開く規則(§11.26)と同じく、
+            行の末尾を開いてから宣言の行と単一化する。
+            宣言の行にあるラベルの一部だけを起こす実装を、閉じた行の注釈で書けるようにするためである *)
+-        let ie = match repr (snd (row_fields ie)) with TRowEmpty when repr ie <> TRowEmpty -> row_append ie (new_row_var lvl) | _ -> ie in
++        let ie = match repr (snd (row_fields ie)) with TRowEmpty when repr ie <> TRowEmpty -> row_append ie (new_eff_var lvl) | _ -> ie in
+         (* 実装の最も外側の行がまだ何にも決まっていない行変数なら、空の行に決める。
+            空の行は行の最小元なので、こう決めた実装は宣言の行の文脈で呼べる。
+            宣言の行がスコーレム定数のとき、外側のレベルの行変数をそのスコーレム定数と単一化すると、
+@@ -6084,14 +6137,14 @@ let check_instance_bodies env inode (i : T.instance_decl') =
+       match d with
+       | T.DLet ((_, b) as bnode) ->
+           let mname = match binding_name b with Some x -> x | None -> bug "instance: 名前なし" in
+-          let rho = new_row_var 0 in
++          let rho = new_eff_var 0 in
+           let env2 = elab_binding ?expected_params:(expected_params_of mname) env 0 rho bnode in
+           (* 包摂のエラーの位置は、そのメソッドの束縛にする。
+              インスタンス宣言の先頭にすると、複数のメソッドのどれが原因かを位置から判断できない *)
+           at_node bnode (fun () -> subsume bnode mname (SMap.find mname env2.values));
+           close_row rho
+       | T.DLetRec bs ->
+-          let rho = new_row_var 0 in
++          let rho = new_eff_var 0 in
+           let env2 = elab_rec_bindings ~expected_params:expected_params_of env 0 rho bs in
+           List.iter
+             (fun (((_, b) as bnode) : T.let_binding) ->
+@@ -6466,7 +6519,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+               List.iter2
+                 (fun (tp : type_param) (i : var_info) ->
+                   match kind_repr i.vkind with
+-                  | KArrow _ when codomain i.vkind = KRow ->
++                  | KArrow _ when is_row_kind (codomain i.vkind) ->
+                       type_error
+                         ("newtype " ^ n.T.nt_name ^ " の型パラメータ " ^ tp.tp_name
+                        ^ " への適用が行として使われています(行を返す型構成子はありません)")
+@@ -6485,7 +6538,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+               List.iter2
+                 (fun (tp : type_param) k ->
+                   match kind_repr k with
+-                  | KArrow _ when codomain k = KRow ->
++                  | KArrow _ when is_row_kind (codomain k) ->
+                       type_error
+                         ("型エイリアス " ^ t.T.ta_name ^ " の型パラメータ " ^ tp.tp_name
+                        ^ " への適用が行として使われています(行を返す型構成子はありません)")
+@@ -6616,7 +6669,9 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+                 | TVar r' -> List.exists (fun (_, _, r) -> r == r') rigids
+                 | _ -> false
+               in
+-              if not bare_param then
++              (* 試作 3a: 本体がパラメータそのもので、そのカインドがリージョンに決まった形
++                 (type Reg[h] = h)は、エラーにする *)
++              if (not bare_param) || (kspike_3a && kind_repr (Unify.kind_of ty) = KRegion) then
+                 at_node info.Decls.al_body @@ fun () -> check_alias_body_kind (Type.display t.T.ta_name) ty);
+           release_rigids rigids;
+           env
+@@ -6712,7 +6767,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+             | None when ex.T.ex_abi = "C" ->
+                 (* C リンケージで @ を省略すると、`@ Blocking` と読む(sample.kel:496、:798) *)
+                 TRowExtend (Type.eff_blocking, Type.t_unit, TRowEmpty)
+-            | None -> new_row_var lvl
++            | None -> new_eff_var lvl
+           in
+           let ret_ty = match ex.T.ex_ret with Some t -> elab_value_type env_ty lvl "返り値の型注釈" t | None -> new_var lvl in
+           (* C の既知名は、引数と返り値の型をシグネチャの表と照合する(第6章 §6.2b)。
+diff --git a/lib/exhaust.ml b/lib/exhaust.ml
+index 808fbb2..9d4e3fb 100644
+--- a/lib/exhaust.ml
++++ b/lib/exhaust.ml
+@@ -1203,7 +1203,7 @@ let inhabited ty =
+     let unit_or_never v = if v then t_unit else t_never in
+     match kind_repr (Unify.kind_of a) with
+     | KArrow _ -> a
+-    | KRow ->
++    | KRow | KEffRow | KVar { k_lim = 2; _ } ->
+         (* 同じラベルの重なりは、最初のフィールドと、残りに値を持たない型があるかどうかだけを残す。
+            レコードはすべてのフィールドが、ヴァリアントはラベルごとの最初のペイロードが、値の有無を決める *)
+         let fields, tail = row_fields a in
+diff --git a/lib/show.ml b/lib/show.ml
+index 534e1c9..140c020 100644
+--- a/lib/show.ml
++++ b/lib/show.ml
+@@ -211,7 +211,7 @@ let show_all ts =
+       | None ->
+           let base =
+             match kind_repr i.vkind with
+-            | KRow ->
++            | KRow | KEffRow | KVar { k_lim = 2; _ } ->
+                 incr row_count;
+                 "R" ^ string_of_int !row_count
+             | KArrow _ ->
+diff --git a/lib/syntax.ml b/lib/syntax.ml
+index 301a72f..a2803d5 100644
+--- a/lib/syntax.ml
++++ b/lib/syntax.ml
+@@ -265,10 +265,14 @@ module Type = struct
+   type kind =
+     | KStar
+     | KRow (* レコード、ヴァリアント、エフェクトの行で共通に使う *)
++    | KEffRow (* 試作 3b: エフェクト行。3b では KRow はデータの行(レコードとヴァリアント)だけを表す *)
++    | KRegion (* 試作 3a: リージョン *)
+     | KArrow of kind * kind (* F[_] *)
+     | KVar of kind_ref (* 使われた位置から推論し、残れば KStar へ既定化する(時期は §1.6) *)
+ 
+-  and kind_ref = { k_id : oid; mutable k_link : kind option }
++  (* k_lim は試作 3a と 3b が使う、未解決の KVar が取れるカインドの制限である。
++     0 は制限なし、1 はリージョン以外、2 は行(KRow か KEffRow)だけを表す *)
++  and kind_ref = { k_id : oid; mutable k_link : kind option; mutable k_lim : int }
+ 
+ (* ## 1.4 型変数に付くもの
+ 
+@@ -472,6 +476,13 @@ module Type = struct
+ 
+   let trail : (unit -> unit) list ref = ref []
+ 
++  (* 試作の切り替え。環境変数 KSPIKE のトークン(カンマ区切り)を起動時に 1 度だけ読む。
++     3b は 3a を含む *)
++  let kspike_3b = match Sys.getenv_opt "KSPIKE" with Some s -> List.mem "3b" (String.split_on_char ',' s) | None -> false
++
++  let kspike_3a =
++    kspike_3b || match Sys.getenv_opt "KSPIKE" with Some s -> List.mem "3a" (String.split_on_char ',' s) | None -> false
++
+   let set_klink (r : kind_ref) k =
+     (if !trailing then
+        let old = r.k_link in
+@@ -491,7 +502,27 @@ module Type = struct
+         k'
+     | k -> k
+ 
+-  let new_kind_var () = KVar { k_id = new_oid (); k_link = None }
++  let new_kind_var () = KVar { k_id = new_oid (); k_link = None; k_lim = 0 }
++
++  (* 試作: 制限つきのカインド変数(k_lim の意味は kind_ref の定義を見よ) *)
++  let new_kind_var_lim lim = KVar { k_id = new_oid (); k_link = None; k_lim = lim }
++
++  let set_klim (r : kind_ref) lim =
++    if lim > r.k_lim then (
++      (if !trailing then
++         let old = r.k_lim in
++         trail := (fun () -> r.k_lim <- old) :: !trail);
++      r.k_lim <- lim)
++
++  (* 試作: エフェクト行のカインド。3b でなければ、データの行と同じ KRow である *)
++  let k_eff_row () = if kspike_3b then KEffRow else KRow
++
++  (* 試作: リージョンのカインド。3a でなければ KStar である *)
++  let k_region () = if kspike_3a then KRegion else KStar
++
++  (* 試作: 種類の決まっていない行のカインド。閉じた行と、行変数かどうかの判定に使う。
++     3b でなければ KRow である *)
++  let k_any_row () = if kspike_3b then new_kind_var_lim 2 else KRow
+ 
+   (* arity 個の Type を取る型構成子のカインド。k_arrow 1 = KArrow (KStar, KStar) *)
+   let rec k_arrow arity = if arity = 0 then KStar else KArrow (KStar, k_arrow (arity - 1))
+@@ -501,34 +532,47 @@ module Type = struct
+     match kind_repr k with
+     | KVar r' -> r' == r
+     | KArrow (a, b) -> kind_occurs r a || kind_occurs r b
+-    | KStar | KRow -> false
++    | KStar | KRow | KEffRow | KRegion -> false
+ 
+   (* 単一化して、一致したかどうかを返す。未解決の KVar は、もう片方のカインドにリンクする。
+      リンクの前に、相手のカインドの中にその KVar が現れないことを確かめる *)
+   let rec same_kind a b =
+     match (kind_repr a, kind_repr b) with
+-    | KStar, KStar | KRow, KRow -> true
++    | KStar, KStar | KRow, KRow | KEffRow, KEffRow | KRegion, KRegion -> true
+     | KArrow (a1, a2), KArrow (b1, b2) -> same_kind a1 b1 && same_kind a2 b2
+     | KVar r1, KVar r2 when r1 == r2 -> true
+     | KVar r, k | k, KVar r ->
+-        if kind_occurs r k then type_error "カインドの occurs check に失敗しました(無限カインドが発生します)";
+-        set_klink r (Some k);
+-        true
++        (* 試作: 制限つきの変数(k_lim > 0)は、制限に合うカインドにだけ決まる *)
++        let ok =
++          match k with
++          | _ when r.k_lim = 0 -> true
++          | KVar _ | KRow | KEffRow -> true
++          | KStar | KArrow _ -> r.k_lim = 1
++          | KRegion -> false
++        in
++        ok
++        &&
++        (if kind_occurs r k then type_error "カインドの occurs check に失敗しました(無限カインドが発生します)";
++         (match k with KVar r2 -> set_klim r2 r.k_lim | _ -> ());
++         set_klink r (Some k);
++         true)
+     | _ -> false
+ 
+   (* 未解決の KVar を KStar へ既定化する(呼ぶ時期は §1.6) *)
+   let rec default_kind k =
+     match kind_repr k with
+-    | KVar r -> set_klink r (Some KStar)
++    | KVar r -> set_klink r (Some (if r.k_lim = 2 then KRow else KStar))
+     | KArrow (a, b) ->
+         default_kind a;
+         default_kind b
+-    | KStar | KRow -> ()
++    | KStar | KRow | KEffRow | KRegion -> ()
+ 
+   let show_kind k =
+     match kind_repr k with
+     | KStar -> "Type"
+     | KRow -> "Row"
++    | KEffRow -> "EffectRow"
++    | KRegion -> "Region"
+     | KArrow _ as k ->
+         (* F[_] の形式。引数の個数だけ _ を並べる *)
+         let rec args = function KArrow (a, b) -> a :: args (kind_repr b) | _ -> [] in
+@@ -677,6 +721,9 @@ module Type = struct
+ 
+   let new_row_var level = new_var ~kind:KRow level
+ 
++  (* 試作: エフェクト行の行変数。3b でなければ new_row_var と同じである *)
++  let new_eff_var level = new_var ~kind:(k_eff_row ()) level
++
+   (* スコーレム定数のセルを作る。release_rigids のように後から内容を書き換える側は、
+      ty ではなくこの ref を持つ必要がある(第11章 §11.27) *)
+   let new_rigid_ref ?(kind = KStar) ?(classes = []) level =
+diff --git a/lib/unify.ml b/lib/unify.ml
+index 487839e..8639ccd 100644
+--- a/lib/unify.ml
++++ b/lib/unify.ml
+@@ -100,17 +100,22 @@ let rec drop_arrows k n =
+   else
+     match kind_repr k with
+     | KArrow (_, r) -> drop_arrows r (n - 1)
+-    | KVar r ->
+-        (* 使われた位置でカインドを確定させる *)
+-        let res = new_kind_var () in
++    | KVar r when r.k_lim < 2 ->
++        (* 使われた位置でカインドを確定させる。
++           試作 3a: 型変数に型引数を付けた形はリージョンにならないので、結果の変数を制限する *)
++        let res = if kspike_3a then new_kind_var_lim 1 else new_kind_var () in
+         set_klink r (Some (KArrow (new_kind_var (), res)));
+         drop_arrows res (n - 1)
+-    | KStar | KRow -> type_error "型構成子ではない型に型引数が適用されています"
++    | KStar | KRow | KEffRow | KRegion | KVar _ -> type_error "型構成子ではない型に型引数が適用されています"
+ 
+ let var_info_of r = match !r with Unbound i | Generic i | Rigid i -> i | Link _ -> bug "var_info_of: Link"
+ 
+ let rec kind_of t =
+   match repr t with
++  | (TRowEmpty | TRowExtend _) as row when kspike_3b ->
++      (* 試作 3b: 行の種類は、末尾の行変数が持つ。閉じた行の種類は、行の形からは決まらない *)
++      let rec tail r = match repr r with TRowExtend (_, _, rest) -> tail rest | r -> r in
++      (match tail row with TVar r -> (var_info_of r).vkind | _ -> k_any_row ())
+   | TRowEmpty | TRowExtend _ -> KRow
+   | TVar r -> (var_info_of r).vkind
+   | TCon (n, args) -> drop_arrows (Decls.con_kind n (List.length args)) (List.length args)
+@@ -724,15 +729,25 @@ let rec rewrite_row row label =
+       (* カインドは構造の比較でなく same_kind で調べる。[R] のような arity 0 の
+          型パラメータは new_kind_var() を受け取り、行の位置で使われると
+          KVar{→KRow} になるので、KRow との構造の比較では行変数と判定できない *)
+-      | Unbound { vlevel; vkind; vcls; _ } when same_kind vkind KRow ->
+-          let f2 = new_var vlevel in
+-          let rest2 = new_row_var vlevel in
++      | Unbound { vlevel; vkind; vcls; _ } when same_kind vkind (k_any_row ()) ->
++          (* 試作 3a: Heap のラベルの引数はリージョンである。行の種類が分からないときは、
++             カインドを決めずに作り、相手との単一化で決める。
++             試作 3b: 残りの行変数は、元の行変数と同じ種類にする *)
++          let f2 =
++            if kspike_3a && label = eff_heap then
++              match kind_repr vkind with
++              | KEffRow -> new_var ~kind:KRegion vlevel
++              | KRow when kspike_3b -> new_var vlevel
++              | _ -> new_var ~kind:(new_kind_var ()) vlevel
++            else new_var vlevel
++          in
++          let rest2 = if kspike_3b then new_var ~kind:vkind vlevel else new_row_var vlevel in
+           let ext = TRowExtend (label, f2, rest2) in
+           (* 変数に付いた制約は、Link を張る前に、拡張した行へ渡す *)
+           List.iter (fun c -> add_class ext c) vcls;
+           set_tv v (Link ext);
+           (f2, rest2)
+-      | Rigid { vkind; _ } when same_kind vkind KRow ->
++      | Rigid { vkind; _ } when same_kind vkind (k_any_row ()) ->
+           (* 注釈で固定された行にはラベルを追加できない。高階のエフェクト
+              注釈を書き間違えたときに最初に出る診断なので、「行型では
+              ありません: ς1」ではなく原因を述べる。§8.8 の Heap の

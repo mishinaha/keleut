@@ -1,0 +1,108 @@
+diff --git a/lib/elab.ml b/lib/elab.ml
+index 6cea7d2..d23dcb2 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -879,6 +879,57 @@ let check_alias_body_kind name ty =
+    型としても行としても読める記述をパラメータとの照合に使わない *)
+ let speculating = ref false
+ 
++(* 試作 4b(環境変数 KSPIKE のトークン 4b)。
++   右辺を展開するとパラメータそのものになるエイリアス(type Id[A] = A の形)で、
++   パラメータに [_] の注釈がなく、結果のカインドの注釈も省略したとき、
++   そのパラメータのカインドを Type に固定する。使い方からは推論しない。
++   トークンは起動時に 1 度だけ読む *)
++let spike_4b =
++  match Sys.getenv_opt "KSPIKE" with
++  | Some s -> List.mem "4b" (List.map String.trim (String.split_on_char ',' s))
++  | None -> false
++
++(* 試作 4b: 本体 te を展開するとパラメータそのものになるなら、そのパラメータの番号を返す。
++   構文だけで調べ、カインドのセルには触れない。
++   名前は elab_type と同じく、パラメータ、エイリアスの表(resolve_con)の順に引く。
++   エイリアスの本体は、宣言した module のスコープで調べる(expand_alias と同じ) *)
++let rec spike_bare_index ~expanding (params : type_param list) ((_, te) : T.type_exp) : int option =
++  let index n =
++    let rec go i = function
++      | [] -> None
++      | (tp : type_param) :: rest -> if tp.tp_name = n then Some i else go (i + 1) rest
++    in
++    go 0 params
++  in
++  let head =
++    match te with
++    | T.EIdent (LongId comps) -> Some (comps, [])
++    | T.EApply ((_, T.EIdent (LongId comps)), args) -> Some (comps, args)
++    | _ -> None
++  in
++  match head with
++  | None -> None
++  | Some ([ n ], args) when Option.is_some (index n) -> if args = [] then index n else None
++  | Some (comps, args) -> (
++      match Hashtbl.find_opt Decls.aliases (Decls.resolve_con (intern (String.concat "." comps))) with
++      | Some info
++        when info.Decls.al_kind <> Some "EffectRow"
++             && (not (List.mem info.Decls.al_name expanding))
++             && List.length args = List.length info.Decls.al_params -> (
++          let saved = !Decls.current_module and saved_unit = !Decls.current_unit in
++          Decls.current_module := info.Decls.al_module;
++          Decls.current_unit := info.Decls.al_unit;
++          let inner =
++            Fun.protect
++              ~finally:(fun () ->
++                Decls.current_module := saved;
++                Decls.current_unit := saved_unit)
++              (fun () ->
++                spike_bare_index ~expanding:(info.Decls.al_name :: expanding) info.Decls.al_params info.Decls.al_body)
++          in
++          match inner with Some j -> spike_bare_index ~expanding params (List.nth args j) | None -> None)
++      | _ -> None)
++
+ (* 非修飾名 n が、エイリアスの表にも宣言表にもなかったときの診断メッセージを作る。
+    メッセージは引数の有無によらず同じである(W と W[A] の両方)。
+    スコープの外の module に同名の型があれば、修飾名の候補を添える。
+@@ -6334,6 +6385,23 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+           Decls.declare_effect (intern e.T.ef_name)
+       | _ -> ())
+     decls;
++  (* 試作 4b: 右辺を展開するとパラメータそのものになるエイリアスの、そのパラメータのカインドを、
++     試しの精緻化より前に Type に決める。後の使い方は、このカインドと照合される *)
++  if spike_4b then
++    List.iter
++      (fun ((_, d) as node : T.decl) ->
++        with_decl_module node @@ fun () ->
++        match d with
++        | T.DType ({ T.ta_kind = None; _ } as t) -> (
++            match Hashtbl.find_opt Decls.aliases (intern t.T.ta_name) with
++            | Some info -> (
++                match spike_bare_index ~expanding:[ info.Decls.al_name ] info.Decls.al_params info.Decls.al_body with
++                | Some i when (List.nth info.Decls.al_params i).tp_arity = 0 ->
++                    ignore (same_kind (List.nth info.Decls.al_kinds i) KStar)
++                | _ -> ())
++            | None -> ())
++        | _ -> ())
++      decls;
+   (* パス 1a の後処理: newtype とエイリアスの本体を試しに精緻化する。
+      宣言順に依存せずにパラメータのカインドを決めるために、登録の前に本体を読み、結果を捨てる。
+      ある回で決まったカインドによって、前の回でエラーになった本体を読めるようになることがある。
+@@ -6617,7 +6685,20 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+                 | _ -> false
+               in
+               if not bare_param then
+-                at_node info.Decls.al_body @@ fun () -> check_alias_body_kind (Type.display t.T.ta_name) ty);
++                at_node info.Decls.al_body @@ fun () -> check_alias_body_kind (Type.display t.T.ta_name) ty
++              else if spike_4b && info.Decls.al_kind = None then
++                (* 試作 4b の念のための検査。構文で見つけて 1a の後に Type に決めたパラメータは、
++                   ここでも Type である。構文で見つけられなかった形が残っていれば、ここで拒否する *)
++                List.iter2
++                  (fun (tp : type_param) (_, _, r) ->
++                    match Type.repr ty with
++                    | TVar r' when r == r' && tp.tp_arity = 0 && kind_repr (Unify.kind_of ty) <> KStar ->
++                        at_node info.Decls.al_body @@ fun () ->
++                        type_error
++                          ("Type エイリアス " ^ Type.display t.T.ta_name ^ " の本体のカインドが Type ではありません: "
++                         ^ Show.show ty ^ " :: " ^ show_kind (Unify.kind_of ty))
++                    | _ -> ())
++                  info.Decls.al_params rigids);
+           release_rigids rigids;
+           env
+       | T.DLet b ->

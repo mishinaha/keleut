@@ -1,0 +1,11 @@
+let idf[T](x: T): T = x
+let same[T](a: T, b: T): T = a
+let same2[E](a: () => Unit @ E, b: () => Unit @ E): Unit = ()
+let tie[H](x: H, f: () => Unit @ Heap[Option[H]]): H = x
+let mk(): () => Unit @ {} = fn() => ()
+let p = idf({go = fn() => ()})
+let q = idf({go = fn() => ()})
+let s2() = same(Some(mk()), Some(p.go))
+let s1() = same2(p.go, q.go)
+let t() = { let a = tie(2147483647, q.go); let b = tie(1i64, q.go); a + 1 }
+echoln(show(t()))

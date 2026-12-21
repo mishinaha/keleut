@@ -1,0 +1,316 @@
+diff --git a/lib/elab.ml b/lib/elab.ml
+index 6cea7d2..d2490aa 100644
+--- a/lib/elab.ml
++++ b/lib/elab.ml
+@@ -131,8 +131,26 @@ module SMap = Map.Make (String)
+ 
+ type no_resume = No_never_clause of oid | No_guard | No_return_clause | No_cancel_clause
+ 
++(* 試作(案 1): 環境変数 KSPIKE のトークン 1a、1b、1c、1d、1keep を起動時に 1 度だけ読む *)
++let spike1 =
++  let toks = match Sys.getenv_opt "KSPIKE" with Some v -> String.split_on_char ',' v | None -> [] in
++  fun t -> List.mem t toks
++
++let spike1_a = spike1 "1a"
++let spike1_b = spike1 "1b"
++let spike1_c = spike1 "1c"
++let spike1_d = spike1 "1d"
++let spike1_keep = spike1 "1keep"
++
++(* 修飾 1s(1b か 1c と併せる): 一般化する束縛も、最も外側の矢印に閉じた行を書いたものだけを開く *)
++let spike1_s = spike1 "1s" && (spike1 "1b" || spike1 "1c")
++
++(* 名前の参照で開くかどうかを、束縛の印で決める変種 *)
++let spike1_marks = spike1_a || spike1_b || spike1_c
++
+ type env = {
+   values : ty SMap.t;
++  noopen : unit SMap.t; (* 試作(案 1): 名前の参照で行を開かない束縛の名前 *)
+   types : ty SMap.t; (* 型パラメータの束縛。リージョン変数 h を含む *)
+   resume_ty : (ty * ty) option; (* (操作の返り値の型, handle 式全体の型)。操作節の中でだけ Some *)
+   no_resume : no_resume option; (* resume を書けない位置。resume の診断に使う *)
+@@ -140,7 +158,21 @@ type env = {
+ }
+ 
+ (* ローカルの束縛を追加する。同名のトップレベルの宣言は隠される *)
+-let add_local env x t = { env with values = SMap.add x t env.values; tops = SMap.remove x env.tops }
++let add_local env x t = { env with values = SMap.add x t env.values; tops = SMap.remove x env.tops; noopen = SMap.remove x env.noopen }
++
++(* 試作(案 1): 一般化しない束縛の名前 x に、名前の参照で開かない印を付ける。
++   annot は、閉じた行の矢印を注釈に書いたときに真で、1b と 1c では印を付けない。
++   1a は注釈があっても印を付ける *)
++let mark_noopen ?(annot = false) env x =
++  if spike1_marks && not (annot && not spike1_a) then { env with noopen = SMap.add x () env.noopen } else env
++
++(* 試作(案 1): 最後に elab_exp' が調べた名前の参照が、印の付いた束縛を指していれば真 *)
++let ident_noopen = ref false
++
++(* 試作(案 1): 印の付いたトップレベルの束縛の参照先。
++   add_top が読み、完全なシグネチャによる前方参照と、import した名前に同じ印を付ける。
++   印が残るのは 1a の注釈した一般化しない束縛で、1b と 1c では、印の付く束縛の型は閉じた行の矢印にならない *)
++let spike1_noopen_grefs : (Tree.gref, unit) Hashtbl.t = Hashtbl.create 16
+ 
+ (* トップレベルの宣言ごとの型を持つ表。
+    環境は名前で引くので、同じ名前を束縛し直すと、前の束縛の型を環境からは引けない。
+@@ -158,7 +190,9 @@ let pending_sigs : (string, unit) Hashtbl.t = Hashtbl.create 16
+ let add_top env x t g =
+   Hashtbl.replace top_types g t;
+   if !Decls.in_prelude then Hashtbl.replace prelude_grefs g ();
+-  { env with values = SMap.add x t env.values; tops = SMap.add x g env.tops }
++  let env = { env with values = SMap.add x t env.values; tops = SMap.add x g env.tops; noopen = SMap.remove x env.noopen } in
++  (* 試作(案 1): 印の付いたトップレベルの束縛は、前方参照と import でも印を付ける *)
++  if Hashtbl.mem spike1_noopen_grefs g then { env with noopen = SMap.add x () env.noopen } else env
+ 
+ let warnings : string list ref = ref []
+ 
+@@ -487,7 +521,31 @@ let open_closed_arrow level ty =
+    その束縛を、行の違う 2 つの位置で使えなくなる。
+    行の末尾が、この束縛より外側のレベルの行変数と単一化されているときは戻さない。
+    戻すと、外側の束縛の行を空に決めてしまうからである *)
++let rec spike1_close_rows lvl ty =
++  match repr ty with
++  | TVar _ | TRowEmpty -> ()
++  | TCon (_, args) -> List.iter (spike1_close_rows lvl) args
++  | TApp (f, a) -> spike1_close_rows lvl f; spike1_close_rows lvl a
++  | TRecord row | TVariant row -> spike1_close_rows lvl row
++  | TRowExtend (_, f, rest) -> spike1_close_rows lvl f; spike1_close_rows lvl rest
++  | TArrow (a, r, e) -> (
++      spike1_close_rows lvl a;
++      spike1_close_rows lvl r;
++      spike1_close_rows lvl e;
++      let _, tail = row_fields e in
++      match repr tail with
++      | TVar ({ contents = Unbound i } as rv) when i.vlevel >= lvl -> Unify.unify (TVar rv) TRowEmpty
++      | _ -> ())
++
++(* 試作(案 1): 最も外側が矢印で、その行が閉じていれば真。注釈を読んだ直後の型に使う *)
++let spike1_closed_arrow ty =
++  match repr ty with TArrow (_, _, e) -> (match repr (snd (row_fields e)) with TRowEmpty -> true | _ -> false) | _ -> false
++
+ let reclose_opened_tail lvl ty =
++  (* 試作(案 1): 1b と 1c は閉じ直しを外す(1keep を併せたときは外さない)。
++     1d は、型に残った未決のエフェクト行を、位置を問わず空に決める *)
++  if (spike1_b || spike1_c) && not spike1_keep then () else
++  if spike1_d then spike1_close_rows lvl ty else
+   match repr ty with
+   | TArrow (_, _, e) -> (
+       let _, tail = row_fields e in
+@@ -505,7 +563,12 @@ let reclose_opened_tail lvl ty =
+    関数を値として渡す位置で行を開く規則(§11.26)の実装である。
+    関数型を要求する位置、つまり検査モードから推論モードに切り替える分岐、返り値の注釈、
+    値束縛の注釈が使う *)
+-let subsume_closed level ty expected = match repr expected with TArrow _ -> open_closed_arrow level ty | _ -> ty
++let subsume_closed ?of_exp level ty expected =
++  (* 試作(案 1): 1c は名前でない式を決して開かない。
++     1b は、印の付いた名前の参照だけを開かない。of_exp は、ty を推論した直後の式である *)
++  if spike1_c then ty else
++  if spike1_b && (match of_exp with Some ((_, T.Ident _) : T.exp) -> !ident_noopen | _ -> false) then ty else
++  match repr expected with TArrow _ -> open_closed_arrow level ty | _ -> ty
+ 
+ (* 束縛の最も外側の矢印に @ が書かれていれば真を返す。
+    pub で先頭の矢印の @ を省略した値束縛について、初期化式と注釈の単一化の失敗を
+@@ -1852,7 +1915,7 @@ let rec pat_var_names ((_, p) : T.pat) =
+   | T.PVariant (_, q) -> pat_var_names q
+   | T.PWildcard | T.PBool _ | T.PNumber _ | T.PText _ -> []
+ 
+-let rec elab_pat env level seen expected ((_, p) as node : T.pat) : env =
++let rec elab_pat ?(annot = false) env level seen expected ((_, p) as node : T.pat) : env =
+   Tree.set_ty node expected;
+   at_node node @@ fun () ->
+   match p with
+@@ -1861,10 +1924,13 @@ let rec elab_pat env level seen expected ((_, p) as node : T.pat) : env =
+       if List.mem x !seen then type_error ("同じパターン内で変数 " ^ x ^ " が重複しています")
+       else (
+         seen := x :: !seen;
+-        add_local env x expected)
++        mark_noopen ~annot (add_local env x expected) x)
+   | T.PAnnot (sub, te) ->
+-      Unify.unify expected (elab_value_type env level "型注釈" te);
+-      elab_pat env level seen expected sub
++      let aty = elab_value_type env level "型注釈" te in
++      (* 試作(案 1): 閉じた行の矢印を注釈したかどうかは、期待型と単一化する前に判定する *)
++      let annot = spike1_closed_arrow aty in
++      Unify.unify expected aty;
++      elab_pat ~annot env level seen expected sub
+   | T.PBool _ ->
+       Unify.unify expected t_boolean;
+       env
+@@ -2122,7 +2188,7 @@ let rec elab_exp env level eff ((_, e) as node : T.exp) : ty =
+   let t = at_node node (fun () -> elab_exp' env level eff node e) in
+   (* 名前で参照した関数の最も外側の行が閉じていれば、参照の位置で行の末尾を開く
+      (使用時に行を開く規則。§11.11) *)
+-  let t = match e with T.Ident _ -> open_closed_arrow level t | _ -> t in
++  let t = match e with T.Ident _ when not !ident_noopen -> open_closed_arrow level t | _ -> t in
+   Tree.set_ty node t;
+   t
+ 
+@@ -2213,6 +2279,7 @@ and elab_exp' env level eff node e =
+    呼び出しの扱いは §11.12 で述べる。 *)
+ 
+   | T.Ident li -> (
++      ident_noopen := false;
+       let name = Decls.resolve_value ~bound:(fun x -> SMap.mem x env.values) (show_long_id li) in
+       let own =
+         match (li, !Decls.current_module) with
+@@ -2262,6 +2329,7 @@ and elab_exp' env level eff node e =
+           let t, hs = Unify.instantiate_ev ~loc:(Tree.loc_of node) level sch in
+           if hs <> [] then Tree.set_dict node (Tree.DUse hs);
+           record_group_ref node sch hs;
++          ident_noopen := SMap.mem name env.noopen;
+           t
+       | None -> (
+           (* 環境になかったときと、module が前に束縛した値が外側の名前を隠すときに、
+@@ -2285,6 +2353,7 @@ and elab_exp' env level eff node e =
+               (* module の中では、再帰群の pre も非修飾名でこの経路から引くので、
+                  再帰群への参照をここでも記録する(§11.29) *)
+               record_group_ref node sch hs;
++              ident_noopen := (match scoped with Some q -> SMap.mem (name_of q) env.noopen | None -> false);
+               t
+           | None -> (
+               match li with
+@@ -2386,7 +2455,11 @@ and elab_exp' env level eff node e =
+       let tf = elab_exp env level eff f in
+       (* 呼び出し先の行が閉じていれば、行の末尾を新しい行変数に替えて開いてから単一化する
+          (使用時に行を開く規則。§11.26) *)
+-      let tf = open_closed_arrow level tf in
++      let tf =
++        (* 試作(案 1): 1c は呼び出し先を開かない。1b は、印の付いた名前の呼び出し先だけを開かない *)
++        if spike1_c || (spike1_b && match snd f with T.Ident _ -> !ident_noopen | _ -> false) then tf
++        else open_closed_arrow level tf
++      in
+       let tr = new_var level in
+       let pvar = new_var level in
+       (* 関数の行を呼び出し元の eff と単一化してから、引数を期待型で検査する(§11.12) *)
+@@ -2922,7 +2995,7 @@ and elab_construct env level node li ?eff args =
+ and elab_check ?row_note env level eff ((_, e) as node : T.exp) expected =
+   at_node node @@ fun () ->
+   let fallback () =
+-    let ty = subsume_closed level (elab_exp env level eff node) expected in
++    let ty = subsume_closed ~of_exp:node level (elab_exp env level eff node) expected in
+     match (row_note, repr ty, repr expected) with
+     | Some note, TArrow (p1, r1, e1), TArrow (p2, r2, e2) when repr e2 = TRowEmpty -> (
+         (* 引数の個数、引数、返り値を先に調べ、最後の行の単一化が失敗したときにだけメッセージを添える。
+@@ -3959,6 +4032,11 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+   let dmark = Unify.deferred_mark () in
+   let rigids = make_rigids lvl b.T.lb_tparams in
+   let env_ty = { env with types = List.fold_left (fun m (n, t, _) -> SMap.add n t m) env.types rigids } in
++  (* 試作(案 1): 束縛する名前に、開かない印を付けるか。
++     一般化しない束縛には付ける。閉じた行の矢印を注釈したときは spike1_annot を立てる。
++     構文上の値が名前そのもののときは、その名前の印を引き継ぐ *)
++  let spike1_annot = ref false in
++  let spike1_alias = ref false in
+   let fn_ty =
+     match b.T.lb_params with
+     | Some params ->
+@@ -3971,12 +4049,13 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+           | None when b.T.lb_pub -> new_pub_pure_row ()
+           | None -> new_row_var lvl
+         in
++        spike1_annot := (match repr (snd (row_fields fn_eff)) with TRowEmpty -> true | _ -> false);
+         let ret_ty = match b.T.lb_ret with Some t -> elab_value_type env_ty lvl "返り値の型注釈" t | None -> new_var lvl in
+         let body_ty = elab_exp env2 lvl fn_eff b.T.lb_body in
+         (* 言い換えるのは、注釈が書かれているときだけである(値束縛の側と同じ条件)。
+            lb_ret = None でこの単一化が失敗する経路は現在はない。
+            あれば、注釈を書いていないユーザに、注釈についてのメッセージを出すことになる *)
+-        (try Unify.unify ret_ty (subsume_closed lvl body_ty ret_ty)
++        (try Unify.unify ret_ty (subsume_closed ~of_exp:b.T.lb_body lvl body_ty ret_ty)
+          with Type_error msg when b.T.lb_ret <> None -> type_error ("注釈された返り値型を満たしません(" ^ msg ^ ")"));
+         List.iter2 (fun p t -> if not (irrefutable_pat p) then Exhaust.queue [ (p, false) ] t) params param_tys;
+         TArrow (TRecord (closed_item_row param_tys), ret_ty, fn_eff)
+@@ -3995,9 +4074,11 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+               | T.EArrow (_, _, None), TArrow (a, r, _) when b.T.lb_pub -> TArrow (a, r, TRowEmpty)
+               | _ -> ty)
+         in
++        spike1_annot := b.T.lb_ret <> None && spike1_closed_arrow vty;
+         (* 値束縛の初期化式は外側の eff で推論する *)
+         let body_ty = elab_exp env_ty lvl eff b.T.lb_body in
+-        let body_ty = subsume_closed lvl body_ty vty in
++        spike1_alias := (match snd b.T.lb_body with T.Ident _ -> !ident_noopen | _ -> false);
++        let body_ty = subsume_closed ~of_exp:b.T.lb_body lvl body_ty vty in
+         (* pub で @ を省略した値束縛では、先頭の矢印の行の単一化が失敗する原因は、
+            初期化式が返す関数が純粋でないことである。
+            関数束縛(§11.12)と同じ言い換えを、先頭の矢印の行の失敗にだけ行う *)
+@@ -4032,7 +4113,8 @@ and elab_binding ?expected_params env level eff ((_, b) as node : T.let_binding)
+       release_rigids rigids;
+       check_tparam_kinds rigids;
+       finish_binding_dicts node ~gen ~rigids hmark fn_ty;
+-      add_local env x fn_ty
++      let env = add_local env x fn_ty in
++      if (not gen) || !spike1_alias || spike1_s then mark_noopen ~annot:!spike1_annot env x else env
+   | T.PWildcard ->
+       List.iter warn (Exhaust.drain ~level:level ~tys:[ fn_ty ] ~gen ());
+       if gen then (
+@@ -4374,6 +4456,19 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+     bind_names env
+       (List.map2 (fun ((_, b) : T.let_binding) (x, pre) -> match !signature_of_binding_fwd env b with Some s -> (x, s) | None -> (x, pre)) bs names)
+   in
++  (* 試作(案 1): 完全なシグネチャを持たない束縛は、群の中では一般化しない束縛として扱う。
++     pre の最も外側の行は、この時点では注釈に書いたものだけで決まっている *)
++  let env_rec =
++    if not spike1_marks then env_rec else
++    List.fold_left2
++      (fun e ((_, b) : T.let_binding) (x, pre) ->
++        match !signature_of_binding_fwd env b with
++        | Some _ when not spike1_s -> e
++        | _ -> mark_noopen ~annot:(spike1_closed_arrow pre) e x)
++      env_rec bs names
++  in
++  (* 1s では、群の外からの参照も、閉じた行を書いた束縛だけを開く。書いたかどうかは、本体を調べる前の pre で判定する *)
++  let spike1_written = List.map (fun (_, pre) -> spike1_closed_arrow pre) names in
+   (* 型パラメータのスコーレム定数のうち、再帰群のほかの束縛の pre に現れたものは再帰群の終わりに、
+      それ以外は束縛ごとに解放する(§11.29) *)
+   let group_rigids = ref [] in
+@@ -4558,7 +4653,7 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+                let fn_eff = match sig_eff with Some e -> e | None -> new_row_var lvl in
+                let ret_ty = match b.T.lb_ret with Some t -> elab_value_type env_ty lvl "返り値の型注釈" t | None -> new_var lvl in
+                let body_ty = elab_exp env2 lvl fn_eff b.T.lb_body in
+-               Unify.unify ret_ty (subsume_closed lvl body_ty ret_ty);
++               Unify.unify ret_ty (subsume_closed ~of_exp:b.T.lb_body lvl body_ty ret_ty);
+                (* 引数パターンの網羅性検査の項目は、
+                   再帰群のすべての本体を検査した後でキューに追加する(下)。
+                   ここで追加すると、後ろの束縛の本体の中にある let の drain がその項目を処理して、
+@@ -4571,7 +4666,7 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+                   本体がエフェクトを起こして単一化に失敗したときは、
+                   let(§11.28)と同じ言い換えをする *)
+                let vty = match sig_vty with Some t -> t | None -> new_var lvl in
+-               let body_ty = subsume_closed lvl (elab_exp env_ty lvl eff b.T.lb_body) vty in
++               let body_ty = subsume_closed ~of_exp:b.T.lb_body lvl (elab_exp env_ty lvl eff b.T.lb_body) vty in
+                if b.T.lb_pub && not (outer_eff_written b) then unify_pub_value_annot vty body_ty ~other:type_error
+                else Unify.unify vty body_ty;
+                vty
+@@ -4619,7 +4714,8 @@ and elab_rec_bindings ?(top = false) ?(expected_params = fun _ -> None) env leve
+       | None -> ())
+     bs names;
+   finish_group_dicts bs names tps g !member_marks;
+-  bind_names env names
++  let env' = bind_names env names in
++  if not spike1_s then env' else List.fold_left2 (fun e (x, _) annot -> mark_noopen ~annot e x) env' names spike1_written
+ 
+ (* 再帰群の終わりに、各束縛の辞書パラメータを決め、束縛ごとの穴を解き、
+    pre を通った参照の証拠を、参照先の辞書パラメータの正準順で作り直す(§11.29) *)
+@@ -4717,6 +4813,7 @@ let initial_env () =
+   let refs = Decls.builtin_value_refs () in
+   {
+     values = List.fold_left (fun m (n, t, _) -> SMap.add n t m) SMap.empty refs;
++    noopen = SMap.empty;
+     types = SMap.empty;
+     resume_ty = None;
+     no_resume = None;
+@@ -6512,6 +6609,9 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+             match (binding_name b, signature_of_binding env b) with
+             | Some x, Some ty when not (SMap.mem x env.values) ->
+                 Hashtbl.replace pending_sigs x ();
++                (* 試作(案 1): 1a は、注釈した一般化しない束縛にも印を付ける。前方参照でも同じにする *)
++                if spike1_a && b.T.lb_params = None && not (is_value b.T.lb_body) then
++                  Hashtbl.replace spike1_noopen_grefs (Tree.GDecl (Tree.oid_of bn, x)) ();
+                 add_top env x ty (Tree.GDecl (Tree.oid_of bn, x))
+             | _ -> env)
+         | T.DLetRec bs ->
+@@ -6633,6 +6733,7 @@ let process_decls ?(toplevel_extra = []) env ~emit decls =
+                 Hashtbl.remove pending_sigs x;
+                 if !Decls.in_prelude then Hashtbl.replace prelude_grefs g ();
+                 Option.iter (Hashtbl.replace top_types g) (SMap.find_opt x e.values);
++                if SMap.mem x e.noopen then Hashtbl.replace spike1_noopen_grefs g () else Hashtbl.remove spike1_noopen_grefs g;
+                 { e with tops = SMap.add x g e.tops })
+               env' (pat_var_names (snd b).T.lb_name)
+           in

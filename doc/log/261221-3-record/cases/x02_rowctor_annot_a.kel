@@ -1,0 +1,12 @@
+let idf[T](x: T): T = x
+let same[T](a: T, b: T): T = a
+let mk(): () => Unit @ {} = fn() => ()
+newtype Pr[E] = Pr(Option[() => Unit @ E])
+let h1[G, E](p: G[E], f: () => Unit @ E): Unit = ()
+let tie[F, G, H](x: H, w: G[F[H]]): H = { h1(w, fn() => ()); x }
+let p = idf(fn() => ())
+let q = idf(fn() => ())
+let s1() = same(p, q)
+let s2() = same(Some(mk()), Some(p))
+let t() = { let a = tie(2147483647, Pr(Some(q))); let b = tie(1i64, Pr(Some(q))); a + 1 }
+echoln(show(t()))
