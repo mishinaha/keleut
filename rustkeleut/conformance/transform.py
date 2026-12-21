@@ -25,14 +25,29 @@ CMD は、後ろに .kel のパスを付けて動かすコマンドである。
   label、base、alias では、逆向きも変換なので、受理されるかどうかも、標準出力と終了コードも同じである。
   swap と rec では、前も後も受理されれば、標準出力と終了コードが同じである。
   base と alias の前は、使わないエイリアスの宣言を足したプログラムである。宣言を足すことは §18.4 の変換ではないからである。
+  終了コードが 0、1、3 のどれでもない結果(構文エラー、内部エラーなど)は、前と後が同じでも違いに数える。
+  ただし、変換する前のコーパスのプログラムが同じ終了コードで終わり、それが 2(構文エラー)か 4(未実装の構文)のときは、
+  違いに数えず、「元が異常」に数える。コーパスには、この 2 つで終わるプログラムがあるからである。
+  ほかの終了コード(内部エラーの 70、シグナルなど)は、変換する前から同じでも違いに数える。
+  base と alias で、コーパスのプログラムが受理され、宣言を足したプログラムが拒否されるときは、「宣言で拒否」に数える。
+  足した宣言が誤っていると、前も後も拒否になり、置き換えを比べられないからである。違いと同じく、終了コード 1 で終わる。
+
+alias が作るエイリアスには、置き換える式を書いた位置から決めたカインドを注釈する(§3.2、§3.3)。
+  結果のカインドは、@ の右と EffectRow のパラメータへの型引数では EffectRow、
+  Row のパラメータへの型引数と、Row のエイリアスを書いたレコード型の extends の右とヴァリアント型の末尾では Row である。
+  パラメータのカインドは、置き換える式の中でそのパラメータを書いた位置から決める。
+  型構成子と型エイリアスへの型引数の位置は、宣言のパラメータに書いた形を字句から読んだ表で決める。
+  F[_] の形に書いた型パラメータへの型引数の位置は Type である。
+  リージョンの位置の式と、カインドを 1 つに決められない式は、置き換えない。
 
 --fault は、条件を 1 つ外して変換する。違いを検出できることを確かめるときに使う。
   rename        1 つの出現だけ、名前を変えない
   label         同じラベルどうしも入れ替える
   cond1〜cond3  §18.2 の条件 1〜3 のどれかに反する 2 つの文だけを入れ替える
   group         完全なシグネチャを持たない束縛を、群のほかの束縛が参照する再帰群だけを並べ替える
+  kind          alias が作るエイリアスに、カインドの注釈を書かない(「宣言で拒否」が出る)
 
-比べて違いがあれば、その組を DIR に残して終了コード 1 で終わる。
+比べて違いか「宣言で拒否」があれば、その組を DIR に残して終了コード 1 で終わる。
 """
 
 import argparse
@@ -69,6 +84,19 @@ KEYWORDS = set(
 # 文を始められるキーワードと記号(付録 A.3)
 STARTERS = set("let type newtype effect module pub extern val with perform resume run fn from if true false ??? ! { (".split())
 BASE_TYPES = ("Int32", "Int64", "Float64", "String", "Boolean")
+# コーパスのプログラムにある、受理でも型エラーでも実行時エラーでもない終了コード。2 は構文エラー、4 は未実装の構文である
+CORPUS_ABNORMAL = (2, 4)
+ROW_KINDS = ("EffectRow", "Row", "Region")  # カインドの注釈に書く語(§3.2)
+# 標準環境の型構成子とエフェクトの、(パラメータのカインドの列, 結果のカインド)。Label はエフェクトのラベルである
+BUILTIN_SIGS = {
+    "Heap": (("Region",), "Label"),
+    "Ref": (("Region", "Type"), "Type"),
+    "MutableArray": (("Region", "Type"), "Type"),
+    "Array": (("Type",), "Type"),
+    "Option": (("Type",), "Type"),
+    "List": (("Type",), "Type"),
+    "Blocking": ((), "Label"),
+}
 # 標準環境の名前のうち、プレリュードのソースに現れないもの
 BUILTINS = set(
     "add sub mul div rem neg eq ne lt le gt ge show compare pinned cleanup new get set length each freeze fill"
@@ -348,9 +376,46 @@ class NotAType(Exception):
     pass
 
 
-def parse_type(s, k):
-    """k 番目のトークンから型を読む。(次の番号, 部分式の列 [(a, b, 種類)]) を返す。"""
-    parts = []
+def kind_sigs(s):
+    """型、newtype、エフェクトの宣言から、名前ごとの (パラメータのカインドの列, 結果のカインド) の表を作る。
+
+    カインドは、パラメータに書いた形だけで決まる(§3.2)ので、字句から読める。
+    [_] を付けたパラメータは HK、エフェクトの結果は Label と書く。
+    同じ名前に、形の違う宣言が 2 つあるときと、形を読めないときは、値を None にする。
+    """
+    out = {}
+    for k, t in enumerate(s.toks):
+        if t.kind != "id" or t.text not in ("type", "newtype", "effect"):
+            continue
+        if k + 1 >= len(s.toks) or not is_upper(s.toks[k + 1]):
+            continue  # type class と type instance
+        name, j, params = s.at(k + 1), k + 2, []
+        if s.at(j) == "[" and j in s.partner:
+            for a, b in s.split(j + 1, s.partner[j]):
+                if s.at(a + 1) == "[":
+                    params.append("HK")
+                elif b == a + 3 and s.at(a + 1) == ":" and s.at(a + 2) in ROW_KINDS:
+                    params.append(s.at(a + 2))
+                else:
+                    params.append("Type")
+            j = s.partner[j] + 1
+        result = "Label" if t.text == "effect" else "Type"
+        if t.text == "type" and s.at(j) == ":":
+            result = s.at(j + 1) if s.at(j + 1) in ("Type", "EffectRow", "Row") else None
+        sig = (tuple(params), result)
+        out[name] = sig if result and out.get(name, sig) == sig else None
+    return out
+
+
+def parse_type(s, k, sigs=None, want="Type"):
+    """k 番目のトークンから型を読む。(次の番号, 部分式の列 [(a, b, 種類, カインド)], 名前のカインド) を返す。
+
+    want は、読む式を書いた位置のカインドである。
+    部分式のカインドと、型引数を付けない名前のカインド(番号からカインドへの表)は、書いた位置から決める(§3.2)。
+    型構成子と型エイリアスへの型引数の位置は、宣言の表 sigs で決め、表から決められない位置は None にする。
+    """
+    parts, kinds = [], {}
+    sigs = sigs or {}
     close = s.partner.get
 
     def items(j, end, one):
@@ -362,64 +427,104 @@ def parse_type(s, k):
                 raise NotAType
         return end + 1
 
-    def ty(k):
+    def plain(k):
+        return ty(k, "Type")
+
+    def targs(j, end, wants):
+        i = 0
+        while j < end:
+            w = wants[i] if wants is not None and i < len(wants) else None
+            j = j + 1 if s.at(j) == "_" else ty(j, w)
+            i += 1
+            if s.at(j) == ",":
+                j += 1
+            elif j != end:
+                raise NotAType
+        return end + 1
+
+    def retag(a, b):
+        """レコード型の extends の右か、ヴァリアント型の末尾に書いた式のカインドを決め直す。
+
+        型パラメータと Row のエイリアスは Row、ほかのエイリアス(レコード型やヴァリアント型に展開されるもの)は Type である。
+        """
+        name = s.at(a)
+        w = "Row"
+        if name in sigs:
+            w = None if sigs[name] is None else "Row" if sigs[name][1] == "Row" else "Type"
+        if b == a + 1 and a in kinds:
+            kinds[a] = w
+        for i, p in enumerate(parts):
+            if p[:2] == (a, b) and p[2] in ("name", "app"):
+                parts[i] = (a, b, p[2], w)
+
+    def ty(k, want):
         if s.at(k) == "(" and s.at(close(k, -2) + 1) == "=>":
             end = close(k)
-            items(k + 1, end, ty)
-            j = ty(end + 2)
+            items(k + 1, end, plain)
+            j = plain(end + 2)
             returns_arrow = s.at(end + 2) == "(" and s.at(close(end + 2, -2) + 1) == "=>"
             kind = "arrow"
             if s.at(j) == "@" and not returns_arrow:
                 j = row(j + 1)
             else:
                 kind = "bare_arrow"  # @ を省略した矢印か、矢印を返す矢印
-            parts.append((k, j, kind))
+            parts.append((k, j, kind, want))
             return j
-        j = app(k)
+        j = app(k, want)
         if s.at(j) == "|":
             while s.at(j) == "|":
-                j = app(j + 1)
-            parts.append((k, j, "union"))
+                last = j + 1
+                j = app(last, "Type")
+            retag(last, j)
+            parts.append((k, j, "union", want))
         return j
 
-    def app(k):
+    def app(k, want):
         if k >= len(s.toks):
             raise NotAType
         t = s.toks[k]
         if t.text == "(" and t.kind == "op":
-            j = items(k + 1, close(k, -1), ty)
-            parts.append((k, j, "paren"))
+            j = items(k + 1, close(k, -1), plain)
+            parts.append((k, j, "paren", want if want == "Type" else None))
         elif t.text == "{" and t.kind == "op":
-            j = brace(k)
-            parts.append((k, j, "brace"))
+            j = brace(k, want)
+            parts.append((k, j, "brace", want))
         elif t.kind == "hash":
             j = k + 1
             if s.at(j) == "(":
-                j = items(j + 1, close(j, -1), ty)
-            parts.append((k, j, "case"))
+                j = items(j + 1, close(j, -1), plain)
+            parts.append((k, j, "case", want))
         elif t.kind == "id" and t.text not in KEYWORDS:
             j = k + 1
             while s.at(j) == ".":
                 j += 2
-            kind = "name"
+            qualified = j > k + 1
             if s.at(j) == "[":
-                j = items(j + 1, close(j, -1), lambda i: i + 1 if s.at(i) == "_" else ty(i))
-                kind = "app"
-            parts.append((k, j, kind))
+                sig = None if qualified else sigs.get(s.at(k))
+                j = targs(j + 1, close(j, -1), sig[0] if sig else None)
+                parts.append((k, j, "app", want))
+            else:
+                kinds[k] = None if qualified else want
+                parts.append((k, j, "name", want))
         else:
             raise NotAType
         return j
 
-    def brace(k):
+    def brace(k, want):
+        """波括弧を読む。want が Type ならレコード型、EffectRow ならエフェクト行である。"""
         end, j = close(k, -1), k + 1
+        inner = want if want in ("Type", "EffectRow") else None
         while j < end:
             if s.at(j) == "extends":
-                j = ty(j + 1)
+                a = j + 1
+                j = ty(a, inner)
+                if want == "Type":
+                    retag(a, j)
             elif s.at(j + 1) == ":":
-                j = ty(j + 2)
+                j = ty(j + 2, "Type" if want == "Type" else None)
             else:
                 n = len(parts)
-                j = app(j)
+                j = app(j, "EffectRow" if want == "EffectRow" else None)
                 del parts[n:]  # 行のラベルは部分式に数えない
             if s.at(j) == ",":
                 j += 1
@@ -428,16 +533,19 @@ def parse_type(s, k):
         return end + 1
 
     def row(k):
+        """@ の右のエフェクト行を読む。行の全体を 1 つの部分式に数え、中の要素は数えない。"""
         n = len(parts)
-        j = brace(k) if s.at(k) == "{" else app(k)
+        j = brace(k, "EffectRow") if s.at(k) == "{" else app(k, "EffectRow")
         del parts[n:]
+        if j > k + 1:
+            parts.append((k, j, "row", "EffectRow"))
         return j
 
-    return ty(k), parts
+    return ty(k, want), parts, kinds
 
 
-def type_sites(s):
-    """型を書く位置を、(先頭の番号, 部分式の列, 宣言の種類, pub か, 値束縛の注釈の先頭か) の列で返す。"""
+def type_sites(s, sigs=None):
+    """型を書く位置を、(先頭の番号, 部分式の列, 宣言の種類, pub か, 値束縛の注釈の先頭か, 名前のカインド) の列で返す。"""
     out, stmt, pub, done = [], "", False, -1
     for k, t in enumerate(s.toks):
         if t.kind == "id" and t.text in ("let", "newtype", "type", "effect", "extern", "val", "with"):
@@ -452,12 +560,15 @@ def type_sites(s):
             start = k + 1
         if start is None:
             continue
+        want = "Type"
+        if t.text == "=" and s.at(k - 2) == ":":
+            want = s.at(k - 1)  # 型エイリアスの結果のカインドの注釈
         try:
-            done, parts = parse_type(s, start)
+            done, parts, kinds = parse_type(s, start, sigs, want)
         except (NotAType, IndexError, TypeError):
             continue
         head = stmt == "let" and s.at(k - 2) in ("let", "rec", "and")
-        out.append((start, parts, stmt, pub, head))
+        out.append((start, parts, stmt, pub, head, kinds))
     return out
 
 
@@ -505,8 +616,8 @@ def label_groups(s):
     out = []
     rows = row_aliases(s)
     types = type_sites(s)
-    for _, parts, stmt, _, _ in types:
-        for a, b, kind in parts:
+    for _, parts, *_ in types:
+        for a, b, kind, _ in parts:
             if kind == "union":
                 items = s.split(a, b, "|")
                 if all(s.toks[x].kind == "hash" for x, _ in items[:-1]):
@@ -602,10 +713,15 @@ def t_base(s, rng, names, opts):
 
 
 def t_alias(s, rng, names, opts):
-    """型の部分式を 1 つずつエイリアスに替える。"""
+    """型の部分式を 1 つずつエイリアスに替える。
+
+    作るエイリアスの結果のカインドは、置き換える式を書いた位置から決める。
+    パラメータのカインドは、置き換える式の中でそのパラメータを書いた位置から決める。
+    エイリアスに書いた形がカインドを決める(§3.2、§3.3)ので、注釈を書かないと、行やリージョンを渡せない。
+    """
     _, prelude_upper = names
     declared, modules, holes, tparams = set(), set(), {}, set()
-    rows = row_aliases(s)  # 書ける位置が限られる
+    sigs = {**BUILTIN_SIGS, **opts.prelude_sigs, **kind_sigs(s)}
     for k, t in enumerate(s.toks):
         if not is_upper(t):
             continue
@@ -615,6 +731,9 @@ def t_alias(s, rng, names, opts):
         b = s.at(s.parent[k]) if s.parent[k] >= 0 else ""
         if b == "[" and s.at(k + 1) == "[" and s.at(k + 2) == "_":
             holes[t.text] = s.text(k + 1, s.partner[k + 1] + 1)
+    for name, text in holes.items():
+        # F[_] の形に書いた型パラメータは、Type を取って Type を返す(§3.2)
+        sigs.setdefault(name, (("Type",) * text.count("_"), "Type"))
     for k, t in enumerate(s.toks):
         # 宣言の名前の後ろの [ ... ] に並ぶ型パラメータ
         if t.text == "[" and (s.at(k - 2) in ("let", "rec", "and", "type", "newtype", "class", "val") or s.at(k - 1) == "instance"):
@@ -622,46 +741,56 @@ def t_alias(s, rng, names, opts):
                 tparams.add(s.at(a))
     shadowed = tparams & (declared | modules | set(prelude_upper))
     sites = []
-    for start, parts, stmt, pub, head in type_sites(s):
+    for start, parts, stmt, pub, head, kinds in type_sites(s, sigs):
         if stmt in ("type", "effect"):
             continue  # 操作の型と、エイリアスの宣言の右辺
-        for a, b, kind in parts:
+        for a, b, kind, want in parts:
             inner = [q for q in parts if a <= q[0] and q[1] <= b]
             if kind == "name" or any(q[2] == "bare_arrow" for q in inner) and (pub or a == start and head):
                 continue  # 名前だけの式と、@ を省略した矢印を含む pub の注釈と値束縛の先頭
-            args = [q for q in parts if q[2] == "app" and q[0] < a and b <= q[1]]
-            if kind == "brace" and args:
-                continue  # 型引数の位置の波括弧は、行かレコード型かを字句から判別できない
+            if want not in ("Type", "EffectRow", "Row"):
+                continue  # リージョンの位置にはエイリアスを書けない。カインドを字句から決められない位置も除く
             if kind == "union" and a > start and s.at(a - 1) == "|" or kind == "case" and "|" in (s.at(a - 1), s.at(b)):
                 continue
-            sites.append((a, b))
+            sites.append((a, b, want, kinds))
     rng.shuffle(sites)
     made = 0
-    for a, b in sites:
+    for a, b, want, kinds in sites:
         if made == opts.alias_per_file:
             break
-        params, ok = [], True
+        params, ok = {}, True
         for k in range(a, b):
             t = s.toks[k]
             if t.kind != "id" or t.text in KEYWORDS or t.text == "_":
                 continue
             if is_lower(t) and s.at(k + 1) == ":":
                 continue
-            if s.at(k + 1) == "." or s.at(k - 1) == "." and k > a or t.text in modules | shadowed | rows:
-                ok = False  # 修飾名、モジュールの中の型、型と同じ綴りの型パラメータ、行のエイリアス
+            if s.at(k + 1) == "." or s.at(k - 1) == "." and k > a or t.text in modules | shadowed:
+                ok = False  # 修飾名、モジュールの中の型、型と同じ綴りの型パラメータ
                 break
             if is_upper(t) and t.text not in tparams:
                 continue
             if s.at(k + 1) == "[":
                 ok = False  # 型引数を付けた型パラメータ
                 break
-            if t.text not in params:
-                params.append(t.text)
+            params.setdefault(t.text, set()).add(kinds.get(k))
+        heads = []
+        for p, ks in params.items():
+            kd = next(iter(ks))
+            if len(ks) > 1 or kd is None or kd == "HK" and p not in holes:
+                ok = False  # パラメータのカインドを、書いた位置から 1 つに決められない
+            elif kd == "HK":
+                heads.append(p + holes[p])
+            else:
+                heads.append(p if kd == "Type" else f"{p}: {kd}")
         if not ok:
             continue
         body = re.sub(r"\s+", " ", re.sub(r"//[^\n]*", "", s.text(a, b)))
-        heads = [p + holes.get(p, "") for p in params]
-        decl = "type ZqAlias" + (f"[{', '.join(heads)}]" if heads else "") + f" = {body}\n"
+        result = "" if want == "Type" else f": {want}"
+        if opts.fault == "kind":
+            # 試験の有効性を確かめるために、カインドの注釈を書かない
+            heads, result = [re.sub(r": \w+$", "", h) for h in heads], ""
+        decl = "type ZqAlias" + (f"[{', '.join(heads)}]" if heads else "") + f"{result} = {body}\n"
         use = "ZqAlias" + (f"[{', '.join(params)}]" if params else "")
         before = add_decl(s, decl)
         if before is None:
@@ -712,36 +841,7 @@ def rec_members(s, k, b):
     return out + [(a, b)]
 
 
-def types_in_rows(s):
-    """エフェクト行に値の型が含まれうるプログラムか。そのようなプログラムは、§18.2 の対象にしない。
-
-    次のどちらかを、綴りで多めに判定する。
-    同じ名前を、エフェクト行と、レコード型かヴァリアント型の行の両方に書く。
-    Heap の引数か Ref と MutableArray の第 1 引数に書いた名前を、ほかの型の位置にも書く。
-    """
-    effect, other, region, value = set(), set(), set(), set()
-    for k, t in enumerate(s.toks):
-        if t.kind != "id" or t.text in KEYWORDS:
-            continue
-        p, e = s.at(k - 1), s.parent[k]
-        if p == "@" or p == "extends" and s.at(e - 1) == "@":
-            effect.add(t.text)
-        elif p in ("extends", "|"):
-            other.add(t.text)
-        if p == "[" and s.at(k - 2) in ("Heap", "Ref", "MutableArray"):
-            region.add(t.text)
-            if not is_lower(t):
-                return True  # 型構成子か、大文字の型パラメータ
-        elif p in (":", "=>", "(", ",") and e >= 0 and s.at(e) == "(" and s.at(k + 1) in (")", ",", "=>"):
-            value.add(t.text)
-        elif p == ":":
-            value.add(t.text)
-    return bool(effect & other or region & value)
-
-
 def t_swap(s, rng, names, opts):
-    if types_in_rows(s):
-        return
     sts = [statement(s, a, b) for a, b in s.statements()]
     for i, st in enumerate(sts):
         if st.kind == "with":
@@ -809,8 +909,6 @@ def full_signature(s, a, b):
 
 
 def t_rec(s, rng, names, opts):
-    if types_in_rows(s):
-        return
     for k, t in enumerate(s.toks):
         if t.text != "let" or s.at(k + 1) != "rec":
             continue
@@ -882,12 +980,12 @@ def judge(kind, p, q):
             return "incomparable", both
         short, long = sorted((p[1], q[1]), key=len)
         return ("timeout" if long.startswith(short) else "DIFF"), both
+    if {p[0], q[0]} - {None, 0, 1, 3}:
+        return "DIFF", both  # 構文エラーや内部エラーは、型検査での拒否ではない。2 つの結果が同じでも違いに数える
     if p == q:
         return "same", both
     if both or accepted(p) and kind not in BOTH_ACCEPTED or accepted(q) and kind in TWO_WAY:
         return "DIFF", both
-    if {p[0], q[0]} - {None, 0, 1, 3}:
-        return "DIFF", both  # 構文エラーや内部エラーは、型検査での拒否ではない
     return ("order" if kind in BOTH_ACCEPTED else "newly"), both
 
 
@@ -903,10 +1001,11 @@ def main():
     ap.add_argument("--timeout", type=float, default=20)
     ap.add_argument("--alias-per-file", type=int, default=5)
     ap.add_argument(
-        "--fault", choices=["rename", "label", "cond1", "cond2", "cond3", "group"], help="条件を 1 つ外して変換する"
+        "--fault", choices=["rename", "label", "cond1", "cond2", "cond3", "group", "kind"], help="条件を 1 つ外して変換する"
     )
     opts = ap.parse_args()
     names = prelude_names(opts.prelude)
+    opts.prelude_sigs = kind_sigs(Source(open(opts.prelude, encoding="utf-8").read()))
     kinds = set(opts.only or KINDS)
     os.makedirs(opts.work, exist_ok=True)
 
@@ -939,11 +1038,13 @@ def main():
                 if before == after:
                     count[f"前後が同じ: {kind}"] += 1
                     continue
-                pairs.append((path, kind, flags, before, after))
+                pairs.append((path, kind, flags, before, after, src))
     print("プログラム:", ", ".join(f"{k} {v}" for k, v in sorted(count.items())))
 
+    original = {}  # (コマンド, コーパスのパス) から、変換する前のプログラムの結果
+
     def compare(job):
-        i, (path, kind, flags, before, after) = job
+        i, (path, kind, flags, before, after, src) = job
         base = os.path.join(opts.work, f"{path[:-4].replace('/', '__')}.{kind}{i}")
         files = (base + ".a.kel", base + ".b.kel")
         for f, text in zip(files, (before, after)):
@@ -957,8 +1058,23 @@ def main():
                 # 片方だけの時間切れは、制限時間を延ばしてもう 1 度比べる
                 if (p[0] is None) == (q[0] is None):
                     break
-            out.append((impl, p, q, *judge(kind, p, q)))
-        keep = any(v == "DIFF" for *_, v, _ in out)
+            verdict, both = judge(kind, p, q)
+            if before == src:
+                o = p
+            else:
+                # 前のプログラムは、宣言を足したものである。コーパスのプログラムの結果も調べる
+                if (impl, path) not in original:
+                    with open(base + ".o.kel", "w", encoding="utf-8", newline="") as h:
+                        h.write(src)
+                    original[impl, path] = run(cmd, flags, base + ".o.kel", opts.timeout)
+                    os.remove(base + ".o.kel")
+                o = original[impl, path]
+            if verdict == "DIFF" and p == q and o[0] == p[0] and o[0] in CORPUS_ABNORMAL:
+                verdict = "broken"  # 変換する前から同じ構文エラーか未実装なので、変換によるものではない
+            elif verdict != "DIFF" and accepted(o) and not accepted(p):
+                verdict = "DECL"  # 足した宣言が拒否された。前も後も拒否になるので、何も比べていない
+            out.append((impl, p, q, verdict, both))
+        keep = any(v in ("DIFF", "DECL") for *_, v, _ in out)
         if not keep:
             for f in files:
                 os.remove(f)
@@ -970,23 +1086,26 @@ def main():
         for path, kind, files, out in ex.map(compare, enumerate(pairs)):
             for impl, p, q, verdict, both in out:
                 c = table[impl][kind]
-                if verdict == "DIFF" and (path, kind) in KNOWN:
+                if verdict in ("DIFF", "DECL") and (path, kind) in KNOWN:
                     verdict = "known"
                 c["pairs"] += 1
                 c["both"] += both
                 c[verdict] += 1
+                if verdict == "DECL":
+                    failed += 1
+                    print(f"宣言で拒否: {files[0]}: 足した宣言のないプログラムは受理され、足すと {p[0]} で終わる [{impl}]")
                 if verdict == "DIFF":
                     failed += 1
                     print(f"違い: {files[0]} と {os.path.basename(files[1])}: {p[0]} {p[1][:40]!r} と {q[0]} {q[1][:40]!r} [{impl}]")
     for impl in opts.impl:
         print(f"\n{impl}")
-        print("種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない")
+        print("種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否")
         for k in KINDS:
             c = table[impl][k]
             if c["pairs"]:
                 print(
                     f"{k:6} {c['pairs']:5}  {c['both']:8}  {c['DIFF']:4}  {c['known']:4}  {c['order']:12}  {c['newly']:12}"
-                    f"  {c['timeout']:12}  {c['incomparable']:12}"
+                    f"  {c['timeout']:12}  {c['incomparable']:12}  {c['broken']:8}  {c['DECL']:10}"
                 )
     return 1 if failed else 0
 
