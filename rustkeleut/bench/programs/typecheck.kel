@@ -4,7 +4,7 @@ newtype Scheme = Forall(List[Int32], Ty)
 newtype Ex = EInt(Int32) | EBool(Boolean) | EVar(String) | ELam(String, Ex) | EApp(Ex, Ex)
   | ELet(String, Ex, Ex) | EIf(Ex, Ex, Ex) | EAdd(Ex, Ex) | EEq(Ex, Ex) | EPair(Ex, Ex) | EFst(Ex)
 effect TypeErr = { fail: (String) => Never }
-type St[h] = {links: MutableArray[h, Option[Ty]], levels: MutableArray[h, Int32], next: Ref[h, Int32]}
+type St[h: Region] = {links: MutableArray[h, Option[Ty]], levels: MutableArray[h, Int32], next: Ref[h, Int32]}
 
 let fresh[h](st: St[h], level: Int32): Ty @ {Heap[h]} = {
   let n = Ref.get(st.next)
