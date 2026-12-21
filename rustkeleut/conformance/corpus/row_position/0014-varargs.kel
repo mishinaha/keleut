@@ -1,2 +1,0 @@
-type W[E]: EffectRow = {Print extends E}
-let f[R](x: #A | W[R]): Int32 = 1

@@ -1,0 +1,3 @@
+type Unit = {}
+newtype Callback[E] = Callback(() => Unit @ E)
+let mk[E](f: () => Unit @ E): Callback[E] = Callback(f)

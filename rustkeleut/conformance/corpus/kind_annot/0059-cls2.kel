@@ -1,0 +1,1 @@
+type class Row[A] { val m: (A) => Int32 }

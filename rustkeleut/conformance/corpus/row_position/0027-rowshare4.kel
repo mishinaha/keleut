@@ -1,0 +1,1 @@
+newtype T[E: EffectRow] = T(() => Unit @ E, #A | E)

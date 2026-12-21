@@ -1,0 +1,2 @@
+newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
+let f[X: Row](c: Cb[X]): Int32 = 1

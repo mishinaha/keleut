@@ -1,0 +1,2 @@
+newtype Rec[R: Row] = Rec({x: Int32 extends R})
+let r: Rec[{}] = Rec({x = 1, y = 2})

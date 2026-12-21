@@ -1,0 +1,4 @@
+type Id[A] = A
+type P: EffectRow = {Console}
+let f(x: () => Unit @ {Print, P}): Int32 = 1
+echoln(show(f(fn() => ())))

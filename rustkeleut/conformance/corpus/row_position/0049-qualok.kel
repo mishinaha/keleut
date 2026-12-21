@@ -1,0 +1,5 @@
+module M { pub type E0: Row = {}
+  pub type VV[R: Row]: Row = R }
+type A: Row = M.VV[M.E0]
+let f(x: {a: Int32 extends A}): Int32 = x.a
+echoln(show(f({a = 2})))

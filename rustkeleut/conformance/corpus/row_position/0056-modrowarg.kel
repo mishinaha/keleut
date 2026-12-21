@@ -1,0 +1,9 @@
+type V[E: EffectRow]: EffectRow = E
+newtype Rec[R: Row] = MkRec({a: Int32 extends R})
+module M {
+  type V[R: Row]: Row = R
+  type U[R: Row]: Row = R
+  pub let f[R](x: Rec[V[R]]): Int32 = x match { case MkRec(r) => r.a }
+  pub let g[R](x: #A | U[V[R]]): Int32 = 2
+}
+echoln(show(M.f(MkRec({a = 1, b = 0})) + M.g(#B)))

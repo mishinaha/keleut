@@ -1,0 +1,8 @@
+newtype Cell[k: Region] = Cell(Ref[k, Int32])
+type Slot[k: Region, A] = Ref[k, A]
+type St[k: Region]: EffectRow = {Heap[k], Console}
+let read[k: Region](c: Cell[k]): Int32 @ Heap[k] = c match { case Cell(r) => Ref.get(r) }
+let bump[k](c: Cell[k]): Unit @ Heap[k] = c match { case Cell(r) => Ref.set(r, Ref.get(r) + 1) }
+let log[k](r: Slot[k, Int32]): Int32 @ St[k] = { echoln("log"); Ref.get(r) }
+let demo(): Int32 = run h { let c = Cell(Ref.new(41)); bump(c); read(c) + log(Ref.new(0)) }
+echoln(show(demo()))

@@ -1,0 +1,1 @@
+let f[F](x: Int32): Int32 = { let y: F[Int32] = x; 0 }

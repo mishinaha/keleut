@@ -1,0 +1,1 @@
+type class EffectRow[A] { val m: (A) => Int32 }

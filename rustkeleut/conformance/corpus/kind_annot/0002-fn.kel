@@ -1,0 +1,6 @@
+let call[E: EffectRow](g: () => Unit @ E): Unit @ E = g()
+let getx[R: Row](p: {x: Int32 extends R}): Int32 = p.x
+let read[h: Region](r: Ref[h, Int32]): Int32 @ Heap[h] = Ref.get(r)
+call(fn() => echoln("fn"))
+echoln(show(getx({x = 1, y = 2})))
+echoln(show(run h { read(Ref.new(4)) }))

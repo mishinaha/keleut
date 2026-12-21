@@ -1,0 +1,5 @@
+type class C[A] { val c[h]: (A, Ref[h, Int32]) => Int32 @ {Heap[h]} }
+type instance C[Int32] { let c(a, r) = a + Ref.get(r) }
+let f[h](r: Ref[h, Int32]): Int32 @ Heap[h] = c(1, r)
+let g[h: Region](r: Ref[h, Int32]): Int32 @ Heap[h] = c(2, r)
+echoln(show(run h { f(Ref.new(10)) + g(Ref.new(20)) }))

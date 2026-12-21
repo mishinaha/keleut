@@ -1,0 +1,2 @@
+newtype Box[h: Region] = Box(Ref[h, Int32])
+type instance [h: Show] Show[Box[_]] { let show(x) = "box" }

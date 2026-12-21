@@ -1,0 +1,5 @@
+newtype Callback[E: EffectRow] = Callback(() => Int32 @ E)
+type Id[A] = A
+type class D[A] { val n: (A, Callback[Id[{}]]) => Int32 }
+type class C[A] { val m[X]: (A, Callback[X]) => Int32 }
+echoln("ok")

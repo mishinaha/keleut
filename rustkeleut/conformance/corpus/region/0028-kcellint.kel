@@ -1,0 +1,2 @@
+newtype Cell[k: Region] = Cell(Ref[k, Int32])
+let f(c: Cell[Int32]): Int32 = 0

@@ -1,0 +1,1 @@
+newtype Cb[E] = Cb(() => Unit @ E)

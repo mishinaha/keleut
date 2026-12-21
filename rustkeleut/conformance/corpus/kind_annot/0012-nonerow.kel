@@ -1,0 +1,1 @@
+newtype Rec[R] = Rec({x: Int32 extends R})

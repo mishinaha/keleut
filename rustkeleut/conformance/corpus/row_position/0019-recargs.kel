@@ -1,0 +1,2 @@
+type W[E: EffectRow]: EffectRow = E
+let f[R](x: {a: Int32 extends W[R]}): Int32 = x.a

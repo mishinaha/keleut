@@ -1,0 +1,2 @@
+type E: Row = {}
+let f(x: Int32): Int32 @ {Print extends E} = x

@@ -1,0 +1,2 @@
+newtype App[F[_]] = App(F[Int32])
+let f(x: App[Option[_]]): Int32 = 1

@@ -1,5 +1,5 @@
 let id[A](x: A): A = x
-let fe[E](r: #A(Int32) | E, g: () => Unit @ E): () => Unit @ E = g
+let fe[E](r: #A(Int32) | #B, g: () => Unit @ E): () => Unit @ E = g
 let pure_(): Unit @ {} = ()
 let f() = {
   let _ = {

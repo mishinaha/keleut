@@ -1,0 +1,5 @@
+let mk[B: Region, A](x: A): Ref[B, Int32] = ???
+let f(): Unit = {
+  let k = fn(z) => { let s = mk(z); run h { Ref.get(s); () } }
+  ()
+}

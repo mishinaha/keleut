@@ -1,0 +1,1 @@
+let f[F[_]](g: () => Unit @ F[Int32]): Unit = ()

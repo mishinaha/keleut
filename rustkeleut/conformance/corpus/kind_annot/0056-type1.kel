@@ -1,0 +1,1 @@
+let f[A: Type](x: A): A = x

@@ -1,3 +1,0 @@
-type class C[T] {
-  val m[X]: (T, X[X]) => Int32
-}

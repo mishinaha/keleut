@@ -1,0 +1,2 @@
+newtype J = MkJ(() => Unit @ Wr[{}])
+type Wr[E]: EffectRow = {Print extends E}

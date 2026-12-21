@@ -1,0 +1,1 @@
+let f(x: Option[_]): Int32 = 1

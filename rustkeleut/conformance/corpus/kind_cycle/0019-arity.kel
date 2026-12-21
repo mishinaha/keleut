@@ -1,0 +1,1 @@
+let f[F[_]](x: F[Int32, Int32]): Int32 = 0

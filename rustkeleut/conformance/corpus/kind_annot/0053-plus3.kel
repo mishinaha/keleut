@@ -1,0 +1,1 @@
+type class C[A] { val m[h: Region + Eq]: (A, Ref[h, Int32]) => Int32 }

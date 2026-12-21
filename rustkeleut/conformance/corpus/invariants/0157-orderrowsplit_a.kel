@@ -1,0 +1,10 @@
+let idf[T](x: T): T = x
+let same[T](a: T, b: T): T = a
+let tie[R, E](r: {extends R}, f: () => Unit @ E): {extends R} = r
+let mk(): () => Unit @ {} = fn() => ()
+let p = idf(fn() => ())
+let q = idf(fn() => ())
+let s1() = same(p, q)
+let s2() = same(Some(mk()), Some(p))
+let t() = { let a = tie({x = 2147483647}, q); let b = tie({x = 1i64}, q); a.x + 1 }
+echoln(show(t()))

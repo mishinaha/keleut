@@ -1,0 +1,1 @@
+let tie[E](r: {extends E}, f: () => Unit @ E): {extends E} = r

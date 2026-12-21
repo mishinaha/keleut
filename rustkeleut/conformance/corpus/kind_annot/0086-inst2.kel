@@ -1,0 +1,6 @@
+newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
+type class Sz[A] { val sz: (A) => Int32 }
+type instance [E] Sz[Cb[_]] {
+  let sz(c) = { let d: Cb[E] = c; 1 }
+}
+echoln(show(sz(Cb(fn() => ()))))

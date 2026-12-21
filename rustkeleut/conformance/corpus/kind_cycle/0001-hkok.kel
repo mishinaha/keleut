@@ -1,0 +1,11 @@
+newtype Pair[A, B] = MkPair(A, B)
+let f[F[_], A](x: F[A]): F[A] = x
+let g[G[_, _], A, B](x: G[A, B]): G[A, B] = x
+newtype H[F[_]] = MkH(F[Int32])
+type instance [F[_]] Show[H[_]] { let show(x) = "h" }
+type class Fu[F[_]] { val mp[A, B]: (F[A], (A) => B) => F[B] }
+type instance Fu[Option[_]] { let mp(x, f) = x match { case Some(a) => Some(f(a)) case None => None } }
+echoln(show(f(Some(1))))
+echoln(show(g(MkPair(2, "b")) match { case MkPair(n, _) => n }))
+echoln(show(MkH(Some(3))))
+echoln(show(mp(Some(4), fn(n) => n + 1)))

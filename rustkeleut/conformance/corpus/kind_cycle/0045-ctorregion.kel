@@ -1,0 +1,3 @@
+newtype Box[h: Region] = Box(Ref[h, Int32])
+let f[F[_]](x: F[Int32]): Int32 = 0
+let g[h: Region](b: Box[h]): Int32 = f(b)

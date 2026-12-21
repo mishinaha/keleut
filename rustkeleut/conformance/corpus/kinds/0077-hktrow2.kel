@@ -1,2 +1,0 @@
-newtype Callback[E] = Callback(() => Unit @ E)
-newtype Holder[F, E] = Holder(Callback[F[E]])

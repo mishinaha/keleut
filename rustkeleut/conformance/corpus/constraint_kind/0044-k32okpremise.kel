@@ -1,0 +1,3 @@
+newtype W[E: EffectRow] = W(() => Int32 @ E)
+type instance [E] Show[W[_]] { let show(x) = "w" }
+echoln(show(W(fn() => 1)))

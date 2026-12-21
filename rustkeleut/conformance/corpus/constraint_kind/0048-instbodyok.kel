@@ -1,0 +1,24 @@
+newtype W[E: EffectRow] = W(() => Int32 @ E)
+type instance [E] Show[W[_]] {
+  let show(x) = {
+    let g: () => Int32 @ E = x match { case W(f) => f }
+    "w"
+  }
+}
+newtype Rec[R: Row] = Rec({a: Int32 extends R})
+type instance [R] Show[Rec[_]] {
+  let show(x) = {
+    let r: {a: Int32 extends R} = x match { case Rec(r) => r }
+    show(r.a)
+  }
+}
+newtype Cell[h: Region] = Cell(Ref[h, Int32])
+type instance [h] Show[Cell[_]] {
+  let show(x) = {
+    let r: Ref[h, Int32] = x match { case Cell(r) => r }
+    "cell"
+  }
+}
+echoln(show(W(fn() => 1)))
+echoln(show(Rec({a = 1, b = "x"})))
+echoln(run h { show(Cell(Ref.new(1))) })

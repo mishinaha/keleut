@@ -1,0 +1,3 @@
+extern "C" let c_call[E: EffectRow](g: () => Unit @ E): Unit @ E
+extern "C" let c_getx[R: Row](p: {x: Int32 extends R}): Int32
+extern "C" let c_read[h: Region](r: Ref[h, Int32]): Int32 @ Heap[h]

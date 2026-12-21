@@ -1,0 +1,2 @@
+newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
+let c: Cb[{}] = Cb(fn() => println("x"))

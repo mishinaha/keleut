@@ -1,0 +1,2 @@
+let tie[E, Q](r: {extends Q}, f: () => Unit @ E): {extends Q} = r
+echoln(show(tie({x = 1}, fn() => ()).x))

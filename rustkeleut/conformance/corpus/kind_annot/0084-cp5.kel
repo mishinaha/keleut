@@ -1,0 +1,1 @@
+type class C[E] { val m: (Int32) => Int32 @ E }

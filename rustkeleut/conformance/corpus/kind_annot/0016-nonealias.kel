@@ -1,0 +1,2 @@
+type Same[E] = E
+let f[E](g: () => Unit @ Same[E]): Unit @ E = g()

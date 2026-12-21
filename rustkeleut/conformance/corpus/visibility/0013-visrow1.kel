@@ -1,4 +1,4 @@
-newtype Cb[E] = Cb(() => Unit @ E)
+newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
 module M {
   pub type W: EffectRow = {Print}
   type V: EffectRow = W

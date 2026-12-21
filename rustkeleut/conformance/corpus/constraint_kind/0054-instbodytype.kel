@@ -1,0 +1,5 @@
+newtype W[E: EffectRow] = W(() => Int32 @ E)
+type instance [E] Show[W[_]] {
+  let show(x) = { let y: Option[E] = None; "w" }
+}
+echoln("ok")

@@ -1,3 +1,0 @@
-let get[h](r: Ref[h, Int32]): Int32 @ Heap[h] = Ref.get(r)
-let g(x: () => Unit @ Heap[Int32]): Int32 = 1
-echoln(show(run h { get(Ref.new(3)) }))

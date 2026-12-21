@@ -1,0 +1,1 @@
+newtype Bad[h: Region] = Bad(h)

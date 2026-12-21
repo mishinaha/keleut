@@ -1,0 +1,2 @@
+type Id[A]: Type = A
+let f[E](g: () => Unit @ Id[E]): Unit = ()

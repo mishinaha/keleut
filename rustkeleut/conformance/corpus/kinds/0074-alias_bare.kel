@@ -1,0 +1,5 @@
+type Unit = {}
+effect Print = { print: (String) => Unit }
+newtype Callback[E: EffectRow] = Callback(() => Unit @ E)
+type Cb[E] = Callback[E]
+let f[E](c: Cb[E]): Cb[E] = c

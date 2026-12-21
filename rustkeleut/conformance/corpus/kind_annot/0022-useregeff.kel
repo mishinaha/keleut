@@ -1,0 +1,1 @@
+type Bad[h: Region] = () => Unit @ h

@@ -1,0 +1,2 @@
+newtype H[F[_]] = MkH(F[Int32])
+let g(x: H[Option]): Int32 = 0

@@ -1,0 +1,3 @@
+let call[E](g: () => Unit @ E): Unit @ E = g()
+let getx[R](p: {x: Int32 extends R}): Int32 = p.x
+let read[h](r: Ref[h, Int32]): Int32 @ Heap[h] = Ref.get(r)

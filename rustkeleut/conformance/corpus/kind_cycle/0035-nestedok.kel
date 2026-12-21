@@ -1,0 +1,3 @@
+newtype N[X[_], Y[_]] = MkN(X[Y[Int32]])
+let f[F[_], G[_], A](x: F[G[A]]): F[G[A]] = x
+echoln(show(MkN(Some(Some(1))) match { case MkN(o) => f(o) }))

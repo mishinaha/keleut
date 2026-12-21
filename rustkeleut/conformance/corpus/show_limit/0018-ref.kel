@@ -1,4 +1,4 @@
-newtype Node[h] = End | Link(Ref[h, Node[h]])
+newtype Node[h: Region] = End | Link(Ref[h, Node[h]])
 let go(): Int32 = run h {
   finally_(fn() => echoln("cleanup"), fn() => {
     let a = Ref.new(End)

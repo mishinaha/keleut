@@ -1,3 +1,0 @@
-type O[R] = #A | R
-let f[R](x: #B | O[R]): Int32 = 1
-echoln(show(f(#A)))

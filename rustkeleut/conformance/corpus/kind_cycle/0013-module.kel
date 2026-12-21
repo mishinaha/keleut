@@ -1,0 +1,3 @@
+module M {
+  pub newtype N[F] = MkN(F[Int32])
+}

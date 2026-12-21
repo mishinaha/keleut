@@ -1,0 +1,1 @@
+let tie[E](f: () => Unit @ E, v: #A | E): Int32 = 1

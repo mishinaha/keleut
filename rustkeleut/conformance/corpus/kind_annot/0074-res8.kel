@@ -1,0 +1,2 @@
+type Out: EffectRow = {Console}
+type Q = Out

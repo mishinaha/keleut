@@ -1,0 +1,2 @@
+type V[R: Row]: Row = R
+let f(x: Int32): Int32 @ V[{}] = x

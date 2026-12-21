@@ -1,0 +1,1 @@
+newtype Bad[E: EffectRow] = Bad({x: Int32 extends E})

@@ -1,0 +1,7 @@
+type Id[A: EffectRow]: EffectRow = A
+newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
+newtype N0[X: EffectRow] = MkN0(Cb[Id[X]])
+type W[E: EffectRow]: EffectRow = {Console extends E}
+type P: EffectRow = {Console}
+let f(x: () => Unit @ {Print, Id[P]}): Int32 = 1
+echoln(show(f(fn() => ())))

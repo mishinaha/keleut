@@ -1,0 +1,2 @@
+type E: Row = {}
+let f(x: E): Int32 = 1

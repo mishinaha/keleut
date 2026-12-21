@@ -1,0 +1,7 @@
+newtype Tag[E: EffectRow] = Tag
+type class Reader[A] {
+  val readTag[E]: (() => A @ E, {b: Tag[E], a: Tag[{}]}) => A
+}
+type Out: EffectRow = {Console}
+effect Test = { op: ({b: Tag[Out], a: Tag[{}]}) => Unit }
+echoln("ok")

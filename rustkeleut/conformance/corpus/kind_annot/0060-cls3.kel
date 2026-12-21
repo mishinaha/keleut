@@ -1,0 +1,1 @@
+type class Region[F[_]] { val m[A]: (F[A]) => Int32 }

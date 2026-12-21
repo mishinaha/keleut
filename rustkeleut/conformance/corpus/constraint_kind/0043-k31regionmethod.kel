@@ -1,0 +1,2 @@
+type class C[A] { val c[h: Show]: (A, Ref[h, Int32]) => Int32 @ {Heap[h]} }
+echoln("ok")

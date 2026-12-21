@@ -1,0 +1,1 @@
+let g(x: () => Unit @ {Heap[{}]}): Int32 = 1

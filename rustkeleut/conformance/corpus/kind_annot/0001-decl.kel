@@ -1,0 +1,17 @@
+newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
+newtype Rec[R: Row] = Rec({x: Int32 extends R})
+newtype Cell[h: Region] = Cell(Ref[h, Int32])
+type Fn[E: EffectRow] = () => Unit @ E
+type Ext[R: Row] = {x: Int32 extends R}
+type Slot[h: Region] = Ref[h, Int32]
+type Same[E: EffectRow]: EffectRow = E
+type Tail[R: Row]: Row = R
+let call[E](c: Cb[Same[E]]): Unit @ E = c match { case Cb(g) => g() }
+let wrap[E](g: Fn[E]): Cb[E] = Cb(g)
+let getx[S](r: Rec[Tail[S]]): Int32 = r match { case Rec(p) => p.x }
+let px[S](p: Ext[S]): Int32 = p.x
+let read[h](c: Cell[h]): Int32 @ Heap[h] = c match { case Cell(r) => Ref.get(r) }
+let bump[h](s: Slot[h]): Unit @ Heap[h] = Ref.set(s, Ref.get(s) + 1)
+call(wrap(fn() => echoln("cb")))
+echoln(show(getx(Rec({x = 1, y = 2})) + px({x = 10, z = "z"})))
+echoln(show(run h { let r = Ref.new(3); bump(r); read(Cell(r)) }))

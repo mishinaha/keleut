@@ -1,0 +1,4 @@
+type Id[A]: Type = A
+type Id2[A] = A
+let f(x: Id[Int32]): Id2[Int32] = x
+echoln(show(f(1)))

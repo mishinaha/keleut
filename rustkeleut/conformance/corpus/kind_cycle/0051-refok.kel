@@ -1,0 +1,5 @@
+type class Sz[F[_]] { val sz[A]: (F[A]) => Int32 }
+type instance [h] Sz[Ref[_, _]] { let sz(r) = 1 }
+let f[F[_]](x: F[Int32]): Int32 = 2
+let n: Int32 = run h { sz(Ref.new(7)) + f(Ref.new(8)) }
+echoln(show(n))

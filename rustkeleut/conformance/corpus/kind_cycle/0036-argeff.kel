@@ -1,0 +1,1 @@
+let f[F[_], E: EffectRow](p: F[E], g: () => Unit @ E): Unit = ()

@@ -1,0 +1,2 @@
+let get[h](r: Ref[h, Int32]): Int32 @ Heap[h] = Ref.get(r)
+echoln(show(run h { get(Ref.new(3)) }))

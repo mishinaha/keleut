@@ -1,0 +1,9 @@
+newtype N = MkN(Int32)
+let id[A](x: A): A = x
+let fe[R, E](r: #A(N) | R, g: () => Unit @ E): () => Unit @ E = g
+let pure_(): Unit @ {} = ()
+let k = {
+  let v = id(#A(MkN(1)))
+  let s = v == v
+  fe(v, pure_)
+}

@@ -1,4 +1,4 @@
-newtype Callback[E] = Callback(() => Unit @ E)
+newtype Callback[E: EffectRow] = Callback(() => Unit @ E)
 let run_cb[E](c: Callback[E]): Unit @ E = c match { case Callback(f) => f() }
 let println(message: String): Unit @ Print = perform print(message)
 let main(): Unit @ Console = {

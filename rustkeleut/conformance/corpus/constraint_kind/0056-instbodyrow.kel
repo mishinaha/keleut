@@ -1,0 +1,5 @@
+newtype Rec[R: Row] = Rec({a: Int32 extends R})
+type instance [R] Show[Rec[_]] {
+  let show(x) = { let g: Option[() => Int32 @ R] = None; "rec" }
+}
+echoln("ok")

@@ -1,0 +1,2 @@
+type Ph[E: EffectRow] = Int32
+type class P[A] { val pp[E: Show]: (A, Ph[E]) => String }

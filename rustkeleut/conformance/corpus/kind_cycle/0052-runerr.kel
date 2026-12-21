@@ -1,0 +1,3 @@
+echoln("before")
+newtype N[F] = MkN(F[Int32])
+echoln("after")

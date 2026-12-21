@@ -1,0 +1,4 @@
+let id[Row](x: Row): Row = x
+let const_[EffectRow, Region](x: EffectRow, y: Region): EffectRow = x
+newtype Wrap[Row] = Wrap(Row)
+echoln(show(id(1) + const_(2, "s")))

@@ -1,0 +1,5 @@
+let eq[A](x: A, y: A): Unit = ()
+let f(): Unit = {
+  let k = fn(z) => { run h { let t = Ref.new(0); eq(z, t); () } }
+  ()
+}

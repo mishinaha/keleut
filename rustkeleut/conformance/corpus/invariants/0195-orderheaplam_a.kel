@@ -1,0 +1,12 @@
+let same[T](a: T, b: T): T = a
+let tie[H](x: H, f: () => Unit @ Heap[Option[H]]): H = x
+let mk(): () => Unit @ {} = fn() => ()
+let t() = {
+  let h = fn(p, q) => {
+    same(p, q)
+    same(Some(mk()), Some(p))
+    let a = tie(2147483647, q); let b = tie(1i64, q); a + 1
+  }
+  h(fn() => (), fn() => ())
+}
+echoln(show(t()))

@@ -1,0 +1,1 @@
+let f[F[_], E](p: F[E], g: () => Unit @ E): Unit = ()

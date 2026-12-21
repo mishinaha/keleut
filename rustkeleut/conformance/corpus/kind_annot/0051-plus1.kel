@@ -1,0 +1,1 @@
+newtype Cb[E: EffectRow + Show] = Cb(() => Unit @ E)

@@ -1,0 +1,1 @@
+let f[h: Region](x: h): Int32 = 1

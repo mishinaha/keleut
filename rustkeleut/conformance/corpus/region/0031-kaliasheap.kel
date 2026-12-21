@@ -1,0 +1,2 @@
+type Id[A] = A
+let f[h](r: Ref[h, Int32]): Int32 @ Heap[Id[h]] = Ref.get(r)

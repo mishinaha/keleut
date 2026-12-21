@@ -1,0 +1,2 @@
+type Ph[E: EffectRow] = Int32
+let f[E: Show](x: Ph[E]): Int32 = x

@@ -1,0 +1,4 @@
+type E: Row = {}
+type Closed = {x: Int32 extends E}
+let f(p: Closed): Int32 = p.x
+echoln(show(f({x = 1})))

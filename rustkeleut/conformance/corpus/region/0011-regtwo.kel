@@ -1,0 +1,7 @@
+let cp[r, s](x: Ref[r, Int32], y: Ref[s, Int32]): Unit @ {Heap[s], Heap[r]} = Ref.set(y, Ref.get(y) + 1)
+let use(): Int32 = run a {
+  let p = Ref.new(1)
+  let n = run b { let q = Ref.new(2); cp(p, q); Ref.get(q) }
+  Ref.get(p) + n
+}
+echoln(show(use()))

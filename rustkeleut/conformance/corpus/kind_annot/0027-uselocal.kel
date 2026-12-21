@@ -1,0 +1,4 @@
+let outer(): Int32 = {
+  let f[E: EffectRow](x: E): Int32 = 1
+  1
+}

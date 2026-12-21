@@ -1,0 +1,3 @@
+type O: EffectRow = {}
+newtype Rec[R: Row] = MkRec({a: Int32 extends R})
+let f(x: Rec[O]): Int32 = 1

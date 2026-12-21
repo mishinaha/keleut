@@ -1,0 +1,2 @@
+type E: Row = {}
+let g(x: Int32): Int32 @ E = x

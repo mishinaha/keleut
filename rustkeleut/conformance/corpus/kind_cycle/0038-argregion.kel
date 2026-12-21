@@ -1,0 +1,1 @@
+let f[F[_], h: Region](x: F[h], r: Ref[h, Int32]): Unit = ()

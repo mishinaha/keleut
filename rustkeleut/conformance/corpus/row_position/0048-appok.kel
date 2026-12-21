@@ -1,0 +1,4 @@
+type V[R: Row]: Row = R
+type A3: Row = V[{}]
+let f(x: {a: Int32 extends A3}): Int32 = x.a
+echoln(show(f({a = 1})))

@@ -1,0 +1,9 @@
+type RA[R: Row]: Row = R
+module M {
+  type RA[R: Row]: Row = R
+  type RB[R: Row]: Row = RA[R]
+}
+module M2 {
+  newtype RA[A] = MkRA(A)
+  type RB[R: Row]: Row = RA[R]
+}

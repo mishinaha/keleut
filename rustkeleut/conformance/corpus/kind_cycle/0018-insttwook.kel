@@ -1,0 +1,5 @@
+newtype Pr[A, B] = Pr(A, B)
+newtype W[F[_, _]] = W(F[Int32, Int32])
+type class Sz[A] { val sz: (A) => Int32 }
+type instance [G[_, _]] Sz[W[_]] { let sz(c) = 2 }
+echoln(show(sz(W(Pr(1, 2)))))

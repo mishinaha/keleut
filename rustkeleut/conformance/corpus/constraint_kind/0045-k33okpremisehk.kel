@@ -1,0 +1,4 @@
+type class Fu[F[_]] { val mp[A, B]: (F[A], (A) => B) => F[B] }
+newtype H[F[_]] = MkH(F[Int32])
+type instance [F[_]: Fu] Show[H[_]] { let show(x) = "w" }
+echoln("ok")

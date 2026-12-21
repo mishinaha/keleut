@@ -1,0 +1,2 @@
+newtype P[E] = P(Int32)
+let f(p: P[{Console}]): Int32 = 1

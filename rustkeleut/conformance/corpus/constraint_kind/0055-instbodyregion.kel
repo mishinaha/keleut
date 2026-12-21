@@ -1,0 +1,5 @@
+newtype Cell[h: Region] = Cell(Ref[h, Int32])
+type instance [h] Show[Cell[_]] {
+  let show(x) = { let y: Option[h] = None; "cell" }
+}
+echoln("ok")

@@ -1,0 +1,5 @@
+type Id[A] = A
+type Id2[A] = Id[A]
+newtype Callback[E: EffectRow] = Callback(() => Unit @ E)
+newtype N2[X: EffectRow] = MkN2(Callback[Id2[X]])
+let f2(n: N2[{Print}]): Int32 = 0

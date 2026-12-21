@@ -1,0 +1,1 @@
+type Open[R] = #A | R

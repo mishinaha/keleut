@@ -1,0 +1,2 @@
+newtype Tag[A] = MkTag
+let tie[H](x: H, f: () => Unit @ Heap[Tag[H]]): H = x

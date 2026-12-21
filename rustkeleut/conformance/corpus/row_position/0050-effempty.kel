@@ -1,0 +1,5 @@
+type O: EffectRow = {}
+type O2: EffectRow = O
+newtype Cb[X: EffectRow] = MkCb(() => Int32 @ X)
+let f(c: Cb[O]): Int32 @ O2 = c match { case MkCb(g) => g() }
+echoln(show(f(MkCb(fn() => 3))))

@@ -1,4 +1,0 @@
-type class Fu[F[_]] { val mp[A, B]: (F[A], (A) => B) => F[B] }
-let f[F: Fu, A](x: F[A]): F[A] = x
-let g[F[_]: Fu, A](x: F[A]): F[A] = x
-echoln("ok")

@@ -1,0 +1,2 @@
+newtype Callback[E: EffectRow] = Callback(() => Unit @ E)
+newtype Holder[F[_], E] = Holder(Callback[F[E]])

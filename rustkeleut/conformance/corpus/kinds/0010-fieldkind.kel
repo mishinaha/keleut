@@ -1,0 +1,2 @@
+type Unit = {}
+newtype Bad[E: EffectRow] = Bad(() => Unit @ E, E)

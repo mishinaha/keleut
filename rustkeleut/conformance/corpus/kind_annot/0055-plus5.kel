@@ -1,0 +1,1 @@
+type T[R: Row + Region] = {x: Int32 extends R}

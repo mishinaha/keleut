@@ -1,0 +1,8 @@
+newtype Wrap[F[_], A] = Wrap(F[A], A)
+type instance [F[_], A] Show[Wrap[_, _]] {
+  let show(x) = {
+    let pp[T](v: F[T]): String = "wrapped"
+    x match { case Wrap(v, _) => pp(v) }
+  }
+}
+echoln(show(Wrap(Some(1), 2)))

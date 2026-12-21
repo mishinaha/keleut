@@ -1,0 +1,6 @@
+newtype B[F[_], G] = MkB(F[G])
+newtype Pair[A, B] = MkPair(A, B)
+let f[X[_]](b: B[X, Int32]): Int32 = 1
+let g[G[_, _], A](b: B[G[A], Int32]): Int32 = 2
+echoln(show(f(MkB(Some(1)))))
+echoln(show(g(MkB(MkPair("a", 1)))))

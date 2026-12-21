@@ -1,9 +1,0 @@
-type O: EffectRow = {Console}
-let f(x: Int32): Int32 @ {Print extends O} = x
-type Open[R] = #A | R
-let g(x: Open[{}]): Int32 = x match { case #A => 1 }
-let h[O](x: {a: Int32 extends O}, y: #A | O): Int32 = x.a
-type Id[A] = A
-type V[R] = #A | Id[R]
-let i(x: V[{}]): Int32 = x match { case #A => 2 }
-echoln(show(g(#A) + h({a = 3, b = 4}, #A) + i(#A)))

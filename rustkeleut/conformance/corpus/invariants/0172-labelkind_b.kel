@@ -1,0 +1,5 @@
+newtype Tag[E: EffectRow] = Tag
+type Test[E: EffectRow] = {b: () => Tag[E] @ E, a: Tag[{Console}]}
+let t: Test[{Console}] = {a = Tag, b = fn() => { echoln("b"); Tag }}
+t.b()
+echoln("ok")

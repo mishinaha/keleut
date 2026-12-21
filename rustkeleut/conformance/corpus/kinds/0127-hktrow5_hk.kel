@@ -1,0 +1,2 @@
+newtype Callback[E: EffectRow] = Callback(() => Unit @ E)
+type Cb[F[_], E] = Callback[F[E]]

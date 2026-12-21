@@ -1,1 +1,1 @@
-newtype Bx[R] = Bx(() => Unit @ R, () => Unit @ Heap[R])
+newtype Bx[R: EffectRow] = Bx(() => Unit @ R, () => Unit @ Heap[R])

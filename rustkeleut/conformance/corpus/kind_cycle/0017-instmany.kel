@@ -1,0 +1,3 @@
+newtype W[F[_]] = W(F[Int32])
+type class Sz[A] { val sz: (A) => Int32 }
+type instance [G[_, _]] Sz[W[_]] { let sz(c) = 1 }

@@ -1,0 +1,1 @@
+type Rd[h] = () => Int32 @ Heap[h]

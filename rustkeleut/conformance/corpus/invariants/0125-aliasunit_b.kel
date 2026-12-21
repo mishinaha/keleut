@@ -1,3 +1,0 @@
-newtype Callback[E] = Callback(() => Int32 @ E)
-let c: Callback[Unit] = Callback(fn() => 1)
-echoln(c match { case Callback(g) => show(g()) })

@@ -1,0 +1,3 @@
+newtype Rec[R: Row] = Rec({a: Int32 extends R})
+type instance [R: Eq] Show[Rec[_]] { let show(x) = "rec" }
+echoln("ok")

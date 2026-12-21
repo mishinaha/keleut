@@ -1,0 +1,4 @@
+newtype Tag[E] = Tag
+type Out: EffectRow = {Console}
+effect Test = { op: ({b: Tag[Out], a: Tag[{}]}) => Unit }
+echoln("ok")

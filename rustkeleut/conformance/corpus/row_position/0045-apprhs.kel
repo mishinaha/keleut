@@ -1,0 +1,2 @@
+type V[R: Row]: Row = R
+type Bad: EffectRow = V[{}]

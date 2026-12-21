@@ -1,0 +1,4 @@
+let outer(): Int32 = {
+  let f[F[_]: Region](x: F[Int32]): Int32 = 1
+  1
+}

@@ -1,0 +1,3 @@
+newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
+newtype Rec[R: Row] = Rec({x: Int32 extends R})
+let f[X](c: Cb[X], r: Rec[X]): Int32 = 1

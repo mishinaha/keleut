@@ -1,0 +1,2 @@
+newtype P[A] = MkP(A)
+type instance [F[_]] Show[P[_]] { let show(x) = "p" }

@@ -1,0 +1,2 @@
+newtype P[E: EffectRow] = P(Int32)
+let g(p: P[Int32]): Int32 = 1

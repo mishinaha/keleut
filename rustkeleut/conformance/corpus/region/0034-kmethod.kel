@@ -1,0 +1,9 @@
+type class Peek[A] {
+  val peek[h]: (Ref[h, A]) => A @ Heap[h]
+  val poke[h: Region]: (Ref[h, A], A) => Unit @ Heap[h]
+}
+type instance Peek[Int32] {
+  let peek(r) = Ref.get(r) + 1
+  let poke(r, x) = Ref.set(r, x * 2)
+}
+echoln(show(run h { let r = Ref.new(3); poke(r, 5); peek(r) }))

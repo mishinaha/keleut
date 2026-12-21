@@ -1,0 +1,2 @@
+type Unit = {}
+let f[F[_], E: EffectRow](x: F[E], g: () => Unit @ E): Int32 = 0

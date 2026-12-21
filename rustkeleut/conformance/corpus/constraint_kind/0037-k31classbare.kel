@@ -1,0 +1,2 @@
+type class C[h] { val c: () => Int32 @ {Heap[h]} }
+echoln("ok")

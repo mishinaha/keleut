@@ -1,5 +1,5 @@
 type W: EffectRow = {Console}
-type V[E]: EffectRow = {Print extends E}
+type V[E: EffectRow]: EffectRow = {Print extends E}
 module N {
   pub newtype V[A] = MkV(A)
   type W = Int32

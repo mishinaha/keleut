@@ -1,4 +1,4 @@
-newtype Node[h] = End | Link({next: MutableArray[h, Node[h]], tag: #A(Node[h]) | #B})
+newtype Node[h: Region] = End | Link({next: MutableArray[h, Node[h]], tag: #A(Node[h]) | #B})
 let go(): Int32 = run h {
   finally_(fn() => echoln("cleanup"), fn() => {
     let a = MutableArray.new(1, End)

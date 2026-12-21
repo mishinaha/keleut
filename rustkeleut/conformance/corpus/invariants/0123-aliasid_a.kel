@@ -1,0 +1,5 @@
+newtype Callback[E: EffectRow] = Callback(() => Int32 @ E)
+type Id[A: EffectRow]: EffectRow = A
+newtype N[X: EffectRow] = MkN(Callback[Id[X]])
+let f[E](g: () => Int32 @ Id[E]): Int32 @ E = g()
+echoln(show(f(fn() => 1)))

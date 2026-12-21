@@ -1,0 +1,4 @@
+let f[R](x: #A | R, y: {a: Int32 extends R}): Int32 = y.a
+newtype Both[R: Row] = Both(#A | R, {a: Int32 extends R})
+let g[R](b: Both[R]): Int32 = b match { case Both(_, r) => r.a }
+echoln(show(f(#A, {a = 1}) + g(Both(#A, {a = 2}))))

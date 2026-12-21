@@ -1,0 +1,1 @@
+let f[F[_], R: Row](x: F[R], y: {a: Int32 extends R}): Unit = ()

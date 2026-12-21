@@ -1,0 +1,2 @@
+type Id[A] = A
+let f[h](r: Ref[Id[h], Int32]): Int32 = 0

@@ -1,3 +1,0 @@
-let g(u: Int32): Int32 @ {} = h(u)
-let f[X](x: X[X]): Int32 @ {} = 0
-let h(u: Int32): Int32 @ {} = u

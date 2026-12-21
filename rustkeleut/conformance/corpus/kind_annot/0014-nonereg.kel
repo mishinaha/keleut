@@ -1,0 +1,1 @@
+newtype Cell[h] = Cell(Ref[h, Int32])

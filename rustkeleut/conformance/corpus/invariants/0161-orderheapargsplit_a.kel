@@ -1,0 +1,11 @@
+let idf[T](x: T): T = x
+let same[T](a: T, b: T): T = a
+newtype Tag[A] = MkTag
+let tie[H, K](x: H, t: Tag[H], f: () => Unit @ Heap[K]): H = x
+let mk(): () => Unit @ {} = fn() => ()
+let p = idf(fn() => ())
+let q = idf(fn() => ())
+let s1() = same(p, q)
+let s2() = same(Some(mk()), Some(p))
+let t() = { let a = tie(2147483647, MkTag, q); let b = tie(1i64, MkTag, q); a + 1 }
+echoln(show(t()))

@@ -1,0 +1,2 @@
+type class Sz[F[_, _]] { val sz[A, B]: (F[A, B]) => Int32 }
+type instance Sz[Ref[_, _]] { let sz(r) = 2 }

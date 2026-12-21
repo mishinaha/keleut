@@ -1,0 +1,1 @@
+newtype Ext[R] = Ext({a: Int32 extends R})

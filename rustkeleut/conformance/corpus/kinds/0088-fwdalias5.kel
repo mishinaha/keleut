@@ -1,0 +1,4 @@
+effect Log = { log: (String) => Unit }
+newtype H = MkH(Cb[{}])
+type Cb[E: EffectRow] = B[E]
+newtype B[E: EffectRow] = MkB((() => Unit @ E, () => Unit @ {Log}))
