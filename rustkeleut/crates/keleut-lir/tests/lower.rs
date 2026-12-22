@@ -203,6 +203,114 @@ fn 形の分かるレコードは位置で読む() {
     );
 }
 
+/// 式 `rec` から `_item` を `n` 個取り除いて `_item` を選択する KIR の式を返す。タプルの `t._N` と同じ形である。
+fn item(rec: &str, n: usize) -> String {
+    format!(
+        "(rec_select _item {}{rec}{})",
+        "(rec_restrict _item ".repeat(n),
+        ")".repeat(n)
+    )
+}
+
+/// 要素が `0`、`1`、…の幅 `w` のタプルを作る KIR の式を返す。
+fn tuple(w: usize) -> String {
+    let mut s = String::new();
+    for i in 0..w {
+        s += &format!("(rec_extend _item (lit i32 {i}) ");
+    }
+    s += "(rec_empty)";
+    s += &")".repeat(w);
+    s
+}
+
+/// `any` の引数を 1 つ取り、`body` を返す関数 `main/f` だけのプログラムを LIR に変換する。
+/// `locals` は、引数の後ろに置くスロットの並びである。
+fn lower_unary_with(locals: &str, body: &str) -> Program {
+    lower(
+        &format!(
+            "(global \"main/f\" fn \"main/f\")\n\
+             (fn \"main/f\" lambda yield (params any) (locals{locals}) (dicts 0) (caps) (result any) {body})"
+        ),
+        "(def_fns \"main/f\")",
+    )
+}
+
+fn lower_unary(body: &str) -> Program {
+    lower_unary_with("", body)
+}
+
+/// 関数 `main/f` の `rec_new`、`rec_restrict`、`rec_field` の個数を、この順に返す。
+fn record_ops(p: &Program) -> [usize; 3] {
+    let f = func(p, "main/f");
+    [
+        count(f, |i| matches!(i, Inst::RecNew { .. })),
+        count(f, |i| matches!(i, Inst::RecRestrict { .. })),
+        count(f, |i| matches!(i, Inst::RecField { .. })),
+    ]
+}
+
+/// 関数 `main/f` の `rec_field` の、ラベルの綴りと `nth` を順に返す。
+fn fields_read(p: &Program) -> Vec<(&str, u32)> {
+    insts(func(p, "main/f"))
+        .into_iter()
+        .filter_map(|i| match i {
+            Inst::RecField { label, nth, .. } => Some((p.labels[label.index()].as_str(), *nth)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn 除去の連鎖の選択は元のレコードから_n_番目を読む() {
+    // シェイプの分からないレコード(引数)では、除去の個数によらず `rec_field` 1 個になる。
+    for n in [0, 1, 2, 63, 64, 65, 99, 199] {
+        let p = lower_unary(&item("(local 0)", n));
+        assert_eq!(record_ops(&p), [0, 0, 1], "n = {n}");
+        assert_eq!(fields_read(&p), [("_item", n as u32)]);
+    }
+    // 選択するラベルと違うラベルの除去は数えない。
+    let p =
+        lower_unary("(rec_select x (rec_restrict y (rec_restrict x (rec_restrict z (local 0)))))");
+    assert_eq!(record_ops(&p), [0, 0, 1]);
+    assert_eq!(fields_read(&p), [("x", 1)]);
+    // 読み飛ばすラベルにも、除去を 1 つずつ変換するときと同じ順に番号が付く。
+    let at = |s: &str| p.labels.iter().position(|l| l == s).unwrap();
+    assert!(at("z") < at("x") && at("x") < at("y"));
+}
+
+#[test]
+fn 除去の連鎖の選択は形の分かるレコードではレジスタを返す() {
+    for w in [1, 3, 64] {
+        for n in [0, w / 2, w - 1] {
+            let p = lower_unary(&item(&tuple(w), n));
+            assert_eq!(record_ops(&p), [1, 0, 0], "w = {w}, n = {n}");
+        }
+    }
+    // レイアウトを記録しない幅では、実行時にシェイプを調べる。
+    let p = lower_unary(&item(&tuple(65), 64));
+    assert_eq!(record_ops(&p), [1, 0, 1]);
+    assert_eq!(fields_read(&p), [("_item", 64)]);
+    // 足りないラベルを読む KIR では、除去の個数を渡した `rec_field` に任せる。
+    let p = lower_unary(&item(&tuple(3), 3));
+    assert_eq!(record_ops(&p), [1, 0, 1]);
+    assert_eq!(fields_read(&p), [("_item", 3)]);
+}
+
+#[test]
+fn 除去の連鎖の選択は元の式を_1_回だけ評価する() {
+    let p = lower_unary(&item("(call ntail yield (global \"main/f\") (local 0))", 5));
+    let f = func(&p, "main/f");
+    assert_eq!(count(f, |i| matches!(i, Inst::CallDirect { .. })), 1);
+    assert_eq!(record_ops(&p), [0, 0, 1]);
+    // `let` で束縛した途中のレコードは、連鎖に含めない。
+    let p = lower_unary_with(
+        " any",
+        "(let 1 (rec_restrict x (local 0)) (rec_select x (rec_restrict x (local 1))))",
+    );
+    assert_eq!(record_ops(&p), [0, 1, 1]);
+    assert_eq!(fields_read(&p), [("x", 1)]);
+}
+
 fn ex_handle(prune: bool) -> Program {
     let src = std::fs::read(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../kir/tests/fixtures/ex_handle.kir"),

@@ -123,21 +123,41 @@ impl Low<'_, '_> {
 
     /// `rec_select`(フィールドの選択)を変換する。
     /// 同じラベルが複数あれば、最も外側のフィールドを読む。
+    ///
+    /// 選択の対象が `rec_restrict` の連鎖なら、除去したレコードを作らずに、連鎖の元のレコードから直接読む。
+    /// 選択するラベルと同じラベルの除去が `n` 個あれば、結果は元のレコードの外側から `n` 番目(0 始まり)のフィールドである。
+    /// 違うラベルの除去は、選択の結果に影響しない。
+    /// タプルの要素の選択 `t._N` は `N` 個の除去と 1 個の選択になるので、この変換で命令が 1 個以下になる。
     pub(crate) fn rec_select(&mut self, label: &str, record: ExpId) -> Option<V> {
-        let r = self.exp(record, false)?;
+        let k = self.p.k;
+        // 除去するラベルを、外側から順に集める。
+        let mut removed: Vec<&str> = Vec::new();
+        let mut cur = record;
+        while let Some(Exp::RecRestrict { label, record }) = k.nodes.exp(cur) {
+            removed.push(label);
+            cur = *record;
+        }
+        let r = self.exp(cur, false)?;
         let rec = self.boxed(r);
+        // 読み飛ばす除去のラベルも、内側から順に番号を付ける。
+        // フィールドを並べる順序はラベルの番号で決まるので、番号の付く順序を、除去を 1 つずつ変換するときと同じにする。
+        let removed: Vec<LabelId> = removed.iter().rev().map(|l| self.p.label(l)).collect();
         let l = self.p.label(label);
+        let nth = removed.iter().filter(|&&x| x == l).count();
+        // シェイプの分かるレコードでは、同じラベルのフィールドがレイアウトの中で連続して並ぶ。
         if let Some(layout) = self.known.get(&rec)
             && let Some(at) = find_outer(layout, l)
+            && let Some(&(x, field)) = layout.get(at + nth)
+            && x == l
         {
-            return Some(V::any(layout[at].1));
+            return Some(V::any(field));
         }
         let dst = self.b.reg(Rep::Any);
         self.b.emit(Inst::RecField {
             dst,
             rec,
             label: l,
-            nth: 0,
+            nth: nth as u32,
         });
         Some(V::any(dst))
     }

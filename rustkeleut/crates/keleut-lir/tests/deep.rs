@@ -87,6 +87,16 @@ pub fn chain(n: usize, kind: &str) -> String {
             body += "(rec_empty)";
             body += &")".repeat(2 * m);
         }
+        // 選択で終わる除去の連鎖。
+        // 元のレコードの同じラベルのフィールドは除去の個数より 1 つ多いので、最も内側のフィールドを読む。
+        "rec_select" => {
+            let m = n / 2 - 4;
+            body += "(rec_select a ";
+            body += &"(rec_restrict a ".repeat(m);
+            body += &"(rec_extend a (lit i64 1) ".repeat(m + 1);
+            body += "(rec_empty)";
+            body += &")".repeat(2 * m + 2);
+        }
         // `let` で束縛したレコードを、別のラベルで拡張し続ける連鎖。
         "rec_let" => {
             let m = n / 2 - 4;
@@ -324,6 +334,7 @@ deep! {
     深さ_n_nest_のレコードの拡張の鎖: "rec_extend",
     深さ_n_nest_のレコードの更新の鎖: "rec_update",
     深さ_n_nest_のレコードの制限の鎖: "rec_restrict",
+    深さ_n_nest_の選択で終わるレコードの制限の鎖: "rec_select",
     深さ_n_nest_の_let_で束ねたレコードの拡張の鎖: "rec_let",
     深さ_n_nest_のガードの鎖: "guard",
     深さ_n_nest_の引数の中の呼び出しの鎖: "args",
@@ -350,6 +361,7 @@ fn 浅い鎖の再開点と安全点は素朴な生存解析と一致する() {
         "rec_extend",
         "rec_update",
         "rec_restrict",
+        "rec_select",
         "rec_let",
         "guard",
         "args",
