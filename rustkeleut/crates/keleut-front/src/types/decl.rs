@@ -62,6 +62,7 @@ fn check_dup_fields(n: &Newtype) -> R<()> {
 /// 局所の束縛のリストは `elab_exp` が調べる。
 /// クラスパラメータと `effect` の型パラメータのリストは調べない。
 /// 2 個以上のクラスパラメータと、`effect` の型パラメータは、重複がなくてもパス 1b が拒否するからである。
+/// クラスパラメータが 1 個でないクラスは、メソッドのリストも調べず、パス 1b の診断に任せる。
 fn check_decl_tparams(node: &Decl) -> R<()> {
     match &node.kind {
         DeclKind::Type(t) => check_dup_tparams(&t.params),
@@ -69,7 +70,7 @@ fn check_decl_tparams(node: &Decl) -> R<()> {
         DeclKind::Let(b) => check_dup_tparams(&b.tparams),
         DeclKind::LetRec(bs) => bs.iter().try_for_each(|b| check_dup_tparams(&b.tparams)),
         DeclKind::Extern(ex) => check_dup_tparams(&ex.tparams),
-        DeclKind::Class(c) => c
+        DeclKind::Class(c) if c.params.len() == 1 => c
             .vals
             .iter()
             .try_for_each(|v| check_dup_tparams(&v.tparams)),
