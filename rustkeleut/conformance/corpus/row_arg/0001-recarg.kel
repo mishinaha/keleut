@@ -1,0 +1,14 @@
+newtype N[R: RecordRow] = N({a: Int32 extends R})
+type Point = {x: Int32}
+let a(p: N[{x: Int32}]): Int32 = 1
+let b[S](p: N[{x: Int32 extends S}]): Int32 = 1
+let c(p: N[{extends {x: Int32}}]): Int32 = 1
+let d(p: N[(Int32, String)]): Int32 = 1
+let e(p: N[Point]): Int32 = 1
+let f(p: N[{extends Point}]): Int32 = 1
+let g(p: N[{y: String extends Point}]): Int32 = 1
+let h[S](p: N[S]): Int32 = 1
+let i[S](p: N[{extends S}]): Int32 = 1
+let j(p: N[{}]): Int32 = 1
+let k(p: N[()]): Int32 = 1
+let l(p: N[Unit]): Int32 = 1

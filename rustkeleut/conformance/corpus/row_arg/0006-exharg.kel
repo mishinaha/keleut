@@ -1,0 +1,5 @@
+newtype V[Q: VariantRow] = V(#Z | Q)
+let f(v: V[#A | #B(Int32)]): Int32 = v match {
+  case V(#Z) => 0
+  case V(#A) => 1
+}

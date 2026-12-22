@@ -1,0 +1,23 @@
+newtype N[R: RecordRow] = N({a: Int32 extends R})
+newtype V[Q: VariantRow] = V(#Z | Q)
+module M {
+  pub newtype In[R: RecordRow] = In({a: Int32 extends R})
+  pub type T[R: RecordRow] = In[R]
+  pub type Point = {x: Int32}
+}
+type T1[R: RecordRow] = N[R]
+type T2[R: RecordRow] = T1[R]
+type Add[R: RecordRow] = N[{t: String extends R}]
+type W1[Q: VariantRow] = V[Q]
+type W2[Q: VariantRow] = W1[#C | Q]
+let a(p: T1[{x: Int32}]): N[{x: Int32}] = p
+let b(p: T1[(Int32, String)]): N[(Int32, String)] = p
+let c(p: T1[{}]): N[{}] = p
+let d(p: T2[{x: Int32}]): N[{x: Int32}] = p
+let e[S](p: T2[{x: Int32 extends S}]): N[{x: Int32 extends S}] = p
+let f(p: Add[{x: Int32}]): N[{x: Int32, t: String}] = p
+let g(p: M.T[M.Point]): M.In[{x: Int32}] = p
+let h(p: N[M.Point]): N[{x: Int32}] = p
+let i[S](p: M.T[{x: Int32 extends S}]): M.In[{x: Int32 extends S}] = p
+let j(p: W2[#A | #B(Int32)]): V[#A | #B(Int32) | #C] = p
+let k(p: W2[{}]): V[#C] = p

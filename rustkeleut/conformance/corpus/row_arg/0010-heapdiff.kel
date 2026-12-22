@@ -1,0 +1,2 @@
+newtype V[R: VariantRow] = V(#Z | R)
+let f(v: V[#Heap(Int32)]): V[#Heap(String)] = v

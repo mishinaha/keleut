@@ -1,0 +1,18 @@
+newtype N[R: RecordRow] = N({a: Int32 extends R})
+newtype V[Q: VariantRow] = V(#Z | Q)
+type class Get[A] { val get: (A, N[{x: Int32}]) => Int32 }
+type instance Get[Int32] { let get(k, p) = p match { case N(r) => r.x + k } }
+effect Ask = { ask: (V[#A | #B(Int32)]) => N[{x: Int32}] }
+let mk(x: Int32): N[{x: Int32, y: String}] = N({a = 1, x = x, y = "s"})
+let q(p: N[{y: String, x: Int32}]): String = p match { case N(r) => show(r.a + r.x) + r.y }
+let code(v: V[#A | #B(Int32)]): Int32 = v match {
+  case V(#Z) => 0
+  case V(#A) => 1
+  case V(#B(n)) => n
+}
+let tup(p: N[(Int32, String)]): String = p match { case N(r) => show(r._0) + r._1 }
+echoln(q(mk(2)))
+echoln(show(code(V(#Z)) + code(V(#A)) + code(V(#B(40)))))
+echoln(show(get(1, N({a = 1, x = 6}))))
+let r = perform Ask.ask(V(#B(5))) handle { case Ask.ask(v) => resume(N({a = 0, x = code(v)})) }
+echoln(r match { case N(p) => show(p.x) })

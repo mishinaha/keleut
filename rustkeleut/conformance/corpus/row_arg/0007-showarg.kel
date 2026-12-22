@@ -1,0 +1,15 @@
+newtype N[R: RecordRow] = N({k: Int32 extends R})
+newtype V[Q: VariantRow] = V(#Z | Q)
+newtype C[E: EffectRow] = C(() => Int32 @ E)
+newtype M[X, R: RecordRow, Q: VariantRow, E: EffectRow] = M(X, N[R], V[Q], C[E])
+let a = N({k = 1, x = 2, y = "s"})
+let b(t: (Int32, String), p: N[(Int32, String)]): Int32 = t._0
+let c = N({k = 1})
+let d = fn(x) => V(#B(x))
+let e = fn(v) => v match { case V(#B(n)) => n + 1 case V(_) => 0 }
+let f = fn(p) => p match { case N(r) => r.x + 1 }
+let g[R, Q, E](m: M[Int32, {x: Int32 extends R}, #A | Q, {Print extends E}], n: N[R], v: V[Q], c: C[E]): Int32 = 1
+let h(m: M[V[#A], {}, {}, {}]): Int32 = 1
+let i(v: V[#Print | #A(N[{x: V[#Heap]}])]): Int32 = 1
+let j[h](c: C[Heap[h]]): Int32 = 1
+let k(o: Option[N[{x: Int32}]], l: List[V[#A]]): Int32 = 1

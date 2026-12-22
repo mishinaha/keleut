@@ -1,0 +1,3 @@
+newtype N[R: RecordRow] = N({a: Int32 extends R})
+newtype V[Q: VariantRow] = V(#Z | Q)
+let f(p: N[{x: Int32, y: String}], v: V[#A | #B(Int32)]): Int32 = p

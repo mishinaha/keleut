@@ -1,0 +1,4 @@
+newtype V[R: VariantRow] = V(#Z | R)
+let a = fn(x) => V(#Heap(x))
+let b = fn(x) => V(#Oth(x))
+let c = a(1)

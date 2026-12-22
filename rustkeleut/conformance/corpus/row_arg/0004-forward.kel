@@ -1,0 +1,11 @@
+type Early = N[{x: Int32}]
+newtype Use = Use(N[Pt], V[#A | #B(Pt)])
+newtype Od[R: RecordRow] = OdNil | Od({a: Int32 extends R}, Ev[R])
+newtype Ev[R: RecordRow] = Ev(Od[R], N[{t: Int32 extends R}])
+newtype Grow[R: RecordRow] = Stop | Grow(Grow[{g: Int32 extends R}])
+newtype N[R: RecordRow] = N({a: Int32 extends R})
+newtype V[Q: VariantRow] = V(#Z | Q)
+type Pt = {x: Int32}
+let f(p: Early): N[Pt] = p
+let g(p: Od[{x: Int32}]): Ev[{x: Int32}] = Ev(p, N({a = 1, t = 2, x = 3}))
+let h = Use(N({a = 1, x = 2}), V(#B({x = 3})))

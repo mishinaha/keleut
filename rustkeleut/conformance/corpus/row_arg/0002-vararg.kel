@@ -1,0 +1,10 @@
+newtype V[Q: VariantRow] = V(#Z | Q)
+type Sh = #A | #B(Int32)
+let a(p: V[#A]): Int32 = 1
+let b(p: V[#A | #B(Int32)]): Int32 = 1
+let c[S](p: V[#A | S]): Int32 = 1
+let d(p: V[Sh]): Int32 = 1
+let e(p: V[#C | Sh]): Int32 = 1
+let f[S](p: V[S]): Int32 = 1
+let g(p: V[{}]): Int32 = 1
+let h(p: V[()]): Int32 = 1
