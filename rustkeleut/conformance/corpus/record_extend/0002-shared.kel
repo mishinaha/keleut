@@ -1,0 +1,6 @@
+let g(x) = {
+  let k() = {a = 1 extends {b = x}}
+  let p: Int32 = k().b
+  let q: String = k().b
+  (p, q)
+}

@@ -1438,6 +1438,15 @@ rec_tparam_note/0015-notp.kel	rec_tparam_note.t:161
 rec_tparam_note/0016-notprev.kel	rec_tparam_note.t:169	
 rec_tparam_note/0017-region.kel	rec_tparam_note.t:181	
 rec_tparam_note/0018-regionone.kel	rec_tparam_note.t:188	
+record_extend/0001-mono.kel	record_extend.t:74	
+record_extend/0002-shared.kel	record_extend.t:89	
+record_extend/0003-esc1.kel	record_extend.t:107	
+record_extend/0004-esc2.kel	record_extend.t:113	
+record_extend/0005-esc3.kel	record_extend.t:119	
+record_extend/0006-bad1.kel	record_extend.t:131	
+record_extend/0007-bad2.kel	record_extend.t:137	
+record_extend/0008-bad3.kel	record_extend.t:143	
+record_extend/0009-inf.kel	record_extend.t:152	
 region/0001-read.kel	region.t:8	
 region/0002-bump.kel	region.t:23	
 region/0003-honest.kel	region.t:32	

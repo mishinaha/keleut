@@ -1,0 +1,1 @@
+let f() = {a = 1 extends run h { {b = 1 extends {c = 2, d = Ref.new(0)}} }}

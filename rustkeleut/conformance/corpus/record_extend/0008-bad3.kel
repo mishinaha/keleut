@@ -1,0 +1,1 @@
+let r[A](x: A) = {a = 1 extends x}

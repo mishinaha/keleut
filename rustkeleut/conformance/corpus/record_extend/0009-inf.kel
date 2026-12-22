@@ -1,0 +1,1 @@
+let f(c, p) = if c then p else {a = 1 extends p}

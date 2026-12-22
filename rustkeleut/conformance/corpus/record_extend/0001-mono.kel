@@ -1,0 +1,7 @@
+let f() = {
+  let r = (fn(z) => z)({b = Nil})
+  let s = {a = 1 extends r}
+  let x: List[Int32] = s.b
+  let y: List[String] = s.b
+  (x, y)
+}
