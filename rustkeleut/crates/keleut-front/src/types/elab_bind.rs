@@ -94,7 +94,7 @@ impl Tc {
     ) -> R<Env> {
         if b.is_pub {
             let tps = Tc::pub_tparams(env, &b.tparams);
-            self.check_pub_annots(tps, b.params.as_deref(), b.ret.as_ref())?;
+            self.check_pub_annots(tps, b.params.as_deref(), b.ret.as_ref(), b.eff.as_ref())?;
         }
         let is_fun = b.params.is_some();
         let gen_ = is_fun || is_value(&b.body);
@@ -548,7 +548,12 @@ impl Tc {
                     member_marks.push((b.meta.id, hm));
                     if b.is_pub {
                         let tps2 = Tc::pub_tparams(&env_rec, &b.tparams);
-                        self.check_pub_annots(tps2, b.params.as_deref(), b.ret.as_ref())?;
+                        self.check_pub_annots(
+                            tps2,
+                            b.params.as_deref(),
+                            b.ret.as_ref(),
+                            b.eff.as_ref(),
+                        )?;
                     }
                     let env_ty = env_rec.with_types(rigids);
                     let fn_ty = match &b.params {

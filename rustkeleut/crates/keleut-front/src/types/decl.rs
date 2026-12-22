@@ -112,7 +112,7 @@ impl Tc {
             for f in &c.fields {
                 if n.is_pub {
                     let sc = self.pub_scope(n.params.iter().map(|tp| tp.name.clone()).collect());
-                    let x = self.unwritten_effect(&[], &sc, &f.ty);
+                    let x = self.unwritten_effect(&[], &sc, false, &f.ty);
                     at(
                         f.ty.meta.span,
                         Tc::pub_effect_error("pub な newtype のフィールド", x),
@@ -1441,6 +1441,7 @@ impl Tc {
                         ex.tparams.iter().map(|tp| tp.name.clone()).collect(),
                         Some(&ex.params),
                         ex.ret.as_ref(),
+                        ex.eff.as_ref(),
                     )?;
                 }
                 let cu = self.d.current_unit;

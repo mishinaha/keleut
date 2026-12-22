@@ -523,124 +523,143 @@ impl Tc {
 
     // ---- pub の注釈 ----
 
-    fn lookup_alias_in(
+    /// 注釈に書いた名前 `li` を、`sc` の位置の規則で引く。
+    /// 本体を調べる型エイリアスがあればそれと、パラメータのカインドの並びを返す。
+    ///
+    /// `eff` は、`li` を書いた位置がエフェクト行の位置かどうかである。
+    /// エフェクト行の位置では、型の精緻化と同じく [`Tc::find_row_alias`] で引く。
+    /// それ以外の位置では、[`Tc::resolve_con`] だけで引く。
+    /// 使う位置から見えない型エイリアスと、位置に合わない型エイリアス
+    /// (エフェクト行の位置の `EffectRow` でないものと、ほかの位置の `EffectRow` のもの)の本体は調べない。
+    fn pub_lookup(
         &mut self,
         sc: &PubScope,
-        name: &str,
-    ) -> Option<(Oid, Rc<super::AliasInfo>)> {
+        eff: bool,
+        li: &LongId,
+    ) -> (Option<(Oid, Rc<super::AliasInfo>)>, Vec<Kind>) {
+        if li.0.len() == 1 && sc.ps_tparams.contains(&li.0[0]) {
+            return (None, Vec::new());
+        }
         let saved = self.d.current_module.clone();
         let saved_unit = self.d.current_unit;
         self.d.current_module = sc.ps_module.clone();
         self.d.current_unit = sc.ps_unit;
-        let o = self.intern(name);
+        let name = show_long_id(li);
+        let o = self.intern(&name);
         let oid = self.resolve_con(o);
-        let r = match (
-            self.d.aliases.get(&oid).cloned(),
-            self.con_visible_here(oid),
-        ) {
-            (_, Some(false)) => None,
-            (Some(info), _) => Some((oid, info)),
-            (None, _) => None,
+        let row = if eff {
+            self.find_row_alias(&name)
+        } else {
+            None
+        };
+        let found = row.or_else(|| self.d.aliases.get(&oid).map(|info| (oid, info.clone())));
+        let r = match found {
+            Some((oid, info)) => {
+                let kinds = info.al_kinds.clone();
+                let fits = (info.al_kind.as_deref() == Some("EffectRow")) == eff;
+                let visible = self.con_visible_here(oid) != Some(false);
+                ((fits && visible).then_some((oid, info)), kinds)
+            }
+            None => {
+                let mut kinds = Vec::new();
+                let mut k = self.d.con_kinds.get(&oid).copied();
+                while let Some(KView::Arrow(a, r)) = k.map(|k| self.kview(k)) {
+                    kinds.push(a);
+                    k = Some(r);
+                }
+                (None, kinds)
+            }
         };
         self.d.current_module = saved;
         self.d.current_unit = saved_unit;
         r
     }
 
-    fn unwritten_alias_body(
+    /// 名前 `li` を `args` に適用した式から、`@` のない矢印を探す。
+    /// 型引数を先に、型エイリアスの本体を後に調べる。
+    /// 型引数の位置がエフェクト行の位置かどうかは、渡す先のパラメータのカインドで決まる。
+    fn unwritten_applied(
         &mut self,
         expanding: &[Oid],
         sc: &PubScope,
+        eff: bool,
         li: &LongId,
-        nargs: usize,
+        args: &[TypeExp],
     ) -> Option<Option<String>> {
-        if li.0.len() == 1 && sc.ps_tparams.contains(&li.0[0]) {
-            return None;
-        }
-        match self.lookup_alias_in(sc, &show_long_id(li)) {
-            None => None,
-            Some((_, info)) if info.al_kind.as_deref() == Some("EffectRow") => None,
-            Some((oid, _)) if expanding.contains(&oid) => None,
-            Some((_, info)) if nargs != info.al_params.len() => None,
-            Some((oid, info)) => {
-                let sc2 = PubScope {
-                    ps_module: info.al_module.clone(),
-                    ps_unit: info.al_unit,
-                    ps_tparams: info.al_params.iter().map(|tp| tp.name.clone()).collect(),
-                    ps_alias: Some(self.display_of(oid)),
-                };
-                let mut exp2 = vec![oid];
-                exp2.extend_from_slice(expanding);
-                self.unwritten_effect(&exp2, &sc2, &info.al_body)
+        let (alias, kinds) = self.pub_lookup(sc, eff, li);
+        for (i, a) in args.iter().enumerate() {
+            let eff_arg = kinds
+                .get(i)
+                .is_some_and(|&k| self.kview(k) == KView::EffRow);
+            let r = self.unwritten_effect(expanding, sc, eff_arg, a);
+            if r.is_some() {
+                return r;
             }
         }
+        let (oid, info) = alias?;
+        if expanding.contains(&oid) || args.len() != info.al_params.len() {
+            return None;
+        }
+        let sc2 = PubScope {
+            ps_module: info.al_module.clone(),
+            ps_unit: info.al_unit,
+            ps_tparams: info.al_params.iter().map(|tp| tp.name.clone()).collect(),
+            ps_alias: Some(self.display_of(oid)),
+        };
+        let mut exp2 = vec![oid];
+        exp2.extend_from_slice(expanding);
+        self.unwritten_effect(&exp2, &sc2, eff, &info.al_body)
     }
 
     /// 型注釈の中から `@` のない矢印を探す(Diktor の `unwritten_effect` に対応する)。
     /// 見つからなければ `None` を返す。
     /// 型エイリアスの本体で見つけたときは、その型エイリアスの名前を添えて返す。
+    ///
+    /// `eff` は、`te` を書いた位置がエフェクト行の位置かどうかである。
+    /// 矢印の `@` の右、エフェクト行の要素と `extends` の右、`EffectRow` のエイリアスの本体、
+    /// `EffectRow` のパラメータへの型引数が、エフェクト行の位置である。
+    /// エフェクト行の中の矢印も対象にする(LangSpec §15.2)。
     pub(crate) fn unwritten_effect(
         &mut self,
         expanding: &[Oid],
         sc: &PubScope,
+        eff: bool,
         te: &TypeExp,
     ) -> Option<Option<String>> {
-        let first = |tc: &mut Tc, ts: &[&TypeExp]| -> Option<Option<String>> {
-            for t in ts {
-                if let Some(r) = tc.unwritten_effect(expanding, sc, t) {
-                    return Some(r);
-                }
-            }
-            None
+        let first = |tc: &mut Tc, ts: &[TypeExp]| {
+            ts.iter()
+                .find_map(|t| tc.unwritten_effect(expanding, sc, false, t))
         };
         match &te.kind {
-            TypeExpKind::Arrow(params, ret, eff) => {
-                if eff.is_none() {
-                    Some(sc.ps_alias.clone())
-                } else {
-                    let mut v: Vec<&TypeExp> = params.iter().collect();
-                    v.push(ret);
-                    first(self, &v)
-                }
-            }
-            TypeExpKind::Ident(li) => self.unwritten_alias_body(expanding, sc, li, 0),
+            TypeExpKind::Arrow(_, _, None) => Some(sc.ps_alias.clone()),
+            TypeExpKind::Arrow(params, ret, Some(e)) => first(self, params)
+                .or_else(|| self.unwritten_effect(expanding, sc, false, ret))
+                .or_else(|| self.unwritten_effect(expanding, sc, true, e)),
+            TypeExpKind::Ident(li) => self.unwritten_applied(expanding, sc, eff, li, &[]),
             TypeExpKind::Apply(f, args) => match &f.kind {
-                TypeExpKind::Ident(li) => {
-                    let v: Vec<&TypeExp> = args.iter().collect();
-                    match first(self, &v) {
-                        Some(r) => Some(r),
-                        None => self.unwritten_alias_body(expanding, sc, li, args.len()),
-                    }
-                }
-                _ => {
-                    let mut v: Vec<&TypeExp> = vec![f];
-                    v.extend(args.iter());
-                    first(self, &v)
-                }
+                TypeExpKind::Ident(li) => self.unwritten_applied(expanding, sc, eff, li, args),
+                _ => self
+                    .unwritten_effect(expanding, sc, false, f)
+                    .or_else(|| first(self, args)),
             },
             TypeExpKind::BraceRow(elems, ext) => {
                 for e in elems {
                     let r = match e {
-                        BraceElem::Field(_, t) => first(self, &[t]),
-                        BraceElem::Label(_, ts) => {
-                            let v: Vec<&TypeExp> = ts.iter().collect();
-                            first(self, &v)
+                        BraceElem::Field(_, t) => self.unwritten_effect(expanding, sc, false, t),
+                        BraceElem::Label(li, ts) if eff => {
+                            self.unwritten_applied(expanding, sc, true, li, ts)
                         }
+                        BraceElem::Label(_, ts) => first(self, ts),
                     };
                     if r.is_some() {
                         return r;
                     }
                 }
-                match ext {
-                    Some(t) => self.unwritten_effect(expanding, sc, t),
-                    None => None,
-                }
+                let t = ext.as_ref()?;
+                self.unwritten_effect(expanding, sc, eff, t)
             }
-            TypeExpKind::VariantCase(_, Some(t)) => self.unwritten_effect(expanding, sc, t),
-            TypeExpKind::Union(ts) => {
-                let v: Vec<&TypeExp> = ts.iter().collect();
-                first(self, &v)
-            }
+            TypeExpKind::VariantCase(_, Some(t)) => self.unwritten_effect(expanding, sc, false, t),
+            TypeExpKind::Union(ts) => first(self, ts),
             TypeExpKind::VariantCase(_, None) | TypeExpKind::Hole => None,
         }
     }
@@ -673,21 +692,25 @@ impl Tc {
     }
 
     /// pub な宣言に完全な型注釈があることを調べる(Diktor の `check_pub_annots` に対応する)。
+    ///
+    /// `eff` は、宣言自身の `@` の右のエフェクト行である。
+    /// 宣言自身の `@` と、値の束縛の注釈の先頭の矢印の `@` は省略できるが、書いた行の中の矢印は調べる。
     pub(crate) fn check_pub_annots(
         &mut self,
         tparams: Vec<String>,
         params: Option<&[Pat]>,
         ret: Option<&TypeExp>,
+        eff: Option<&TypeExp>,
     ) -> R<()> {
         let sc = self.pub_scope(tparams);
-        let what = "pub な宣言";
+        let check = |tc: &mut Tc, eff: bool, t: &TypeExp| {
+            let r = tc.unwritten_effect(&[], &sc, eff, t);
+            Self::pub_effect_error("pub な宣言", r)
+        };
         if let Some(ps) = params {
             for p in ps {
                 match &p.kind {
-                    PatKind::Annot(_, te) => {
-                        let r = self.unwritten_effect(&[], &sc, te);
-                        Self::pub_effect_error(what, r)?;
-                    }
+                    PatKind::Annot(_, te) => check(self, false, te)?,
                     _ => {
                         return terr(
                             "pub な宣言には完全な型注釈が必要です(引数に型注釈がありません)",
@@ -696,21 +719,23 @@ impl Tc {
                 }
             }
         }
-        match ret {
-            None => terr("pub な宣言には完全な型注釈が必要です(返り値の型注釈がありません)"),
-            Some(te) => match (params, &te.kind) {
-                (None, TypeExpKind::Arrow(ps, r, _)) => {
-                    for t in ps.iter().chain(std::iter::once(&**r)) {
-                        let x = self.unwritten_effect(&[], &sc, t);
-                        Self::pub_effect_error(what, x)?;
-                    }
-                    Ok(())
+        let Some(te) = ret else {
+            return terr("pub な宣言には完全な型注釈が必要です(返り値の型注釈がありません)");
+        };
+        match (params, &te.kind) {
+            (None, TypeExpKind::Arrow(ps, r, e)) => {
+                for t in ps.iter().chain(std::iter::once(&**r)) {
+                    check(self, false, t)?;
                 }
-                _ => {
-                    let x = self.unwritten_effect(&[], &sc, te);
-                    Self::pub_effect_error(what, x)
+                if let Some(e) = e {
+                    check(self, true, e)?;
                 }
-            },
+            }
+            _ => check(self, false, te)?,
+        }
+        match eff {
+            Some(e) => check(self, true, e),
+            None => Ok(()),
         }
     }
 
