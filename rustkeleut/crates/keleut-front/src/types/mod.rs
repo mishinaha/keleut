@@ -438,6 +438,8 @@ pub struct Env {
     /// そのカインドの決まり方を述べる文の並びである(Diktor の `kind_fixed`)。新しいものが先頭にある。
     /// 行の位置の診断が、注釈の案内の代わりに表示する。
     pub(crate) kind_fixed: Rc<[(Ty, Rc<str>)]>,
+    /// 型エイリアスの本体を読む間の、エイリアスのパラメータのカインドである(Diktor の `param_kinds`)。ほかでは空である。
+    pub(crate) param_kinds: PMap<Rc<str>, Kind>,
     pub(crate) resume_ty: Option<(Ty, Ty)>,
     pub(crate) no_resume: Option<elab::NoResume>,
     pub(crate) tops: PMap<Rc<str>, GRef>,

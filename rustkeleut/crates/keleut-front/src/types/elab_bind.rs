@@ -901,6 +901,7 @@ impl Tc {
             values,
             types: super::pmap::PMap::new(),
             kind_fixed: Rc::from(Vec::new()),
+            param_kinds: super::pmap::PMap::new(),
             resume_ty: None,
             no_resume: None,
             tops,
