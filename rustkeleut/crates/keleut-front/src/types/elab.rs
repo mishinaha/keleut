@@ -57,7 +57,7 @@ pub(crate) struct PubScope {
 /// エフェクト行と、データの行(レコード型とヴァリアント型の行)を取り違えたときの診断の文言である。
 const ROW_KINDS_DIFFER: &str = "エフェクト行とデータの行は別のカインドです";
 
-pub(crate) fn row_kind_clash() -> String {
+fn row_kind_clash() -> String {
     format!("行の種類が合いません({ROW_KINDS_DIFFER}): ")
 }
 
@@ -774,7 +774,7 @@ impl Tc {
     ///
     /// 行変数で終わらない、空でない行は、エフェクト行である。
     /// 型の式として書ける行のうち、ラベルを並べた形になるのはエフェクト行だけだからである。
-    /// レコード型とヴァリアント型の行は、型パラメータ、`Row` エイリアス、空の行 `{}` でしか書けない(LangSpec §3.2)。
+    /// レコード型とヴァリアント型の行は、型パラメータと空の行 `{}` でしか書けない(LangSpec §3.2)。
     /// 空の行は、形からは種類が決まらないので、[`Tc::kind_of`] が返す閉じた行の定数のままにする。
     fn syn_kind_of(&mut self, ty: Ty) -> R<Kind> {
         let r = self.repr(ty);
@@ -840,9 +840,9 @@ impl Tc {
     /// (Diktor の `check_alias_body_kind`)。
     ///
     /// `k` は、本体の型の式から求めたカインドである([`Tc::kind_of_exp`])。
-    /// 本体が行なら、本体のカインドに合う注釈(`: EffectRow` か `: Row`)を案内する。
-    /// 本体が型構成子のエイリアスと、本体がリージョンのエイリアスも、エラーにする。
-    /// 型エイリアスの結果のカインドは、`Type`、`EffectRow`、`Row` のどれかだからである。
+    /// 本体がエフェクト行なら、`: EffectRow` の注釈を案内する。
+    /// 本体がデータの行、型構成子、リージョンのエイリアスも、エラーにする。
+    /// 型エイリアスの結果のカインドは、`Type` か `EffectRow` だからである。
     /// カインドは合わせずに調べるだけなので、カインド変数を決めることはない。
     pub(crate) fn check_alias_body_kind(&mut self, name: &str, k: Kind, ty: Ty) -> R<()> {
         let note = match self.kview(k) {
@@ -850,11 +850,9 @@ impl Tc {
                 " :: EffectRow(エフェクト行に名前を付けるには : EffectRow を付けてください)"
                     .to_string()
             }
-            KView::Row => {
-                " :: Row(データの行に名前を付けるには : Row を付けてください)".to_string()
-            }
+            KView::Row => " :: Row(データの行に名前を付ける型エイリアスは書けません)".to_string(),
             KView::AnyRow => {
-                "(行に名前を付けるには : EffectRow か : Row を付けてください)".to_string()
+                "(エフェクト行に名前を付けるには : EffectRow を付けてください)".to_string()
             }
             KView::Region => {
                 " :: Region(リージョンに名前を付ける型エイリアスは書けません)".to_string()
@@ -1507,12 +1505,6 @@ impl Tc {
             .is_some_and(|i| i.al_kind.as_deref() == Some("EffectRow"))
     }
 
-    /// 型の位置に書いた式の先頭が、`Row` エイリアスの名前であるかどうかを返す(Diktor の `is_data_row_alias`)。
-    fn is_data_row_alias(&mut self, env: &Env, t: &TypeExp) -> bool {
-        self.alias_of_exp(env, t)
-            .is_some_and(|i| i.al_kind.as_deref() == Some("Row"))
-    }
-
     /// データの行の位置に書いた、型パラメータでない名前 `n`(`t` は、その名前か、その適用)が、
     /// エフェクト行を作る名前であるかどうかを返す(Diktor の `names_effect_row`)。
     ///
@@ -1557,10 +1549,9 @@ impl Tc {
 
     /// 型の式 `t` を読んだ結果 `ty` のカインドを返す(Diktor の `kind_of_exp`)。
     ///
-    /// 式の先頭が `EffectRow` エイリアスか `Row` エイリアスなら、そのエイリアスの結果のカインドである。
+    /// 式の先頭が `EffectRow` エイリアスなら、`EffectRow` である。
     /// エイリアスを展開した結果が空の行でも、エイリアスの宣言から行の種類が決まる。
-    /// そのため、空の行に展開される `Row` エイリアスをエフェクト行の位置に書いた形も、
-    /// 空の行に展開される `EffectRow` エイリアスをデータの行の位置に書いた形も、カインドの不一致になる。
+    /// そのため、空の行に展開される `EffectRow` エイリアスをデータの行の位置に書いた形も、カインドの不一致になる。
     /// それ以外の式のカインドは、読んだ結果の型から求める([`Tc::syn_kind_of`])。
     pub(crate) fn kind_of_exp(&mut self, env: &Env, t: &TypeExp, ty: Ty) -> R<Kind> {
         match self
@@ -1569,7 +1560,6 @@ impl Tc {
             .and_then(|i| i.al_kind.as_deref())
         {
             Some("EffectRow") => Ok(self.k_eff_row),
-            Some("Row") => Ok(self.k_row),
             _ => self.syn_kind_of(ty),
         }
     }
@@ -1685,24 +1675,11 @@ impl Tc {
                 let rk = self.k_eff_row;
                 self.eff_elab(rk, &env2, level, &exp2, &info.al_body)
             }
-            Some("Row") => self.row_alias_body(&env2, level, &exp2, &info.al_body),
             _ => self.ty_elab(&env2, level, &exp2, false, &info.al_body),
         };
         self.d.current_module = saved;
         self.d.current_unit = saved_unit;
         r
-    }
-
-    /// `Row` エイリアスの右辺を読む(Diktor の `elab_row_alias_body`)。
-    ///
-    /// 右辺に書けるのは、`Row` の型パラメータ、`Row` エイリアスの使用、空の行 `{}` である(LangSpec §3.3)。
-    /// `{}` は空の行として読み、ほかの形は型として読む。
-    /// 読んだ結果のカインドが `Row` であることは、宣言を検査するときに調べる。
-    fn row_alias_body(&mut self, env: &Env, level: i32, expanding: &[Oid], t: &TypeExp) -> R<Ty> {
-        match &t.kind {
-            TypeExpKind::BraceRow(elems, None) if elems.is_empty() => Ok(self.row_empty),
-            _ => self.ty_elab(env, level, expanding, false, t),
-        }
     }
 
     /// 行の位置に書いた型の式を読み、読んだ結果のカインドを `rk` と照合する(Diktor の `elab_eff`)。
@@ -1862,20 +1839,14 @@ impl Tc {
                 // 名前は、データの行のほかの位置と同じく、型の位置の順で引く。
                 // モジュールの中では、同じモジュールの宣言が、同じ名前のトップレベルのエイリアスと標準環境のエフェクトを隠す
                 // (LangSpec §15.1)。
-                // Row エイリアスなら、型として読む。型の位置の読み方がエイリアスを展開する。
                 // EffectRow エイリアスとエフェクト名は、エフェクト行を書いたものとして型エラーにする。
                 // それ以外(型、Type エイリアス、宣言のない名前)は型として読み、
                 // カインドの不一致か未知の型として報告されるようにする。
                 let n = plain_name.expect("名前");
-                if self.is_data_row_alias(env, t) {
-                    let ty = self.ty_elab(env, level, expanding, false, t)?;
-                    Ok((ty, self.k_row))
-                } else {
-                    if self.names_effect_row(env, t, n) {
-                        self.eff_only(rk)?;
-                    }
-                    self.row_as_type(env, level, expanding, t)
+                if self.names_effect_row(env, t, n) {
+                    self.eff_only(rk)?;
                 }
+                self.row_as_type(env, level, expanding, t)
             }
             TypeExpKind::Ident(LongId(c)) if c.len() == 1 => {
                 let n = &c[0];
@@ -1885,9 +1856,6 @@ impl Tc {
                             let ty = self.expand_alias(env, level, expanding, &info, &[])?;
                             Ok((ty, rk))
                         }
-                        Some("Row") => terr(format!(
-                            "エフェクト位置に Row エイリアス {n} は使えません({ROW_KINDS_DIFFER})"
-                        )),
                         _ => terr(format!(
                             "エフェクト位置に Type エイリアス {n} は使えません(: EffectRow を付けてください)"
                         )),
@@ -1978,11 +1946,6 @@ impl Tc {
                                         self.expand_alias(env, level, expanding, &info, args)?;
                                     acc = self.splice_row(&n, ex, acc)?;
                                 }
-                                Some(info) if info.al_kind.as_deref() == Some("Row") => {
-                                    return terr(format!(
-                                        "エフェクト行に Row エイリアス {n} は置けません({ROW_KINDS_DIFFER})"
-                                    ));
-                                }
                                 Some(_) => {
                                     return terr(format!(
                                         "エフェクト行に Type エイリアス {n} は置けません(: EffectRow を付けてください)"
@@ -2005,7 +1968,7 @@ impl Tc {
                         BraceElem::Field(l, _) => {
                             if self.kview(rk) == KView::Row {
                                 return terr(format!(
-                                    "Row のパラメータへの型引数に、フィールド {l} を並べた行は書けません(書けるのは、Row の型パラメータ、Row エイリアス、空の行 {{}} です)"
+                                    "Row のパラメータへの型引数に、フィールド {l} を並べた行は書けません(書けるのは、Row の型パラメータ、空の行 {{}} です)"
                                 ));
                             }
                             return terr(format!("エフェクト行にフィールド {l} は書けません"));
@@ -2068,12 +2031,6 @@ impl Tc {
     pub(crate) fn elab_eff(&mut self, env: &Env, level: i32, t: &TypeExp) -> R<Ty> {
         let rk = self.k_eff_row;
         let r = self.eff_elab(rk, env, level, &[], t);
-        at(t.meta.span, r)
-    }
-
-    /// `Row` エイリアスの右辺を精緻化する(Diktor の `elab_row_alias_body` に対応する)。
-    pub(crate) fn elab_row_alias_body(&mut self, env: &Env, level: i32, t: &TypeExp) -> R<Ty> {
-        let r = self.row_alias_body(env, level, &[], t);
         at(t.meta.span, r)
     }
 

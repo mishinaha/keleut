@@ -3,8 +3,7 @@
 
 use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo, UnitTable};
 use super::elab::{
-    INSTANCE_PARAM_KIND_NOTE, check_dup_tparams, class_param_kind_note, pat_var_names,
-    row_kind_clash, show_long_id,
+    INSTANCE_PARAM_KIND_NOTE, check_dup_tparams, class_param_kind_note, pat_var_names, show_long_id,
 };
 use super::elab_bind::Rigids;
 use super::fx::{HashMap, HashSet};
@@ -1126,13 +1125,13 @@ impl Tc {
                         &format!("型エイリアス {}", display(&t.name)),
                         &t.params,
                     )?;
-                    // 結果のカインドの注釈に書けるのは、Type、EffectRow、Row の 3 語である。
-                    // 省略は Type と同じである。リージョンのエイリアスは書けない。
+                    // 結果のカインドの注釈に書けるのは、Type と EffectRow の 2 語である。
+                    // 省略は Type と同じである。データの行とリージョンのエイリアスは書けない。
                     match t.kind.as_deref() {
-                        None | Some("Type" | "EffectRow" | "Row") => {}
+                        None | Some("Type" | "EffectRow") => {}
                         Some(w) => {
                             return terr(format!(
-                                "型エイリアス {} の結果のカインドの注釈に {w} は書けません(書けるのは Type、EffectRow、Row です)",
+                                "型エイリアス {} の結果のカインドの注釈に {w} は書けません(書けるのは Type、EffectRow です)",
                                 display(&t.name)
                             ));
                         }
@@ -1303,31 +1302,6 @@ impl Tc {
                 match info.al_kind.as_deref() {
                     Some("EffectRow") => {
                         self.elab_eff(&env_ty, lvl, &info.al_body)?;
-                    }
-                    Some("Row") => {
-                        // 結果の注釈が Row のエイリアスは、データの行のエイリアスである。
-                        // 右辺に書けるのは、Row の型パラメータ、Row エイリアスの使用、空の行 {} である。
-                        // {} のほかは型として読み、カインドを構造で調べる。
-                        // 空の行 {} のカインドは、閉じた行の定数である。
-                        let body = &info.al_body;
-                        let ty = self.elab_row_alias_body(&env_ty, lvl, body)?;
-                        let r = (|| -> R<()> {
-                            let k = self.kind_of_exp(&env_ty, body, ty)?;
-                            match self.kview(k) {
-                                KView::Row | KView::AnyRow => Ok(()),
-                                KView::EffRow => {
-                                    let s = self.show(ty)?;
-                                    terr(format!("{}{s}", row_kind_clash()))
-                                }
-                                _ => self.kind_error(
-                                    k,
-                                    &format!("Row エイリアス {} の本体", display(&t.name)),
-                                    "Row",
-                                    ty,
-                                ),
-                            }
-                        })();
-                        at(body.meta.span, r)?;
                     }
                     _ => {
                         // 注釈のないエイリアスと Type のエイリアスの本体は、カインドが Type でなければならない。
