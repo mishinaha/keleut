@@ -1633,7 +1633,7 @@ fn wide_src(live: usize, w: usize, wide: Wide, n: u32) -> String {
         .join(" + ");
     s.push_str(&format!("newtype C = C({})\n", vec!["B"; live].join(", ")));
     s.push_str(&format!(
-        "let f(x: Int32, b: C): Int32 @ {eff} = if x == 0 then 0 else {{\n  let C({pats}) = b\n  let t = if x < 50 then {wide_e} else 1\n  let r = f(x - 1, b)\n  r + t + {sum} - {live}\n}}\n"
+        "let rec f(x: Int32, b: C): Int32 @ {eff} = if x == 0 then 0 else {{\n  let C({pats}) = b\n  let t = if x < 50 then {wide_e} else 1\n  let r = f(x - 1, b)\n  r + t + {sum} - {live}\n}}\n"
     ));
     let call = format!("f({n}, C({}))", vec!["B(1)"; live].join(", "));
     match wide {
@@ -1692,7 +1692,7 @@ fn own_dicts_src(own: usize, n: usize, depth: u32) -> String {
          newtype P[{ts}] = P({ts})\n\
          type class Q[A] {{ val q[{cs}]: (A, P[{ts}]{b}) => Int32 }}\n\
          type instance Q[B] {{ let q[{cs}](a, p: P[{ts}]{ps}) = un(a) }}\n\
-         let f[Z: Q, {cs}](x: Int32, v: B, z: Z, p: P[{ts}]): Int32 @ {{}} = if x == 0 then 0 else {{\n\
+         let rec f[Z: Q, {cs}](x: Int32, v: B, z: Z, p: P[{ts}]): Int32 @ {{}} = if x == 0 then 0 else {{\n\
          let t = if x < 50 then q(z, p{}) else 1\nlet r = f(x - 1, v, z, p)\nr + t + un(v) - 1\n}}\n\
          echoln(show(f({depth}, B(1), B(1), P({}))))\n",
         ", v".repeat(n),
@@ -1731,7 +1731,7 @@ fn 幅の広い値を作る無限の再帰は深さの限度で止まる() {
     let d = scratch("wide-inf");
     let src = format!(
         "effect E = {{ op: () => Int32 }}\n\
-         let f(x: Int32): Int32 @ {{}} = {{ let t = ({}); let r = f(x + 1); r + t._0 }}\n\
+         let rec f(x: Int32): Int32 @ {{}} = {{ let t = ({}); let r = f(x + 1); r + t._0 }}\n\
          let g() = f(0) handle {{\ncase E.op() => resume(0)\ncase cancel => echoln(\"cancel\")\n}}\n\
          echoln(show(g()))\n",
         vec!["x"; 110].join(", ")
