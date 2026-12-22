@@ -52,6 +52,7 @@ options:
   --keep              keep the temporary directories
   --verbose           print more details
   --promote           (expect) rewrite each .t whose results differ with the actual results
+                      (a .t that hit the time limit is left as it is)
   --list-invocations  print FILE:LINE [PAIR] and the shim calls of each command that reached the shim
 ";
 
@@ -920,7 +921,8 @@ fn run_suite(o: &Options, run_pairs: Vec<Pair>, compare_pairs: bool) -> u8 {
     if o.promote && !compare_pairs {
         for (case, rs) in cases.iter().zip(&results) {
             let r = &rs[0];
-            if r.error.is_some() || !case.has_expectations {
+            // 途中で終わった実行には、結果の分からないコマンドがあるので、期待出力を書き直さない。
+            if r.error.is_some() || r.timed_out || !case.has_expectations {
                 continue;
             }
             let text = cram::corrected(&case.items, &r.outcomes);

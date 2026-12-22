@@ -256,6 +256,40 @@ fn シェルの誤りの位置と色の指定を_dune_と同じに除く() {
     assert_eq!(blocks[4].1, ["ok"], "{got}");
 }
 
+/// 時間切れになった実行には、結果の分からないコマンドがある。
+/// `--promote` は、その `.t` を書き直さずに失敗として報告し、時間内に終わった `.t` だけを書き直す。
+#[test]
+fn 時間切れになった_t_を_promote_で書き直さない() {
+    let d = Dir::new("promote-timeout");
+    let fake = setup(&d.0);
+    let slow = d.0.join("slow.t");
+    let slow_text = "  $ echo new\n  old\n  $ sleep 60\n  $ echo new\n  new\n";
+    std::fs::write(&slow, slow_text).unwrap();
+    let args = ["expect", "--promote", "--timeout", "3"];
+    let (code, out) = kconform(
+        &d.0,
+        &fake,
+        &[&args[..], &[slow.to_str().unwrap()]].concat(),
+    );
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("タイムアウト"), "{out}");
+    assert!(!out.contains("書き直した: "), "{out}");
+    assert_eq!(std::fs::read_to_string(&slow).unwrap(), slow_text, "{out}");
+    let quick = d.0.join("quick.t");
+    std::fs::write(&quick, "  $ echo new\n  old\n").unwrap();
+    let (_, out) = kconform(
+        &d.0,
+        &fake,
+        &["expect", "--promote", quick.to_str().unwrap()],
+    );
+    assert!(out.contains("書き直した: "), "{out}");
+    assert_eq!(
+        std::fs::read_to_string(&quick).unwrap(),
+        "  $ echo new\n  new\n",
+        "{out}"
+    );
+}
+
 #[test]
 fn 診断の本文の違いと終了コードの違いは差分になる() {
     let d = Dir::new("diff");
