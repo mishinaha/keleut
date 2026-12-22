@@ -1,0 +1,5 @@
+type class Type[A] { val mention: (A) => String }
+type instance Type[Int32] { let mention(x) = show(x) }
+let speak[A: Type](a: A): String = mention(a)
+echoln(speak(2))
+echoln(speak("s"))

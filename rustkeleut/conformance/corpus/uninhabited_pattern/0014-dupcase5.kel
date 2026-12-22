@@ -1,0 +1,3 @@
+type A = #K(Int32) | #K((Int32) => Int32)
+let x: A = #K(3)
+echoln(show(x == x))

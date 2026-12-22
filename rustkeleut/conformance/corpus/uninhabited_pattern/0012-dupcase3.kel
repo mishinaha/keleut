@@ -1,0 +1,2 @@
+type A = #K(Int32) | #K(String)
+let f(x: A): String = x match { case #K(s) => s }

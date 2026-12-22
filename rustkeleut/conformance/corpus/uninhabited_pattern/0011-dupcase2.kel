@@ -1,0 +1,2 @@
+type A = #K(Int32) | #K(String)
+let x: A = #K("s")

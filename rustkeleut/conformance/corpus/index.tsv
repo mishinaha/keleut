@@ -150,6 +150,7 @@ annot_rows/0148-advicetype.kel	annot_rows.t:1731
 annot_rows/0149-advicetype2.kel	annot_rows.t:1741	
 annot_rows/0150-adviceboth.kel	annot_rows.t:1754	
 annot_rows/0151-adviceboth2.kel	annot_rows.t:1766	
+annot_rows/0152-copyshown.kel	annot_rows.t:1781	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	
@@ -425,6 +426,10 @@ dictionary_passing/0034-capdict.kel	dictionary_passing.t:454
 dictionary_passing/0035-eqorder.kel	dictionary_passing.t:467	
 dictionary_passing/0036-eqdup.kel	dictionary_passing.t:480	
 dictionary_passing/0037-eqmany.kel	dictionary_passing.t:492	
+dictionary_passing/0038-dwild.kel	dictionary_passing.t:513	
+dictionary_passing/0039-dwildval.kel	dictionary_passing.t:520	
+dictionary_passing/0040-dblockexp.kel	dictionary_passing.t:531	
+dictionary_passing/0041-dblockexp2.kel	dictionary_passing.t:537	
 dup_binding/0001-dup1.kel	dup_binding.t:8	
 dup_binding/0002-dup2.kel	dup_binding.t:19	
 dup_binding/0003-dup3.kel	dup_binding.t:30	
@@ -987,6 +992,7 @@ kind_annot/0083-cp4.kel	kind_annot.t:826
 kind_annot/0084-cp5.kel	kind_annot.t:832	
 kind_annot/0085-inst1.kel	kind_annot.t:842	
 kind_annot/0086-inst2.kel	kind_annot.t:850	
+kind_annot/0087-typeclass.kel	kind_annot.t:958	
 kind_cycle/0001-hkok.kel	kind_cycle.t:12	
 kind_cycle/0002-ntfield.kel	kind_cycle.t:35	
 kind_cycle/0003-alias.kel	kind_cycle.t:44	
@@ -1504,6 +1510,8 @@ region/0033-kaliascell.kel	region.t:559
 region/0034-kmethod.kel	region.t:581	
 region/0035-kinst.kel	region.t:601	
 region/0036-kinstshow.kel	region.t:608	
+region/0037-capt.kel	region.t:619	
+region/0038-captread.kel	region.t:635	
 resolved_names/0001-pmpre.kel	resolved_names.t:9	?
 resolved_names/0002-pmuse.kel	resolved_names.t:18	--prelude pmpre.kel
 resolved_names/0003-rebind.kel	resolved_names.t:35	
@@ -1854,6 +1862,12 @@ uninhabited_pattern/0006-valued.kel	uninhabited_pattern.t:130
 uninhabited_pattern/0007-nested.kel	uninhabited_pattern.t:169	
 uninhabited_pattern/0008-growrow.kel	uninhabited_pattern.t:196	
 uninhabited_pattern/0009-backnever.kel	uninhabited_pattern.t:285	
+uninhabited_pattern/0010-dupcase1.kel	uninhabited_pattern.t:345	
+uninhabited_pattern/0011-dupcase2.kel	uninhabited_pattern.t:355	
+uninhabited_pattern/0012-dupcase3.kel	uninhabited_pattern.t:362	
+uninhabited_pattern/0013-dupcase4.kel	uninhabited_pattern.t:373	
+uninhabited_pattern/0014-dupcase5.kel	uninhabited_pattern.t:384	
+uninhabited_pattern/0015-dupcase6.kel	uninhabited_pattern.t:393	
 verify_fixes/0001-rowvar.kel	verify_fixes.t:6	
 verify_fixes/0002-vr.kel	verify_fixes.t:28	
 verify_fixes/0003-vrgen.kel	verify_fixes.t:45	

@@ -1,0 +1,4 @@
+let skip[E](f: () => Unit @ E): Unit = ()
+skip(fn() => echoln("unused"))
+let copy: (() => {}) => {} = skip
+copy(fn() => echoln("unused"))

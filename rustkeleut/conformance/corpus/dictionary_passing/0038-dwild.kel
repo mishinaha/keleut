@@ -1,0 +1,3 @@
+let _ = (???, show)
+let f(): Int32 = { let _ = (???, show); 1 }
+echoln(show(f()))

@@ -1,0 +1,4 @@
+let f = run h {
+  let a = MutableArray.new(2, 42)
+  fn() => MutableArray.get(a, 0)
+}
