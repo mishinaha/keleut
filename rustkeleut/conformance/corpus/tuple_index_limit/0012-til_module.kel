@@ -1,0 +1,4 @@
+module M {
+  pub let _10001: Int32 = 7
+}
+echoln(show(M._10001))

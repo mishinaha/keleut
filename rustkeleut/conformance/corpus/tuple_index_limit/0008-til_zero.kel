@@ -1,0 +1,4 @@
+let t = (1, 2)
+echoln(show(t._00))
+echoln(show(t._0001))
+echoln(show(t._000000000000000000000000000001))

@@ -1,0 +1,5 @@
+echoln("before")
+let t = ((1, 2), 3)
+echoln(show(t
+  ._0
+  ._30000000))
