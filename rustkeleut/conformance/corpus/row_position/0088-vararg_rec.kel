@@ -1,0 +1,2 @@
+newtype V[Q: VariantRow] = MkV(#A | Q)
+let f(x: V[{a: Int32}]): Int32 = 1

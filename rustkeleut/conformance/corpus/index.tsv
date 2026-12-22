@@ -1749,6 +1749,11 @@ row_position/0081-bothlam.kel	row_position.t:733
 row_position/0082-bothinst.kel	row_position.t:742	
 row_position/0083-splitall.kel	row_position.t:761	
 row_position/0084-splittrans.kel	row_position.t:792	
+row_position/0085-varianttail.kel	row_position.t:813	
+row_position/0086-vararg_eff.kel	row_position.t:821	
+row_position/0087-vararg_type.kel	row_position.t:829	
+row_position/0088-vararg_rec.kel	row_position.t:836	
+row_position/0089-modrowargty.kel	row_position.t:847	
 run_exit/0001-exitok.kel	run_exit.t:10	
 run_exit/0002-exittype.kel	run_exit.t:23	
 run_exit/0003-exitrt.kel	run_exit.t:68	
