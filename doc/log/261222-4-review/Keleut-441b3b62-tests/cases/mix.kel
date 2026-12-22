@@ -1,0 +1,31 @@
+effect Ask = { ask: (Int32) => Int32 }
+effect Pause = { pause: (Int32) => Unit }
+effect End = { done: () => Never }
+let exercise(mode: Int32): Int32 = {
+  let vs = run h { MutableArray.freeze(MutableArray.new(5, 7)) }
+  let calc(): Int32 = run h {
+    let acc = Ref.new(0)
+    Array.each(vs, fn(x) => {
+      let a = Ref.get(acc)
+      let v = perform ask(a)
+      Ref.set(acc, x + v)
+    })
+    Ref.get(acc)
+  }
+  ((calc() handle {
+    case Ask.ask(a) if a >= 20 => {perform Pause.pause(a); if mode == 1 then perform End.done() else resume(a)}
+    case Ask.ask(a) => { let z = resume(a); z + 2 }
+    case return(v) => {echoln("ask ret"); v}
+    case cancel => {echoln("ask cancel"); perform Pause.pause(0)}
+  }) handle {
+    case Pause.pause(a) => {echoln("pause " + show(a)); if mode == 2 then 200 else {let z = resume(); z + 1}}
+    case return(v) => {echoln("pause ret"); v}
+    case cancel => echoln("pause cancel")
+  }) handle {
+    case End.done() => {echoln("done"); 100}
+    case cancel => echoln("end cancel")
+  }
+}
+echoln(show(exercise(0)))
+echoln(show(exercise(1)))
+echoln(show(exercise(2)))

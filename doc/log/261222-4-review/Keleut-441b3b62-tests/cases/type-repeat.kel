@@ -1,0 +1,6 @@
+let foo[A,A](x:A): A = x
+newtype F[A,A] = Mk(A)
+type X[A,A] = A
+let v: X[Int32,String] = "string"
+let w: F[Int32,String] = Mk("string")
+echoln(foo(v))

@@ -1,0 +1,7 @@
+let f: () => Unit @ {} = run h {
+  let a = MutableArray.new(2, 42)
+  let g() = (a, false) match { case (_, true) => () }
+  MutableArray.set(a, 0, 7)
+  g
+}
+f()

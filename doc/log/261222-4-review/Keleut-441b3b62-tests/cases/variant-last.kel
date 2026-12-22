@@ -1,0 +1,5 @@
+type A = #K(Int32) | #K(String)
+let x: A = #K("test")
+let y = x match { case #K(a) => a }
+echoln(show(y))
+echoln(show(x == x))

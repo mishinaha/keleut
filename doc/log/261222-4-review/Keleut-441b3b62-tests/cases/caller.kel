@@ -1,0 +1,3 @@
+from "./init" import id
+pub let call(): Int32 @ {} = id(42)
+echoln(show(call()))

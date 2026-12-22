@@ -1,0 +1,5 @@
+let f() = x
+let (x, y): (Int32, String) = (7, "z")
+echoln(show(x))
+echoln(show(f()))
+let x: Int32 = 9

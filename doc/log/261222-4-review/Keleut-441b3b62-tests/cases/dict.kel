@@ -1,0 +1,7 @@
+let rec go[A: Eq](xs: List[A], n: Int32): Boolean @ {} =
+  if n == 0 then xs == Nil else {
+    let ys: List[List[A]] = Nil
+    go(ys, n - 1)
+  }
+let start: List[Int32] = Nil
+echoln(show(go(start, 100000)))

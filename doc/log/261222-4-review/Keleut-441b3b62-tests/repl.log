@@ -1,0 +1,48 @@
+show_limit/0016 original
+Diktor exit 0 bytes 33075 0
+dbl : (Int32, String) => String = <fn>
+z : {a: Int32, b: Int32} = {a = 0, b = 0}
+⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています
+go : () => Int32 @ {Console extends R1} = <fn>
+cleanup
+実行時エラー: match のどの節にも一致しません: ({b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ... bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb…(以下省略)
+Rust exit 0 bytes 33075 0
+dbl : (Int32, String) => String = <fn>
+z : {a: Int32, b: Int32} = {a = 0, b = 0}
+⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています
+go : () => Int32 @ {Console extends R1} = <fn>
+cleanup
+実行時エラー: match のどの節にも一致しません: ({a = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ... aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…(以下省略)
+show_limit/0016 added
+Diktor exit 0 bytes 33120 0
+more : {a: Int32, b: Int32} = {a = 1, b = 0}
+dbl : (Int32, String) => String = <fn>
+z : {a: Int32, b: Int32} = {a = 0, b = 0}
+⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています
+go : () => Int32 @ {Console extends R1} = <fn>
+cleanup
+実行時エラー: match のどの節にも一致しません: ({b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ... bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb…(以下省略)
+Rust exit 0 bytes 33120 0
+more : {a: Int32, b: Int32} = {a = 1, b = 0}
+dbl : (Int32, String) => String = <fn>
+z : {a: Int32, b: Int32} = {a = 0, b = 0}
+⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています
+go : () => Int32 @ {Console extends R1} = <fn>
+cleanup
+実行時エラー: match のどの節にも一致しません: ({a = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ... aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…(以下省略)
+tail_calls/0011 original
+Diktor exit 0 bytes 41 0
+ticks : (Int32) => {} @ {Tick} = <fn>
+ok
+Rust exit 0 bytes 41 0
+ticks : (Int32) => {} @ {Tick} = <fn>
+ok
+tail_calls/0011 added
+Diktor exit 0 bytes 86 0
+more : {a: Int32, b: Int32} = {a = 1, b = 0}
+ticks : (Int32) => {} @ {Tick} = <fn>
+ok
+Rust exit 0 bytes 86 0
+more : {a: Int32, b: Int32} = {a = 1, b = 0}
+ticks : (Int32) => {} @ {Tick} = <fn>
+ok

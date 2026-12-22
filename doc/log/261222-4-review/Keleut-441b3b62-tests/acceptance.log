@@ -1,0 +1,9 @@
+ja/bleeding 441b3b625b2331d8859585fba7f63230f3c7772e
+diktor      769f9a768894752125a3fcef0d236c35c5460f8a
+CI 51009939485, 50b3ba1dbde53a9d763d9e984489c21f4b551707, kbin
+kconform --pairs dk,dk-ir,kf,ki,x-ir,kr-ki --jobs 4 --timeout 300 ../diktor/test/*.t
+kconform: ペア dk,dk-ir,kf,ki,x-ir,kr-ki(基準 dk)、95 個のテスト、5504 個のコマンド(期待出力と比較した 33024 個)、差分 0 件、既知の差分 124 件、失敗 0 件
+kconform: 正規化の前の期待出力との不一致 62 件、shim の呼び出し 56566 回、diktor を含むコマンド 15378 個のうち shim を通らないもの 0 個、使われなかった既知の差分 22 件
+kconform kir-roundtrip --jobs 3
+kir-roundtrip: 1934 件のうち、通った 904 件、失敗 0 件、対象外 1030 件(1 が 976 件、2 が 50 件、4 が 2 件、64 が 2 件)
+kir-roundtrip: フィクスチャ 19 個(rustkeleut/conformance/kir-fixtures)のうち、通った 19 個、失敗 0 個

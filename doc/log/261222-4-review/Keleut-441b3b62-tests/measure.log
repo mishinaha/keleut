@@ -1,0 +1,9 @@
+fixed 500000 peak RSS KiB [13904, 13880, 13952] median MiB 13.58
+nested 500000 peak RSS KiB [20812, 20812, 20832] median MiB 20.32
+fixed 1000000 peak RSS KiB [13820, 13680, 13924] median MiB 13.5
+nested 1000000 peak RSS KiB [34160, 34180, 34156] median MiB 33.36
+fixed 2000000 peak RSS KiB [13688, 13684, 13828] median MiB 13.37
+nested 2000000 peak RSS KiB [60984, 60984, 61060] median MiB 59.55
+shape 4000 ms [20.141, 25.61, 18.797, 21.326, 17.43, 19.195, 14.644] median 19.195
+shape 8000 ms [56.039, 61.077, 59.454, 67.115, 65.21, 66.341, 58.599] median 61.077
+shape 16000 ms [289.741, 346.67, 256.745, 325.49, 376.658, 264.51, 241.061] median 289.741

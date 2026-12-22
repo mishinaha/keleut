@@ -1,0 +1,2 @@
+echoln("init")
+pub let id[A](x: A): A @ {} = x

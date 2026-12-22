@@ -1,0 +1,7 @@
+let f: () => Int32 @ {} = run h {
+  let a = MutableArray.new(2, 42)
+  let g() = MutableArray.get(a, 0)
+  MutableArray.set(a, 0, 7)
+  g
+}
+f()

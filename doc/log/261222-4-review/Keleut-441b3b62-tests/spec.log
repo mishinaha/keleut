@@ -1,0 +1,38 @@
+194 (0, 0) newtype Callback[E: EffectRow] = Callback(() => Unit @ E)
+209 (0, 0) type Point = {x: Float64, y: Float64}
+262 (0, 0) let decimal = 1_000
+496 (0, 0) let call_with[A, B, E](x: A, f: (A) => B @ E): B @ E = f(x)
+581 (1, 1) e1 match {
+610 (0, 0) let sign(n: Int32): Int32 =
+632 (0, 0) let answer: Int32 = 42
+663 (1, 1) let a = pure(1)                  // 型エラー。このファイルの中で F が決まらない
+693 (0, 0) let rec even(n: Int32): Boolean = n == 0 || odd(n - 1)
+711 (0, 0) let rec depth[A](x: A, n: Int32): Int32 @ {} = if n == 0 then 0 else 1
+721 (1, 1) let rec f(n: Int32): String @ {} = g(n) + g("s")
+791 (0, 0) let with_value[A, B, E](x: A, body: (A) => B @ E): B @ E = body(x)
+840 (0, 0) let point = {x = 1.0, y = 2.0}
+871 (0, 0) let p = {x = 1 extends {x = "inner", y = true}}
+927 (0, 0) type Result[A] = #Ok(A) | #Err(String)
+954 (0, 0) newtype Tree[A] = Leaf(A) | Branch(left: Tree[A], right: Tree[A])
+1031 (0, 0) let classify(n: Int32): String = n match {
+1161 (0, 0) type class Render[A] {
+1219 (0, 0) effect Fail = { throw: (String) => Never }
+1246 (0, 0) newtype Seq[A] = Empty | More(A, Seq[A])
+1289 (0, 0) type class Functor[F[_]] {
+1310 (0, 0) type class Applicative[F[_]] {
+1376 (1, 1) let is_red(c: #Red | #Blue): Boolean = #Red == c    // c の型との比較で、#Red 
+1403 (0, 0) effect Ask = { ask: () => String }
+1437 (0, 0) let apply[E](f: () => Unit @ E): Unit @ E = f()   // apply : (() => {}
+1496 (0, 0) let apply[A, B, E](f: (A) => B @ E, x: A): B @ E = f(x)
+1535 (0, 0) effect Fail = { throw: (String) => Never }
+1551 (0, 0) effect File = { write: (String) => Unit }
+1575 (0, 0) effect Ask = { ask: () => String }
+1686 (0, 0) effect Fail = { throw: (String) => Never }
+1764 (0, 0) let sum(xs: Array[Int32]): Int32 = run h {
+1851 (0, 0) module Counter {
+2188 (0, 0) with_stdout(fn() => println("hello"))
+2260 (0, 0) let use_file(): Int32 @ Console = {
+2282 (0, 0) extern "C" let sqrt(x: Float64): Float64
+2392 (0, 0) let rec g[T](x: T): T = x
+2402 (0, 0) let idf[A](x: A): A = x
+Counter({(0, 0): 33, (1, 1): 4})

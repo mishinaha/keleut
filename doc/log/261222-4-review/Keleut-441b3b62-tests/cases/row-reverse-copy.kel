@@ -1,0 +1,4 @@
+let rest[R](r: {extends R}, v: #OK | R): {extends R} = r
+let v: #OK | #Other(Int32) = #OK
+let h(a) = rest(a, v)
+let copy: ({Other: Int32}) => {Other: Int32} = h

@@ -1,0 +1,256 @@
+{"test": "caller", "mode": "Dcheck", "exit": 0, "stdout": "call : () => Int32 @ {}\n_ : {}\n", "stderr": ""}
+{"test": "caller", "mode": "Rcheck", "exit": 0, "stdout": "call : () => Int32 @ {}\n_ : {}\n", "stderr": ""}
+{"test": "caller", "mode": "Dast", "exit": 0, "stdout": "init\n42\n", "stderr": ""}
+{"test": "caller", "mode": "Dkir", "exit": 0, "stdout": "init\n42\n", "stderr": ""}
+{"test": "caller", "mode": "Rinterp", "exit": 0, "stdout": "init\n42\n", "stderr": ""}
+{"test": "capture-quiet", "mode": "Dcheck", "exit": 0, "stdout": "f : () => {} @ {}\n_ : {}\n", "stderr": ""}
+{"test": "capture-quiet", "mode": "Rcheck", "exit": 0, "stdout": "f : () => {} @ {}\n_ : {}\n", "stderr": ""}
+{"test": "capture-quiet", "mode": "Dast", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "capture-quiet", "mode": "Dkir", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "capture-quiet", "mode": "Rinterp", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "capture-quiet", "mode": "Dstrict", "exit": 0, "stdout": "f : () => {} @ {}\n_ : {}\n", "stderr": ""}
+{"test": "capture-quiet", "mode": "Rstrict", "exit": 0, "stdout": "f : () => {} @ {}\n_ : {}\n", "stderr": ""}
+{"test": "capture-quiet", "mode": "Drepl", "exit": 0, "stdout": "f : () => {} @ {} = <fn>\n", "stderr": ""}
+{"test": "capture-quiet", "mode": "Rrepl", "exit": 0, "stdout": "f : () => {} @ {} = <fn>\n", "stderr": ""}
+{"test": "capture-quiet", "mode": "kir-byte-equal", "size": 5255}
+{"test": "capture-read", "mode": "Dcheck", "exit": 1, "stdout": "! cases/capture-read.kel:1:27: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n", "stderr": ""}
+{"test": "capture-read", "mode": "Rcheck", "exit": 1, "stdout": "! cases/capture-read.kel:1:27: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n", "stderr": ""}
+{"test": "capture-read", "mode": "Dast", "exit": 1, "stdout": "", "stderr": "! cases/capture-read.kel:1:27: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"}
+{"test": "capture-read", "mode": "Dkir", "exit": 1, "stdout": "", "stderr": "! cases/capture-read.kel:1:27: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"}
+{"test": "capture-read", "mode": "Rinterp", "exit": 1, "stdout": "", "stderr": "! cases/capture-read.kel:1:27: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"}
+{"test": "capture-read", "mode": "Drepl", "exit": 0, "stdout": "! <stdin>:1:27: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n! <stdin>:7:1: 型エラー: 未束縛の変数: f\n", "stderr": ""}
+{"test": "capture-read", "mode": "Rrepl", "exit": 0, "stdout": "! <stdin>:1:27: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n! <stdin>:7:1: 型エラー: 未束縛の変数: f\n", "stderr": ""}
+{"test": "capture", "mode": "Dcheck", "exit": 0, "stdout": "f : () => {} @ {}\n⚠ match が非網羅的です。たとえば (_, false) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "capture", "mode": "Rcheck", "exit": 0, "stdout": "f : () => {} @ {}\n⚠ match が非網羅的です。たとえば (_, false) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "capture", "mode": "Dast", "exit": 3, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n実行時エラー: match のどの節にも一致しません: (<mutable [7, 42]>, false)\n"}
+{"test": "capture", "mode": "Dkir", "exit": 3, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n実行時エラー: match のどの節にも一致しません: (<mutable [7, 42]>, false)\n"}
+{"test": "capture", "mode": "Rinterp", "exit": 3, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n実行時エラー: match のどの節にも一致しません: (<mutable [7, 42]>, false)\n"}
+{"test": "capture", "mode": "Drepl", "exit": 0, "stdout": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\nf : () => {} @ {} = <fn>\n実行時エラー: match のどの節にも一致しません: (<mutable [7, 42]>, false)\n", "stderr": ""}
+{"test": "capture", "mode": "Rrepl", "exit": 0, "stdout": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\nf : () => {} @ {} = <fn>\n実行時エラー: match のどの節にも一致しません: (<mutable [7, 42]>, false)\n", "stderr": ""}
+{"test": "dict", "mode": "Dcheck", "exit": 0, "stdout": "go : [A: Eq] (List[A], Int32) => Boolean @ {}\nstart : List[Int32]\n_ : {}\n", "stderr": ""}
+{"test": "dict", "mode": "Rcheck", "exit": 0, "stdout": "go : [A: Eq] (List[A], Int32) => Boolean @ {}\nstart : List[Int32]\n_ : {}\n", "stderr": ""}
+{"test": "dict", "mode": "Dast", "exit": 0, "stdout": "true\n", "stderr": ""}
+{"test": "dict", "mode": "Dkir", "exit": 0, "stdout": "true\n", "stderr": ""}
+{"test": "dict", "mode": "Rinterp", "exit": 0, "stdout": "true\n", "stderr": ""}
+{"test": "dict", "mode": "kir-byte-equal", "size": 5356}
+{"test": "discard-fixed", "mode": "Dcheck", "exit": 0, "stdout": "later : Int32\n_ : {}\n", "stderr": ""}
+{"test": "discard-fixed", "mode": "Rcheck", "exit": 0, "stdout": "later : Int32\n_ : {}\n", "stderr": ""}
+{"test": "discard-fixed", "mode": "Dast", "exit": 3, "stdout": "", "stderr": "実行時エラー: 未束縛の変数: later\n"}
+{"test": "discard-fixed", "mode": "Dkir", "exit": 3, "stdout": "", "stderr": "実行時エラー: 未束縛の変数: later\n"}
+{"test": "discard-fixed", "mode": "Rinterp", "exit": 3, "stdout": "", "stderr": "実行時エラー: 未束縛の変数: later\n"}
+{"test": "discard-pair", "mode": "Dcheck", "exit": 1, "stdout": "later : Int32\n_ : {}\n! cases/discard-pair.kel:1:22: 型エラー: 曖昧な制約: Show を満たす型が決まりません(一般化しない束縛か式文の型変数です。注釈で型を決めてください)\n", "stderr": ""}
+{"test": "discard-pair", "mode": "Rcheck", "exit": 1, "stdout": "later : Int32\n_ : {}\n! cases/discard-pair.kel:1:22: 型エラー: 曖昧な制約: Show を満たす型が決まりません(一般化しない束縛か式文の型変数です。注釈で型を決めてください)\n", "stderr": ""}
+{"test": "discard-pair", "mode": "Dast", "exit": 1, "stdout": "", "stderr": "! cases/discard-pair.kel:1:22: 型エラー: 曖昧な制約: Show を満たす型が決まりません(一般化しない束縛か式文の型変数です。注釈で型を決めてください)\n"}
+{"test": "discard-pair", "mode": "Dkir", "exit": 1, "stdout": "", "stderr": "! cases/discard-pair.kel:1:22: 型エラー: 曖昧な制約: Show を満たす型が決まりません(一般化しない束縛か式文の型変数です。注釈で型を決めてください)\n"}
+{"test": "discard-pair", "mode": "Rinterp", "exit": 1, "stdout": "", "stderr": "! cases/discard-pair.kel:1:22: 型エラー: 曖昧な制約: Show を満たす型が決まりません(一般化しない束縛か式文の型変数です。注釈で型を決めてください)\n"}
+{"test": "discard", "mode": "Dcheck", "exit": 0, "stdout": "later : Int32\n_ : {}\n", "stderr": ""}
+{"test": "discard", "mode": "Rcheck", "exit": 0, "stdout": "later : Int32\n_ : {}\n", "stderr": ""}
+{"test": "discard", "mode": "Dast", "exit": 0, "stdout": "end\n", "stderr": ""}
+{"test": "discard", "mode": "Dkir", "exit": 0, "stdout": "end\n", "stderr": ""}
+{"test": "discard", "mode": "Rinterp", "exit": 0, "stdout": "end\n", "stderr": ""}
+{"test": "discard", "mode": "kir-byte-equal", "size": 5291}
+{"test": "effect-annotated", "mode": "Dcheck", "exit": 0, "stdout": "ignore_work : (() => {}) => {}\ncopy : (() => {}) => {} @ {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "effect-annotated", "mode": "Rcheck", "exit": 0, "stdout": "ignore_work : (() => {}) => {}\ncopy : (() => {}) => {} @ {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "effect-annotated", "mode": "Dast", "exit": 0, "stdout": "ok\n", "stderr": ""}
+{"test": "effect-annotated", "mode": "Dkir", "exit": 0, "stdout": "ok\n", "stderr": ""}
+{"test": "effect-annotated", "mode": "Rinterp", "exit": 0, "stdout": "ok\n", "stderr": ""}
+{"test": "effect-copied", "mode": "Dcheck", "exit": 1, "stdout": "ignore_work : (() => {}) => {}\ncopy : (() => {} @ {}) => {}\n! cases/effect-copied.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n", "stderr": ""}
+{"test": "effect-copied", "mode": "Rcheck", "exit": 1, "stdout": "ignore_work : (() => {}) => {}\ncopy : (() => {} @ {}) => {}\n! cases/effect-copied.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n", "stderr": ""}
+{"test": "effect-copied", "mode": "Dast", "exit": 1, "stdout": "", "stderr": "! cases/effect-copied.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n"}
+{"test": "effect-copied", "mode": "Dkir", "exit": 1, "stdout": "", "stderr": "! cases/effect-copied.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n"}
+{"test": "effect-copied", "mode": "Rinterp", "exit": 1, "stdout": "", "stderr": "! cases/effect-copied.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n"}
+{"test": "effect-original", "mode": "Dcheck", "exit": 0, "stdout": "ignore_work : (() => {}) => {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "effect-original", "mode": "Rcheck", "exit": 0, "stdout": "ignore_work : (() => {}) => {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "effect-original", "mode": "Dast", "exit": 0, "stdout": "ok\n", "stderr": ""}
+{"test": "effect-original", "mode": "Dkir", "exit": 0, "stdout": "ok\n", "stderr": ""}
+{"test": "effect-original", "mode": "Rinterp", "exit": 0, "stdout": "ok\n", "stderr": ""}
+{"test": "forward-early", "mode": "Dcheck", "exit": 0, "stdout": "f : () => Int32\n_ : {}\n_ : {}\nx : Int32\n", "stderr": ""}
+{"test": "forward-early", "mode": "Rcheck", "exit": 0, "stdout": "f : () => Int32\n_ : {}\n_ : {}\nx : Int32\n", "stderr": ""}
+{"test": "forward-early", "mode": "Dast", "exit": 3, "stdout": "7\n", "stderr": "実行時エラー: 未束縛の変数: x\n"}
+{"test": "forward-early", "mode": "Dkir", "exit": 3, "stdout": "7\n", "stderr": "実行時エラー: 未束縛の変数: x\n"}
+{"test": "forward-early", "mode": "Rinterp", "exit": 3, "stdout": "7\n", "stderr": "実行時エラー: 未束縛の変数: x\n"}
+{"test": "forward-late", "mode": "Dcheck", "exit": 0, "stdout": "f : () => Int32\nx : Int32\n_ : {}\n", "stderr": ""}
+{"test": "forward-late", "mode": "Rcheck", "exit": 0, "stdout": "f : () => Int32\nx : Int32\n_ : {}\n", "stderr": ""}
+{"test": "forward-late", "mode": "Dast", "exit": 0, "stdout": "9\n", "stderr": ""}
+{"test": "forward-late", "mode": "Dkir", "exit": 0, "stdout": "9\n", "stderr": ""}
+{"test": "forward-late", "mode": "Rinterp", "exit": 0, "stdout": "9\n", "stderr": ""}
+{"test": "forward-late", "mode": "kir-byte-equal", "size": 5332}
+{"test": "forward-name", "mode": "Dcheck", "exit": 0, "stdout": "f : () => Int32\nx : Int32\nx : Int32\n_ : {}\n", "stderr": ""}
+{"test": "forward-name", "mode": "Rcheck", "exit": 0, "stdout": "f : () => Int32\nx : Int32\nx : Int32\n_ : {}\n", "stderr": ""}
+{"test": "forward-name", "mode": "Dast", "exit": 0, "stdout": "7\n", "stderr": ""}
+{"test": "forward-name", "mode": "Dkir", "exit": 0, "stdout": "7\n", "stderr": ""}
+{"test": "forward-name", "mode": "Rinterp", "exit": 0, "stdout": "7\n", "stderr": ""}
+{"test": "forward-only", "mode": "Dcheck", "exit": 1, "stdout": "! cases/forward-only.kel:1:11: 型エラー: 未束縛の変数: x\n", "stderr": ""}
+{"test": "forward-only", "mode": "Rcheck", "exit": 1, "stdout": "! cases/forward-only.kel:1:11: 型エラー: 未束縛の変数: x\n", "stderr": ""}
+{"test": "forward-only", "mode": "Dast", "exit": 1, "stdout": "", "stderr": "! cases/forward-only.kel:1:11: 型エラー: 未束縛の変数: x\n"}
+{"test": "forward-only", "mode": "Dkir", "exit": 1, "stdout": "", "stderr": "! cases/forward-only.kel:1:11: 型エラー: 未束縛の変数: x\n"}
+{"test": "forward-only", "mode": "Rinterp", "exit": 1, "stdout": "", "stderr": "! cases/forward-only.kel:1:11: 型エラー: 未束縛の変数: x\n"}
+{"test": "index-clash", "mode": "Dcheck", "exit": 0, "stdout": "v : {_0: String, _item: Int32}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "index-clash", "mode": "Rcheck", "exit": 0, "stdout": "v : {_0: String, _item: Int32}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "index-clash", "mode": "Dast", "exit": 0, "stdout": "42\nnamed\n", "stderr": ""}
+{"test": "index-clash", "mode": "Dkir", "exit": 0, "stdout": "42\nnamed\n", "stderr": ""}
+{"test": "index-clash", "mode": "Rinterp", "exit": 0, "stdout": "42\nnamed\n", "stderr": ""}
+{"test": "index", "mode": "Dcheck", "exit": 3, "stdout": "", "stderr": "内部エラー: 予期しない例外です: Failure(\"int_of_string\")\n"}
+{"test": "index", "mode": "Rcheck", "exit": 3, "stdout": "", "stderr": "内部エラー: 予期しない例外です: Failure(\"int_of_string\")\n"}
+{"test": "index", "mode": "Dast", "exit": 3, "stdout": "", "stderr": "内部エラー: 予期しない例外です: Failure(\"int_of_string\")\n"}
+{"test": "index", "mode": "Dkir", "exit": 3, "stdout": "", "stderr": "内部エラー: 予期しない例外です: Failure(\"int_of_string\")\n"}
+{"test": "index", "mode": "Rinterp", "exit": 3, "stdout": "", "stderr": "内部エラー: 予期しない例外です: Failure(\"int_of_string\")\n"}
+{"test": "init", "mode": "Dcheck", "exit": 0, "stdout": "_ : {}\nid : (A) => A @ {}\n", "stderr": ""}
+{"test": "init", "mode": "Rcheck", "exit": 0, "stdout": "_ : {}\nid : (A) => A @ {}\n", "stderr": ""}
+{"test": "init", "mode": "Dast", "exit": 0, "stdout": "init\n", "stderr": ""}
+{"test": "init", "mode": "Dkir", "exit": 0, "stdout": "init\n", "stderr": ""}
+{"test": "init", "mode": "Rinterp", "exit": 0, "stdout": "init\n", "stderr": ""}
+{"test": "main", "mode": "Dcheck", "exit": 0, "stdout": "_ : {}\n", "stderr": ""}
+{"test": "main", "mode": "Rcheck", "exit": 0, "stdout": "_ : {}\n", "stderr": ""}
+{"test": "main", "mode": "Dast", "exit": 0, "stdout": "7\n", "stderr": ""}
+{"test": "main", "mode": "Dkir", "exit": 0, "stdout": "7\n", "stderr": ""}
+{"test": "main", "mode": "Rinterp", "exit": 0, "stdout": "7\n", "stderr": ""}
+{"test": "mix", "mode": "Dcheck", "exit": 0, "stdout": "exercise : (Int32) => Int32 @ {Console extends R1}\n_ : {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "mix", "mode": "Rcheck", "exit": 0, "stdout": "exercise : (Int32) => Int32 @ {Console extends R1}\n_ : {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "mix", "mode": "Dast", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "Dkir", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "Rinterp", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "kir-byte-equal", "size": 6289}
+{"test": "mix", "mode": "depth-1", "exit": 3, "stdout": "", "stderr": "実行時エラー: 論理的な深さが限度 1 を超えました\n"}
+{"test": "mix", "mode": "depth-2", "exit": 3, "stdout": "end cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 2 を超えました\n"}
+{"test": "mix", "mode": "depth-3", "exit": 3, "stdout": "pause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 3 を超えました\n"}
+{"test": "mix", "mode": "depth-4", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 4 を超えました\n"}
+{"test": "mix", "mode": "depth-5", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 5 を超えました\n"}
+{"test": "mix", "mode": "depth-6", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 6 を超えました\n"}
+{"test": "mix", "mode": "depth-7", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 7 を超えました\n"}
+{"test": "mix", "mode": "depth-8", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 8 を超えました\n"}
+{"test": "mix", "mode": "depth-9", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 9 を超えました\n"}
+{"test": "mix", "mode": "depth-10", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 10 を超えました\n"}
+{"test": "mix", "mode": "depth-11", "exit": 3, "stdout": "ask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 11 を超えました\n"}
+{"test": "mix", "mode": "depth-12", "exit": 3, "stdout": "pause 21\nask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 12 を超えました\n"}
+{"test": "mix", "mode": "depth-13", "exit": 3, "stdout": "pause 21\npause 28\nask cancel\npause 0\npause cancel\nend cancel\n", "stderr": "実行時エラー: 論理的な深さが限度 13 を超えました\n"}
+{"test": "mix", "mode": "depth-14", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-15", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-16", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-17", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-18", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-19", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-20", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-21", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-22", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-23", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-24", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-25", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-26", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-27", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-28", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-29", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-30", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-31", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "mix", "mode": "depth-32", "exit": 0, "stdout": "pause 21\npause 28\nask ret\npause ret\n43\npause 21\nask cancel\npause 0\npause cancel\ndone\n100\npause 21\nask cancel\npause 0\n200\n", "stderr": "cancel 節で例外が抑制されました: cancel 節から操作の巻き戻しで脱出しようとしました\n"}
+{"test": "part", "mode": "Dcheck", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "part", "mode": "Rcheck", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "part", "mode": "Dast", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "part", "mode": "Dkir", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "part", "mode": "Rinterp", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "rec-f-annot", "mode": "Dcheck", "exit": 0, "stdout": "f : (A, B) => B\ng : (A) => A @ {}\n_ : {}\n", "stderr": ""}
+{"test": "rec-f-annot", "mode": "Rcheck", "exit": 0, "stdout": "f : (A, B) => B\ng : (A) => A @ {}\n_ : {}\n", "stderr": ""}
+{"test": "rec-f-annot", "mode": "Dast", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-f-annot", "mode": "Dkir", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-f-annot", "mode": "Rinterp", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-f", "mode": "Dcheck", "exit": 0, "stdout": "f : (A, A) => A\ng : (A) => A\n_ : {}\n", "stderr": ""}
+{"test": "rec-f", "mode": "Rcheck", "exit": 0, "stdout": "f : (A, A) => A\ng : (A) => A\n_ : {}\n", "stderr": ""}
+{"test": "rec-f", "mode": "Dast", "exit": 0, "stdout": "2147483648\n", "stderr": ""}
+{"test": "rec-f", "mode": "Dkir", "exit": 0, "stdout": "2147483648\n", "stderr": ""}
+{"test": "rec-f", "mode": "Rinterp", "exit": 0, "stdout": "2147483648\n", "stderr": ""}
+{"test": "rec-g-annot", "mode": "Dcheck", "exit": 0, "stdout": "g : (A) => A @ {}\nf : (A, B) => B\n_ : {}\n", "stderr": ""}
+{"test": "rec-g-annot", "mode": "Rcheck", "exit": 0, "stdout": "g : (A) => A @ {}\nf : (A, B) => B\n_ : {}\n", "stderr": ""}
+{"test": "rec-g-annot", "mode": "Dast", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-g-annot", "mode": "Dkir", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-g-annot", "mode": "Rinterp", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-g", "mode": "Dcheck", "exit": 0, "stdout": "g : (A) => A\nf : (A, B) => B\n_ : {}\n", "stderr": ""}
+{"test": "rec-g", "mode": "Rcheck", "exit": 0, "stdout": "g : (A) => A\nf : (A, B) => B\n_ : {}\n", "stderr": ""}
+{"test": "rec-g", "mode": "Dast", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-g", "mode": "Dkir", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "rec-g", "mode": "Rinterp", "exit": 0, "stdout": "-2147483648\n", "stderr": ""}
+{"test": "repl-order", "mode": "Dcheck", "exit": 0, "stdout": "z : {a: Int32, b: Int32}\n_ : Int32\n⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています\n", "stderr": ""}
+{"test": "repl-order", "mode": "Rcheck", "exit": 0, "stdout": "z : {a: Int32, b: Int32}\n_ : Int32\n⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています\n", "stderr": ""}
+{"test": "repl-order", "mode": "Dast", "exit": 3, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています\n実行時エラー: match のどの節にも一致しません: ({b = 2, a = 1}, 1)\n"}
+{"test": "repl-order", "mode": "Dkir", "exit": 3, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています\n実行時エラー: match のどの節にも一致しません: ({b = 2, a = 1}, 1)\n"}
+{"test": "repl-order", "mode": "Rinterp", "exit": 3, "stdout": "", "stderr": "⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています\n実行時エラー: match のどの節にも一致しません: ({a = 1, b = 2}, 1)\n"}
+{"test": "repl-order", "mode": "Drepl", "exit": 0, "stdout": "z : {a: Int32, b: Int32} = {a = 0, b = 0}\n⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています\n実行時エラー: match のどの節にも一致しません: ({b = 2, a = 1}, 1)\n", "stderr": ""}
+{"test": "repl-order", "mode": "Rrepl", "exit": 0, "stdout": "z : {a: Int32, b: Int32} = {a = 0, b = 0}\n⚠ match が非網羅的です。たとえば ({b = _, a = _}, 0) が漏れています\n実行時エラー: match のどの節にも一致しません: ({a = 1, b = 2}, 1)\n", "stderr": ""}
+{"test": "row-as-suggested", "mode": "Dcheck", "exit": 2, "stdout": "", "stderr": "cases/row-as-suggested.kel:3:39: 字句エラー: 予期しない文字です: #\n"}
+{"test": "row-as-suggested", "mode": "Rcheck", "exit": 2, "stdout": "", "stderr": "cases/row-as-suggested.kel:3:39: 字句エラー: 予期しない文字です: #\n"}
+{"test": "row-as-suggested", "mode": "Dast", "exit": 2, "stdout": "", "stderr": "cases/row-as-suggested.kel:3:39: 字句エラー: 予期しない文字です: #\n"}
+{"test": "row-as-suggested", "mode": "Dkir", "exit": 2, "stdout": "", "stderr": "cases/row-as-suggested.kel:3:39: 字句エラー: 予期しない文字です: #\n"}
+{"test": "row-as-suggested", "mode": "Rinterp", "exit": 2, "stdout": "", "stderr": "cases/row-as-suggested.kel:3:39: 字句エラー: 予期しない文字です: #\n"}
+{"test": "row-empty", "mode": "Dcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row-empty", "mode": "Rcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row-empty", "mode": "Dast", "exit": 0, "stdout": "42\n", "stderr": ""}
+{"test": "row-empty", "mode": "Dkir", "exit": 0, "stdout": "42\n", "stderr": ""}
+{"test": "row-empty", "mode": "Rinterp", "exit": 0, "stdout": "42\n", "stderr": ""}
+{"test": "row-empty", "mode": "Dstrict", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row-empty", "mode": "Rstrict", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row-reverse-copy", "mode": "Dcheck", "exit": 2, "stdout": "", "stderr": "cases/row-reverse-copy.kel:4:18: 構文エラー: 付近のトークンを確認してください\n"}
+{"test": "row-reverse-copy", "mode": "Rcheck", "exit": 2, "stdout": "", "stderr": "cases/row-reverse-copy.kel:4:18: 構文エラー: 付近のトークンを確認してください\n"}
+{"test": "row-reverse-copy", "mode": "Dast", "exit": 2, "stdout": "", "stderr": "cases/row-reverse-copy.kel:4:18: 構文エラー: 付近のトークンを確認してください\n"}
+{"test": "row-reverse-copy", "mode": "Dkir", "exit": 2, "stdout": "", "stderr": "cases/row-reverse-copy.kel:4:18: 構文エラー: 付近のトークンを確認してください\n"}
+{"test": "row-reverse-copy", "mode": "Rinterp", "exit": 2, "stdout": "", "stderr": "cases/row-reverse-copy.kel:4:18: 構文エラー: 付近のトークンを確認してください\n"}
+{"test": "row-reverse", "mode": "Dcheck", "exit": 0, "stdout": "rest : ({extends R1}, #OK | R1) => {extends R1}\nv : #OK | #Other(Int32)\nh : ({Other: Int32}) => {Other: Int32}\n", "stderr": ""}
+{"test": "row-reverse", "mode": "Rcheck", "exit": 0, "stdout": "rest : ({extends R1}, #OK | R1) => {extends R1}\nv : #OK | #Other(Int32)\nh : ({Other: Int32}) => {Other: Int32}\n", "stderr": ""}
+{"test": "row-reverse", "mode": "Dast", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "row-reverse", "mode": "Dkir", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "row-reverse", "mode": "Rinterp", "exit": 0, "stdout": "", "stderr": ""}
+{"test": "row-reverse", "mode": "Dstrict", "exit": 0, "stdout": "rest : ({extends R1}, #OK | R1) => {extends R1}\nv : #OK | #Other(Int32)\nh : ({Other: Int32}) => {Other: Int32}\n", "stderr": ""}
+{"test": "row-reverse", "mode": "Rstrict", "exit": 0, "stdout": "rest : ({extends R1}, #OK | R1) => {extends R1}\nv : #OK | #Other(Int32)\nh : ({Other: Int32}) => {Other: Int32}\n", "stderr": ""}
+{"test": "row-tuple", "mode": "Dcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #_item(Int32) | #_item(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #_item(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "row-tuple", "mode": "Rcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #_item(Int32) | #_item(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #_item(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "row-tuple", "mode": "Dast", "exit": 0, "stdout": "42\n", "stderr": "⚠ match が非網羅的です。たとえば #_item(_) が漏れています\n"}
+{"test": "row-tuple", "mode": "Dkir", "exit": 0, "stdout": "42\n", "stderr": "⚠ match が非網羅的です。たとえば #_item(_) が漏れています\n"}
+{"test": "row-tuple", "mode": "Rinterp", "exit": 0, "stdout": "42\n", "stderr": "⚠ match が非網羅的です。たとえば #_item(_) が漏れています\n"}
+{"test": "row-tuple", "mode": "Dstrict", "exit": 1, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #_item(Int32) | #_item(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #_item(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "row-tuple", "mode": "Rstrict", "exit": 1, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #_item(Int32) | #_item(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #_item(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "row-wild", "mode": "Dcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row-wild", "mode": "Rcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row-wild", "mode": "Dast", "exit": 0, "stdout": "42\n", "stderr": ""}
+{"test": "row-wild", "mode": "Dkir", "exit": 0, "stdout": "42\n", "stderr": ""}
+{"test": "row-wild", "mode": "Rinterp", "exit": 0, "stdout": "42\n", "stderr": ""}
+{"test": "row-wild", "mode": "Dstrict", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row-wild", "mode": "Rstrict", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n_ : {}\n", "stderr": ""}
+{"test": "row", "mode": "Dcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #x(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "row", "mode": "Rcheck", "exit": 0, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #x(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "row", "mode": "Dast", "exit": 0, "stdout": "42\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"test": "row", "mode": "Dkir", "exit": 0, "stdout": "42\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"test": "row", "mode": "Rinterp", "exit": 0, "stdout": "42\n", "stderr": "⚠ match が非網羅的です。たとえば #x(_) が漏れています\n"}
+{"test": "row", "mode": "Dstrict", "exit": 1, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #x(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "row", "mode": "Rstrict", "exit": 1, "stdout": "trans : ({extends R1}) => #OK | R1\nu : #OK | #x(Int32)\ny : Int32\n⚠ match が非網羅的です。たとえば #x(_) が漏れています\n_ : {}\n", "stderr": ""}
+{"test": "sin", "mode": "Dcheck", "exit": 0, "stdout": "sin : (Float64) => Float64 @ {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "sin", "mode": "Rcheck", "exit": 0, "stdout": "sin : (Float64) => Float64 @ {}\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "sin", "mode": "Dast", "exit": 0, "stdout": "-0.750987246771676\n123\n", "stderr": ""}
+{"test": "sin", "mode": "Dkir", "exit": 0, "stdout": "-0.750987246771676\n123\n", "stderr": ""}
+{"test": "sin", "mode": "Rinterp", "exit": 3, "stdout": "-0.7509872467716762\n", "stderr": "実行時エラー: ゼロ除算です\n"}
+{"test": "sin", "mode": "kir-byte-equal", "size": 5324}
+{"test": "sin", "mode": "shared-D", "exit": 0, "stdout": "-0.750987246771676\n123\n", "stderr": ""}
+{"test": "sin", "mode": "shared-R", "exit": 3, "stdout": "-0.7509872467716762\n", "stderr": "実行時エラー: ゼロ除算です\n"}
+{"test": "type-class", "mode": "Dcheck", "exit": 0, "stdout": "speak : [A: Type] (A) => String\n_ : {}\n", "stderr": ""}
+{"test": "type-class", "mode": "Rcheck", "exit": 0, "stdout": "speak : [A: Type] (A) => String\n_ : {}\n", "stderr": ""}
+{"test": "type-class", "mode": "Dast", "exit": 0, "stdout": "2\n", "stderr": ""}
+{"test": "type-class", "mode": "Dkir", "exit": 0, "stdout": "2\n", "stderr": ""}
+{"test": "type-class", "mode": "Rinterp", "exit": 0, "stdout": "2\n", "stderr": ""}
+{"test": "type-repeat", "mode": "Dcheck", "exit": 0, "stdout": "foo : (A) => A\nv : String\nw : F[Int32, String]\n_ : {}\n", "stderr": ""}
+{"test": "type-repeat", "mode": "Rcheck", "exit": 0, "stdout": "foo : (A) => A\nv : String\nw : F[Int32, String]\n_ : {}\n", "stderr": ""}
+{"test": "type-repeat", "mode": "Dast", "exit": 0, "stdout": "string\n", "stderr": ""}
+{"test": "type-repeat", "mode": "Dkir", "exit": 0, "stdout": "string\n", "stderr": ""}
+{"test": "type-repeat", "mode": "Rinterp", "exit": 0, "stdout": "string\n", "stderr": ""}
+{"test": "variant-eq", "mode": "Dcheck", "exit": 1, "stdout": "x : #K(Int32) | #K((Int32) => Int32 @ {})\n! cases/variant-eq.kel:3:13: 型エラー: (Int32) => Int32 @ {} は Eq のインスタンスではありません\n", "stderr": ""}
+{"test": "variant-eq", "mode": "Rcheck", "exit": 1, "stdout": "x : #K(Int32) | #K((Int32) => Int32 @ {})\n! cases/variant-eq.kel:3:13: 型エラー: (Int32) => Int32 @ {} は Eq のインスタンスではありません\n", "stderr": ""}
+{"test": "variant-eq", "mode": "Dast", "exit": 1, "stdout": "", "stderr": "! cases/variant-eq.kel:3:13: 型エラー: (Int32) => Int32 @ {} は Eq のインスタンスではありません\n"}
+{"test": "variant-eq", "mode": "Dkir", "exit": 1, "stdout": "", "stderr": "! cases/variant-eq.kel:3:13: 型エラー: (Int32) => Int32 @ {} は Eq のインスタンスではありません\n"}
+{"test": "variant-eq", "mode": "Rinterp", "exit": 1, "stdout": "", "stderr": "! cases/variant-eq.kel:3:13: 型エラー: (Int32) => Int32 @ {} は Eq のインスタンスではありません\n"}
+{"test": "variant-first", "mode": "Dcheck", "exit": 0, "stdout": "x : #K(Int32) | #K(String)\ny : Int32\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "variant-first", "mode": "Rcheck", "exit": 0, "stdout": "x : #K(Int32) | #K(String)\ny : Int32\n_ : {}\n_ : {}\n", "stderr": ""}
+{"test": "variant-first", "mode": "Dast", "exit": 0, "stdout": "3\ntrue\n", "stderr": ""}
+{"test": "variant-first", "mode": "Dkir", "exit": 0, "stdout": "3\ntrue\n", "stderr": ""}
+{"test": "variant-first", "mode": "Rinterp", "exit": 0, "stdout": "3\ntrue\n", "stderr": ""}
+{"test": "variant-last", "mode": "Dcheck", "exit": 1, "stdout": "! cases/variant-last.kel:2:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と String)\n", "stderr": ""}
+{"test": "variant-last", "mode": "Rcheck", "exit": 1, "stdout": "! cases/variant-last.kel:2:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と String)\n", "stderr": ""}
+{"test": "variant-last", "mode": "Dast", "exit": 1, "stdout": "", "stderr": "! cases/variant-last.kel:2:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と String)\n"}
+{"test": "variant-last", "mode": "Dkir", "exit": 1, "stdout": "", "stderr": "! cases/variant-last.kel:2:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と String)\n"}
+{"test": "variant-last", "mode": "Rinterp", "exit": 1, "stdout": "", "stderr": "! cases/variant-last.kel:2:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と String)\n"}
+{"wasm-build-validate": 30}

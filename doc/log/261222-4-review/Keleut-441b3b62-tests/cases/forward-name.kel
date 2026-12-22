@@ -1,0 +1,4 @@
+let f() = x
+let x: Int32 = 7
+let x: Int32 = 9
+echoln(show(f()))

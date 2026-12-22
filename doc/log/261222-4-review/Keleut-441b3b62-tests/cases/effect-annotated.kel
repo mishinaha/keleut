@@ -1,0 +1,4 @@
+let ignore_work[E](f: () => Unit @ E): Unit = ()
+pub let copy[E](f: () => Unit @ E): Unit @ {} = ignore_work(f)
+copy(fn() => echoln("unused"))
+echoln("ok")
