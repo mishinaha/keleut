@@ -440,6 +440,9 @@ fn backend_group_diffs(
 }
 
 /// 実行の結果を比較して報告し、終了コードを返す。
+///
+/// `compare_pairs` が真なら(`--pairs` の実行)、ペアの間でも比較し、期待出力との比較も含めて、行を正規化してから比較する。
+/// 偽なら(`kconform expect`)、期待出力とだけ、正規化せずに比較する。
 fn report(
     o: &Options,
     cases: &[Case],
@@ -448,6 +451,14 @@ fn report(
     compare_pairs: bool,
     known: &[known_diffs::Entry],
 ) -> u8 {
+    // 比較に使う形の行を返す。
+    let comparable = |ls: &[Vec<u8>]| {
+        if compare_pairs {
+            normalize::lines(ls)
+        } else {
+            ls.to_vec()
+        }
+    };
     let mut diffs = Vec::new();
     let mut failures = Vec::new();
     let mut exact_mismatch = 0usize;
@@ -539,7 +550,7 @@ fn report(
                 if got != c.expected {
                     exact_mismatch += 1;
                 }
-                let same = normalize::lines(&got) == normalize::lines(&c.expected);
+                let same = comparable(&got) == comparable(&c.expected);
                 if same && got != c.expected && o.verbose {
                     exact_only.push(Difference {
                         case: ci,
@@ -577,7 +588,7 @@ fn report(
                 for k in 0..cmds.len() {
                     let want = cram::render(&base.outcomes[k]);
                     let got = cram::render(&r.outcomes[k]);
-                    let same = normalize::lines(&want) == normalize::lines(&got);
+                    let same = comparable(&want) == comparable(&got);
                     if same && want != got && o.verbose {
                         exact_only.push(Difference {
                             case: ci,
@@ -616,9 +627,10 @@ fn report(
             .iter()
             .find(|p| p.label == d.pair)
             .map_or("", |p| p.name);
+        let (want, got) = (comparable(&d.want), comparable(&d.got));
         let hit = known
             .iter()
-            .position(|e| e.matches(&case.key, c.line, pair_name, d.cmp, &d.want, &d.got));
+            .position(|e| e.matches(&case.key, c.line, pair_name, d.cmp, &want, &got));
         if let Some(h) = hit {
             used[h] = true;
             if !o.verbose {
@@ -1203,10 +1215,11 @@ mod tests {
         }
         // 正規化で消える違いも差分として数える。
         let ps2 = [pairs::expand("ki").unwrap(), pairs::expand("km").unwrap()].concat();
-        let rs2: Vec<CaseResult> = ["x.kel:1:1: 型エラー: 甲\n", "x.kel:1:1: 型エラー: 乙\n"]
+        let ab = "実行時エラー: パターンに値が一致しません: {a = 1, b = 2}\n";
+        let ba = "実行時エラー: パターンに値が一致しません: {b = 2, a = 1}\n";
+        let rs2: Vec<CaseResult> = [ab, ba, ab, ab, ab]
             .iter()
-            .chain(["x.kel:1:1: 型エラー: 甲\n"; 3].iter())
-            .map(|t| result(vec![ran(t, 1)]))
+            .map(|t| result(vec![ran(t, 3)]))
             .collect();
         assert_eq!(backend_diffs(0, &ps2, &rs2, 1).len(), 1);
         // エラーのあるペアは比較しない。

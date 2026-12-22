@@ -257,7 +257,7 @@ fn シェルの誤りの位置と色の指定を_dune_と同じに除く() {
 }
 
 #[test]
-fn 診断の本文の違いは正規化で消え_終了状態の違いは差になる() {
+fn 診断の本文の違いと終了コードの違いは差分になる() {
     let d = Dir::new("diff");
     let fake = setup(&d.0);
     let t = d.0.join("diff.t");
@@ -268,9 +268,84 @@ fn 診断の本文の違いは正規化で消え_終了状態の違いは差に�
     .unwrap();
     let (code, out) = kconform(&d.0, &fake, &["--pairs", "dk", t.to_str().unwrap()]);
     assert_eq!(code, 1, "{out}");
-    assert!(out.contains("差分 1 件"), "{out}");
+    assert!(out.contains("、差分 2 件"), "{out}");
     assert!(out.contains("正規化の前の期待出力との不一致 2 件"), "{out}");
+    assert!(out.contains("diff.t:1 [dk]: 期待出力との差分"), "{out}");
     assert!(out.contains("diff.t:5 [dk]: 期待出力との差分"), "{out}");
+}
+
+/// `echoln("…")` だけを並べたプログラムを実行する、偽の処理系である。
+/// 最後の引数のファイルを読み、文字列をそのまま標準出力に書く。
+/// `diktor` としても `keleut run` としても使う。
+const ECHOLN: &str = "#!/bin/sh\n\
+if [ \"$1\" = --version ]; then echo 'backends: interp jit wasm'; exit 0; fi\n\
+for f; do :; done\n\
+sed -n 's/^echoln(\"\\(.*\\)\")$/\\1/p' \"$f\"\n";
+
+/// 偽の処理系 [`ECHOLN`] を使い、`printed` を標準出力に書くプログラムの結果を、期待出力 `expected` と比較する。
+/// `sub` は、kconform のサブコマンドとオプションである。
+fn compare_printed(name: &str, sub: &[&str], printed: &str, expected: &str) -> (i32, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let d = Dir::new(name);
+    let bin = d.0.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    for n in ["diktor", "keleut"] {
+        std::fs::write(bin.join(n), ECHOLN).unwrap();
+        std::fs::set_permissions(bin.join(n), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let t = d.0.join("norm.t");
+    std::fs::write(
+        &t,
+        format!(
+            "  $ cat > n.kel <<'EOF'\n  > echoln(\"{printed}\")\n  > EOF\n  $ keleut run n.kel\n  {expected}\n"
+        ),
+    )
+    .unwrap();
+    let keleut = bin.join("keleut");
+    let mut args = sub.to_vec();
+    args.extend(["--keleut", keleut.to_str().unwrap(), t.to_str().unwrap()]);
+    kconform(&d.0, &bin.join("diktor"), &args)
+}
+
+#[test]
+fn プログラムが書いた診断と同じ形の行の違いは差分になる() {
+    for (i, (printed, expected)) in [
+        ("実行時エラー: A", "実行時エラー: B"),
+        ("⚠ A", "⚠ B"),
+        ("a.kel:1:1: 型エラー: A", "a.kel:1:1: 型エラー: B"),
+        ("結果 未実装: 42", "結果 未実装: 43"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (mode, sub) in [("dk", &["--pairs", "dk"][..]), ("expect", &["expect"][..])] {
+            let name = format!("norm-{mode}-{i}");
+            // 期待出力が合っていれば、差分はない。
+            let (code, out) = compare_printed(&name, sub, printed, printed);
+            assert_eq!(code, 0, "{mode}: {out}");
+            assert!(out.contains("、差分 0 件"), "{mode}: {out}");
+            let (code, out) = compare_printed(&name, sub, printed, expected);
+            assert_eq!(code, 1, "{mode}: {out}");
+            assert!(out.contains("、差分 1 件"), "{mode}: {out}");
+            assert!(
+                out.contains(&format!("norm.t:4 [{mode}]: 期待出力との差分")),
+                "{mode}: {out}"
+            );
+        }
+    }
+}
+
+#[test]
+fn フィールドの順序だけの違いは_expect_でだけ差分になる() {
+    let ab = "実行時エラー: パターンに値が一致しません: {a = 1, b = 2}";
+    let ba = "実行時エラー: パターンに値が一致しません: {b = 2, a = 1}";
+    let (code, out) = compare_printed("order-dk", &["--pairs", "dk"], ab, ba);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("、差分 0 件"), "{out}");
+    assert!(out.contains("正規化の前の期待出力との不一致 1 件"), "{out}");
+    let (code, out) = compare_printed("order-expect", &["expect"], ab, ba);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("、差分 1 件"), "{out}");
 }
 
 #[test]
