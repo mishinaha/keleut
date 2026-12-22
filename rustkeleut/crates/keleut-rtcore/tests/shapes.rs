@@ -97,3 +97,46 @@ fn shapes_match_model() {
         assert_eq!(t.labels(ShapeId(id as u32)), &l[..]);
     }
 }
+
+/// 昇順の並びは、書いた順がそのまま正準なレイアウトになる。
+/// 最後の 1 個だけが昇順を崩す並びは、安定なソートの結果と同じになる。
+#[test]
+fn long_ascending_labels() {
+    let n = 16_000u32;
+    let mut t = ShapeTable::with_capacity(4, 0).unwrap();
+    let mut pos = Vec::new();
+    // 2 個ずつ同じラベルが続く昇順の並び。
+    let up: Vec<u32> = (0..n).map(|i| i / 2).collect();
+    let id = t.intern(&up, &mut pos).unwrap();
+    assert_eq!(t.labels(id), &up[..]);
+    assert!(pos.iter().enumerate().all(|(i, &p)| p as usize == i));
+    assert_eq!(pos.len(), up.len());
+
+    let mut broken = up.clone();
+    broken.push(0);
+    let id2 = t.intern(&broken, &mut pos).unwrap();
+    let mut sorted = broken.clone();
+    sorted.sort();
+    assert_ne!(id, id2);
+    assert_eq!(t.labels(id2), &sorted[..]);
+    // 最後に書いたラベル 0 は、先に書いた 2 個のラベル 0 の内側に入る。
+    assert_eq!(&pos[..3], &[0, 1, 3]);
+    assert_eq!(pos[n as usize - 1], n);
+    assert_eq!(pos[n as usize], 2);
+    // 書いた順が違っても、並びが同じなら同じシェイプになる。
+    assert_eq!(t.intern(&sorted, &mut pos).unwrap(), id2);
+}
+
+/// 同じラベルだけの長い並び(大きなタプルのシェイプ)は、書いた順がそのまま外側からの順になる。
+#[test]
+fn long_equal_labels() {
+    let labels = vec![7u32; 16_000];
+    let mut t = ShapeTable::with_capacity(4, 0).unwrap();
+    let mut pos = Vec::new();
+    let id = t.intern(&labels, &mut pos).unwrap();
+    assert_eq!(t.labels(id), &labels[..]);
+    assert!(pos.iter().enumerate().all(|(i, &p)| p as usize == i));
+    assert_eq!(pos.len(), labels.len());
+    assert_eq!(t.find(id, 7), Some(0));
+    assert_eq!(t.intern(&labels, &mut pos).unwrap(), id);
+}

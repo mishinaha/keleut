@@ -164,9 +164,18 @@ uint32_t krt_shape_find(const krt_shapes *t, uint32_t id, uint32_t label) {
 
 uint32_t krt_shape_intern(krt_shapes *t, const uint32_t *labels, uint32_t n, uint32_t *pos) {
   uint32_t *out;
+  uint32_t k = 0;
   if (n > t->cap_labels - t->nlabels) return KRT_SHAPE_FULL;
   out = pool(t) + t->nlabels;
-  /* 安定なソートを行う。
+  /* ラベルが昇順(同じラベルの連続を含む)に並んでいれば、書いた順がそのまま正準なレイアウトになる。
+     比較を `<` にすると、同じラベルが続く並びがこの経路を通らない。 */
+  while (k < n && (k == 0 || labels[k - 1] <= labels[k])) {
+    out[k] = labels[k];
+    if (pos) pos[k] = k;
+    k++;
+  }
+  if (k == n) return commit(t, n);
+  /* 昇順でなければ、out と pos を先頭から書き直し、安定なソートを行う。
      書いた i 番目のラベルの位置は、それより小さいラベルの個数と、それより前に書いた同じラベルの個数の和である。 */
   for (uint32_t i = 0; i < n; i++) {
     uint32_t at = 0;

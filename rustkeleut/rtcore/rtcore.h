@@ -100,7 +100,7 @@ uint32_t krt_shapes_labels_used(const krt_shapes *t);
    先に書いたラベルが外側である。
    pos が NULL でなければ、書いた i 番目のフィールドが正準なレイアウトで占める位置を pos[i] に書く。
    KRT_SHAPE_FULL を返したときの pos の内容は不定である。
-   処理時間は n の 2 乗に比例する。 */
+   処理時間は、labels が昇順(同じラベルの連続を含む)なら n に比例し、昇順でなければ n の 2 乗に比例する。 */
 uint32_t krt_shape_intern(krt_shapes *t, const uint32_t *labels, uint32_t n, uint32_t *pos);
 /* シェイプのラベルの個数と、正準なレイアウトに並べたラベルの並びを返す。
    id が不正なら、それぞれ KRT_SHAPE_NONE と NULL を返す。
