@@ -34,11 +34,13 @@ CMD は、後ろに .kel のパスを付けて動かすコマンドである。
 
 alias が作るエイリアスには、置き換える式を書いた位置から決めたカインドを注釈する(§3.2、§3.3)。
   結果のカインドは、@ の右と EffectRow のパラメータへの型引数では EffectRow、
-  ほかの位置では Type である。レコード型の extends の右には、レコード型に展開される Type のエイリアスを書ける。
+  ほかの位置では Type である。RecordRow と VariantRow のパラメータへの型引数、レコード型の extends の右、
+  ヴァリアント型の末尾は、型として読むので、レコード型かヴァリアント型に展開される Type のエイリアスを書ける。
+  ただし、VariantRow のパラメータへの型引数の {} は、空の行と読む例外の形なので、置き換えない(§18.4)。
   パラメータのカインドは、置き換える式の中でそのパラメータを書いた位置から決める。
   型構成子と型エイリアスへの型引数の位置は、宣言のパラメータに書いた形を字句から読んだ表で決める。
   F[_] の形に書いた型パラメータへの型引数の位置は Type である。
-  RecordRow と VariantRow のパラメータへの型引数の位置の式、リージョンの位置の式、カインドを 1 つに決められない式は、置き換えない。
+  リージョンの位置の式と、カインドを 1 つに決められない式は、置き換えない。
 
 --fault は、条件を 1 つ外して変換する。違いを検出できることを確かめるときに使う。
   rename        1 つの出現だけ、名前を変えない
@@ -435,7 +437,17 @@ def parse_type(s, k, sigs=None, want="Type"):
         i = 0
         while j < end:
             w = wants[i] if wants is not None and i < len(wants) else None
-            j = j + 1 if s.at(j) == "_" else ty(j, w)
+            a = j
+            if s.at(j) == "_":
+                j += 1
+            elif w in ("RecordRow", "VariantRow"):
+                n = len(parts)
+                j = ty(j, "Type")
+                retag(a, j, w)
+                if w == "VariantRow" and all(s.at(x) in ("(", ")", "{", "}") for x in range(a, j)):
+                    parts[n:] = [(x, y, kind, None) for x, y, kind, _ in parts[n:]]  # 空の行と読む {}
+            else:
+                j = ty(j, w)
             i += 1
             if s.at(j) == ",":
                 j += 1
@@ -444,7 +456,7 @@ def parse_type(s, k, sigs=None, want="Type"):
         return end + 1
 
     def retag(a, b, row_kind):
-        """レコード型の extends の右(RecordRow)か、ヴァリアント型の末尾(VariantRow)に書いた式のカインドを決め直す。
+        """レコード型の行(RecordRow)か、ヴァリアント型の行(VariantRow)を求める位置に書いた式のカインドを決め直す。
 
         型パラメータは row_kind、エイリアス(レコード型やヴァリアント型に展開されるもの)は Type である。
         """
@@ -750,7 +762,7 @@ def t_alias(s, rng, names, opts):
             if kind == "name" or any(q[2] == "bare_arrow" for q in inner) and (pub or a == start and head):
                 continue  # 名前だけの式と、@ を省略した矢印を含む pub の注釈と値束縛の先頭
             if want not in ("Type", "EffectRow"):
-                continue  # RecordRow と VariantRow のパラメータへの型引数と、リージョンの位置。カインドを字句から決められない位置も除く
+                continue  # リージョンの位置にはエイリアスを書けない。カインドを字句から決められない位置も除く
             if kind == "union" and a > start and s.at(a - 1) == "|" or kind == "case" and "|" in (s.at(a - 1), s.at(b)):
                 continue
             sites.append((a, b, want, kinds))
