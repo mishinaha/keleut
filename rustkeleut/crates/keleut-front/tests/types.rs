@@ -415,14 +415,14 @@ fn エフェクト行とデータの行とリージョンは別のカインド�
     // データの行の位置に書いた型は、型構成子の適用の位置で報告する。
     expect(
         "newtype Rec[R: RecordRow] = MkRec({a: Int32 extends R})\nlet f(x: Rec[Int32]): Int32 = 1\n",
-        "! p.kel:2:10: 型エラー: 型構成子 Rec の第1引数のカインドが一致しません: RecordRow を期待しましたが Int32 は Type です\n",
+        "! p.kel:2:10: 型エラー: 型構成子 Rec の第1引数のカインドが一致しません: RecordRow を期待しましたが Int32 はレコード型ではありません\n",
         1,
     );
-    // RecordRow のパラメータへの型引数に、フィールドを並べた行は書けない。
+    // RecordRow のパラメータへの型引数には、レコード型を書ける。
     expect(
         "newtype Rec[R: RecordRow] = MkRec({a: Int32 extends R})\nlet f(x: Rec[{b: Int32}]): Int32 = 1\n",
-        "! p.kel:2:14: 型エラー: RecordRow のパラメータへの型引数に、フィールド b を並べた行は書けません(書けるのは、RecordRow の型パラメータ、空の行 {} です)\n",
-        1,
+        "f : (Rec[{b: Int32}]) => Int32\n",
+        0,
     );
     // リージョンは値の型にならない。
     expect(
@@ -445,13 +445,91 @@ fn エフェクト行とデータの行とリージョンは別のカインド�
     // モジュールの中の Type エイリアスは、データの行の位置で、同じ名前のトップレベルの EffectRow エイリアスを隠す。
     expect(
         "type V[E: EffectRow]: EffectRow = E\nnewtype Rec[R: RecordRow] = MkRec({a: Int32 extends R})\nmodule M {\n  type V[R: RecordRow] = {extends R}\n  pub let f[R](x: Rec[V[R]]): Int32 = 1\n}\n",
-        "! p.kel:5:19: 型エラー: 型構成子 Rec の第1引数のカインドが一致しません: RecordRow を期待しましたが {extends ς1} は Type です\n",
-        1,
+        "M.f : (Rec[R1]) => Int32 @ {}\n",
+        0,
     );
     // 引数に Type でないものがある型構成子は、診断にカインドを表示する。
     expect(
         "newtype Cb[E: EffectRow] = MkCb(() => {} @ E)\ntype class Fun[F[_]] { val fm[A]: (F[A]) => Int32 }\ntype instance Fun[Cb[_]] { let fm(x) = 1 }\n",
         "! p.kel:3:1: 型エラー: インスタンスの対象の型 Cb のカインドがクラス Fun のパラメータと一致しません(対象の型のカインドは [EffectRow] Type、クラス Fun のパラメータのカインドは [_] Type です)\n",
+        1,
+    );
+}
+
+#[test]
+fn 行の型引数は型として読む() {
+    // RecordRow のパラメータには、レコード型の行を渡す。タプル型と、レコード型に展開されるエイリアスも書ける。
+    expect(
+        "newtype N[R: RecordRow] = N({a: Int32 extends R})\ntype Point = {x: Int32}\ntype Unit = {}\nlet a(p: N[{x: Int32}]): Int32 = 1\nlet b[S](p: N[{x: Int32 extends S}]): Int32 = 1\nlet c(p: N[{extends {x: Int32}}]): Int32 = 1\nlet d(p: N[(Int32, String)]): Int32 = 1\nlet e(p: N[{y: String extends Point}]): Int32 = 1\nlet f[S](p: N[{extends S}]): Int32 = 1\nlet g(p: N[Unit]): Int32 = 1\n",
+        "a : (N[{x: Int32}]) => Int32\nb : (N[{x: Int32 extends R1}]) => Int32\nc : (N[{x: Int32}]) => Int32\nd : (N[(Int32, String)]) => Int32\ne : (N[{y: String, x: Int32}]) => Int32\nf : (N[R1]) => Int32\ng : (N[{}]) => Int32\n",
+        0,
+    );
+    // VariantRow のパラメータには、ヴァリアント型の行を渡す。空の行は {} と書く。
+    expect(
+        "newtype V[Q: VariantRow] = V(#Z | Q)\ntype Sh = #A | #B(Int32)\nlet a(p: V[#A | #B(Int32)]): Int32 = 1\nlet b[S](p: V[#A | S]): Int32 = 1\nlet c(p: V[#C | Sh]): Int32 = 1\nlet d[S](p: V[S]): Int32 = 1\nlet e(p: V[{}], q: V[()]): Int32 = 1\n",
+        "a : (V[#A | #B(Int32)]) => Int32\nb : (V[#A | R1]) => Int32\nc : (V[#C | #A | #B(Int32)]) => Int32\nd : (V[R1]) => Int32\ne : (V[{}], V[{}]) => Int32\n",
+        0,
+    );
+    // {extends …} はレコード型の形なので、VariantRow のパラメータには書けない。
+    expect(
+        "newtype V[Q: VariantRow] = V(#Z | Q)\nlet f[S](p: V[{extends S}]): Int32 = 1\n",
+        "! p.kel:2:15: 型エラー: ヴァリアントの行の位置に、{extends …} の形は書けません(行の型パラメータは名前だけで、空の行は {} で書いてください)\n",
+        1,
+    );
+    // 空のレコード型に展開される型は、空の行を表す {} とは違って、VariantRow のパラメータに書けない。
+    expect(
+        "newtype V[Q: VariantRow] = V(#Z | Q)\ntype Unit = {}\nlet f(p: V[Unit]): Int32 = 1\n",
+        "! p.kel:3:10: 型エラー: 型構成子 V の第1引数のカインドが一致しません: VariantRow を期待しましたが {} はヴァリアント型ではありません(空の行は {} と直接書いてください)\n",
+        1,
+    );
+    // 型エイリアスのパラメータでも、同じ文言で報告する。
+    expect(
+        "newtype V[Q: VariantRow] = V(#Z | Q)\ntype W[Q: VariantRow] = #Z | Q\nlet f(p: W[{x: Int32}]): Int32 = 1\n",
+        "! p.kel:3:10: 型エラー: 型エイリアス W の型引数のカインドが一致しません: VariantRow を期待しましたが {x: Int32} はヴァリアント型ではありません\n",
+        1,
+    );
+    // {extends X} の X は、レコード型の extends の右と同じ規則で読む。
+    expect(
+        "effect Log = { log: (String) => {} }\nmodule M {\n  pub type W: EffectRow = {}\n}\nnewtype N[R: RecordRow] = N({a: Int32 extends R})\ntype W: EffectRow = {}\nlet f(x: N[{extends W}]): Int32 = 1\n",
+        "! p.kel:7:12: 型エラー: extends の右に EffectRow の型エイリアスは書けません\n",
+        1,
+    );
+    expect(
+        "effect Log = { log: (String) => {} }\nmodule M {\n  pub type W: EffectRow = {}\n}\nnewtype N[R: RecordRow] = N({a: Int32 extends R})\ntype W: EffectRow = {}\nlet f(x: N[{extends M.W}]): Int32 = 1\n",
+        "! p.kel:7:12: 型エラー: extends の右に EffectRow の型エイリアスは書けません\n",
+        1,
+    );
+    expect(
+        "effect Log = { log: (String) => {} }\nmodule M {\n  pub type W: EffectRow = {}\n}\nnewtype N[R: RecordRow] = N({a: Int32 extends R})\ntype W: EffectRow = {}\nlet f(x: N[{extends Log}]): Int32 = 1\n",
+        "! p.kel:7:21: 型エラー: 未知の型: Log\n",
+        1,
+    );
+    // module で修飾した EffectRow エイリアスを直接書いた形は、エフェクト行を書いたものとして報告する。
+    expect(
+        "effect Log = { log: (String) => {} }\nmodule M {\n  pub type W: EffectRow = {}\n}\nnewtype N[R: RecordRow] = N({a: Int32 extends R})\ntype W: EffectRow = {}\nlet f(x: N[M.W]): Int32 = 1\n",
+        "! p.kel:7:12: 型エラー: レコードの行の位置に、エフェクト行は書けません\n",
+        1,
+    );
+    // エイリアスの本体のパラメータは、渡した行が閉じていても、宣言したカインドを持つ。
+    expect(
+        "newtype N[R: RecordRow] = N({a: Int32 extends R})\nnewtype V[Q: VariantRow] = V(#Z | Q)\ntype T1[R: RecordRow] = N[R]\ntype T2[R: RecordRow] = T1[R]\ntype W[Q: VariantRow] = V[#C | Q]\nlet a(p: T2[{x: Int32}]): N[{x: Int32}] = p\nlet b(p: T2[{}]): N[{}] = p\nlet c(p: W[#A]): V[#A | #C] = p\n",
+        "a : (N[{x: Int32}]) => N[{x: Int32}]\nb : (N[{}]) => N[{}]\nc : (V[#C | #A]) => V[#A | #C]\n",
+        0,
+    );
+}
+
+#[test]
+fn 行の型引数はパラメータのカインドの書式で表示する() {
+    // 行変数だけの行は変数名、空の行は {} と表示する。EffectRow のパラメータは、エフェクト行の書式のままである。
+    expect(
+        "effect Log = { log: (String) => {} }\nnewtype N[R: RecordRow] = N({a: Int32 extends R})\nnewtype V[Q: VariantRow] = V(#Z | Q)\nnewtype C[E: EffectRow] = C(() => Int32 @ E)\nlet a = N({a = 1, x = 2, y = \"s\"})\nlet b = N({a = 1})\nlet c = fn(x) => V(#B(x))\nlet d = fn(p) => p match { case N(r) => r.x + 1 }\nlet e[E](p: N[(Int32, String)], c: C[{Log extends E}], d: C[E]): Int32 = 1\n",
+        "a : N[{x: Int32, y: String}]\nb : N[{}]\nc : (A) => V[#B(A) | R1]\nd : (N[{x: Int32 extends R1}]) => Int32\ne : (N[(Int32, String)], C[{Log extends R1}], C[R1]) => Int32\n",
+        0,
+    );
+    // ケース #Heap のラベルは、エフェクト Heap と同じ綴りだが、行の型引数でもヴァリアント型のケースとして扱う。
+    expect(
+        "newtype V[Q: VariantRow] = V(#Z | Q)\nlet a = fn(x) => V(#Heap(x))\nlet f(v: V[#Heap(Int32)]): V[#Heap(String)] = v\n",
+        "a : (A) => V[#Heap(A) | R1]\n! p.kel:3:5: 型エラー: 注釈された返り値型を満たしません(型が一致しません: String と Int32)\n",
         1,
     );
 }
@@ -753,7 +831,7 @@ fn レコードの行とヴァリアントの行は別のカインドである()
         "! p.kel:1:18: 型エラー: 型パラメータ R のカインドは Type なので、ヴァリアントの行の位置には書けません(ヴァリアントの行のパラメータは、束縛子に R: VariantRow と書いてください)\n",
         1,
     );
-    // ヴァリアントの行の位置に書いた、エフェクト名と、フィールドを並べた行。
+    // ヴァリアントの行の位置に書いた、エフェクト名と、レコード型。
     expect(
         "effect Log = { log: (String) => {} }\nnewtype V[R: VariantRow] = V(#Z | R)\nlet f(x: V[Log]): Int32 = 1\n",
         "! p.kel:3:12: 型エラー: ヴァリアントの行の位置に、エフェクト行は書けません\n",
@@ -761,7 +839,7 @@ fn レコードの行とヴァリアントの行は別のカインドである()
     );
     expect(
         "newtype V[R: VariantRow] = V(#Z | R)\nlet f(x: V[{a: Int32}]): Int32 = 1\n",
-        "! p.kel:2:12: 型エラー: VariantRow のパラメータへの型引数に、フィールド a を並べた行は書けません(書けるのは、VariantRow の型パラメータ、空の行 {} です)\n",
+        "! p.kel:2:10: 型エラー: 型構成子 V の第1引数のカインドが一致しません: VariantRow を期待しましたが {a: Int32} はヴァリアント型ではありません\n",
         1,
     );
     // 空の行は、どの種類の行のパラメータにも渡せる。
