@@ -431,6 +431,26 @@ impl Tc {
         }
     }
 
+    /// トップレベルの型エイリアス、newtype、effect の名前 `name` が、既存のコンパニオン型と同じなら型エラーにする
+    /// (Diktor の `check_companion_twin` に対応する)。
+    /// 見つかるのは、プレリュードのコンパニオン型と、対話的な実行の前の入力が宣言したコンパニオン型である。
+    /// 1 つの入力の中の衝突は、平坦化が先に拒否する。
+    pub(crate) fn check_companion_twin(&mut self, kind: &'static str, name: Oid) -> R<()> {
+        let dn = self.display_of(name);
+        let d = self.intern(&dn);
+        if !self.d.con_synonyms.contains_key(&d) {
+            return Ok(());
+        }
+        let (what, why) = if kind == "effect" {
+            ("エフェクト", "型とエフェクトは同名にできません")
+        } else {
+            ("型", "module 内の型とトップレベルの型は同名にできません")
+        };
+        terr(format!(
+            "{what} {dn} は module {dn} の既存のコンパニオン型 {dn} と同名です({why})"
+        ))
+    }
+
     fn resolve_con_global_only(&self, c: Oid) -> Oid {
         match self.d.con_synonyms.get(&c) {
             Some(v) if v.len() == 1 => v[0],
@@ -631,6 +651,7 @@ impl Tc {
         } else {
             self.check_std_type_twin("型エイリアス", name)?;
         }
+        self.check_companion_twin("型エイリアス", name)?;
         self.claim_type_name("型エイリアス", name)?;
         if self.d.aliases.contains_key(&name) {
             if self.prelude_owned("alias", name) {
@@ -703,6 +724,7 @@ impl Tc {
         } else {
             self.check_std_type_twin("effect", name)?;
         }
+        self.check_companion_twin("effect", name)?;
         self.claim_type_name("effect", name)?;
         if self.d.effects.contains_key(&name) {
             if self.prelude_owned("effect", name) {

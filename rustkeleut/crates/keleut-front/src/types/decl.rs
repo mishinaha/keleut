@@ -1127,6 +1127,7 @@ impl Tc {
                 DeclKind::Newtype(n) => {
                     tc.no_param_constraints(&format!("newtype {}", display(&n.name)), &n.params)?;
                     let no = tc.intern(&n.name);
+                    tc.check_companion_twin("newtype", no)?;
                     tc.claim_type_name("newtype", no)?;
                     tc.register_companion(&n.name)?;
                     let no = tc.intern(&n.name);
