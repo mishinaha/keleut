@@ -4,6 +4,7 @@
 //! 表示名が同じで別の型(別の単位にある同名の型)が 1 回の表示に並ぶときは、型の名前に単位のパスを括弧で添える。
 
 use super::fx::{HashMap, HashSet};
+use super::unify::is_data_row;
 use super::{Fail, KView, Oid, R, TVar, Tc, Ty, TyNode, VarInfo, guard};
 
 struct St {
@@ -55,6 +56,12 @@ impl Tc {
         }
     }
 
+    /// 型 `t` に現れる名前、リージョン、型変数の出現の回数を調べる。
+    ///
+    /// `structural` は、走査している行がレコード型かヴァリアント型の行であることを表す。
+    /// ヴァリアントのケース `#Heap` のラベルは、エフェクトの `Heap` と同じ名前なので、
+    /// `Heap` のラベルの引数をリージョンとして数えるのは、それ以外の行に限る。
+    /// 型構成子の型引数に渡した行では、パラメータのカインドで決める。
     fn show_collect(&mut self, st: &mut St, structural: bool, t: Ty) -> R<()> {
         guard()?;
         let t = self.repr(t);
@@ -64,8 +71,10 @@ impl Tc {
                 if (n == self.ty_ref || n == self.ty_mutable_array) && !args.is_empty() {
                     self.show_region(st, args[0]);
                 }
+                let mut ks = self.con_param_kinds(n);
                 for a in args.iter() {
-                    self.show_collect(st, false, *a)?;
+                    let structural = self.next_param_kind(&mut ks).is_some_and(is_data_row);
+                    self.show_collect(st, structural, *a)?;
                 }
             }
             TyNode::App(f, a) => {
@@ -188,8 +197,10 @@ impl Tc {
             TyNode::Con(n, args) => {
                 let head = self.show_con_name(st, n);
                 let mut parts = Vec::new();
+                let mut ks = self.con_param_kinds(n);
                 for a in args.iter() {
-                    parts.push(self.show_go(st, *a)?);
+                    let k = self.next_param_kind(&mut ks);
+                    parts.push(self.show_con_arg(st, k, *a)?);
                 }
                 format!("{head}[{}]", parts.join(", "))
             }
@@ -265,6 +276,20 @@ impl Tc {
             TyNode::RowEmpty => "{}".to_string(),
             TyNode::RowExtend(..) => self.show_eff_row(st, t)?,
         })
+    }
+
+    /// 型構成子の型引数を文字列にする(Diktor の `con_arg`)。`k` は、その引数を渡すパラメータのカインドである。
+    ///
+    /// データの行のパラメータに渡した、ラベルのある行だけを、レコード型かヴァリアント型の書式で書く。
+    /// 行変数だけの行、空の行、ほかのカインドの引数、カインドが分からない引数は、[`Tc::show_go`] の書式のままにする。
+    fn show_con_arg(&mut self, st: &mut St, k: Option<KView>, a: Ty) -> R<String> {
+        let a = self.repr(a);
+        let a = match (k, self.node_ref(a)) {
+            (Some(KView::RecordRow), TyNode::RowExtend(..)) => self.record(a),
+            (Some(KView::VariantRow), TyNode::RowExtend(..)) => self.variant(a),
+            _ => a,
+        };
+        self.show_go(st, a)
     }
 
     fn show_fields(&mut self, st: &mut St, fields: &[(Oid, Ty)]) -> R<String> {

@@ -58,6 +58,11 @@ pub(crate) enum Deferral {
     Outside(i32, std::rc::Rc<HashSet<Oid>>),
 }
 
+/// カインドが、データの行(レコード型とヴァリアント型の行)のカインドなら真を返す(Diktor の `is_data_row_param`)。
+pub(crate) fn is_data_row(k: KView) -> bool {
+    matches!(k, KView::RecordRow | KView::VariantRow)
+}
+
 impl Tc {
     // ---- カインド ----
 
@@ -119,6 +124,30 @@ impl Tc {
                 self.drop_arrows(k, 1)
             }
             TyNode::Arrow(..) | TyNode::Record(_) | TyNode::Variant(_) => Ok(self.k_star),
+        }
+    }
+
+    /// 型構成子 `c` のカインドを返す。[`Tc::next_param_kind`] で、パラメータのカインドを前から順に取り出す。
+    ///
+    /// 閉じた行の種類は、行の形からは決まらず、それを渡したパラメータのカインドから決まる。
+    /// 宣言表に `c` がなければ `None` を返す。
+    /// 2 つの関数を合わせて、Diktor の `with_param_kinds` に対応する。
+    pub(crate) fn con_param_kinds(&self, c: Oid) -> Option<Kind> {
+        self.d.con_kinds.get(&c).copied()
+    }
+
+    /// 型構成子のカインドの残り `rest` から、次のパラメータのカインドを取り出し、`rest` を 1 つ進める。
+    /// 残りがなければ `None` を返す。
+    pub(crate) fn next_param_kind(&mut self, rest: &mut Option<Kind>) -> Option<KView> {
+        match self.kview((*rest)?) {
+            KView::Arrow(a, r) => {
+                *rest = Some(r);
+                Some(self.kview(a))
+            }
+            _ => {
+                *rest = None;
+                None
+            }
         }
     }
 
@@ -612,8 +641,12 @@ impl Tc {
                 Ok(())
             }
             (TyNode::Con(n1, as1), TyNode::Con(n2, as2)) if n1 == n2 && as1.len() == as2.len() => {
+                // データの行のパラメータへの型引数は、レコード型とヴァリアント型の行である。
+                // ケース #Heap をエフェクトの Heap として報告しないように、structural を真にする。
+                let mut ks = self.con_param_kinds(n1);
                 for (x, y) in as1.iter().zip(as2.iter()) {
-                    self.unify(*x, *y)?;
+                    let structural = self.next_param_kind(&mut ks).is_some_and(is_data_row);
+                    self.unify_in(structural, *x, *y)?;
                 }
                 Ok(())
             }
