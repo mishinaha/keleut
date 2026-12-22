@@ -128,9 +128,10 @@ fn long_ascending_labels() {
 }
 
 /// 同じラベルだけの長い並び(大きなタプルのシェイプ)は、書いた順がそのまま外側からの順になる。
+/// 登録の時間が個数の 2 乗に比例すると、この個数では 10 分以上かかり、試験が終わらないことで分かる。
 #[test]
 fn long_equal_labels() {
-    let labels = vec![7u32; 16_000];
+    let labels = vec![7u32; 2_000_000];
     let mut t = ShapeTable::with_capacity(4, 0).unwrap();
     let mut pos = Vec::new();
     let id = t.intern(&labels, &mut pos).unwrap();
