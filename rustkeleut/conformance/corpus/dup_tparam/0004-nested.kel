@@ -1,0 +1,1 @@
+let f[A, B, B, A](x: A): A = x

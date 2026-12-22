@@ -1,0 +1,2 @@
+type class C[A] { val m: (A) => A }
+type instance C[Int32] { let m(x) = { let g[B, B](y: B): B = y; g(x) } }

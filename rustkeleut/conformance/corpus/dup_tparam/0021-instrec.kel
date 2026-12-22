@@ -1,0 +1,2 @@
+type class C[A] { val m[B]: (A, B) => B }
+type instance C[Int32] { let rec m[B, B](x: Int32, y: B): B = y }

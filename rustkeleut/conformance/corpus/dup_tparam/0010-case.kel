@@ -1,0 +1,2 @@
+let f[a, A](x: a, y: A): a = x
+echoln(show(f(1, "s")))

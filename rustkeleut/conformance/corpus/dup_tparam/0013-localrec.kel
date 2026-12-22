@@ -1,0 +1,5 @@
+let f(n: Int32): Int32 = {
+  let rec g(x: Int32): Int32 = x
+  and g[A, A](x: A): A = x
+  n
+}

@@ -1,0 +1,6 @@
+let f[A: Show](x: A): String = {
+  let g[A](y: A): A = y
+  let rec h[A](n: Int32, y: A): A = if n < 1 then y else h(n - 1, y)
+  g(show(x)) + show(h(2, 3))
+}
+echoln(f(true))

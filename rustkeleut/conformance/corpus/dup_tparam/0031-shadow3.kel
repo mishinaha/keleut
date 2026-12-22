@@ -1,0 +1,4 @@
+newtype P[A] = MkP(A)
+type class C[X] { val m[B]: (X, B) => B }
+type instance[A: Show] C[P[_]] { let m[A](x, y: A): A = y }
+echoln(show(m(MkP("p"), 2)))

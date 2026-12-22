@@ -1,0 +1,1 @@
+newtype F[A, A] = Mk(A)

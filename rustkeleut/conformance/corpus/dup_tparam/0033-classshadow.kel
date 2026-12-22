@@ -1,0 +1,1 @@
+type class C[A] { val m[A]: (A) => A }

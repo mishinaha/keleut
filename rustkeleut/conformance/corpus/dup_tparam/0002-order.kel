@@ -1,0 +1,3 @@
+let g(x: Int32): String = x
+let f[A: Bogus, B, A](x: Missing): A @ {} = 1
+newtype T = MkT(Missing)

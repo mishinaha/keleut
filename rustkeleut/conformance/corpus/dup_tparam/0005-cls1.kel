@@ -1,0 +1,1 @@
+let f[A: Show, A](x: A): String = show(x)

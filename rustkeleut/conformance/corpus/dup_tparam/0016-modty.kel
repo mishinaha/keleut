@@ -1,0 +1,3 @@
+module M {
+  pub newtype T[A, A] = MkT(A)
+}

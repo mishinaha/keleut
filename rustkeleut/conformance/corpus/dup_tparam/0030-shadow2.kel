@@ -1,0 +1,4 @@
+let f[A](x: A): A = {
+  let g[A](y: A): A = x
+  x
+}

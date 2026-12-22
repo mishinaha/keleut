@@ -1,0 +1,4 @@
+newtype P[A] = MkP(A)
+let rec f[A](n: Int32, x: A): A @ {} = if n < 1 then x else g(n - 1, x)
+and g[A](n: Int32, x: A): A @ {} = f(n, x)
+echoln(show(f(3, "s")))
