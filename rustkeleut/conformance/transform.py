@@ -34,11 +34,11 @@ CMD は、後ろに .kel のパスを付けて動かすコマンドである。
 
 alias が作るエイリアスには、置き換える式を書いた位置から決めたカインドを注釈する(§3.2、§3.3)。
   結果のカインドは、@ の右と EffectRow のパラメータへの型引数では EffectRow、
-  Row のパラメータへの型引数と、Row のエイリアスを書いたレコード型の extends の右とヴァリアント型の末尾では Row である。
+  ほかの位置では Type である。レコード型の extends の右には、レコード型に展開される Type のエイリアスを書ける。
   パラメータのカインドは、置き換える式の中でそのパラメータを書いた位置から決める。
   型構成子と型エイリアスへの型引数の位置は、宣言のパラメータに書いた形を字句から読んだ表で決める。
   F[_] の形に書いた型パラメータへの型引数の位置は Type である。
-  リージョンの位置の式と、カインドを 1 つに決められない式は、置き換えない。
+  RecordRow と VariantRow のパラメータへの型引数の位置の式、リージョンの位置の式、カインドを 1 つに決められない式は、置き換えない。
 
 --fault は、条件を 1 つ外して変換する。違いを検出できることを確かめるときに使う。
   rename        1 つの出現だけ、名前を変えない
@@ -87,7 +87,7 @@ STARTERS = set("let type newtype effect module pub extern val with perform resum
 BASE_TYPES = ("Int32", "Int64", "Float64", "String", "Boolean")
 # コーパスのプログラムにある、受理でも型エラーでも実行時エラーでもない終了コード。2 は構文エラー、4 は未実装の構文である
 CORPUS_ABNORMAL = (2, 4)
-ROW_KINDS = ("EffectRow", "Row", "Region")  # カインドの注釈に書く語(§3.2)
+ROW_KINDS = ("EffectRow", "RecordRow", "VariantRow", "Region")  # カインドの注釈に書く語(§3.2)
 # 標準環境の型構成子とエフェクトの、(パラメータのカインドの列, 結果のカインド)。Label はエフェクトのラベルである
 BUILTIN_SIGS = {
     "Heap": (("Region",), "Label"),
@@ -402,7 +402,7 @@ def kind_sigs(s):
             j = s.partner[j] + 1
         result = "Label" if t.text == "effect" else "Type"
         if t.text == "type" and s.at(j) == ":":
-            result = s.at(j + 1) if s.at(j + 1) in ("Type", "EffectRow", "Row") else None
+            result = s.at(j + 1) if s.at(j + 1) in ("Type", "EffectRow") else None
         sig = (tuple(params), result)
         out[name] = sig if result and out.get(name, sig) == sig else None
     return out
@@ -443,15 +443,15 @@ def parse_type(s, k, sigs=None, want="Type"):
                 raise NotAType
         return end + 1
 
-    def retag(a, b):
-        """レコード型の extends の右か、ヴァリアント型の末尾に書いた式のカインドを決め直す。
+    def retag(a, b, row_kind):
+        """レコード型の extends の右(RecordRow)か、ヴァリアント型の末尾(VariantRow)に書いた式のカインドを決め直す。
 
-        型パラメータと Row のエイリアスは Row、ほかのエイリアス(レコード型やヴァリアント型に展開されるもの)は Type である。
+        型パラメータは row_kind、エイリアス(レコード型やヴァリアント型に展開されるもの)は Type である。
         """
         name = s.at(a)
-        w = "Row"
+        w = row_kind
         if name in sigs:
-            w = None if sigs[name] is None else "Row" if sigs[name][1] == "Row" else "Type"
+            w = None if sigs[name] is None else "Type"
         if b == a + 1 and a in kinds:
             kinds[a] = w
         for i, p in enumerate(parts):
@@ -476,7 +476,7 @@ def parse_type(s, k, sigs=None, want="Type"):
             while s.at(j) == "|":
                 last = j + 1
                 j = app(last, "Type")
-            retag(last, j)
+            retag(last, j, "VariantRow")
             parts.append((k, j, "union", want))
         return j
 
@@ -520,7 +520,7 @@ def parse_type(s, k, sigs=None, want="Type"):
                 a = j + 1
                 j = ty(a, inner)
                 if want == "Type":
-                    retag(a, j)
+                    retag(a, j, "RecordRow")
             elif s.at(j + 1) == ":":
                 j = ty(j + 2, "Type" if want == "Type" else None)
             else:
@@ -749,8 +749,8 @@ def t_alias(s, rng, names, opts):
             inner = [q for q in parts if a <= q[0] and q[1] <= b]
             if kind == "name" or any(q[2] == "bare_arrow" for q in inner) and (pub or a == start and head):
                 continue  # 名前だけの式と、@ を省略した矢印を含む pub の注釈と値束縛の先頭
-            if want not in ("Type", "EffectRow", "Row"):
-                continue  # リージョンの位置にはエイリアスを書けない。カインドを字句から決められない位置も除く
+            if want not in ("Type", "EffectRow"):
+                continue  # 行のパラメータへの型引数とリージョンの位置。カインドを字句から決められない位置も除く
             if kind == "union" and a > start and s.at(a - 1) == "|" or kind == "case" and "|" in (s.at(a - 1), s.at(b)):
                 continue
             sites.append((a, b, want, kinds))
