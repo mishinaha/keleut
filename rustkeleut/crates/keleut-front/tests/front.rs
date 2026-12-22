@@ -3,6 +3,7 @@
 //! 期待する文字列は、Diktor の `--dump-tokens` と `--dump-ast` の出力をコピーしたものである。
 //! 環境変数 `KELEUT_FRONT_DIKTOR` に本物の diktor のパスを設定すると、`KELEUT_FRONT_CORPUS`(既定は `conformance/corpus`)のすべての `.kel` ファイルでも、Diktor の `--dump-ast` の出力と比較する。
 
+use keleut_front::ast::DeclKind;
 use keleut_front::{Files, Limits, ParseError, dump, oformat::Formatter, on_stack};
 
 /// `keleut dump ast` と同じ出力を作る。
@@ -69,6 +70,42 @@ fn 構文エラーの文面() {
     assert_eq!(
         ast("let x = \"abc").unwrap_err(),
         "t.kel:1:13: 字句エラー: 文字列リテラルが閉じていません"
+    );
+    // 添字の上限は、入れ子の上限を変えても変わらない。
+    for max_nest in [100, keleut_front::DEFAULT_MAX_NEST] {
+        for n in ["10001", "0010001", "99999999999999999999"] {
+            assert_eq!(
+                ast_with(format!("let x = t._{n}\n").as_bytes(), max_nest).unwrap_err(),
+                "t.kel:1:11: 構文エラー: タプルの添字が大きすぎます(処理系の上限は 10000 です)"
+            );
+        }
+    }
+}
+
+#[test]
+fn 型パラメータは名前の範囲を持つ() {
+    let src = "newtype N[A, bb: Eq,\n  F[_]] = MkN(A)\n";
+    let mut files = Files::new();
+    let id = files.add("t.kel");
+    let p = keleut_front::parse(src.as_bytes(), id, &files, 100).unwrap();
+    let DeclKind::Newtype(n) = &p.decls[0].kind else {
+        panic!("newtype の宣言のはずです: {:?}", p.decls[0]);
+    };
+    let spans: Vec<_> = n
+        .params
+        .iter()
+        .map(|tp| {
+            let (s, f) = (tp.span.start, tp.span.finish);
+            (tp.name.as_str(), (s.line, s.col()), (f.line, f.col()))
+        })
+        .collect();
+    assert_eq!(
+        spans,
+        [
+            ("A", (1, 11), (1, 12)),
+            ("bb", (1, 14), (1, 16)),
+            ("F", (2, 3), (2, 4)),
+        ]
     );
 }
 

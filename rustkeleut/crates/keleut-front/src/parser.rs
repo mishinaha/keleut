@@ -198,14 +198,13 @@ pub fn limit_message(file: &str, limit: usize) -> String {
 }
 
 /// 意味動作のエラー(`ActErr`)を、構文解析のエラー([`ParseError`])に変換する。
-/// 構文エラーには、位置と `構文エラー:` を付けた行を作る。内部エラーはメッセージをそのまま渡す。
+/// 構文エラーには、位置と `構文エラー:` を付けた行を作る。
 /// 上限を超えたエラー(`ActErr::Limit`)は [`Driver::merr`] が先に処理するので、ここには渡されない。
 fn act_err(files: &Files, e: ActErr) -> ParseError {
     match e {
         ActErr::Syntax(pos, msg) => {
             ParseError::Syntax(format!("{}: 構文エラー: {msg}", files.show(pos)))
         }
-        ActErr::Internal(msg) => ParseError::Internal(msg),
         ActErr::Limit => unreachable!("上限は Driver::merr が受ける"),
     }
 }

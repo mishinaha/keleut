@@ -22,8 +22,6 @@ use std::sync::OnceLock;
 pub enum ActErr {
     /// 位置を付けた構文エラー(Diktor の `Syntax_error_at` に対応する)。
     Syntax(Pos, String),
-    /// 内部エラー。Diktor が、最上位の例外ハンドラで捕捉しない例外で終了する場合に対応する。
-    Internal(String),
     /// 木の深さの上限を超えた。
     /// `._N` の形の選択の `N` が木の深さの上限より大きいときに返す。
     Limit,
@@ -500,6 +498,12 @@ fn is_index_label(s: &str) -> bool {
     b.len() >= 2 && b[0] == b'_' && b[1..].iter().all(|c| c.is_ascii_digit())
 }
 
+/// タプルの要素の選択 `t._N` の `N` の上限である。
+///
+/// Diktor の `diktor/lib/parser.mly` の `max_tuple_index` と等しくなければならない。
+/// 木の深さの上限(`--max-nest`)では変わらない。
+const MAX_TUPLE_INDEX: i64 = 10_000;
+
 fn dot_select(
     cx: &mut Ctx,
     sloc: (Pos, Pos),
@@ -521,8 +525,11 @@ fn dot_select(
         );
     }
     if is_index_label(&id) {
-        let Some(n) = ocaml_int_of_string_opt(&id[1..]) else {
-            return Err(ActErr::Internal("Failure(\"int_of_string\")".to_string()));
+        let Some(n) = ocaml_int_of_string_opt(&id[1..]).filter(|n| *n <= MAX_TUPLE_INDEX) else {
+            return syntax_error(
+                id_pos,
+                format!("タプルの添字が大きすぎます(処理系の上限は {MAX_TUPLE_INDEX} です)"),
+            );
         };
         if n as u64 > cx.limit as u64 {
             return Err(ActErr::Limit);
@@ -1385,8 +1392,10 @@ fn lookup(key: &str) -> Option<ActFn> {
         "typaram: ty_ident hkt_opt cls_opt" => f!(|c, a| {
             let classes = fwd(a.t(3).classes());
             let arity = a.t(2).int();
+            let (start, finish) = a.loc(1);
             Ok(Sv::TParam(Box::new(TypeParam {
                 name: a.t(1).s(),
+                span: Span { start, finish },
                 arity,
                 classes,
             })))
