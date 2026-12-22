@@ -431,6 +431,11 @@ decl_order/0048-sameblock.kel	decl_order.t:489
 decl_order/0049-types.kel	decl_order.t:537	
 decl_order/0050-instfwd.kel	decl_order.t:554	
 decl_order/0051-instearly.kel	decl_order.t:564	
+decl_order/0052-qualpriv.kel	decl_order.t:578	
+decl_order/0053-qualpriv2.kel	decl_order.t:586	
+decl_order/0054-qualpriv_ok.kel	decl_order.t:594	
+decl_order/0055-file_f.kel	decl_order.t:605	
+decl_order/0056-file_g.kel	decl_order.t:609	
 decl_pos/0001-ntpos.kel	decl_pos.t:9	
 decl_pos/0002-ntpos2.kel	decl_pos.t:23	
 decl_pos/0003-effpos.kel	decl_pos.t:33	

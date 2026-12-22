@@ -1,0 +1,2 @@
+module M { let h(): Int32 = 1 }
+let f(): Int32 @ {} = M.h()
