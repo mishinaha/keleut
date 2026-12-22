@@ -750,7 +750,7 @@ def t_alias(s, rng, names, opts):
             if kind == "name" or any(q[2] == "bare_arrow" for q in inner) and (pub or a == start and head):
                 continue  # 名前だけの式と、@ を省略した矢印を含む pub の注釈と値束縛の先頭
             if want not in ("Type", "EffectRow"):
-                continue  # 行のパラメータへの型引数とリージョンの位置。カインドを字句から決められない位置も除く
+                continue  # RecordRow と VariantRow のパラメータへの型引数と、リージョンの位置。カインドを字句から決められない位置も除く
             if kind == "union" and a > start and s.at(a - 1) == "|" or kind == "case" and "|" in (s.at(a - 1), s.at(b)):
                 continue
             sites.append((a, b, want, kinds))
