@@ -35,6 +35,7 @@ pub mod load;
 pub mod pmap;
 pub mod session;
 mod show;
+mod unbound;
 mod unify;
 mod units;
 
@@ -401,10 +402,8 @@ pub struct Tc {
 
     // ---- 精緻化(elab.ml) ----
     pub(crate) top_types: HashMap<GRef, Ty>,
-    /// プレリュードが宣言した値の参照先(Diktor の `prelude_grefs`)。
-    pub(crate) prelude_grefs: HashSet<GRef>,
-    /// 完全なシグネチャを先に登録しただけで、まだ束縛していない名前(Diktor の `pending_sigs`)。
-    pub(crate) pending_sigs: HashSet<String>,
+    /// まだ処理していない値の宣言と、処理中の宣言の名前。未束縛の変数の診断だけに使う。
+    pub(crate) later: unbound::LaterDecls,
     pub(crate) warnings: Vec<String>,
     pub(crate) current_out: Vec<OutLine>,
     pub(crate) ranged_numbers: Vec<(bool, Span, Ty, crate::ast::Number)>,
@@ -496,8 +495,7 @@ impl Tc {
             hole_seq: 0,
             last_rigid_clash: None,
             top_types: HashMap::default(),
-            prelude_grefs: HashSet::default(),
-            pending_sigs: HashSet::default(),
+            later: unbound::LaterDecls::default(),
             warnings: Vec::new(),
             current_out: Vec::new(),
             ranged_numbers: Vec::new(),

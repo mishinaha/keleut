@@ -745,7 +745,7 @@ impl Tc {
         self.current_out.clear();
         self.warnings.clear();
         self.top_types.clear();
-        self.pending_sigs.clear();
+        self.collect_later_decls(&[]);
         self.unify_reset();
         self.pending.clear();
         self.ranged_numbers.clear();

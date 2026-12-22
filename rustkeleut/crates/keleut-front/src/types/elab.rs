@@ -263,9 +263,6 @@ impl Tc {
     /// グローバルの束縛を追加した環境を返す(Diktor の `add_top` に対応する)。
     pub(crate) fn add_top(&mut self, env: &Env, x: &str, t: Ty, g: GRef) -> Env {
         self.top_types.insert(g.clone(), t);
-        if self.d.in_prelude {
-            self.prelude_grefs.insert(g.clone());
-        }
         let mut e = env.clone();
         e.values = e.values.add(Rc::from(x), t);
         e.tops = e.tops.add(Rc::from(x), g);
@@ -341,36 +338,6 @@ impl Tc {
             }
         }
         Ok(())
-    }
-
-    fn unbound_value(&mut self, env: &Env, name: &str, scoped: Option<Oid>) -> R<Ty> {
-        match scoped {
-            Some(_) => terr(format!("未束縛の変数: {name}")),
-            None => {
-                let o = self.intern(name);
-                let qs: Vec<Oid> = self
-                    .val_synonym_candidates(o)
-                    .into_iter()
-                    .filter(|q| {
-                        // 修飾名がこの位置の環境にあれば、それが指す宣言の可視性で決める。
-                        let v = match env.tops.get(&*self.name_of(*q)) {
-                            Some(GRef::Decl(decl, _)) => self.d.decl_visibility.get(decl),
-                            _ => self.d.value_visibility.get(q),
-                        };
-                        v.is_none_or(|v| v.vis_pub)
-                    })
-                    .collect();
-                if qs.is_empty() {
-                    terr(format!("未束縛の変数: {name}"))
-                } else {
-                    let names: Vec<String> = qs.iter().map(|q| self.display_of(*q)).collect();
-                    terr(format!(
-                        "未束縛の変数: {name}({} と修飾してください)",
-                        names.join(" か ")
-                    ))
-                }
-            }
-        }
     }
 
     // ---- pub の純粋な行 ----
@@ -2486,9 +2453,9 @@ impl Tc {
             }
             ExpKind::Ident(li) => {
                 let name = self.resolve_value(env, &show_long_id(li));
-                // module の中で修飾せずに書いた名前を、その module が値として宣言しているときは、
-                // 局所の束縛、module が前に束縛した値、module の外に書いたときに指すもの、
-                // module が後ろで宣言する完全なシグネチャの値の順に探す(Diktor の `T.Ident` の分岐)。
+                // module の中で修飾せずに書いた名前は、局所の束縛、module が前に束縛した値、
+                // module の外に書いたときに指すものの順に探す(Diktor の `T.Ident` の分岐)。
+                // 局所の束縛は `tops` にない。
                 let own = match (li.0.len(), self.d.current_module.clone()) {
                     (1, Some(m)) => {
                         let o = self.intern(&name);
@@ -2496,45 +2463,17 @@ impl Tc {
                     }
                     _ => None,
                 };
-                let own_bound = match own {
-                    Some(q) => {
-                        let qn = self.name_of(q);
-                        env.values.contains(&*qn) && !self.pending_sigs.contains(&*qn)
+                let name = match own.map(|q| self.name_of(q)) {
+                    Some(q)
+                        if env.values.contains(&*q)
+                            && (env.tops.contains(name.as_str())
+                                || !env.values.contains(name.as_str())) =>
+                    {
+                        q.to_string()
                     }
-                    None => false,
+                    _ => name,
                 };
-                let outer = match env.values.get(name.as_str()).copied() {
-                    Some(sch) => match (own, env.tops.get(name.as_str())) {
-                        (None, _) | (_, None) => Some(sch),
-                        (Some(_), Some(_)) if own_bound => None,
-                        (Some(_), Some(g)) => {
-                            if matches!(g, GRef::Decl(..)) && !self.prelude_grefs.contains(g) {
-                                let m = self
-                                    .d
-                                    .current_module
-                                    .as_deref()
-                                    .map(|m| super::display(m).to_string())
-                                    .unwrap_or_default();
-                                // 修飾名は、完全なシグネチャを先に登録してあるときだけ、宣言より前から引ける。
-                                let registered =
-                                    own.is_some_and(|q| env.values.contains(&*self.name_of(q)));
-                                let advice = if registered {
-                                    format!("{m}.{name} と書いてください")
-                                } else {
-                                    format!(
-                                        "{name} の宣言をここより前に移すか、{name} に完全なシグネチャを付けて {m}.{name} と書いてください"
-                                    )
-                                };
-                                return terr(format!(
-                                    "{name} は、module {m} がこの後ろで宣言する {name} とも、トップレベルの {name} とも読めます(module {m} の {name} を指すなら {advice})"
-                                ));
-                            }
-                            Some(sch)
-                        }
-                    },
-                    None => None,
-                };
-                match outer {
+                match env.values.get(name.as_str()).copied() {
                     Some(sch) => {
                         if let Some(g) = env.tops.get(name.as_str()) {
                             if let GRef::Decl(decl, _) = g {
@@ -2545,42 +2484,12 @@ impl Tc {
                         }
                         self.use_scheme(node, level, sch)
                     }
-                    None => {
-                        let scoped = match self.d.current_module.clone() {
-                            Some(m) => {
-                                let o = self.intern(&name);
-                                self.d.module_val_synonyms.get(&(m, o)).copied()
-                            }
-                            None => None,
-                        };
-                        let found = scoped.and_then(|q| env.values.get(&*self.name_of(q)).copied());
-                        match found {
-                            Some(sch) => {
-                                let q = scoped.expect("別名");
-                                match env.tops.get(&*self.name_of(q)) {
-                                    Some(g) => {
-                                        self.set_resolved(node.meta.id, Resolved::Var(g.clone()))
-                                    }
-                                    None => {
-                                        return bug(format!(
-                                            "別名の参照先の宣言がありません: {name}"
-                                        ));
-                                    }
-                                }
-                                self.use_scheme(node, level, sch)
-                            }
-                            None => match li.0.last() {
-                                Some(last) if !last.is_empty() => {
-                                    if upper_initial(last) {
-                                        self.elab_construct(env, level, node, li, None, &[])
-                                    } else {
-                                        self.unbound_value(env, &show_long_id(li), scoped)
-                                    }
-                                }
-                                _ => self.unbound_value(env, &show_long_id(li), scoped),
-                            },
+                    None => match li.0.last() {
+                        Some(last) if !last.is_empty() && upper_initial(last) => {
+                            self.elab_construct(env, level, node, li, None, &[])
                         }
-                    }
+                        _ => self.unbound_value(env, &show_long_id(li)),
+                    },
                 }
             }
             ExpKind::Hole => Ok(self.new_var(level)),

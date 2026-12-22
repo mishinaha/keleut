@@ -266,14 +266,12 @@ impl Tc {
         Ok(qual)
     }
 
-    fn vis(&mut self, decl: NodeId, sname: &str, x: &str, is_pub: bool) {
-        let o = self.intern(&format!("{sname}.{x}"));
+    fn vis(&mut self, decl: NodeId, sname: &str, is_pub: bool) {
         let v = super::decls::Visibility {
             vis_module: sname.to_string(),
             vis_pub: is_pub,
         };
-        self.d.decl_visibility.insert(decl, v.clone());
-        self.d.value_visibility.insert(o, v);
+        self.d.decl_visibility.insert(decl, v);
     }
 
     fn rename_binding(mut b: LetBinding, name: String) -> LetBinding {
@@ -313,7 +311,7 @@ impl Tc {
                 PatKind::Var(x) => {
                     let x = x.clone();
                     self.claim_val(mname, sname, &x, class_methods)?;
-                    self.vis(b.meta.id, sname, &x, b.is_pub);
+                    self.vis(b.meta.id, sname, b.is_pub);
                     let b2 = Tc::rename_binding(b, format!("{sname}.{x}"));
                     vec![record_module(self, DeclKind::Let(b2))]
                 }
@@ -330,7 +328,7 @@ impl Tc {
                         PatKind::Var(x) => {
                             let x = x.clone();
                             self.claim_val(mname, sname, &x, class_methods)?;
-                            self.vis(b.meta.id, sname, &x, b.is_pub);
+                            self.vis(b.meta.id, sname, b.is_pub);
                             out.push(Tc::rename_binding(b, format!("{sname}.{x}")));
                         }
                         _ => return terr("module 内の let rec はパターン束縛にできません"),
@@ -341,7 +339,7 @@ impl Tc {
             kind @ DeclKind::Instance(_) => vec![record_module(self, kind)],
             DeclKind::Extern(mut ex) => {
                 self.claim_val(mname, sname, &ex.name, class_methods)?;
-                self.vis(meta.id, sname, &ex.name, ex.is_pub);
+                self.vis(meta.id, sname, ex.is_pub);
                 ex.name = format!("{sname}.{}", ex.name);
                 vec![record_module(self, DeclKind::Extern(ex))]
             }

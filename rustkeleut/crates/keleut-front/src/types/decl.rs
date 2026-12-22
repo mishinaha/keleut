@@ -1229,50 +1229,15 @@ impl Tc {
             });
             at(node.meta.span, r)?;
         }
-        // パス 1c: インスタンスを登録し、完全な注釈を持つ束縛のシグネチャを環境に入れる。
+        // パス 1c: インスタンスを登録する。
         for node in decls {
-            let r = self.with_decl_scope(node.meta.id, |tc| -> R<Option<Env>> {
-                match &node.kind {
-                    DeclKind::Instance(i) => {
-                        tc.register_instance(i)?;
-                        Ok(None)
-                    }
-                    DeclKind::Let(b) => {
-                        let sg = tc.signature_of_binding(&env, b)?;
-                        match (binding_name(b), sg) {
-                            (Some(x), Some(ty)) if !env.values.contains(x.as_str()) => {
-                                tc.pending_sigs.insert(x.clone());
-                                Ok(Some(tc.add_top(
-                                    &env,
-                                    &x,
-                                    ty,
-                                    GRef::Decl(b.meta.id, x.clone()),
-                                )))
-                            }
-                            _ => Ok(None),
-                        }
-                    }
-                    DeclKind::LetRec(bs) => {
-                        let mut e = env.clone();
-                        for b in bs {
-                            let sg = tc.signature_of_binding(&e, b)?;
-                            if let (Some(x), Some(ty)) = (binding_name(b), sg)
-                                && !e.values.contains(x.as_str())
-                            {
-                                tc.pending_sigs.insert(x.clone());
-                                e = tc.add_top(&e, &x, ty, GRef::Decl(b.meta.id, x.clone()));
-                            }
-                        }
-                        Ok(Some(e))
-                    }
-                    _ => Ok(None),
-                }
-            });
-            if let Some(e) = at(node.meta.span, r)? {
-                env = e;
+            if let DeclKind::Instance(i) = &node.kind {
+                let r = self.with_decl_scope(node.meta.id, |tc| tc.register_instance(i));
+                at(node.meta.span, r)?;
             }
         }
         self.unify_reset();
+        self.collect_later_decls(decls);
         env = self.with_deferral(Deferral::Always, |tc| -> R<Env> {
             for node in decls {
                 env = tc.step(&env, eff0, node, emit)?;
@@ -1296,6 +1261,7 @@ impl Tc {
     fn step(&mut self, env: &Env, eff0: Ty, node: &Decl, emit: Emit) -> R<Env> {
         let wbefore = self.warnings.len();
         let mark = self.deferred_mark();
+        self.enter_decl(node);
         let r = self.with_decl_scope(node.meta.id, |tc| -> R<Env> {
             let env2 = tc.step_inner(env, eff0, node, emit)?;
             tc.settle_deferred(Deferral::Never, 0)?;
@@ -1379,21 +1345,9 @@ impl Tc {
                 Ok(env.clone())
             }
             DeclKind::Let(b) => {
-                let env2 = self.elab_binding(None, env, 0, eff0, b)?;
-                let sg = self.signature_of_binding(env, b)?;
-                if let Some(x) = binding_name(b)
-                    && let Some(sg) = sg
-                {
-                    let ft = *env2.values.get(x.as_str()).expect("束縛");
-                    self.check_signature_dicts(b.meta.span, ft, sg)?;
-                }
-                let mut env3 = env2;
+                let mut env3 = self.elab_binding(None, env, 0, eff0, b)?;
                 for x in pat_var_names(&b.name) {
                     let g = GRef::Decl(b.meta.id, x.clone());
-                    self.pending_sigs.remove(x.as_str());
-                    if self.d.in_prelude {
-                        self.prelude_grefs.insert(g.clone());
-                    }
                     if let Some(t) = env3.values.get(x.as_str()).copied() {
                         self.top_types.insert(g.clone(), t);
                     }
@@ -1598,9 +1552,6 @@ impl Tc {
                             .push(OutLine::Binding(format!("{} : {s}", display(&ex.name))));
                     }
                 }
-                // 後ろに同じ名前の完全なシグネチャの値があると、その名前を先に登録している。
-                // ここから後ろの参照は、この extern を指す。
-                self.pending_sigs.remove(ex.name.as_str());
                 Ok(self.add_top(env, &ex.name, ty, GRef::Decl(node.meta.id, ex.name.clone())))
             }
             DeclKind::Newtype(_) | DeclKind::Effect(_) | DeclKind::Class(_) => Ok(env.clone()),
@@ -1640,8 +1591,6 @@ impl Tc {
 
     /// プレリュードを検査する(Diktor の `check_prelude`)。
     pub(crate) fn check_prelude(&mut self, prelude: &[Decl]) -> R<Env> {
-        // プレリュードの値の参照先の記録は、対話的な実行の入力をまたいで残す。記録し直すのは、プレリュードを処理し直すときだけである。
-        self.prelude_grefs.clear();
         self.d.in_prelude = true;
         let env0 = self.initial_env();
         let r = self.process_decls(&[], &env0, prelude, Emit::None);

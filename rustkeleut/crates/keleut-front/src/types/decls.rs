@@ -104,9 +104,6 @@ pub struct Decls {
     pub module_val_synonyms: JMap<(String, Oid), Oid>,
     pub con_hints: JMap<Oid, Vec<Oid>>,
     pub val_synonyms: JMap<Oid, Vec<Oid>>,
-    /// 修飾名から引く、最後の宣言の可視性。
-    /// まだ環境にない名前を診断の候補に挙げるかどうかを決めるためだけに使う。
-    pub value_visibility: JMap<Oid, Visibility>,
     /// 値の宣言ノードの番号([`super::GRef::Decl`] が持つもの)から引く可視性。参照の検査に使う。
     /// 1 個の module に `pub` の有無の違う同じ名前の値を宣言できるので、名前でなく宣言ごとに持つ。
     pub decl_visibility: JMap<NodeId, Visibility>,
@@ -158,7 +155,6 @@ macro_rules! each_table {
         $self.module_val_synonyms.$op();
         $self.con_hints.$op();
         $self.val_synonyms.$op();
-        $self.value_visibility.$op();
         $self.decl_visibility.$op();
         $self.con_visibility.$op();
         $self.decl_module.$op();
@@ -383,6 +379,11 @@ impl Tc {
     /// ただし、`--prelude` で差し替えたプレリュードの module と、ユーザの同名の module の値どうしは検査しない。
     /// その 2 つが同じ名前を持つときは、ユーザの module の値が先に見つかる。
     pub(crate) fn resolve_value(&mut self, env: &Env, name: &str) -> String {
+        self.resolve_value_in(|x| env.values.contains(x), name)
+    }
+
+    /// [`Tc::resolve_value`] と同じ順に候補を調べ、`bound` が真を返す最初の内部名を返す。
+    pub(crate) fn resolve_value_in(&mut self, bound: impl Fn(&str) -> bool, name: &str) -> String {
         let Some(i) = name.find('.') else {
             return name.to_string();
         };
@@ -391,13 +392,13 @@ impl Tc {
         let k = self.intern(head);
         if let Some(h) = self.d.unit_modules.get(&(unit, head.to_string())) {
             let q = format!("{h}{rest}");
-            if env.values.contains(q.as_str()) {
+            if bound(&q) {
                 return q;
             }
         }
         if let Some(c) = self.d.unit_classes.get(&(unit, k)) {
             let q = format!("{}{rest}", self.name_of(*c));
-            if env.values.contains(q.as_str()) {
+            if bound(&q) {
                 return q;
             }
         }

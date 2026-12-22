@@ -477,7 +477,6 @@ impl Tc {
             let mut e = env.clone();
             for (b, (x, t)) in bs.iter().zip(names.iter()) {
                 e = if top {
-                    tc.pending_sigs.remove(x.as_str());
                     tc.add_top(&e, x, *t, GRef::Decl(b.meta.id, x.clone()))
                 } else {
                     e.add_local(x, *t)
