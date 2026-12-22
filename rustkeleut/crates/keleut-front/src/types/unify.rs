@@ -72,7 +72,8 @@ impl Tc {
                 KView::Arrow(_, r) => k = r,
                 KView::Star
                 | KView::EffRow
-                | KView::Row
+                | KView::RecordRow
+                | KView::VariantRow
                 | KView::Region
                 | KView::AnyRow
                 | KView::Var(_) => {
@@ -95,7 +96,7 @@ impl Tc {
     /// 型 `t` のカインドを返す(Diktor の `kind_of`)。
     ///
     /// 行のカインドは、末尾の行変数のカインドである。
-    /// 行変数で終わらない行(閉じた行)は、エフェクト行なのかデータの行なのかが型の形からは決まらないので、
+    /// 行変数で終わらない行(閉じた行)は、どの種類の行なのかが型の形からは決まらないので、
     /// 内部の定数(`k_any_row`)を返す。カインド変数は作らない。
     pub(crate) fn kind_of(&mut self, t: Ty) -> R<Kind> {
         guard()?;

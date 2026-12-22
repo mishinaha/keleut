@@ -114,7 +114,7 @@ pub struct TypeParam {
     /// 関数では、注釈がなければ、使われた位置から決める。クラスパラメータは `Type` である。
     pub arity: u32,
     /// 制約の位置に書いた語の並び。
-    /// `EffectRow`、`Row`、`Region` のどれか 1 語だけなら、型検査がカインドの注釈として読む。
+    /// `EffectRow`、`RecordRow`、`VariantRow`、`Region` のどれか 1 語だけなら、型検査がカインドの注釈として読む。
     /// それ以外は、型クラスの制約である。
     pub classes: Vec<LongId>,
 }

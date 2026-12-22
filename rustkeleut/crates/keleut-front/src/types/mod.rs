@@ -104,19 +104,22 @@ pub enum TVar {
 
 /// カインドのノードである(Diktor の `Type.kind`)。
 ///
-/// 型構成子でない言語のカインド(`Star`、`EffRow`、`Row`、`Region`)を、基底のカインドと呼ぶ。
+/// 型構成子でない言語のカインド(`Star`、`EffRow`、`RecordRow`、`VariantRow`、`Region`)を、基底のカインドと呼ぶ。
 /// カインド変数が取れるのは、基底のカインドだけである。
+/// `RecordRow` の行と `VariantRow` の行を合わせて、データの行と呼ぶ。
 #[derive(Clone, Copy, Debug)]
 enum KNode {
     Star,
     /// エフェクト行のカインドである。
     EffRow,
-    /// レコード型とヴァリアント型の行のカインドである。
-    Row,
+    /// レコード型の行のカインドである。
+    RecordRow,
+    /// ヴァリアント型の行のカインドである。
+    VariantRow,
     /// リージョンのカインドである。
     Region,
     /// 閉じた行(行変数で終わらない行)のカインドを表す内部の定数である。
-    /// `EffRow` とも `Row` とも合う。言語のカインドではないので、型パラメータや行変数は持たない。
+    /// `EffRow`、`RecordRow`、`VariantRow` のどれとも合う。言語のカインドではないので、型パラメータや行変数は持たない。
     AnyRow,
     Arrow(Kind, Kind),
     /// カインド変数である。
@@ -134,7 +137,8 @@ enum KNode {
 pub enum KView {
     Star,
     EffRow,
-    Row,
+    RecordRow,
+    VariantRow,
     Region,
     AnyRow,
     Arrow(Kind, Kind),
@@ -142,26 +146,35 @@ pub enum KView {
 }
 
 /// 基底のカインドの全部を表す集合である。
-const ALL_BASES: u8 = 15;
+const ALL_BASES: u8 = KView::Star.base_bit()
+    | KView::EffRow.base_bit()
+    | KView::RecordRow.base_bit()
+    | KView::VariantRow.base_bit()
+    | KView::Region.base_bit();
 
 impl KView {
     /// 基底のカインドを、カインド変数の集合の中で表すビットを返す(Diktor の `base_bit`)。
     /// 基底のカインドでないものには 0 を返す。
-    fn base_bit(self) -> u8 {
+    const fn base_bit(self) -> u8 {
         match self {
             KView::Star => 1,
             KView::EffRow => 2,
-            KView::Row => 4,
-            KView::Region => 8,
+            KView::RecordRow => 4,
+            KView::VariantRow => 8,
+            KView::Region => 16,
             KView::AnyRow | KView::Arrow(..) | KView::Var(_) => 0,
         }
     }
 
     /// 変数でないカインドが合う、基底のカインドの集合を返す(Diktor の `fit_set`)。
-    /// 基底のカインドは自分だけと合い、閉じた行の定数は 2 つの行のカインドと合う。型構成子のカインドは 0 である。
+    /// 基底のカインドは自分だけと合い、閉じた行の定数は 3 つの行のカインドと合う。型構成子のカインドは 0 である。
     fn fit_set(self) -> u8 {
         match self {
-            KView::AnyRow => KView::EffRow.base_bit() | KView::Row.base_bit(),
+            KView::AnyRow => {
+                KView::EffRow.base_bit()
+                    | KView::RecordRow.base_bit()
+                    | KView::VariantRow.base_bit()
+            }
             k => k.base_bit(),
         }
     }
@@ -364,7 +377,8 @@ pub struct Tc {
     pub(crate) row_empty: Ty,
     pub(crate) k_star: Kind,
     pub(crate) k_eff_row: Kind,
-    pub(crate) k_row: Kind,
+    pub(crate) k_record_row: Kind,
+    pub(crate) k_variant_row: Kind,
     pub(crate) k_region: Kind,
     pub(crate) k_any_row: Kind,
 
@@ -470,7 +484,8 @@ impl Tc {
             row_empty: Ty(0),
             k_star: Kind(0),
             k_eff_row: Kind(0),
-            k_row: Kind(0),
+            k_record_row: Kind(0),
+            k_variant_row: Kind(0),
             k_region: Kind(0),
             k_any_row: Kind(0),
             node_ty: fx::NodeMap::default(),
@@ -507,7 +522,8 @@ impl Tc {
         tc.row_empty = tc.mk(TyNode::RowEmpty);
         tc.k_star = tc.mk_kind(KNode::Star);
         tc.k_eff_row = tc.mk_kind(KNode::EffRow);
-        tc.k_row = tc.mk_kind(KNode::Row);
+        tc.k_record_row = tc.mk_kind(KNode::RecordRow);
+        tc.k_variant_row = tc.mk_kind(KNode::VariantRow);
         tc.k_region = tc.mk_kind(KNode::Region);
         tc.k_any_row = tc.mk_kind(KNode::AnyRow);
         // syntax.ml の Type の定数。Diktor が定義している順に intern する。
@@ -806,9 +822,15 @@ impl Tc {
         self.new_var_k(k, Vec::new(), level)
     }
 
-    /// レコード型とヴァリアント型の行の変数を作る(Diktor の `new_row_var`)。
-    pub(crate) fn new_row_var(&mut self, level: i32) -> Ty {
-        let k = self.k_row;
+    /// レコード型の行の変数を作る(Diktor の `new_record_row_var`)。
+    pub(crate) fn new_record_row_var(&mut self, level: i32) -> Ty {
+        let k = self.k_record_row;
+        self.new_var_k(k, Vec::new(), level)
+    }
+
+    /// ヴァリアント型の行の変数を作る(Diktor の `new_variant_row_var`)。
+    pub(crate) fn new_variant_row_var(&mut self, level: i32) -> Ty {
+        let k = self.k_variant_row;
         self.new_var_k(k, Vec::new(), level)
     }
 
@@ -894,8 +916,9 @@ impl Tc {
             }
             KNode::Var(None, 1) => self.k_star,
             KNode::Var(None, 2) => self.k_eff_row,
-            KNode::Var(None, 4) => self.k_row,
-            KNode::Var(None, 8) => self.k_region,
+            KNode::Var(None, 4) => self.k_record_row,
+            KNode::Var(None, 8) => self.k_variant_row,
+            KNode::Var(None, 16) => self.k_region,
             _ => k,
         }
     }
@@ -906,7 +929,8 @@ impl Tc {
         match self.kinds[k.0 as usize] {
             KNode::Star => KView::Star,
             KNode::EffRow => KView::EffRow,
-            KNode::Row => KView::Row,
+            KNode::RecordRow => KView::RecordRow,
+            KNode::VariantRow => KView::VariantRow,
             KNode::Region => KView::Region,
             KNode::AnyRow => KView::AnyRow,
             KNode::Arrow(a, b) => KView::Arrow(a, b),
@@ -1037,9 +1061,10 @@ impl Tc {
         Ok(match self.kview(k) {
             KView::Star => "Type".to_string(),
             KView::EffRow => "EffectRow".to_string(),
-            KView::Row => "Row".to_string(),
+            KView::RecordRow => "RecordRow".to_string(),
+            KView::VariantRow => "VariantRow".to_string(),
             KView::Region => "Region".to_string(),
-            KView::AnyRow => "EffectRow か Row".to_string(),
+            KView::AnyRow => "EffectRow か RecordRow か VariantRow".to_string(),
             KView::Arrow(..) => {
                 let ks = self.kind_args(k)?;
                 let all_star = ks.iter().all(|a| self.kview(*a) == KView::Star);
@@ -1058,7 +1083,8 @@ impl Tc {
                 [
                     (KView::Star, "Type"),
                     (KView::EffRow, "EffectRow"),
-                    (KView::Row, "Row"),
+                    (KView::RecordRow, "RecordRow"),
+                    (KView::VariantRow, "VariantRow"),
                     (KView::Region, "Region"),
                 ]
                 .iter()

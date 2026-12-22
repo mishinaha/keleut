@@ -300,7 +300,7 @@ impl Tc {
         // 制約の位置に 1 語だけ書いたその語は、カインドの注釈として読むからである。
         if self.kind_of_word(&dn).is_some() {
             return terr(format!(
-                "{dn} はカインドの注釈に使う語です(EffectRow、Row、Region という名前の型クラスは宣言できません)"
+                "{dn} はカインドの注釈に使う語です(EffectRow、RecordRow、VariantRow、Region という名前の型クラスは宣言できません)"
             ));
         }
         let param = match c.params.as_slice() {

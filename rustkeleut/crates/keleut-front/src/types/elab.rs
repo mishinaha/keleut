@@ -54,12 +54,9 @@ pub(crate) struct PubScope {
     ps_alias: Option<String>,
 }
 
-/// エフェクト行と、データの行(レコード型とヴァリアント型の行)を取り違えたときの診断の文言である。
-const ROW_KINDS_DIFFER: &str = "エフェクト行とデータの行は別のカインドです";
-
-fn row_kind_clash() -> String {
-    format!("行の種類が合いません({ROW_KINDS_DIFFER}): ")
-}
+/// 行の種類(エフェクト行、レコード型の行、ヴァリアント型の行)を取り違えたときの診断の文言の前半である。
+const ROW_KIND_CLASH: &str =
+    "行の種類が合いません(エフェクト行、レコードの行、ヴァリアントの行は別のカインドです): ";
 
 /// インスタンスの型パラメータのカインドの決まり方を述べる文である。
 /// 注釈を書いたときの診断と、その型パラメータを行の位置に書いたときの診断が使う。
@@ -785,6 +782,15 @@ impl Tc {
         Ok(k)
     }
 
+    /// 行のカインド `rk` を、診断で行の種類として呼ぶ語を返す(Diktor の `row_word`)。
+    fn row_word(&mut self, rk: Kind) -> &'static str {
+        match self.kview(rk) {
+            KView::RecordRow => "レコードの行",
+            KView::VariantRow => "ヴァリアントの行",
+            _ => "エフェクト行",
+        }
+    }
+
     /// 行の位置に、行でない型パラメータ `n` を書いたときの診断を作る(Diktor の `not_row_param`)。
     ///
     /// `tv` は `n` の型、`k` はそのカインドで、`rk` はその位置に求める行のカインドである。
@@ -792,10 +798,8 @@ impl Tc {
     /// クラスパラメータとインスタンスの型パラメータにはカインドの注釈を書けないので、
     /// 案内の代わりに、そのカインドの決まり方を述べる(`Env` の `kind_fixed`)。
     fn not_row_param(&mut self, env: &Env, n: &str, tv: Ty, k: Kind, rk: Kind) -> R<String> {
-        let (pos, word) = match self.kview(rk) {
-            KView::Row => ("データの行", "Row"),
-            _ => ("エフェクト行", "EffectRow"),
-        };
+        let pos = self.row_word(rk);
+        let word = self.show_kind(rk)?;
         let ks = self.show_kind(k)?;
         let fixed = env.kind_fixed.iter().find(|(t, _)| *t == tv);
         let tail = match (self.kview(k), fixed) {
@@ -850,7 +854,11 @@ impl Tc {
                 " :: EffectRow(エフェクト行に名前を付けるには : EffectRow を付けてください)"
                     .to_string()
             }
-            KView::Row => " :: Row(データの行に名前を付ける型エイリアスは書けません)".to_string(),
+            KView::RecordRow | KView::VariantRow => format!(
+                " :: {}({}に名前を付ける型エイリアスは書けません)",
+                self.show_kind(k)?,
+                self.row_word(k)
+            ),
             KView::AnyRow => {
                 "(エフェクト行に名前を付けるには : EffectRow を付けてください)".to_string()
             }
@@ -871,13 +879,15 @@ impl Tc {
 
     // ---- カインドの注釈 ----
 
-    /// カインドの注釈に書く 3 つの語を、カインドに読み替える(Diktor の `kind_of_word`)。
+    /// カインドの注釈に書く 4 つの語を、カインドに読み替える(Diktor の `kind_of_word`)。
     ///
-    /// `EffectRow` はエフェクト行の、`Row` はレコード型とヴァリアント型の行の、`Region` はリージョンのカインドである。
+    /// `EffectRow` はエフェクト行の、`RecordRow` はレコード型の行の、`VariantRow` はヴァリアント型の行の、
+    /// `Region` はリージョンのカインドである。
     pub(crate) fn kind_of_word(&self, w: &str) -> Option<Kind> {
         match w {
             "EffectRow" => Some(self.k_eff_row),
-            "Row" => Some(self.k_row),
+            "RecordRow" => Some(self.k_record_row),
+            "VariantRow" => Some(self.k_variant_row),
             "Region" => Some(self.k_region),
             _ => None,
         }
@@ -906,7 +916,7 @@ impl Tc {
 
     /// 型パラメータの制約の位置が 1 語だけで、その語がカインドの注釈の語なら、そのカインドを返す(Diktor の `kind_annot`)。
     ///
-    /// この 3 つの名前の型クラスは宣言できないので、型クラスの制約と紛れることはない。
+    /// この 4 つの名前の型クラスは宣言できないので、型クラスの制約と紛れることはない。
     pub(crate) fn kind_annot(&self, tp: &TypeParam) -> R<Option<Kind>> {
         Ok(match self.constraint_words(tp)? {
             [LongId(c)] if c.len() == 1 => self.kind_of_word(&c[0]),
@@ -1167,7 +1177,7 @@ impl Tc {
                             TyNode::Record(row) => row,
                             _ => {
                                 let k = self.kind_of_exp(env, e, r)?;
-                                let kr = self.k_row;
+                                let kr = self.k_record_row;
                                 if self.same_kind(k, kr)? {
                                     r
                                 } else {
@@ -1176,6 +1186,7 @@ impl Tc {
                                         e,
                                         r,
                                         k,
+                                        kr,
                                         "extends の右は行かレコード型でなければなりません"
                                             .to_string(),
                                     );
@@ -1261,7 +1272,7 @@ impl Tc {
                                 }
                                 _ => {
                                     let k = self.kind_of_exp(env, te, r)?;
-                                    let kr = self.k_row;
+                                    let kr = self.k_variant_row;
                                     if self.same_kind(k, kr)? {
                                         if is_last {
                                             r
@@ -1277,6 +1288,7 @@ impl Tc {
                                             te,
                                             r,
                                             k,
+                                            kr,
                                             format!("ヴァリアント型の要素になれない型です: {s}"),
                                         );
                                     }
@@ -1364,8 +1376,8 @@ impl Tc {
     /// レコード型の `extends` の右とヴァリアント型の末尾に書いた式 `t` が、データの行にならなかったときの診断を返す
     /// (Diktor の `data_row_mismatch`)。
     ///
-    /// `ty` は `t` を読んだ結果の型、`k` はそのカインドである。
-    /// エフェクト行なら、行の種類が合わないと報告する。
+    /// `ty` は `t` を読んだ結果の型、`k` はそのカインド、`rk` はその位置に求める行のカインドである。
+    /// ほかの種類の行なら、行の種類が合わないと報告する。
     /// 式が型パラメータの名前だけなら、書いた名前で報告し、行でない型パラメータには注釈を案内する
     /// (行の位置を読む [`Tc::row_elab`] の診断と同じ文言)。
     /// どちらでもなければ、位置ごとの文言 `otherwise` で報告する。
@@ -1375,26 +1387,26 @@ impl Tc {
         t: &TypeExp,
         ty: Ty,
         k: Kind,
+        rk: Kind,
         otherwise: String,
     ) -> R<T> {
-        let ke = self.k_eff_row;
-        let is_eff = self.kind_fits(k, ke)?;
+        let ka = self.k_any_row;
+        let is_row = self.kind_fits(k, ka)?;
         match &t.kind {
             TypeExpKind::Ident(LongId(c)) if c.len() == 1 && env.types.contains(c[0].as_str()) => {
                 let n = &c[0];
-                if is_eff {
-                    terr(format!("{}{n}", row_kind_clash()))
+                if is_row {
+                    terr(format!("{ROW_KIND_CLASH}{n}"))
                 } else {
                     let tv = *env.types.get(n.as_str()).expect("型パラメータ");
-                    let kr = self.k_row;
-                    let m = self.not_row_param(env, n, tv, k, kr)?;
+                    let m = self.not_row_param(env, n, tv, k, rk)?;
                     terr(m)
                 }
             }
             _ => {
-                if is_eff {
+                if is_row {
                     let s = self.show(ty)?;
-                    terr(format!("{}{s}", row_kind_clash()))
+                    terr(format!("{ROW_KIND_CLASH}{s}"))
                 } else {
                     terr(otherwise)
                 }
@@ -1404,7 +1416,7 @@ impl Tc {
 
     /// 型引数 `a` を、渡す先のパラメータのカインド `pk` に合わせて読み、読んだ結果と、そのカインドを返す(Diktor の `elab_arg`)。
     ///
-    /// `pk` が `EffectRow` か `Row` なら、その行のカインドを求める位置として [`Tc::row_elab`] で読む。
+    /// `pk` が行のカインドなら、その行のカインドを求める位置として [`Tc::row_elab`] で読む。
     /// それ以外なら型として読み、カインドを式から求める([`Tc::kind_of_exp`])。
     /// 返したカインドは、呼び出し元が [`Tc::same_kind`] で `pk` と合わせる。
     /// 行の位置を [`Tc::eff_elab`] でなく [`Tc::row_elab`] で読むのは、読んだ結果が行にならなかったことを、
@@ -1418,7 +1430,9 @@ impl Tc {
         a: &TypeExp,
     ) -> R<(Ty, Kind)> {
         match self.kview(pk) {
-            KView::EffRow | KView::Row => self.row_elab(pk, env, level, expanding, a),
+            KView::EffRow | KView::RecordRow | KView::VariantRow => {
+                self.row_elab(pk, env, level, expanding, a)
+            }
             _ => {
                 let t = self.ty_elab(env, level, expanding, false, a)?;
                 let k = self.kind_of_exp(env, a, t)?;
@@ -1496,7 +1510,7 @@ impl Tc {
     /// 型の位置に書いた式の先頭が、`EffectRow` エイリアスの名前であるかどうかを返す(Diktor の `is_row_alias` に対応する)。
     ///
     /// ヴァリアント型の要素と、レコード型の `extends` の右には、エフェクト行のエイリアスを書けない(LangSpec §3.3)。
-    /// 展開した型からはどちらの行かを区別できないので、書かれた名前の宣言で判定する。
+    /// 展開した型からは行の種類を区別できないので、書かれた名前の宣言で判定する。
     /// 名前は、型の位置の名前と同じ規則([`Tc::resolve_con`])だけで引く。
     /// [`Tc::find_row_alias`] はグローバルな名前を引き直すので、
     /// モジュールの中の型と同じ名前の `EffectRow` エイリアスがトップレベルにあると、取り違える。
@@ -1686,7 +1700,7 @@ impl Tc {
     ///
     /// `rk` は、この位置に求める行のカインドである。
     /// 照合は、変数を書き換えずに調べる。まだ決まっていないカインドは、合わないものとして扱う。
-    /// 診断の名詞句は、`rk` が `Row` なら「データの行の位置の型」、それ以外は「エフェクト位置の型」である。
+    /// 診断の名詞句は、`rk` が `EffectRow` なら「エフェクト位置の型」、それ以外は「レコードの行の位置の型」のように行の種類で呼ぶ。
     fn eff_elab(
         &mut self,
         rk: Kind,
@@ -1703,13 +1717,12 @@ impl Tc {
                 _ => self.kind_fits(k, rk)?,
             };
             if !fits {
-                let what = if self.kview(rk) == KView::Row {
-                    "データの行の位置の型"
-                } else {
-                    "エフェクト位置の型"
+                let what = match self.kview(rk) {
+                    KView::EffRow => "エフェクト位置の型".to_string(),
+                    _ => format!("{}の位置の型", self.row_word(rk)),
                 };
                 let expected = self.show_kind(rk)?;
-                return self.kind_error(k, what, &expected, ty);
+                return self.kind_error(k, &what, &expected, ty);
             }
             Ok(())
         })();
@@ -1760,7 +1773,7 @@ impl Tc {
     ///
     /// `rk` は、この位置に求める行のカインドである。
     /// `@` の右、エフェクト行の `extends` の右、`EffectRow` エイリアスの右辺では `EffectRow` で、
-    /// 行を取るパラメータへの型引数では、そのパラメータのカインド(`EffectRow` か `Row`)である。
+    /// 行を取るパラメータへの型引数では、そのパラメータのカインドである。
     /// エフェクト名と `EffectRow` エイリアスが作る行は、`EffectRow` の位置にしか書けない。
     /// 最後の分岐を除いて、返すカインドは `rk` である。`rk` に合わない書き方は、それぞれの分岐が型エラーにする。
     /// 最後の分岐は、型として読んだ結果と、式から求めたカインドを、照合せずに返す。照合は呼び出し元が行う。
@@ -1782,7 +1795,10 @@ impl Tc {
     /// エフェクト行だけが書ける形を、データの行の位置に書いていれば、型エラーにする(Diktor の `eff_only`)。
     fn eff_only(&mut self, rk: Kind) -> R<()> {
         if self.kview(rk) != KView::EffRow {
-            return terr("データの行(レコードとヴァリアント)の位置に、エフェクト行は書けません");
+            return terr(format!(
+                "{}の位置に、エフェクト行は書けません",
+                self.row_word(rk)
+            ));
         }
         Ok(())
     }
@@ -1827,14 +1843,14 @@ impl Tc {
                 if self.same_kind(k, rk)? {
                     Ok((tv, rk))
                 } else if self.kind_fits(k, ka)? {
-                    terr(format!("{}{n}", row_kind_clash()))
+                    terr(format!("{ROW_KIND_CLASH}{n}"))
                 } else {
                     let m = self.not_row_param(env, n, tv, k, rk)?;
                     terr(m)
                 }
             }
-            _ if plain_name.is_some() && self.kview(rk) == KView::Row => {
-                // データの行の位置(Row のパラメータへの型引数と、その中の extends の右)に書いた、
+            _ if plain_name.is_some() && self.kview(rk) != KView::EffRow => {
+                // データの行の位置(データの行のパラメータへの型引数と、その中の extends の右)に書いた、
                 // 型パラメータでない名前と、その適用。
                 // 名前は、データの行のほかの位置と同じく、型の位置の順で引く。
                 // モジュールの中では、同じモジュールの宣言が、同じ名前のトップレベルのエイリアスと標準環境のエフェクトを隠す
@@ -1906,7 +1922,7 @@ impl Tc {
                 self.row_as_type(env, level, expanding, t)
             }
             TypeExpKind::BraceRow(elems, _)
-                if self.kview(rk) == KView::Row
+                if self.kview(rk) != KView::EffRow
                     && elems
                         .iter()
                         .any(|e| matches!(e, BraceElem::Field(l, _) if l == "_item")) =>
@@ -1966,9 +1982,10 @@ impl Tc {
                             }
                         }
                         BraceElem::Field(l, _) => {
-                            if self.kview(rk) == KView::Row {
+                            if self.kview(rk) != KView::EffRow {
+                                let w = self.show_kind(rk)?;
                                 return terr(format!(
-                                    "Row のパラメータへの型引数に、フィールド {l} を並べた行は書けません(書けるのは、Row の型パラメータ、空の行 {{}} です)"
+                                    "{w} のパラメータへの型引数に、フィールド {l} を並べた行は書けません(書けるのは、{w} の型パラメータ、空の行 {{}} です)"
                                 ));
                             }
                             return terr(format!("エフェクト行にフィールド {l} は書けません"));
@@ -2095,7 +2112,7 @@ impl Tc {
                 let ftys: Vec<Ty> = fields.iter().map(|_| self.new_var(level)).collect();
                 let tail = match rest {
                     None => self.row_empty,
-                    Some(_) => self.new_row_var(level),
+                    Some(_) => self.new_record_row_var(level),
                 };
                 let mut row = tail;
                 for ((l, _), t) in fields.iter().zip(ftys.iter()).rev() {
@@ -2118,7 +2135,7 @@ impl Tc {
             }
             PatKind::Variant(s, sub) => {
                 let tf = self.new_var(level);
-                let rest = self.new_row_var(level);
+                let rest = self.new_variant_row_var(level);
                 let l = self.intern(s);
                 let row = self.extend(l, tf, rest);
                 let vt = self.variant(row);
@@ -2523,7 +2540,7 @@ impl Tc {
             ExpKind::RecordEmpty => Ok(self.t_unit),
             ExpKind::RecordExtend(rest, l, v) => {
                 let tv = self.elab_exp(env, level, eff, v)?;
-                let rest_row = self.new_row_var(level);
+                let rest_row = self.new_record_row_var(level);
                 let trest = self.elab_exp(env, level, eff, rest)?;
                 // 残りの型がすでにレコード型なら、行変数と単一化せず、その行をそのまま使う。
                 // 単一化のたびに行を末尾までたどると、リテラルの型検査の時間がフィールドの個数の 2 乗に比例する。
@@ -2545,7 +2562,7 @@ impl Tc {
             }
             ExpKind::RecordSelection(r, l) => {
                 let tf = self.new_var(level);
-                let rest = self.new_row_var(level);
+                let rest = self.new_record_row_var(level);
                 let lo = self.intern(l);
                 let row = self.extend(lo, tf, rest);
                 let want = self.record(row);
@@ -2555,7 +2572,7 @@ impl Tc {
             }
             ExpKind::RecordRestriction(r, l) => {
                 let tf = self.new_var(level);
-                let rest = self.new_row_var(level);
+                let rest = self.new_record_row_var(level);
                 let lo = self.intern(l);
                 let row = self.extend(lo, tf, rest);
                 let want = self.record(row);
@@ -2565,7 +2582,7 @@ impl Tc {
             }
             ExpKind::RecordUpdate(r, l, v) => {
                 let told = self.new_var(level);
-                let rest = self.new_row_var(level);
+                let rest = self.new_record_row_var(level);
                 let lo = self.intern(l);
                 let row = self.extend(lo, told, rest);
                 let want = self.record(row);
@@ -2577,7 +2594,7 @@ impl Tc {
                 Ok(self.record(row))
             }
             ExpKind::Variant(s, v) => {
-                let rv = self.new_row_var(level);
+                let rv = self.new_variant_row_var(level);
                 let tv = self.elab_exp(env, level, eff, v)?;
                 let l = self.intern(s);
                 let row = self.extend(l, tv, rv);
