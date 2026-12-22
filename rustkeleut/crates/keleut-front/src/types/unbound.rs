@@ -153,13 +153,17 @@ impl Tc {
                 "(後ろで宣言しています。宣言をここより前に移してください)"
             });
         }
+        // 修飾名がすでに前の pub でない宣言を指すときは、後ろの宣言を挙げない。
         let later: Vec<Oid> = candidates
             .into_iter()
             .filter(|q| {
-                self.later
-                    .later
-                    .get(&*self.name_of(*q))
-                    .is_some_and(|v| v.iter().any(|d| d.is_pub))
+                let n = self.name_of(*q);
+                !env.values.contains(&*n)
+                    && self
+                        .later
+                        .later
+                        .get(&*n)
+                        .is_some_and(|v| v.iter().any(|d| d.is_pub))
             })
             .collect();
         if later.is_empty() {
