@@ -6,7 +6,7 @@ use super::elab::{
     INSTANCE_PARAM_KIND_NOTE, class_param_kind_note, pat_var_names, row_kind_clash, show_long_id,
 };
 use super::elab_bind::Rigids;
-use super::fx::HashMap;
+use super::fx::{HashMap, HashSet};
 use super::unify::Deferral;
 use super::{
     DictInfo, Emit, Env, Fail, GRef, KView, OutLine, R, TVar, Tc, Ty, TyNode, VarInfo, at, bug,
@@ -29,6 +29,30 @@ fn binding_name(b: &LetBinding) -> Option<String> {
         PatKind::Var(x) => Some(x.clone()),
         _ => None,
     }
+}
+
+/// 1 つのコンストラクタに、同じ名前のフィールドを 2 つ以上宣言していないことを検査する(Diktor の `check_dup_fields`)。
+///
+/// 位置は、2 つ目のフィールドの型にする。
+/// 宣言のすべてのフィールドの型を調べた後に呼ぶので、型の診断が先に出る。
+fn check_dup_fields(n: &Newtype) -> R<()> {
+    for c in &n.ctors {
+        let mut seen = HashSet::default();
+        for f in &c.fields {
+            if let Some(l) = &f.label
+                && !seen.insert(l.as_str())
+            {
+                return Err(Fail::TypeAt(
+                    f.ty.meta.span,
+                    format!(
+                        "フィールド {l} が二重に宣言されています(コンストラクタ {})",
+                        display(&c.name)
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 impl Tc {
@@ -114,6 +138,7 @@ impl Tc {
                 ct_fields: fields,
             });
         }
+        check_dup_fields(n)?;
         let dd_name = self.intern(&n.name);
         self.add_data(DataInfo {
             dd_name,
