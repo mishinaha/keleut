@@ -3,6 +3,7 @@
 //! 型の式、パターン、式の精緻化と、`handle` の検査を持つ。
 //! 束縛と再帰群は `elab_bind` に、宣言は `decl` に置く。
 
+use super::fx::HashSet;
 use super::unify::type_msg;
 use super::{
     Cell, DictInfo, Env, Fail, GRef, KView, Kind, Oid, R, Resolved, TVar, Tc, Ty, TyNode, UnitId,
@@ -580,7 +581,7 @@ impl Tc {
     /// 型引数の位置がエフェクト行の位置かどうかは、渡す先のパラメータのカインドで決まる。
     fn unwritten_applied(
         &mut self,
-        expanding: &[Oid],
+        visited: &mut HashSet<Oid>,
         sc: &PubScope,
         eff: bool,
         li: &LongId,
@@ -591,13 +592,13 @@ impl Tc {
             let eff_arg = kinds
                 .get(i)
                 .is_some_and(|&k| self.kview(k) == KView::EffRow);
-            let r = self.unwritten_effect(expanding, sc, eff_arg, a);
+            let r = self.unwritten_effect(visited, sc, eff_arg, a);
             if r.is_some() {
                 return r;
             }
         }
         let (oid, info) = alias?;
-        if expanding.contains(&oid) || args.len() != info.al_params.len() {
+        if args.len() != info.al_params.len() || !visited.insert(oid) {
             return None;
         }
         let sc2 = PubScope {
@@ -606,9 +607,7 @@ impl Tc {
             ps_tparams: info.al_params.iter().map(|tp| tp.name.clone()).collect(),
             ps_alias: Some(self.display_of(oid)),
         };
-        let mut exp2 = vec![oid];
-        exp2.extend_from_slice(expanding);
-        self.unwritten_effect(&exp2, &sc2, eff, &info.al_body)
+        self.unwritten_effect(visited, &sc2, eff, &info.al_body)
     }
 
     /// 型注釈の中から `@` のない矢印を探す(Diktor の `unwritten_effect` に対応する)。
@@ -619,47 +618,52 @@ impl Tc {
     /// 矢印の `@` の右、エフェクト行の要素と `extends` の右、`EffectRow` のエイリアスの本体、
     /// `EffectRow` のパラメータへの型引数が、エフェクト行の位置である。
     /// エフェクト行の中の矢印も対象にする(LangSpec §15.2)。
+    ///
+    /// `visited` は、本体を調べ始めた型エイリアスの集合で、呼び出し元は空の集合を渡す。
+    /// 1 つの型エイリアスの本体は 1 度だけ調べる。
+    /// 調べた結果は使う位置によらず、`@` のない矢印が見つかればそこで検査が終わるので、2 度調べる必要はない。
+    /// 再帰する型エイリアスでも、調べている途中の本体に戻らないので、検査は止まる。
     pub(crate) fn unwritten_effect(
         &mut self,
-        expanding: &[Oid],
+        visited: &mut HashSet<Oid>,
         sc: &PubScope,
         eff: bool,
         te: &TypeExp,
     ) -> Option<Option<String>> {
-        let first = |tc: &mut Tc, ts: &[TypeExp]| {
+        let first = |tc: &mut Tc, visited: &mut HashSet<Oid>, ts: &[TypeExp]| {
             ts.iter()
-                .find_map(|t| tc.unwritten_effect(expanding, sc, false, t))
+                .find_map(|t| tc.unwritten_effect(visited, sc, false, t))
         };
         match &te.kind {
             TypeExpKind::Arrow(_, _, None) => Some(sc.ps_alias.clone()),
-            TypeExpKind::Arrow(params, ret, Some(e)) => first(self, params)
-                .or_else(|| self.unwritten_effect(expanding, sc, false, ret))
-                .or_else(|| self.unwritten_effect(expanding, sc, true, e)),
-            TypeExpKind::Ident(li) => self.unwritten_applied(expanding, sc, eff, li, &[]),
+            TypeExpKind::Arrow(params, ret, Some(e)) => first(self, visited, params)
+                .or_else(|| self.unwritten_effect(visited, sc, false, ret))
+                .or_else(|| self.unwritten_effect(visited, sc, true, e)),
+            TypeExpKind::Ident(li) => self.unwritten_applied(visited, sc, eff, li, &[]),
             TypeExpKind::Apply(f, args) => match &f.kind {
-                TypeExpKind::Ident(li) => self.unwritten_applied(expanding, sc, eff, li, args),
+                TypeExpKind::Ident(li) => self.unwritten_applied(visited, sc, eff, li, args),
                 _ => self
-                    .unwritten_effect(expanding, sc, false, f)
-                    .or_else(|| first(self, args)),
+                    .unwritten_effect(visited, sc, false, f)
+                    .or_else(|| first(self, visited, args)),
             },
             TypeExpKind::BraceRow(elems, ext) => {
                 for e in elems {
                     let r = match e {
-                        BraceElem::Field(_, t) => self.unwritten_effect(expanding, sc, false, t),
+                        BraceElem::Field(_, t) => self.unwritten_effect(visited, sc, false, t),
                         BraceElem::Label(li, ts) if eff => {
-                            self.unwritten_applied(expanding, sc, true, li, ts)
+                            self.unwritten_applied(visited, sc, true, li, ts)
                         }
-                        BraceElem::Label(_, ts) => first(self, ts),
+                        BraceElem::Label(_, ts) => first(self, visited, ts),
                     };
                     if r.is_some() {
                         return r;
                     }
                 }
                 let t = ext.as_ref()?;
-                self.unwritten_effect(expanding, sc, eff, t)
+                self.unwritten_effect(visited, sc, eff, t)
             }
-            TypeExpKind::VariantCase(_, Some(t)) => self.unwritten_effect(expanding, sc, false, t),
-            TypeExpKind::Union(ts) => first(self, ts),
+            TypeExpKind::VariantCase(_, Some(t)) => self.unwritten_effect(visited, sc, false, t),
+            TypeExpKind::Union(ts) => first(self, visited, ts),
             TypeExpKind::VariantCase(_, None) | TypeExpKind::Hole => None,
         }
     }
@@ -704,7 +708,7 @@ impl Tc {
     ) -> R<()> {
         let sc = self.pub_scope(tparams);
         let check = |tc: &mut Tc, eff: bool, t: &TypeExp| {
-            let r = tc.unwritten_effect(&[], &sc, eff, t);
+            let r = tc.unwritten_effect(&mut HashSet::default(), &sc, eff, t);
             Self::pub_effect_error("pub な宣言", r)
         };
         if let Some(ps) = params {
