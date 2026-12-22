@@ -9,7 +9,7 @@ echoln(show(mk(20)._0 * 100 + next(1) + mk(30)._1))
 echoln(show(mk({ echoln("arg"); 40 })._1))
 
 // 違うラベルの除去を挟んだ連鎖と、同じラベルの除去を挟んだ連鎖。
-let rows[R: Row](t: {a: Int32, _item: Int32, b: Int32, _item: Int32, a: Int32, _item: Int32 extends R}): Unit = {
+let rows[R: RecordRow](t: {a: Int32, _item: Int32, b: Int32, _item: Int32, a: Int32, _item: Int32 extends R}): Unit = {
   echoln(show((t \ a \ b).a) + " " + show((t \ b \ a).a) + " " + show((t \ b).a))
   echoln(show((t \ a \ _item).b) + " " + show((t \ _item \ a \ _item \ a \ b)._item))
   // let で束縛した途中のレコードから、さらに除去と選択をする。
