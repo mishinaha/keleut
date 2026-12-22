@@ -5,6 +5,7 @@
 `deep` だけは両方に `--max-depth 100` を足す。
 `inst2.kel` はインスタンスのメソッドを値束縛で書いているので、いまの Diktor と keleut は型エラーにする。`inst2.kir` は、値束縛のメソッドを受理していた版の Diktor が書いた KIR であり、クロージャでない本体を持つ `def_instance` の読み手のテストとして残す。`inst2.kel` を関数束縛に書き直して `inst2.kir` を作り直してはならない。
 `lit.kel` は範囲外の数値リテラルを含むので、いまの Diktor と keleut は型エラーにする。`lit.kir` は、範囲外のリテラルを受理していた版の Diktor が書いた KIR であり、`lit.kel` からは書き出し直せない。
+`fwd.kel` は後ろで宣言する関数を使うので、いまの Diktor と keleut は型エラーにする。`fwd.kir` は、値の前方参照を受理していた版の Diktor が書いた KIR であり、初期化していないグローバルの検査のテストとして残す。`fwd.kel` を並べ替えて `fwd.kir` を作り直してはならない。
 
 `effect` はハンドラを使う。
 M87 の記録は keleut の結果(`before` の後に未実装で 4)だったが、M89 でエフェクトを入れたので、ほかと同じく Diktor の結果に書き直した。

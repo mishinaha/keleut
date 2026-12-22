@@ -64,9 +64,10 @@ LLVM ペアでは shim がこのオプションを取り除くので、ペアの
 バックエンドのグループ(`ki kj kt ka km kw` と `kr-*`)の中では正規化せずに比較するので、値を文字列化する 2 つの実装(crate keleut-rt の `Rt::show` と host の `show`)が同じ順序で書くことを検査できる。
 この検査は、同じグループのペアを 2 つ以上同時に実行したときだけ行われるので、少なくとも `ki` と `kw`、`kr-ki` と `kr-kw` を同時に実行する。
 
-`init/` の `lit.kirt`、`inst0.kirt`、`inst2.kirt` と、それぞれを `keleut kir asm` で変換した `.kir` は、ソースからは書き出せなくなる KIR の見本である。
+`init/` の `lit.kirt`、`inst0.kirt`、`inst2.kirt`、`rev.kirt`、`rev2.kirt`、`fwd.kirt`、`fwdm.kirt` と、それぞれを `keleut kir asm` で変換した `.kir` は、ソースからは書き出せなくなる KIR の見本である。
 `lit` は範囲外の数値リテラルの式(`lit_error`)を、`inst0` と `inst2` は、クロージャでない本体を持つ `def_instance`(値を束縛するメソッド)を含む。
-3 つとも、これらの形を受理していた版の Diktor が `--emit-ir-text` で書き出したもので、同じ版の `keleut emit-kir --text` の出力とバイト単位で一致した。
+`rev`、`rev2`、`fwd`、`fwdm` は、参照先の初期化より前に評価されうる `global` の参照(値の前方参照)を含み、読み手が初期化の検査を残すことを確かめる。
+7 つとも、これらの形を受理していた版の Diktor が `--emit-ir-text` で書き出したもので、同じ版の `keleut emit-kir --text` の出力とバイト単位で一致した。
 プレリュードのユニットを含む固定の見本であり、その後のプレリュードの変更には合わせない。
 元のソースは、それぞれの `.kir` を実行するテスト(`init/init.t`)の説明に書いてある。
 

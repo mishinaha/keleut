@@ -2,52 +2,45 @@
 期待出力は、Diktor の構文木の評価器の結果と一致する。
 
 グローバルを参照するときの初期化の検査を省いてよいのは、その参照を含むトップレベルの宣言か式文の初期化手順が、参照先のグローバルの初期化手順より後にあるときと、両者が同じ def_fns の初期化手順にあるときだけである(IRSpec 10.3 節)。
-次の p の無名関数は、h の初期化手順より前に作られ、h の初期化の前に呼び出せるので、検査を残さなければならない:
+参照が初期化より前になるプログラムは、値を宣言より前で使う形なので、ソースからは書けない(LangSpec §6.4)。
+rev.kirt、rev2.kirt、fwd.kirt、fwdm.kirt は、値の前方参照を受理していた版の Diktor が書き出した KIR のテキストである。
+rev.kir、rev2.kir、fwd.kir、fwdm.kir は、それぞれのテキストを keleut kir asm でバイナリに変換したものである。
+2 つが同じプログラムであることを確かめてから、.kir を実行する。
 
-  $ cat > rev.kel <<'EOF'
-  > let p = {f = fn(x: Int32) => h(x)}
-  > echoln("before")
-  > echoln(show(p.f(1)))
-  > let h(x: Int32): Int32 @ {} = x + 1
-  > EOF
-  $ keleut run rev.kel
+rev の元のソースは、let p = {f = fn(x: Int32) => h(x)}、echoln("before")、echoln(show(p.f(1)))、let h(x: Int32): Int32 @ {} = x + 1 の 4 行である。
+p の無名関数は、h の初期化手順より前に作られ、h の初期化の前に呼び出せるので、検査を残さなければならない:
+
+  $ keleut kir dis rev.kir | cmp - rev.kirt && echo same
+  same
+  $ keleut run rev.kir
   before
   実行時エラー: 未束縛の変数: h
   [3]
 
+rev2 の元のソースは、同じ宣言を p、h の順に並べ、その後で echoln(show(p.f(1))) を実行する。
 同じ無名関数を h の初期化の後に呼べば、検査に通る:
 
-  $ cat > rev2.kel <<'EOF'
-  > let p = {f = fn(x: Int32) => h(x)}
-  > let h(x: Int32): Int32 @ {} = x + 1
-  > echoln(show(p.f(1)))
-  > EOF
-  $ keleut run rev2.kel
+  $ keleut kir dis rev2.kir | cmp - rev2.kirt && echo same
+  same
+  $ keleut run rev2.kir
   2
 
-後で宣言する関数を呼ぶ関数は、それを呼び出した時点で後の関数がまだ初期化されていなければ、実行時エラーになる:
+fwd の元のソースは、let f(): Int32 @ {} = g()、echoln("a")、let x = f()、let g(): Int32 @ {} = 1 の 4 行である。
+後で初期化する関数を呼ぶ関数は、それを呼び出した時点で後の関数がまだ初期化されていなければ、実行時エラーになる:
 
-  $ cat > fwd.kel <<'EOF'
-  > let f(): Int32 @ {} = g()
-  > echoln("a")
-  > let x = f()
-  > let g(): Int32 @ {} = 1
-  > EOF
-  $ keleut run fwd.kel
+  $ keleut kir dis fwd.kir | cmp - fwd.kirt && echo same
+  same
+  $ keleut run fwd.kir
   a
   実行時エラー: 未束縛の変数: g
   [3]
 
+fwdm の元のソースは、module M の本体に、pub let f(): Int32 @ {} = h()、pub let y: Int32 = f()、pub let h(): Int32 @ {} = 2 を並べたものである。
 module の中のグローバルは、単位のキーを除いた修飾名で報告する:
 
-  $ cat > fwdm.kel <<'EOF'
-  > module M {
-  >   pub let f(): Int32 @ {} = h()
-  >   pub let y: Int32 = f()
-  >   pub let h(): Int32 @ {} = 2
-  > }
-  > EOF
-  $ keleut run fwdm.kel
+  $ keleut kir dis fwdm.kir | cmp - fwdm.kirt && echo same
+  same
+  $ keleut run fwdm.kir
   実行時エラー: 未束縛の変数: M.h
   [3]
 

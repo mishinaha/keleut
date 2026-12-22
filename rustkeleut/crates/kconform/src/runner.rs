@@ -71,7 +71,7 @@ fn has_ext(p: &Path, exts: &[&str]) -> bool {
 
 /// `.t` のあるディレクトリ `dir` から、テストの入力ファイルを集める。
 ///
-/// dune の cram のテスト(diktor/test)が使えるのは、test/dune が依存に挙げる `sample/*.kel` だけである。
+/// dune の cram のテスト(diktor/test)が使えるのは、test/dune が依存に挙げる `sample/*.kel` と `*.kir` だけである。
 /// `conformance/` のテストは、`.t` と同じディレクトリの `.kel`、`.kir`、`.kirt` も使う。
 /// この関数は 2 つを区別せず、`dir/sample/*.kel` と、`dir` の直下の `.kel`、`.kir`、`.kirt` をすべて集める。
 fn fixtures_of(dir: &Path) -> std::io::Result<Vec<(PathBuf, PathBuf)>> {
