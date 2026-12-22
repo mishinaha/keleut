@@ -2577,8 +2577,18 @@ impl Tc {
                 let tv = self.elab_exp(env, level, eff, v)?;
                 let rest_row = self.new_row_var(level);
                 let trest = self.elab_exp(env, level, eff, rest)?;
-                let rr = self.record(rest_row);
-                self.unify(trest, rr)?;
+                // 残りの型がすでにレコード型なら、行変数と単一化せず、その行をそのまま使う。
+                // 単一化のたびに行を末尾までたどると、リテラルの型検査の時間がフィールドの個数の 2 乗に比例する。
+                // 行変数は、残りの式を推論する前に作るので、使わずに終わることがある。
+                let trest = self.repr(trest);
+                let rest_row = match self.node(trest) {
+                    TyNode::Record(row) => row,
+                    _ => {
+                        let rr = self.record(rest_row);
+                        self.unify(trest, rr)?;
+                        rest_row
+                    }
+                };
                 let lo = self.intern(l);
                 let row = self.extend(lo, tv, rest_row);
                 Ok(self.record(row))
