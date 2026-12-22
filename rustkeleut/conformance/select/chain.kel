@@ -1,0 +1,39 @@
+// 除去の連鎖の元の式は、除去の個数によらず 1 回だけ、ほかの式との順序を保って評価する。
+let mk(n: Int32): {a: Int32, _item: Int32, b: Int32, _item: Int32, a: Int32, _item: Int32} = {
+  echoln("mk " + show(n))
+  {a = n, _item = n + 1, b = n + 2, _item = n + 3, a = n + 4, _item = n + 5}
+}
+let next(n: Int32): Int32 = { echoln("next"); n }
+echoln(show(mk(10)._2))
+echoln(show(mk(20)._0 * 100 + next(1) + mk(30)._1))
+echoln(show(mk({ echoln("arg"); 40 })._1))
+
+// 違うラベルの除去を挟んだ連鎖と、同じラベルの除去を挟んだ連鎖。
+let rows[R: Row](t: {a: Int32, _item: Int32, b: Int32, _item: Int32, a: Int32, _item: Int32 extends R}): Unit = {
+  echoln(show((t \ a \ b).a) + " " + show((t \ b \ a).a) + " " + show((t \ b).a))
+  echoln(show((t \ a \ _item).b) + " " + show((t \ _item \ a \ _item \ a \ b)._item))
+  // let で束縛した途中のレコードから、さらに除去と選択をする。
+  let u = t \ _item \ a
+  echoln(show(u._0) + " " + show(u._1) + " " + show(u.a) + " " + show((u \ _item)._item))
+  // 更新と拡張を挟む。
+  let v = t \ _item
+  echoln(show(({v with _item = 7} \ a)._0) + " " + show(({_item = 8 extends (t \ _item)} \ _item)._1))
+}
+rows(mk(50))
+rows({z = "z" extends mk(60)})
+
+// 関数の中で作ったレコードでは、除去の途中に更新と拡張を挟んでも同じ値を読む。
+let r = {a = 1, _item = 2, b = 3, _item = 4, a = 5, _item = 6}
+let local(): Unit = {
+  let t = {a = 1, _item = 2, b = 3, _item = 4, a = 5, _item = 6}
+  let v = t \ _item
+  echoln(show((t \ a \ b).a) + " " + show(t._2) + " " + show(({v with _item = 7} \ a)._0))
+}
+local()
+echoln(show((r \ a \ b).a) + " " + show(r._2))
+
+// 要素がクロージャとタプルのとき。
+let inc(x: Int32): Int32 = x + 1
+let dbl(x: Int32): Int32 = x * 2
+let fs = (inc, (1, (2, 3)), dbl)
+echoln(show(fs._0(10)) + " " + show(fs._1._1._1) + " " + show(fs._2(10)))
