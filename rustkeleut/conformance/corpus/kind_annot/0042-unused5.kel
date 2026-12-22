@@ -1,2 +1,2 @@
-type T[A, R: Row] = A
+type T[A, R: RecordRow] = A
 let g[X](t: T[Int32, X], k: () => Unit @ X): Int32 = 1

@@ -1,0 +1,3 @@
+newtype Ph[R: RecordRow] = MkPh
+let pr[R](p: Ph[R], r: {extends R}): Int32 = 1
+let pv[R](p: Ph[R], v: #A | R): Int32 = 1

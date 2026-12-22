@@ -1,0 +1,1 @@
+let h[O](x: {a: Int32 extends O}, y: #A | O): Int32 = x.a

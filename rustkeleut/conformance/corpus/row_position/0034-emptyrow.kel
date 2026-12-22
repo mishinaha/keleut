@@ -1,8 +1,8 @@
-type E: Row = {}
-type V[R: Row]: Row = R
-type E2: Row = V[E]
-newtype Rec[R: Row] = MkRec({a: Int32 extends R})
+type E = {}
+type V[R: RecordRow] = {extends R}
+type E2 = V[{}]
+newtype Rec[R: RecordRow] = MkRec({a: Int32 extends R})
 let g(x: {a: Int32 extends E}): Int32 = x.a
-let h(v: #A | #B(Int32) | E2): Int32 = v match { case #A => 1 case #B(n) => n }
-let k(x: Rec[E]): Int32 = x match { case MkRec(r) => r.a }
-echoln(show(g({a = 1}) + h(#B(5)) + k(MkRec({a = 7}))))
+let h(x: {b: Int32 extends E2}): Int32 = x.b
+let k(x: Rec[{}]): Int32 = x match { case MkRec(r) => r.a }
+echoln(show(g({a = 1}) + h({b = 5}) + k(MkRec({a = 7}))))

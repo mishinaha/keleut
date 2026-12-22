@@ -1,2 +1,2 @@
-type E: Row = {}
+type E = {}
 type Bad: EffectRow = E

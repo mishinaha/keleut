@@ -1,4 +1,4 @@
-type R: Row = {}
+type R = {}
 module M {
   type R = {h: () => Unit}
   pub let f(x: {a: Int32 extends R}): Int32 = 1

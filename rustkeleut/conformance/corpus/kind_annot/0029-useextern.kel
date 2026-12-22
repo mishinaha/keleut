@@ -1,1 +1,1 @@
-extern "C" let c_bad[R: Row](g: () => Unit @ R): Unit
+extern "C" let c_bad[R: RecordRow](g: () => Unit @ R): Unit

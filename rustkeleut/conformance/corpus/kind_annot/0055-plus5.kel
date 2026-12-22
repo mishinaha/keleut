@@ -1,1 +1,1 @@
-type T[R: Row + Region] = {x: Int32 extends R}
+type T[R: RecordRow + Region] = {x: Int32 extends R}

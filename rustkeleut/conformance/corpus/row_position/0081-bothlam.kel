@@ -1,0 +1,4 @@
+let f[R](r: {extends R}) = {
+  let g = fn(x: #A | R) => 1
+  2
+}

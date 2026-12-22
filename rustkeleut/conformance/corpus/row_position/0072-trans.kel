@@ -1,0 +1,3 @@
+let trans[R](r: {extends R}): #OK | R = #OK
+let u = trans({x = 42})
+let y = u match { case #OK => 42 }

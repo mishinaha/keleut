@@ -1,0 +1,5 @@
+type class Row[A] { val width: (A) => Int32 }
+type instance Row[String] { let width(s) = 7 }
+let twice[A: Row](x: A): Int32 = width(x) + width(x)
+echoln(show(twice("ab")))
+echoln(show(twice(1)))

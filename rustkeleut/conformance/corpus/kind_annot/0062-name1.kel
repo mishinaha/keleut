@@ -1,8 +1,8 @@
-newtype Row = Row(Int32)
-type EffectRow = (Row, Row)
+newtype RecordRow = RecordRow(Int32)
+type EffectRow = (RecordRow, RecordRow)
 effect Region = { here: () => Int32 }
-let first(p: EffectRow): Row = p._0
-let unrow(r: Row): Int32 = r match { case Row(n) => n }
+let first(p: EffectRow): RecordRow = p._0
+let unrow(r: RecordRow): Int32 = r match { case RecordRow(n) => n }
 let where_(): Int32 @ Region = perform Region.here()
 let n = where_() handle { case here() => resume(7) }
-echoln(show(unrow(first((Row(n), Row(2))))))
+echoln(show(unrow(first((RecordRow(n), RecordRow(2))))))

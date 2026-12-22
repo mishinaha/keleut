@@ -1,6 +1,6 @@
 newtype Cb[E: EffectRow] = Cb(() => Int32 @ E)
-type R[Q: Row] = {x: Int32 extends Q}
-type V[Q: Row] = #A | Q
+type R[Q: RecordRow] = {x: Int32 extends Q}
+type V[Q: VariantRow] = #A | Q
 let c: Cb[{}] = Cb(fn() => 1)
 let r: R[{}] = {x = 1}
 let v: V[{}] = #A

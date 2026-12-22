@@ -1,2 +1,2 @@
-type Ext[R: Row] = {x: Int32 extends R}
+type Ext[R: RecordRow] = {x: Int32 extends R}
 let f(r: Ext[{y: Int32}]): Int32 = 1

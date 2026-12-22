@@ -1,5 +1,5 @@
-effect Row = { get: () => Int32 }
-type EffectRow: EffectRow = {Row}
-let f[Region: EffectRow](g: () => Int32 @ {Row extends Region}): Int32 @ Region = g() handle { case get() => resume(5) }
-let ask(): Int32 @ EffectRow = perform Row.get()
+effect RecordRow = { get: () => Int32 }
+type EffectRow: EffectRow = {RecordRow}
+let f[Region: EffectRow](g: () => Int32 @ {RecordRow extends Region}): Int32 @ Region = g() handle { case get() => resume(5) }
+let ask(): Int32 @ EffectRow = perform RecordRow.get()
 echoln(show(f(ask)))

@@ -1,1 +1,1 @@
-type W[R: Row]: EffectRow = {Print extends R}
+type W[R: RecordRow]: EffectRow = {Print extends R}

@@ -1,1 +1,1 @@
-type App[F[_]: Row] = F[Int32]
+type App[F[_]: RecordRow] = F[Int32]

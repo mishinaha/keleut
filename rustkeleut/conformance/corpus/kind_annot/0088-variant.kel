@@ -1,0 +1,8 @@
+newtype V[Q: VariantRow] = MkV(#Z | Q)
+type Or[Q: VariantRow] = #A(Int32) | Q
+let get[Q: VariantRow](x: Or[Q]): Int32 = x match { case #A(n) => n case _ => 0 }
+type class Tag[A] { val tag[Q: VariantRow]: (A, #A | Q) => Int32 }
+extern "C" let c_tag[Q: VariantRow](x: #A | Q): Int32
+let v: V[{}] = MkV(#Z)
+let w: Or[{}] = #A(3)
+echoln(show(get(w) + get(#B)))

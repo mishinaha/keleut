@@ -1,0 +1,19 @@
+let h[O, Q](x: {a: Int32 extends O}, y: #A | Q): Int32 = x.a
+let rest[R, Q](r: {extends R}, v: #OK | Q): {extends R} = r
+type class C[A] { val m[R, Q]: (A, {extends R}) => #K | Q }
+type instance C[Int32] { let m(n, r) = #K }
+extern "prim" let foo[R, Q](x: {extends R}, y: #A | Q): Int32
+type B[R: RecordRow, Q: VariantRow] = ({a: Int32 extends R}, #A | Q)
+newtype Both[R: RecordRow, Q: VariantRow] = Both(#A | Q, {a: Int32 extends R})
+newtype Ph[R: RecordRow] = MkPh
+newtype Pv[Q: VariantRow] = MkPv
+let pr[R](p: Ph[R], r: {extends R}): Int32 = 1
+let pv[Q](p: Pv[Q], v: #A | Q): Int32 = 1
+let conv[R, Q](p: Ph[R]): Pv[Q] = MkPv
+let b(x: B[{}, {}]): Int32 = x._0.a
+let body[R, Q](r: Int32) = {
+  let g(x: #A | Q): Int32 = 1
+  let k(x: {extends R}): Int32 = 2
+  g(#A) + r
+}
+echoln(show(h({a = 1, z = 0}, #B) + b(({a = 10}, #A)) + body(100)))

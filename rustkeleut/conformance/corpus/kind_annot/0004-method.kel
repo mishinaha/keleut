@@ -1,6 +1,6 @@
 type class Each[A] {
   val each[E: EffectRow]: (A, (Int32) => Unit @ E) => Unit @ E
-  val pick[R: Row]: (A, {x: Int32 extends R}) => Int32
+  val pick[R: RecordRow]: (A, {x: Int32 extends R}) => Int32
   val load[h: Region]: (A, Ref[h, Int32]) => Int32 @ Heap[h]
 }
 type instance Each[Int32] {

@@ -1,2 +1,2 @@
 newtype H[G[_]] = MkH(Box[G[Int32]])
-newtype Box[R: Row] = MkBox({x: Int32 extends R})
+newtype Box[R: RecordRow] = MkBox({x: Int32 extends R})

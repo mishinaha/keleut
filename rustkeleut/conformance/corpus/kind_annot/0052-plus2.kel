@@ -1,1 +1,1 @@
-let f[A: Show + Row](x: A): String = show(x)
+let f[A: Show + RecordRow](x: A): String = show(x)

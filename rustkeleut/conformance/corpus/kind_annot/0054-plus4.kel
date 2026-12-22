@@ -1,1 +1,1 @@
-let f[E: EffectRow + Row](g: () => Unit @ E): Unit @ E = g()
+let f[E: EffectRow + RecordRow](g: () => Unit @ E): Unit @ E = g()

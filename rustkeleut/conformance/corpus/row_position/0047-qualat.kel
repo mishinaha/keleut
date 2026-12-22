@@ -1,2 +1,2 @@
-module M { pub type E: Row = {} }
+module M { pub type E = {} }
 let f(x: Int32): Int32 @ M.E = x

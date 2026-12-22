@@ -1,1 +1,1 @@
-type class C[A: Row] { val m: (A) => Int32 }
+type class C[A: RecordRow] { val m: (A) => Int32 }

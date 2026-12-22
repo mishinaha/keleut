@@ -1,0 +1,5 @@
+let f[R](r: Int32) = {
+  let g(x: #A | R): Int32 = 1
+  let h(x: {extends R}): Int32 = 1
+  2
+}

@@ -1,2 +1,2 @@
-type class C[R: Row] { val c: ({a: Int32 extends R}) => Int32 }
+type class C[R: RecordRow] { val c: ({a: Int32 extends R}) => Int32 }
 echoln("ok")

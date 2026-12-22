@@ -1,1 +1,1 @@
-type V[S: Row] = S
+type V[S: RecordRow] = S

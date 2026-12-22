@@ -1,5 +1,5 @@
 type V[E: EffectRow]: EffectRow = E
-newtype Rec[R: Row] = MkRec({a: Int32 extends R})
+newtype Rec[R: RecordRow] = MkRec({a: Int32 extends R})
 module M {
   newtype V[A] = MkV(A)
   pub let f(x: Rec[V[Int32]]): Int32 = 1

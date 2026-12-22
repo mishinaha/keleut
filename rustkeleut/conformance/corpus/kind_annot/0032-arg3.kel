@@ -1,2 +1,2 @@
-newtype Rec[R: Row] = Rec({x: Int32 extends R})
+newtype Rec[R: RecordRow] = Rec({x: Int32 extends R})
 let f(r: Rec[{Console}]): Int32 = 1

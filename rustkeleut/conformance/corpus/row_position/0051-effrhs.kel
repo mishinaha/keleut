@@ -1,2 +1,2 @@
 type O: EffectRow = {}
-type E: Row = O
+type E = O

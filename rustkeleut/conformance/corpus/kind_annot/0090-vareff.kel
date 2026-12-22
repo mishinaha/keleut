@@ -1,0 +1,1 @@
+newtype Bad[Q: VariantRow] = Bad(() => Unit @ Q)

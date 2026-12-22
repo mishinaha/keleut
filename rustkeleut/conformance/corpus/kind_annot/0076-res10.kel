@@ -1,2 +1,2 @@
-type E: Row = {}
-let g(x: Int32): Int32 @ E = x
+type E: RecordRow = {}
+let g(x: {a: Int32 extends E}): Int32 = x.a

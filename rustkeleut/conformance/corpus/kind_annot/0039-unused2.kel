@@ -1,2 +1,2 @@
-newtype Q[R: Row] = Q(Int32)
+newtype Q[R: RecordRow] = Q(Int32)
 let f(q: Q[{Console}]): Int32 = 1

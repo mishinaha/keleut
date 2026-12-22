@@ -1,1 +1,1 @@
-type E: Row = {a: Int32}
+type E: RecordRow = {a: Int32}

@@ -1,2 +1,2 @@
-type V[R: Row]: Row = R
+type V[R: RecordRow] = {extends R}
 type Bad: EffectRow = V[{}]

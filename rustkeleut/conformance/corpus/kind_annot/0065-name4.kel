@@ -1,3 +1,3 @@
-newtype Rec[Row: Row] = Rec({x: Int32 extends Row})
+newtype Rec[RecordRow: RecordRow] = Rec({x: Int32 extends RecordRow})
 let getx[Region: Region](r: Ref[Region, Int32]): Int32 @ Heap[Region] = Ref.get(r)
 echoln(show(run h { getx(Ref.new(1)) }))

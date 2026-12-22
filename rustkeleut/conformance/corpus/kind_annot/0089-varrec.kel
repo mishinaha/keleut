@@ -1,0 +1,1 @@
+newtype Bad[Q: VariantRow] = Bad({x: Int32 extends Q})

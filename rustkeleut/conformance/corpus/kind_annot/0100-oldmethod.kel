@@ -1,0 +1,1 @@
+type class C[A] { val m[R: Row]: (A, {extends R}) => Int32 }

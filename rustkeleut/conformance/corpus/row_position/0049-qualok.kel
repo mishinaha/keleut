@@ -1,5 +1,5 @@
-module M { pub type E0: Row = {}
-  pub type VV[R: Row]: Row = R }
-type A: Row = M.VV[M.E0]
-let f(x: {a: Int32 extends A}): Int32 = x.a
-echoln(show(f({a = 2})))
+module M { pub type E0 = {}
+  pub type VV[R: RecordRow] = {a: Int32 extends R} }
+type A = M.VV[{}]
+let f(x: {extends A}, y: {b: Int32 extends M.E0}): Int32 = x.a + y.b
+echoln(show(f({a = 2}, {b = 0})))

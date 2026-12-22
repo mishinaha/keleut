@@ -1,0 +1,1 @@
+type class VariantRow[A] { val m: (A) => Int32 }

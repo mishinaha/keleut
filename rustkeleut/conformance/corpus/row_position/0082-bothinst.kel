@@ -1,0 +1,9 @@
+newtype Rec[R: RecordRow] = Rec({a: Int32 extends R})
+type class Sz[A] { val sz: (A) => Int32 }
+type instance [R] Sz[Rec[_]] {
+  let sz(x) = {
+    let y: Rec[R] = x
+    let g(v: #A | R): Int32 = 1
+    1
+  }
+}

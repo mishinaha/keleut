@@ -1,0 +1,6 @@
+let trans[R, Q](r: {extends R}): #OK | Q = #OK
+let u = trans({x = 42})
+let y = u match { case #OK => 42 }
+let w = trans({f = fn(n: Int32) => n})
+let z = w match { case #OK => 1 }
+echoln(show(y + z) + show(w == w))

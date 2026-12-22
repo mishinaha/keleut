@@ -1,0 +1,1 @@
+type B[R: RecordRow] = ({a: Int32 extends R}, #A | R)

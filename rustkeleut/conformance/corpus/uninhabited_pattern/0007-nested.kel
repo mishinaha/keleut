@@ -7,6 +7,6 @@ newtype W = MkW(Box[Never])
 newtype Alt = Bad(Box[W]) | Good
 let w1(p: {a: Alt, w: W}) = p match { case {a = Good} => 0 }
 let w2(p: {w: W, a: Alt}) = p match { case {a = Good} => 0 }
-newtype V[R: Row] = MkV(#A(Never) | R)
+newtype V[R: VariantRow] = MkV(#A(Never) | R)
 let v1(p: {v: V[{}], y: #L | #M}) = p match { case {y = #M} => 0 }
 let ok(p: {v: Box[Box[Int32]], y: #L | #M}) = p match { case {y = #M} => 0 }

@@ -1,7 +1,7 @@
 newtype P[E: EffectRow] = P(Int32)
-newtype Q[R: Row] = Q(Int32)
+newtype Q[R: RecordRow] = Q(Int32)
 newtype S[h: Region] = S(Int32)
-type T[A, R: Row] = A
+type T[A, R: RecordRow] = A
 let f(p: P[{Console}], q: Q[{}], t: T[Int32, {}]): Int32 = 1
 let g[E, R](p: P[E], q: Q[R], k: () => Unit @ E, r: {x: Int32 extends R}): Int32 = 2
 let tag[h](r: Ref[h, Int32]): S[h] = S(Ref.get(r))

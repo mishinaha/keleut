@@ -1,4 +1,4 @@
-type E0: Row = {}
+type E0 = {}
 newtype Callback[E: EffectRow] = Callback(() => Int32 @ E)
 let c: Callback[{}] = Callback(fn() => 1)
 echoln(c match { case Callback(g) => show(g()) })

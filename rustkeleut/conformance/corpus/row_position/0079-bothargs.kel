@@ -1,0 +1,3 @@
+newtype Ph[R: RecordRow] = MkPh
+newtype Pv[R: VariantRow] = MkPv
+let conv[R](p: Ph[R]): Pv[R] = MkPv

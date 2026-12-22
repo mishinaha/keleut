@@ -1,0 +1,1 @@
+let f[R: Row](x: {a: Int32 extends R}): Int32 = x.a

@@ -1,0 +1,1 @@
+type T[R: Row] = {a: Int32 extends R}

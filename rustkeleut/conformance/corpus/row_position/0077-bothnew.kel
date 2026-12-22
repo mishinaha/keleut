@@ -1,0 +1,1 @@
+newtype Both[R: VariantRow] = Both(#A | R, {a: Int32 extends R})

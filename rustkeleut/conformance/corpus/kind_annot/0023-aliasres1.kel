@@ -1,1 +1,1 @@
-type V[S: Row]: EffectRow = S
+type V[S: RecordRow]: EffectRow = S

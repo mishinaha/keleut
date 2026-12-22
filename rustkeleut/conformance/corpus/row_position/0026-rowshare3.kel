@@ -1,1 +1,1 @@
-let tie[E: Row](f: () => Unit @ E): Int32 = 1
+let tie[E: RecordRow](f: () => Unit @ E): Int32 = 1

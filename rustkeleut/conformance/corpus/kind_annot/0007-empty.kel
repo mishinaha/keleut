@@ -1,6 +1,6 @@
 newtype Box[A] = Box(A)
 newtype Cb[E: EffectRow] = Cb(() => Unit @ E)
-newtype Rec[R: Row] = Rec({x: Int32 extends R})
+newtype Rec[R: RecordRow] = Rec({x: Int32 extends R})
 let b: Box[{}] = Box(())
 let c: Cb[{}] = Cb(fn() => ())
 let r: Rec[{}] = Rec({x = 1})

@@ -1,2 +1,2 @@
-type E: Row = {}
+type E = {}
 let f(x: Int32): Int32 @ E = x

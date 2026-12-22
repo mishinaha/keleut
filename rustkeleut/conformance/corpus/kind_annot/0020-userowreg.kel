@@ -1,1 +1,1 @@
-newtype Bad[R: Row] = Bad(Ref[R, Int32])
+newtype Bad[R: RecordRow] = Bad(Ref[R, Int32])

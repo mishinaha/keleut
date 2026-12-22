@@ -1,4 +1,4 @@
-newtype Row = Row(Int32)
-newtype Rec[R: Row] = Rec({x: Int32 extends R})
-let getx[S: Row](r: Rec[S], w: Row): Int32 = r match { case Rec(p) => p.x }
-echoln(show(getx(Rec({x = 1, y = 2}), Row(0))))
+newtype RecordRow = RecordRow(Int32)
+newtype Rec[R: RecordRow] = Rec({x: Int32 extends R})
+let getx[S: RecordRow](r: Rec[S], w: RecordRow): Int32 = r match { case Rec(p) => p.x }
+echoln(show(getx(Rec({x = 1, y = 2}), RecordRow(0))))
