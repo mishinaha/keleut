@@ -3,7 +3,8 @@
 
 use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo, UnitTable};
 use super::elab::{
-    INSTANCE_PARAM_KIND_NOTE, class_param_kind_note, pat_var_names, row_kind_clash, show_long_id,
+    INSTANCE_PARAM_KIND_NOTE, check_dup_tparams, class_param_kind_note, pat_var_names,
+    row_kind_clash, show_long_id,
 };
 use super::elab_bind::Rigids;
 use super::fx::{HashMap, HashSet};
@@ -53,6 +54,31 @@ fn check_dup_fields(n: &Newtype) -> R<()> {
         }
     }
     Ok(())
+}
+
+/// 宣言 1 つに書いた型パラメータのリストのそれぞれを、[`check_dup_tparams`] で調べる(Diktor の `check_decl_tparams`)。
+///
+/// インスタンスでは、前提のリストと、本体のメソッドのリストを調べる。
+/// 局所の束縛のリストは `elab_exp` が調べる。
+/// クラスパラメータと `effect` の型パラメータのリストは調べない。
+/// 2 個以上のクラスパラメータと、`effect` の型パラメータは、重複がなくてもパス 1b が拒否するからである。
+fn check_decl_tparams(node: &Decl) -> R<()> {
+    match &node.kind {
+        DeclKind::Type(t) => check_dup_tparams(&t.params),
+        DeclKind::Newtype(n) => check_dup_tparams(&n.params),
+        DeclKind::Let(b) => check_dup_tparams(&b.tparams),
+        DeclKind::LetRec(bs) => bs.iter().try_for_each(|b| check_dup_tparams(&b.tparams)),
+        DeclKind::Extern(ex) => check_dup_tparams(&ex.tparams),
+        DeclKind::Class(c) => c
+            .vals
+            .iter()
+            .try_for_each(|v| check_dup_tparams(&v.tparams)),
+        DeclKind::Instance(i) => {
+            check_dup_tparams(&i.tparams)?;
+            i.body.iter().try_for_each(check_decl_tparams)
+        }
+        _ => Ok(()),
+    }
 }
 
 impl Tc {
@@ -1090,7 +1116,9 @@ impl Tc {
         // newtype と型エイリアスの型パラメータのカインドは、パラメータに書いた形だけで、ここで決まる。
         // パス 1a が終わると、すべての型構成子とエイリアスのカインドが決まっているので、
         // 後のパスは本体を 1 度だけ読めばよく、カインドの既定化も要らない。
+        // 型パラメータの重複は、宣言ごとに、登録の前に調べる。
         for node in decls {
+            check_decl_tparams(node)?;
             let r = self.with_decl_scope(node.meta.id, |tc| match &node.kind {
                 DeclKind::Type(t) => {
                     tc.no_param_constraints(

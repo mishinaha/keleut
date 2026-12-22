@@ -65,6 +65,28 @@ pub(crate) fn row_kind_clash() -> String {
 /// 注釈を書いたときの診断と、その型パラメータを行の位置に書いたときの診断が使う。
 pub(crate) const INSTANCE_PARAM_KIND_NOTE: &str = "カインドは対象の型から決まります";
 
+/// 1 個の型パラメータのリストに、同じ名前を 2 回書いていないことを検査する(Diktor の `check_dup_tparams`)。
+///
+/// 重複を受理すると、名前は後ろの束縛子を指し、前の束縛子を指す書き方がない。
+/// 比べるのは名前だけで、制約、`[_]`、カインドの注釈が違っても重複である。
+/// 位置は、2 回目の束縛子の名前にする。
+/// 外側の宣言のリストとは比べない。内側のリストの名前は、外側の同じ名前を隠す。
+pub(crate) fn check_dup_tparams(tparams: &[TypeParam]) -> R<()> {
+    if tparams.len() < 2 {
+        return Ok(());
+    }
+    let mut seen = HashSet::default();
+    for tp in tparams {
+        if !seen.insert(tp.name.as_str()) {
+            return Err(Fail::TypeAt(
+                tp.span,
+                format!("型パラメータ {} が二重に宣言されています", tp.name),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// クラスパラメータのカインドの決まり方を述べる文を返す(Diktor の `class_param_kind_note`)。
 pub(crate) fn class_param_kind_note(param: &TypeParam) -> String {
     format!(
@@ -2705,10 +2727,14 @@ impl Tc {
                 self.elab_exp(env, level, eff, last)
             }
             ExpKind::Let(b, body) => {
+                check_dup_tparams(&b.tparams)?;
                 let env2 = self.elab_binding(None, env, level, eff, b)?;
                 self.elab_exp(&env2, level, eff, body)
             }
             ExpKind::LetRec(bs, body) => {
+                for b in bs {
+                    check_dup_tparams(&b.tparams)?;
+                }
                 let env2 = self.elab_rec_bindings(false, &|_, _| Ok(None), env, level, eff, bs)?;
                 self.elab_exp(&env2, level, eff, body)
             }
