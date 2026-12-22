@@ -1,0 +1,5 @@
+let rec a_f(n: Int32): Int32 @ {} = if n == 0 then 0 else b_g(n - 1)
+and b_g(n: Int32): Int32 @ {} = if n == 0 then 0 else a_f(n - 1)
+module A { pub let f(n: Int32): Int32 = a_f(n) }
+module B { pub let g(n: Int32): Int32 = b_g(n) }
+echoln(show(A.f(3)))

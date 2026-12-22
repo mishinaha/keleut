@@ -1,0 +1,4 @@
+newtype T = MkT
+let f(): String = show(MkT)
+type instance Show[T] { let show(t) = "T" }
+echoln(f())

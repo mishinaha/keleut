@@ -1,0 +1,2 @@
+module M { pub let f(): Int32 = g() }
+let g(): Int32 @ {} = 1

@@ -1,0 +1,3 @@
+let later: Int32 = 1
+let u = (later, show)
+echoln("end")

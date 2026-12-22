@@ -1,0 +1,6 @@
+module M {
+  let rec f0(n: Int32): Int32 = if n == 0 then 0 else g(n - 1)
+  and g(n: Int32): Int32 = if n == 0 then 0 else f0(n - 1)
+  pub let f(n: Int32): Int32 = f0(n)
+}
+echoln(show(M.f(3)))

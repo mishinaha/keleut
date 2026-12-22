@@ -1,0 +1,3 @@
+newtype T = MkT
+type instance Show[T] { let show(t) = pp(t) }
+let pp(t: T): String @ {} = "t"

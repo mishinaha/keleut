@@ -1,6 +1,6 @@
 let fact(n: Int32): Int32 @ {} = 0
 module M {
-  pub let fact(n: Int32): Int32 = if n == 0 then 1 else n * M.fact(n - 1)
+  pub let rec fact(n: Int32): Int32 = if n == 0 then 1 else n * fact(n - 1)
   pub let rec fact2(n: Int32): Int32 = if n == 0 then 1 else n * fact2(n - 1)
 }
 let fact2(n: Int32): Int32 @ {} = 0

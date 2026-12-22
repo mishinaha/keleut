@@ -1,5 +1,5 @@
-let a(): Unit @ {} = echoln_never()
 let echoln_never(): Unit @ {} = ()
+let a(): Unit @ {} = echoln_never()
 let b(): Unit @ Console = echoln("b")
 let rec run_all(fs: List[() => Unit @ Console]): Unit @ Console = fs match {
   case Nil => ()

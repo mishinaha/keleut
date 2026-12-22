@@ -1,3 +1,3 @@
-let m() = f({a = 1, b = 2})
-let f[R: Show](x: {a: Int32 extends R}): Int32 @ {} = x.a
+let rec m() = f({a = 1, b = 2})
+and f[R: Show](x: {a: Int32 extends R}): Int32 @ {} = x.a
 echoln("ok")

@@ -1,2 +1,2 @@
-let a() = f(#A(1))
-let f[R: Show](v: #A(Int32) | R): Int32 @ {} = 1
+let rec a() = f(#A(1))
+and f[R: Show](v: #A(Int32) | R): Int32 @ {} = 1

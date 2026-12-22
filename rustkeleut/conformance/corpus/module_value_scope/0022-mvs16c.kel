@@ -1,6 +1,6 @@
 module M {
-  pub let t(): Int32 = h()
   pub let h(): Int32 = 1
+  pub let t(): Int32 = h()
   pub let u(): Int32 = h()
   pub let h(): Int32 = 2
   pub let v(): Int32 = h()

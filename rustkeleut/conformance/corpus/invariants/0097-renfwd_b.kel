@@ -1,4 +1,4 @@
-let use(): Int32 @ {} = b(1)
-let b(x: Int32): Int32 @ {} = 2
 let b(x: Int32): Int32 @ {} = 1
+let b(x: Int32): Int32 @ {} = 2
+let use(): Int32 @ {} = b(1)
 echoln(Show.show(use()))

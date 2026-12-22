@@ -1,0 +1,9 @@
+let f(x: Box): Int32 @ {} = x match { case Box(n) => size(n) }
+let ask1(): Int32 @ Ask = perform Ask.ask()
+let g[A: Size](x: A): Int32 @ {} = size(x) + 1
+type Box = Wrap
+newtype Wrap = Box(Int32)
+effect Ask = { ask: () => Int32 }
+type class Size[A] { val size: (A) => Int32 }
+type instance Size[Int32] { let size(x) = x * 10 }
+echoln(show(f(Box(3))) + " " + show(g(4)) + " " + show(ask1() handle { case Ask.ask() => resume(5) }))

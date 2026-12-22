@@ -1,0 +1,2 @@
+let k() = M.x
+module M { pub let x: Int32 = 1 }

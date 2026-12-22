@@ -1,0 +1,2 @@
+let f(): Int32 @ {} = x
+let (x, y): (Int32, String) = (7, "z")

@@ -1,0 +1,4 @@
+newtype T = MkT
+let pp(t: T): String @ {} = "t"
+type instance Show[T] { let show(t) = pp(t) }
+echoln(show(MkT))

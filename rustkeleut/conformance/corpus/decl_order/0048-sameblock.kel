@@ -1,0 +1,6 @@
+let r: Int32 = {
+  let f(n: Int32): Int32 @ {} = 10
+  let f(n: Int32): Int32 = if n == 0 then 0 else f(n - 1)
+  f(3)
+}
+echoln(show(r))

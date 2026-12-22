@@ -1,0 +1,3 @@
+module M { pub let x: Int32 = 1 }
+let k() = M.x
+echoln(show(k()))

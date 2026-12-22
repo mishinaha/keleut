@@ -1,0 +1,3 @@
+module A { pub let g(): Int32 = 1 }
+let f(): Int32 = g()
+module B { pub let g(): Int32 = 2 }
