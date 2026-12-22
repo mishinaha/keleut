@@ -489,6 +489,7 @@ dup_tparam/0030-shadow2.kel	dup_tparam.t:241
 dup_tparam/0031-shadow3.kel	dup_tparam.t:250	
 dup_tparam/0032-sibling.kel	dup_tparam.t:262	
 dup_tparam/0033-classshadow.kel	dup_tparam.t:274	
+dup_tparam/0034-classparam2.kel	dup_tparam.t:303	
 effect_order/0001-effnt.kel	effect_order.t:9	
 effect_order/0002-effntforms.kel	effect_order.t:24	
 effect_order/0003-effop.kel	effect_order.t:36	
