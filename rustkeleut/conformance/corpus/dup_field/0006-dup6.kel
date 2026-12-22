@@ -1,0 +1,1 @@
+pub newtype P = C(a: Int32, a: Int32)

@@ -1,0 +1,1 @@
+newtype P = C(a: Int32, a: Int64, a: String)

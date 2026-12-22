@@ -1,0 +1,2 @@
+from "./dup6" import {P}
+echoln("ok")

@@ -1,0 +1,4 @@
+newtype P[A] =
+    C(a: A)
+  | D(a: A, b: Int32, String,
+      a: A)

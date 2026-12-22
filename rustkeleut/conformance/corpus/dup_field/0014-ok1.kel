@@ -1,0 +1,8 @@
+newtype P = C(a: Int32, b: Int32) | D(a: Int32, Int32, Int32)
+newtype Q = E(a: Int32)
+let f(p: P): Int32 @ {} = p match {
+  case C(a = x, b = y) => x + y
+  case D(a = x, y, z) => x * y * z
+}
+let E(a = e) = E(a = 5)
+echoln(show(f(C(b = 1, a = 2))) + " " + show(f(D(a = 2, 3, 4))) + " " + show(e))
