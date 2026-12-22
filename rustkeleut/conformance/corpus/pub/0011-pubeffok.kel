@@ -1,0 +1,10 @@
+type W[A]: EffectRow = {Console}
+type Z: EffectRow = W[() => Unit @ {}]
+type Cb[E: EffectRow] = () => Unit @ E
+pub let f(x: Int32): Int32 @ {W[() => Unit @ {}]} = x
+pub let g(k: Cb[W[Int32]], h: Cb[Z]): Unit @ Z = { k(); h() }
+let p(x: Int32): Int32 @ W[() => Unit] = x
+let q(k: Cb[W[() => Unit]]): Unit @ {Console} = k()
+echoln(show(f(1) + p(2)))
+g(fn() => echoln("a"), fn() => echoln("b"))
+q(fn() => echoln("c"))

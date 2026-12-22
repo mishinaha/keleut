@@ -1,0 +1,5 @@
+type Z: EffectRow = {Console}
+module M {
+  type Z = (Int32) => Int32
+  pub let f(g: Z): Int32 @ Z = 1
+}

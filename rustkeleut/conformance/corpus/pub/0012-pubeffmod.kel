@@ -1,0 +1,17 @@
+type Cb[E: EffectRow] = () => Unit @ E
+type Z: EffectRow = {Console}
+newtype Nt[E: EffectRow] = MkNt(() => Unit @ E)
+module M {
+  type Z = (Int32) => Int32
+  type Print = (Int32) => Int32
+  type W[A] = (A) => Int32
+  pub let f(g: Cb[Z]): Int32 @ {} = 1
+  pub let g(g: () => Unit @ Z): Int32 @ {} = 2
+  pub let h(g: Cb[{Print extends Z}], n: Nt[Z]): Int32 @ {} = 3
+  pub let i(g: Cb[Print]): Int32 @ Z = 4
+  pub let j(g: Cb[W[Int32]]): Int32 @ {} = 5
+  pub newtype N = MkN(Cb[Z])
+}
+type W[A]: EffectRow = {Console}
+let k = fn() => echoln("a")
+echoln(show(M.f(k) + M.g(k) + M.h(fn() => {}, MkNt(k)) + M.i(fn() => {}) + M.j(k)))

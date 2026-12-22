@@ -1405,6 +1405,11 @@ pub/0007-pub15.kel	pub.t:121
 pub/0008-pubalias.kel	pub.t:141	
 pub/0009-pubaliasmod.kel	pub.t:176	
 pub/0010-pubaliastp.kel	pub.t:219	
+pub/0011-pubeffok.kel	pub.t:303	
+pub/0012-pubeffmod.kel	pub.t:349	
+pub/0013-pubeffmod2.kel	pub.t:375	
+pub/0014-pubeffmod3.kel	pub.t:385	
+pub/0015-pubeffmod4.kel	pub.t:395	
 pub_effect_note/0001-pubvaleff.kel	pub_effect_note.t:17	
 pub_effect_note/0002-pubvalinner.kel	pub_effect_note.t:25	
 pub_effect_note/0003-pubvalrec.kel	pub_effect_note.t:33	

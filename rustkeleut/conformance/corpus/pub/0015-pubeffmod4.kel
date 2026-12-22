@@ -1,0 +1,6 @@
+type W[A]: EffectRow = {Console}
+type Z: EffectRow = {Console}
+module M {
+  type Z: EffectRow = W[() => Unit]
+  pub let f(x: Int32): Int32 @ Z = x
+}
