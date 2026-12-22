@@ -348,6 +348,109 @@ fn フィールドの順序だけの違いは_expect_でだけ差分になる() 
     assert!(out.contains("、差分 1 件"), "{out}");
 }
 
+/// 最後の引数のファイルの名前に `.diktor` か `.keleut`(自分の名前)を付けたファイルを、標準出力に書く偽の処理系である。
+const CAT: &str = "#!/bin/sh\n\
+if [ \"$1\" = --version ]; then echo 'backends: interp jit wasm'; exit 0; fi\n\
+for f; do :; done\n\
+cat \"$f.${0##*/}\"\n";
+
+/// 偽の処理系 [`CAT`] を使い、偽の diktor が `diktor` の行を、偽の keleut が `keleut` の行を書くコマンドの結果を比較する。
+/// 期待出力は、偽の diktor が書く行である。
+/// `sub` は kconform のサブコマンドとオプション、`known` は既知の差分の一覧の内容である。
+fn compare_writers(
+    name: &str,
+    sub: &[&str],
+    diktor: &[&str],
+    keleut: &[&str],
+    known: &str,
+) -> (i32, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let d = Dir::new(name);
+    let bin = d.0.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    for n in ["diktor", "keleut"] {
+        std::fs::write(bin.join(n), CAT).unwrap();
+        std::fs::set_permissions(bin.join(n), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    std::fs::write(d.0.join("known-diffs.toml"), known).unwrap();
+    let mut src = String::new();
+    for (n, ls) in [("diktor", diktor), ("keleut", keleut)] {
+        src.push_str(&format!("  $ cat > n.kel.{n} <<'EOF'\n"));
+        for l in ls {
+            src.push_str(&format!("  > {l}\n"));
+        }
+        src.push_str("  > EOF\n");
+    }
+    // 比較するコマンドの行は、`diktor.len() + keleut.len() + 5` 行目である。
+    src.push_str("  $ diktor n.kel\n");
+    for l in diktor {
+        src.push_str(&format!("  {l}\n"));
+    }
+    let t = d.0.join("w.t");
+    std::fs::write(&t, src).unwrap();
+    let k = bin.join("keleut");
+    let mut args = sub.to_vec();
+    args.extend(["--keleut", k.to_str().unwrap(), t.to_str().unwrap()]);
+    kconform(&d.0, &bin.join("diktor"), &args)
+}
+
+/// 期待出力のないコーパスのプログラムでは、書き手の違うペアの間の違いを見つけるのは、基準のペアとの比較だけである。
+#[test]
+fn 基準のペアとの文言の違いは差分になり_フィールドの順序だけの違いはならない() {
+    let dk_ki = &["--pairs", "dk,ki"][..];
+    for (i, (a, b)) in [
+        ("a.kel:1:1: 型エラー: A", "a.kel:1:1: 型エラー: B"),
+        ("実行時エラー: A", "実行時エラー: B"),
+        ("⚠ A", "⚠ B"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (code, out) = compare_writers(&format!("base-{i}"), dk_ki, &[a], &[b], "");
+        assert_eq!(code, 1, "{out}");
+        assert!(out.contains("w.t:7 [ki]: ペア dk との差分"), "{out}");
+        assert!(out.contains("w.t:7 [ki]: 期待出力との差分"), "{out}");
+        assert!(out.contains("、差分 2 件"), "{out}");
+    }
+    let (code, out) = compare_writers(
+        "base-order",
+        dk_ki,
+        &["実行時エラー: パターンに値が一致しません: {a = 1, b = 2}"],
+        &["実行時エラー: パターンに値が一致しません: {b = 2, a = 1}"],
+        "",
+    );
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("、差分 0 件"), "{out}");
+    assert!(out.contains("正規化の前の期待出力との不一致 1 件"), "{out}");
+}
+
+/// `when = "unimplemented"` の照合は、差分を見つけた比較と同じ形の行で行う。
+#[test]
+fn 未実装の条件の照合はフィールドの順序を_pairs_でだけ無視する() {
+    let known = "[[diff]]\nfile = \"w.t\"\nline = 9\npairs = [\"*\"]\nwhen = \"unimplemented\"\nreason = \"試験\"\nledger = \"V0\"\n";
+    let ab = "実行時エラー: パターンに値が一致しません: {a = 1, b = 2}";
+    let ba = "実行時エラー: パターンに値が一致しません: {b = 2, a = 1}";
+    let unimplemented = "keleut: 未実装: x";
+    let run = |name: &str, sub: &[&str], first: &str| {
+        compare_writers(name, sub, &[ab, "続き"], &[first, unimplemented], known)
+    };
+    let dk_ki = &["--pairs", "dk,ki"][..];
+    let (code, out) = run("unimpl-pairs", dk_ki, ba);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("、差分 0 件、既知の差分 2 件"), "{out}");
+    // `expect` では、前の行が 1 字まで同じときだけ該当する。
+    let (code, out) = run("unimpl-expect-same", &["expect"], ab);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("、差分 0 件、既知の差分 1 件"), "{out}");
+    let (code, out) = run("unimpl-expect-order", &["expect"], ba);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("、差分 1 件、既知の差分 0 件"), "{out}");
+    // 前の行の文言が違えば、`--pairs` でも該当しない。
+    let (code, out) = run("unimpl-text", dk_ki, "実行時エラー: B");
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("、差分 2 件、既知の差分 0 件"), "{out}");
+}
+
 #[test]
 fn 既知の差に載せた差は失敗にしない() {
     let d = Dir::new("known");
