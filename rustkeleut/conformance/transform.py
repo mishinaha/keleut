@@ -459,16 +459,20 @@ def parse_type(s, k, sigs=None, want="Type"):
         """レコード型の行(RecordRow)か、ヴァリアント型の行(VariantRow)を求める位置に書いた式のカインドを決め直す。
 
         型パラメータは row_kind、エイリアス(レコード型やヴァリアント型に展開されるもの)は Type である。
+        グループ化の括弧で囲んだ式は、囲まない式と同じに扱い、括弧ごとの部分式にも同じカインドを付ける。
         """
+        outer = {(a, b)}
+        while s.at(a) == "(" and close(a) == b - 1:
+            a, b = a + 1, b - 1
+            outer.add((a, b))
         name = s.at(a)
         w = row_kind
         if name in sigs:
             w = None if sigs[name] is None else "Type"
         if b == a + 1 and a in kinds:
             kinds[a] = w
-        for i, p in enumerate(parts):
-            if p[:2] == (a, b) and p[2] in ("name", "app"):
-                parts[i] = (a, b, p[2], w)
+        if any(p[:2] == (a, b) and p[2] in ("name", "app") for p in parts):
+            parts[:] = [(*p[:3], w) if p[:2] in outer else p for p in parts]
 
     def ty(k, want):
         if s.at(k) == "(" and s.at(close(k, -2) + 1) == "=>":
@@ -497,7 +501,10 @@ def parse_type(s, k, sigs=None, want="Type"):
             raise NotAType
         t = s.toks[k]
         if t.text == "(" and t.kind == "op":
-            j = items(k + 1, close(k, -1), plain)
+            end = close(k, -1)
+            # カンマのない (A) はグループ化なので、中の式は括弧の位置のカインドで読む。ほかはタプルである
+            grouped = not any(s.parent[x] == k and s.at(x) == "," for x in range(k + 1, end))
+            j = items(k + 1, end, (lambda x: ty(x, want)) if grouped else plain)
             parts.append((k, j, "paren", want if want == "Type" else None))
         elif t.text == "{" and t.kind == "op":
             j = brace(k, want)
