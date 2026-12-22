@@ -97,6 +97,35 @@ f0 が f1 を、f1 が f2 を、というように検索パスから import す�
   r : Int32
   exit: 0
 
+pub な宣言の注釈の検査は、注釈の中の型エイリアスの本体をたどるので、型エイリアスの連鎖の長さだけ再帰が深くなる。
+この検査もスタックの残りを調べ、小さいスタックでは型検査の上限の診断を出して終了コード 1 で終了する。
+2,000 個の EffectRow のエイリアスの連鎖と、2,000 個の Type のエイリアスの連鎖を、pub newtype のフィールドから使って確かめる:
+
+  $ awk 'BEGIN { print "type A0: EffectRow = {Console}"; for (i = 1; i <= 2000; i++) print "type A" i ": EffectRow = {A" i-1 "}"; print "pub newtype N = C(() => Unit @ A2000)" }' > alias_eff.kel
+  $ keleut check --native-stack 512k alias_eff.kel; echo "exit: $?"
+  ! 処理系の限度: 型検査で再帰が深すぎます(スタックオーバーフロー)
+  exit: 1
+  $ awk 'BEGIN { print "type A0 = Int32"; for (i = 1; i <= 2000; i++) print "type A" i " = A" i-1; print "pub newtype N = C(A2000)" }' > alias_type.kel
+  $ keleut check --native-stack 512k alias_type.kel; echo "exit: $?"
+  ! 処理系の限度: 型検査で再帰が深すぎます(スタックオーバーフロー)
+  exit: 1
+
+型引数の中とレコード型のフィールドの中に続く連鎖も、同じように終了する:
+
+  $ awk 'BEGIN { print "newtype B[A] = MkB(A)"; print "type A0 = Int32"; for (i = 1; i <= 2000; i++) print "type A" i " = B[A" i-1 "]"; print "pub newtype N = C(A2000)" }' > alias_arg.kel
+  $ keleut check --native-stack 512k alias_arg.kel; echo "exit: $?"
+  ! 処理系の限度: 型検査で再帰が深すぎます(スタックオーバーフロー)
+  exit: 1
+  $ awk 'BEGIN { print "type A0 = Int32"; for (i = 1; i <= 2000; i++) print "type A" i " = {a: A" i-1 "}"; print "pub newtype N = C(A2000)" }' > alias_rec.kel
+  $ keleut check --native-stack 512k alias_rec.kel; echo "exit: $?"
+  ! 処理系の限度: 型検査で再帰が深すぎます(スタックオーバーフロー)
+  exit: 1
+
+既定のスタックでは、2,000 個の Type のエイリアスの連鎖も型検査に通る:
+
+  $ keleut check alias_type.kel; echo "exit: $?"
+  exit: 0
+
 構文解析の上限は、作る木の深さで数える。
 関数適用は、ソースの入れ子 1 段につき木が約 2 段深くなるので、5 万段の id(...) は型検査に通り、10 万段は構文解析の上限を超えて終了コード 2 で終了する。
 Diktor は 10 万段の式も型検査に通す(終了コード 0 で終了する)。
