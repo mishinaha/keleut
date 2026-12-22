@@ -44,6 +44,7 @@ alias が作るエイリアスには、置き換える式を書いた位置か�
   rename        1 つの出現だけ、名前を変えない
   label         同じラベルどうしも入れ替える
   cond1〜cond3  §18.2 の条件 1〜3 のどれかに反する 2 つの文だけを入れ替える
+                cond1 では、インスタンス宣言と隣の文も入れ替える
   group         完全なシグネチャを持たない束縛を、群のほかの束縛が参照する再帰群だけを並べ替える
   kind          alias が作るエイリアスに、カインドの注釈を書かない(「宣言で拒否」が出る)
 
@@ -872,10 +873,14 @@ def t_swap(s, rng, names, opts):
 
     for i in range(len(sts) - 1):
         x, y = sts[i], sts[i + 1]
-        if not {x.kind, y.kind} <= {"fun", "val"}:
+        kinds = {x.kind, y.kind}
+        # インスタンス宣言と隣の文の組は、文がインスタンスを使うかどうかを綴りから判別できないので、
+        # 条件 1 を外すときだけ作る
+        inst = opts.fault == "cond1" and "instance" in kinds and kinds & {"fun", "val"} and kinds <= {"fun", "val", "instance"}
+        if not inst and not kinds <= {"fun", "val"}:
             continue
         broken = set()
-        if x.binds & reach(i + 1) or y.binds & reach(i):
+        if inst or x.binds & reach(i + 1) or y.binds & reach(i):
             broken.add("cond1")
         if x.binds & y.binds:
             broken.add("cond2")
