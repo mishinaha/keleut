@@ -895,7 +895,7 @@ def t_swap(s, rng, names, opts):
 
 
 def full_signature(s, a, b):
-    """関数束縛が完全なシグネチャ(§6.4)を持つか。判別できなければ False を返す。"""
+    """関数束縛が完全なシグネチャ(§6.3)を持つか。判別できなければ False を返す。"""
     level, k = s.parent[a], a + 1
     if s.at(k) == "[":
         k = s.partner[k] + 1
