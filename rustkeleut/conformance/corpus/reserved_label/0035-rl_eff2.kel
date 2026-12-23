@@ -1,0 +1,2 @@
+let g(h: (Int32) => Int32 @ {_1: Int32, Console}): Int32 = 1
+echoln("ok")

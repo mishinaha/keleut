@@ -1,0 +1,3 @@
+let _0 = 3
+let v = {_0}
+echoln(show(v))

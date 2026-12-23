@@ -1679,6 +1679,11 @@ reserved_label/0029-rl_call.kel	reserved_label.t:320
 reserved_label/0030-rl_perform.kel	reserved_label.t:327	
 reserved_label/0031-rl_variant.kel	reserved_label.t:335	
 reserved_label/0032-rl_variant_pat.kel	reserved_label.t:341	
+reserved_label/0033-rl_ty_variant.kel	reserved_label.t:369	
+reserved_label/0034-rl_eff.kel	reserved_label.t:381	
+reserved_label/0035-rl_eff2.kel	reserved_label.t:388	
+reserved_label/0036-rl_eff3.kel	reserved_label.t:395	
+reserved_label/0037-rl_block.kel	reserved_label.t:409	
 resolved_names/0001-pmpre.kel	resolved_names.t:9	?
 resolved_names/0002-pmuse.kel	resolved_names.t:18	--prelude pmpre.kel
 resolved_names/0003-rebind.kel	resolved_names.t:35	

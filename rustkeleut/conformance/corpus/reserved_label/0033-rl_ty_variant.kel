@@ -1,0 +1,2 @@
+let f(v: #A({_0: Int32})): Int32 = 1
+echoln("ok")
