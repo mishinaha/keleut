@@ -1,0 +1,6 @@
+effect Two = {
+  first: () => Unit,
+  second: (Int32) => Int32 @ Console,
+  third: () => Unit @ Print
+}
+echoln("yes")

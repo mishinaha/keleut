@@ -133,7 +133,7 @@ annot_rows/0131-recloseplain.kel	annot_rows.t:1533
 annot_rows/0132-reclosefn.kel	annot_rows.t:1549	
 annot_rows/0133-reclosepat.kel	annot_rows.t:1560	
 annot_rows/0134-instrowsub.kel	annot_rows.t:1575	
-annot_rows/0135-ophead.kel	annot_rows.t:1593	
+annot_rows/0135-ophead.kel	annot_rows.t:1592	
 annot_rows/0136-opown.kel	annot_rows.t:1609	
 annot_rows/0137-opstd.kel	annot_rows.t:1617	
 annot_rows/0138-opprelude.kel	annot_rows.t:1624	
@@ -151,6 +151,12 @@ annot_rows/0149-advicetype2.kel	annot_rows.t:1745
 annot_rows/0150-adviceboth.kel	annot_rows.t:1758	
 annot_rows/0151-adviceboth2.kel	annot_rows.t:1769	
 annot_rows/0152-copyshown.kel	annot_rows.t:1785	
+annot_rows/0153-opheadempty.kel	annot_rows.t:1805	
+annot_rows/0154-opheadret.kel	annot_rows.t:1811	
+annot_rows/0155-opheadparen.kel	annot_rows.t:1815	
+annot_rows/0156-opheadtwo.kel	annot_rows.t:1819	
+annot_rows/0157-opheadrun.kel	annot_rows.t:1827	
+annot_rows/0158-opheadok.kel	annot_rows.t:1888	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	
@@ -221,6 +227,9 @@ builtin_sig/0028-bsprint1.kel	builtin_sig.t:327	?
 builtin_sig/0029-bsprint2.kel	builtin_sig.t:330	?
 builtin_sig/0030-bsprint3.kel	builtin_sig.t:345	?
 builtin_sig/0031-bsprint4.kel	builtin_sig.t:348	?
+builtin_sig/0032-bsconrow1.kel	builtin_sig.t:362	?
+builtin_sig/0033-bsconrow2.kel	builtin_sig.t:365	?
+builtin_sig/0034-bsconrow3.kel	builtin_sig.t:368	?
 class_defer/0001-fieldorder.kel	class_defer.t:8	
 class_defer/0002-caseorder.kel	class_defer.t:23	
 class_defer/0003-headorder.kel	class_defer.t:36	

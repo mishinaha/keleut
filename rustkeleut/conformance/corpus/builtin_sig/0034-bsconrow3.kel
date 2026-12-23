@@ -1,0 +1,2 @@
+pub effect Console = { write: (String) => {} }
+pub effect Print = { print: (String) => {} @ {} }

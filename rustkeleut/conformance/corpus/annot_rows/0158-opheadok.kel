@@ -1,0 +1,25 @@
+effect Keep = {
+  plain: (String) => Unit,
+  spawn: (() => Unit @ Console) => Unit,
+  get: () => () => Unit @ Console,
+  wrap: (String) => (() => Unit @ Console),
+  both: (() => Unit @ Console) => () => Unit @ Console
+}
+let hello(): Unit @ Console = echoln("get")
+let go(): Unit @ {Keep, Console} = {
+  perform plain("plain")
+  perform spawn(fn() => echoln("spawn"))
+  let g = perform get()
+  g()
+  let w = perform wrap("wrap")
+  w()
+  let b = perform both(fn() => echoln("both"))
+  b()
+}
+go() handle {
+  case plain(s) => { echoln(s); resume() }
+  case spawn(f) => { f(); resume() }
+  case get() => resume(hello)
+  case wrap(s) => resume(fn() => echoln(s))
+  case both(f) => resume(f)
+}

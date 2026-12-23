@@ -1,0 +1,2 @@
+effect Later = { op: (String) => (() => Unit) @ Console }
+echoln("yes")

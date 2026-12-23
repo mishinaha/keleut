@@ -1,0 +1,2 @@
+effect Wrapped = { op: ((String) => Unit @ Console) }
+echoln("yes")

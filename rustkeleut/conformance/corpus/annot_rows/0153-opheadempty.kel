@@ -1,0 +1,4 @@
+type Text = String
+effect Quiet = { say: (Text) => Unit @ {} }
+let f(): Unit @ Quiet = perform say("a")
+f() handle { case say(s) => { echoln(s); resume() } }
