@@ -1,0 +1,4 @@
+newtype Void = MkVoid(Never)
+effect E = { op: ({p: Void, b: Boolean}) => Unit }
+let h(): Unit = () handle { case E.op({p = MkVoid(_), b = true}) => () }
+echoln("ok")

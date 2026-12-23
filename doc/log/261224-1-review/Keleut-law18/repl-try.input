@@ -1,0 +1,32 @@
+let id[T](x:T):T = x
+let f = id(fn(z) => z)
+let anchor = 73
+newtype Box = Box(Int32)
+effect Ask = { ask: () => Int32 }
+let bad = $
+let = 91
+let seen = f(true); let anchor = 4; newtype A = MkA; module X { pub let m: Int32 = 1 }; let bad: Int32 = "wrong"
+let seen = f(true); let anchor = 4; effect Nope = { ask: () => Int32 }; let q = {alpha=4,zeta=2}; echoln("partial"); 1 / 0
+let seen = f(true); let anchor = 4; type instance Show[Box] { let show(b) = __panic("fail at display") }; let b = Box(2)
+let seen = f(true); let anchor = 4; let bad = finally_(fn() => echoln("cleanup"), fn() => 1 / 0)
+let seen = f(true); let anchor = 4; let bad = (perform ask()) handle {case ask() => {let n = resume(1); resume(n)}}
+let seen = f(true); let anchor = 4; type class Tagged[T] {val tag: (T) => Int32 }; type instance Tagged[Int32] {let tag(x) = 7}; echoln(show(tag(4))); 1 / 0
+let t = f("ok")
+anchor
+Box(10)
+type instance Show[Box] { let show(b) = "replacement" }
+Box(11)
+let pair(a,b) = (a,b)
+let r = {zeta = 7, alpha = 5}
+perform ask() handle { case ask() => resume(12) }
+newtype A = MkA
+MkA
+module X { pub let m: Int32 = 17 }
+X.m
+effect Nope = { nop: () => Int32 }
+perform nop() handle {case nop() => resume(18)}
+type class Tagged[T] {val tag: (T) => Int32 }
+type instance Tagged[Int32] {let tag(x) = 21}
+tag(1)
+echoln("! observable")
+echoln("実行時エラー: observable")

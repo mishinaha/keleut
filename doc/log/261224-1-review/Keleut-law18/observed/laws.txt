@@ -1,0 +1,13 @@
+box-partial 期待と相違 8 一軸の相違 {'18.3/type': 8}
+wild-partial 期待と相違 16 一軸の相違 {}
+variant-partial 期待と相違 8 一軸の相違 {'18.3/type': 8}
+record-partial 期待と相違 8 一軸の相違 {'18.3/type': 8}
+tuple-partial 期待と相違 8 一軸の相違 {'18.3/type': 8}
+paired 期待と相違 12 一軸の相違 {'18.3/type-a': 4, '18.3/type-d': 4}
+18.2 numbers-let (1, b'') (0, b'0\n2\n') 受理のみ変化（許容）
+18.2 numbers-rec (0, b'0\n2\n') (0, b'0\n2\n') 同じ
+18.2 rows-let (0, b'1\n2\n') (1, b'') 受理のみ変化（許容）
+18.2 rows-rec (0, b'1\n2\n') (1, b'') 受理のみ変化（許容）
+18.2 fixed-let (0, b'1\n2\n') (0, b'1\n2\n') 同じ
+18.2 fixed-rec (0, b'1\n2\n') (0, b'1\n2\n') 同じ
+集計 {'programs': 412, 'comparisons': 803, 'edge_diffs': 40, 'oracle_diffs': 60, 'order_only': 3, 'other': 0}

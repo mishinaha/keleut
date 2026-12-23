@@ -1,0 +1,55 @@
+
+--- single (label) 一つの操作の引数型の順序
+プログラム: 変換を試した 1
+違い: laws/Keleut-law18/observed/rewrite/single/single.label0.a.kel と single.label0.b.kel: 0 b'ok\n' と 1 b'' [check/diktor]
+違い: laws/Keleut-law18/observed/rewrite/single/single.label0.a.kel と single.label0.b.kel: 0 b'ok\n' と 1 b'' [check/k run --backend interp]
+
+check/diktor
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+label      1         0     1     0             0             0             0             0         0           0
+
+check/k run --backend interp
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+label      1         0     1     0             0             0             0             0         0           0
+変換器の終了コード 1
+
+--- paired (label) 二操作を同時に動かしたときの見落とし
+プログラム: 変換を試した 1
+
+check/diktor
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+label      1         0     0     0             0             0             0             0         0           0
+
+check/k run --backend interp
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+label      1         0     0     0             0             0             0             0         0           0
+変換器の終了コード 0
+
+--- fresh (fresh) 既に zq0_ があるときの名前の捕獲
+プログラム: 変換を試した 1
+違い: laws/Keleut-law18/observed/rewrite/fresh/fresh.fresh0.a.kel と fresh.fresh0.b.kel: 0 b'123\n' と 0 b'223\n' [check/diktor]
+違い: laws/Keleut-law18/observed/rewrite/fresh/fresh.fresh0.a.kel と fresh.fresh0.b.kel: 0 b'123\n' と 0 b'223\n' [check/k run --backend interp]
+
+check/diktor
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+fresh      1         1     1     0             0             0             0             0         0           0
+
+check/k run --backend interp
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+fresh      1         1     1     0             0             0             0             0         0           0
+変換器の終了コード 1
+
+--- base (base) 同名の M.Int32 と組み込みの Int32
+プログラム: 変換を試した 1
+違い: laws/Keleut-law18/observed/rewrite/base/base.base0.a.kel と base.base0.b.kel: 0 b'ok\n' と 1 b'' [check/diktor]
+違い: laws/Keleut-law18/observed/rewrite/base/base.base0.a.kel と base.base0.b.kel: 0 b'ok\n' と 1 b'' [check/k run --backend interp]
+
+check/diktor
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+base       1         0     1     0             0             0             0             0         0           0
+
+check/k run --backend interp
+種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否
+base       1         0     1     0             0             0             0             0         0           0
+変換器の終了コード 1
+これは観察用。相違が §18 違反か、変換の前提違反かは README.md を参照。

@@ -1,0 +1,6 @@
+let idf[A](x: A): A = x
+let r = idf(fn(y) => y)
+let b(): Int32 @ Console = r(2)
+let a(): Int32 @ {} = r(1)
+echoln(show(a()))
+echoln(show(b()))

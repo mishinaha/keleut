@@ -1,0 +1,8 @@
+newtype Void = MkVoid(Never)
+newtype Box = MkBox(Int32)
+type Payload = (Never,)
+effect E = { op: ({p: (Never,), b: Boolean}) => Unit }
+let h(x: Int32): Int32 = x handle {
+  case E.op({p = (_,), b = true}) => 0
+}
+echoln(show(h(42)))
