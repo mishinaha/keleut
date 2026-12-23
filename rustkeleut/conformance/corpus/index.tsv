@@ -630,6 +630,9 @@ exhaust_visible/0006-imp_m1.kel	exhaust_visible.t:141
 exhaust_visible/0007-imp_m2.kel	exhaust_visible.t:158	
 exhaust_visible/0008-imp_m3.kel	exhaust_visible.t:172	
 exhaust_visible/0009-imp_m4.kel	exhaust_visible.t:185	
+exhaust_visible/0010-vis7.kel	exhaust_visible.t:204	
+exhaust_visible/0011-vis8.kel	exhaust_visible.t:235	
+exhaust_visible/0012-imp_m5.kel	exhaust_visible.t:259	
 extern_c/0001-cok.kel	extern_c.t:13	
 extern_c/0002-cunk.kel	extern_c.t:33	
 extern_c/0003-mffi.kel	extern_c.t:58	

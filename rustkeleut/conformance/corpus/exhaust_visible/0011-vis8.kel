@@ -1,0 +1,8 @@
+module M {
+  newtype R = Zero | One
+  pub type T = R
+  pub let zero: T = Zero
+  pub let d(x: T): Int32 = { let n: Int32 = x match { }; let k = 1; n + k }
+}
+let d2(x: M.T): Int32 = { let n: Int32 = x match { }; let k = 1; n + k }
+let d3(y: M.T): Int32 = { let q(z: M.T): Int32 = { let n: Int32 = z match { }; n }; q(y) }

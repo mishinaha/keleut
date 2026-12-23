@@ -1,0 +1,12 @@
+module M {
+  pub newtype P = PA | PB
+  newtype R = Zero | One
+  pub type T = R
+  pub let zero: T = Zero
+}
+let c[Q: RecordRow](p: {x: M.T extends Q}): Int32 = p match { }
+let d[Q: RecordRow](p: {_item: M.T extends Q}): Int32 = p match { }
+let e(p: (#K(M.T) | #L, Boolean)): Int32 = p match { case (#L, _) => 1 }
+let w(l: List[M.T]): Int32 = l match { case Nil => 0 }
+let n(l: (M.T, M.T, M.P)): Int32 = l match { case (_, _, M.PA) => 0 }
+let b(p: (Option[M.T], M.P)): Int32 = p match { case (None, _) => 1 }
