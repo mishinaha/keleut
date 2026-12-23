@@ -225,7 +225,7 @@ fn ocaml_float_opt(s: &str) -> Option<f64> {
     {
         return None;
     }
-    body.parse::<f64>().ok().map(|v| if neg { -v } else { v })
+    super::emit::parse_decimal_float(body).map(|v| if neg { -v } else { v })
 }
 
 /// 数値リテラルのキーを作る(Diktor の `norm_num`)。

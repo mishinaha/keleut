@@ -2875,8 +2875,8 @@ fn args_of(e: &Exp) -> R<Vec<&Exp>> {
 /// OCaml は、桁区切りの `_` を取り除いたうえで、符号の後ろが `0x` か `0X` なら 16 進数として読む(OCaml のランタイムの `caml_float_of_hex`)。
 /// それ以外は C の `strtod` で読む。
 /// どちらの場合も、全体を読み切れなければ失敗する。
-/// 本関数は、10 進数を Rust の `parse` で読む。
-/// `strtod` も `parse` も正しく丸めるので、同じ値になる。
+/// 本関数は、10 進数を [`parse_decimal_float`] で読む。
+/// `strtod` も [`parse_decimal_float`] も正しく丸めるので、同じ値になる。
 /// 入力は、字句解析で数値リテラルになる表記(数字、`.`、`e`、`E`、`+`、`-`、`x`、`o`、`b` と 16 進の数字)だけを想定する。
 pub(crate) fn ocaml_float_of_string(s: &str) -> Option<f64> {
     let t: String = s.chars().filter(|c| *c != '_').collect();
@@ -2895,9 +2895,87 @@ pub(crate) fn ocaml_float_of_string(s: &str) -> Option<f64> {
         {
             return None;
         }
-        body.parse::<f64>().ok()?
+        parse_decimal_float(body)?
     };
     Some(if neg { -v } else { v })
+}
+
+/// 符号のない 10 進の表記(整数部、`.` と小数部、`e` か `E` と指数)を読み、最も近い値に丸める。
+/// 整数部と小数部の少なくとも一方に数字が要る。指数には符号を書け、数字が 1 個以上要る。
+/// この形でなければ `None` を返す。
+///
+/// Rust の `parse` は、指数の数字を、値が 65,536 以上になったところで読むのをやめる。
+/// たとえば `e-700000` を `e-70000` と読むので、長い仮数と絶対値の大きい指数が打ち消し合う表記では、違う値になる。
+/// そこで、指数は本関数が読み、仮数の最初の 0 でない数字が小数第 1 位に来るように小数点を移して、指数に繰り込む。
+/// こうして求めた指数は値の桁の位置を表すので、範囲の外なら無限大か 0 に決まり、範囲の中なら `parse` が正しく読める大きさである。
+pub(crate) fn parse_decimal_float(body: &str) -> Option<f64> {
+    let b = body.as_bytes();
+    let digits_end =
+        |from: usize| from + b[from..].iter().take_while(|c| c.is_ascii_digit()).count();
+    let int_end = digits_end(0);
+    let (frac_start, frac_end) = if b.get(int_end) == Some(&b'.') {
+        (int_end + 1, digits_end(int_end + 1))
+    } else {
+        (int_end, int_end)
+    };
+    if int_end == 0 && frac_start == frac_end {
+        return None;
+    }
+    // 指数は、この大きさに達したところで読むのをやめる。
+    // そこまで読んだ値は i64 に収まり、綴りの長さを足し引きしても、無限大か 0 に決まる範囲から出ない。
+    const EXP_LIMIT: i64 = 1 << 58;
+    let mut exp: i64 = 0;
+    if frac_end < b.len() {
+        if !matches!(b[frac_end], b'e' | b'E') {
+            return None;
+        }
+        let (exp_neg, exp_start) = match b.get(frac_end + 1) {
+            Some(b'-') => (true, frac_end + 2),
+            Some(b'+') => (false, frac_end + 2),
+            _ => (false, frac_end + 1),
+        };
+        if exp_start == b.len() || digits_end(exp_start) != b.len() {
+            return None;
+        }
+        for c in &b[exp_start..] {
+            if exp < EXP_LIMIT {
+                exp = exp * 10 + i64::from(c - b'0');
+            }
+        }
+        if exp_neg {
+            exp = -exp;
+        }
+    }
+    // 仮数の数字の並びから、最初の 0 でない数字を探す。
+    let int_digits = &body[..int_end];
+    let frac_digits = &body[frac_start..frac_end];
+    let Some(lead) = int_digits
+        .bytes()
+        .chain(frac_digits.bytes())
+        .position(|c| c != b'0')
+    else {
+        return Some(0.0);
+    };
+    // 値は、0.d1 d2 … × 10^pos である(d1 は最初の 0 でない数字)。
+    let pos = exp as i128 + int_end as i128 - lead as i128;
+    // 10^309 以上は最大の有限値を超え、10^-329 未満は最小の非正規化数の半分に届かない。
+    if pos > 310 {
+        return Some(f64::INFINITY);
+    }
+    if pos < -330 {
+        return Some(0.0);
+    }
+    let mut norm = String::with_capacity(int_digits.len() + frac_digits.len() + 8);
+    norm.push_str("0.");
+    if lead < int_end {
+        norm.push_str(&int_digits[lead..]);
+        norm.push_str(frac_digits);
+    } else {
+        norm.push_str(&frac_digits[lead - int_end..]);
+    }
+    norm.push('e');
+    norm.push_str(&pos.to_string());
+    norm.parse::<f64>().ok()
 }
 
 /// OCaml のランタイムの `caml_float_of_hex` と同じ計算をする。指数部(`p`)は扱わない。
@@ -2994,5 +3072,70 @@ mod tests {
             Some(f64::NEG_INFINITY)
         );
         assert_eq!(ocaml_float_of_string("1e-400"), Some(0.0));
+    }
+
+    #[test]
+    fn 十進の表記の形() {
+        assert_eq!(parse_decimal_float("1.e5"), Some(1e5));
+        assert_eq!(parse_decimal_float(".5"), Some(0.5));
+        assert_eq!(parse_decimal_float("1.5E+3"), Some(1500.0));
+        assert_eq!(parse_decimal_float("00012.50e-1"), Some(1.25));
+        assert_eq!(
+            parse_decimal_float("0.000e999999999999999999999"),
+            Some(0.0)
+        );
+        assert_eq!(parse_decimal_float("4.9e-324"), Some(f64::from_bits(1)));
+        assert_eq!(parse_decimal_float("2.4703282292062327e-324"), Some(0.0));
+        assert_eq!(
+            parse_decimal_float("2.4703282292062328e-324"),
+            Some(f64::from_bits(1))
+        );
+        for bad in [
+            "", ".", "e5", "1e", "1e+", "1e5e5", "1.2.3", "1-2", "1e5.0", "+1",
+        ] {
+            assert_eq!(parse_decimal_float(bad), None, "{bad}");
+        }
+    }
+
+    /// 長い仮数と絶対値の大きい指数が打ち消し合う表記も、値のとおりに読む。
+    #[test]
+    fn 長い仮数と大きい指数() {
+        let zeros = |n: usize| "0".repeat(n);
+        // 1 の後ろに 0 を n 個と、指数 -(n + 300)。値は 1e-300 である。
+        for n in [69_700, 655_060, 699_700] {
+            let s = format!("1{}e-{}", zeros(n), n + 300);
+            assert_eq!(ocaml_float_of_string(&s), Some(1e-300), "n = {n}");
+        }
+        // 0. の後ろに 0 を n 個と 1、指数 n + 1 + 300。値は 1e300 である。
+        for n in [69_699, 655_059, 699_699] {
+            let s = format!("0.{}1e{}", zeros(n), n + 301);
+            assert_eq!(ocaml_float_of_string(&s), Some(1e300), "n = {n}");
+        }
+        // 値が 1e609 と 1e-1000 になる表記。
+        let s = format!("0.{}1e700309", zeros(699_699));
+        assert_eq!(ocaml_float_of_string(&s), Some(f64::INFINITY));
+        let s = format!("1{}e-700700", zeros(699_700));
+        assert_eq!(ocaml_float_of_string(&s), Some(0.0));
+        // 境目の値の後ろに 0 を続けて、指数で打ち消した表記。
+        let s = format!("17976931348623158{}e-699708", zeros(700_000));
+        assert_eq!(ocaml_float_of_string(&s), Some(f64::MAX));
+        let s = format!("17976931348623159{}e-699708", zeros(700_000));
+        assert_eq!(ocaml_float_of_string(&s), Some(f64::INFINITY));
+        // 指数の数字が i64 に収まらない表記。
+        for e in ["9223372036854775808", "18446744073709551616"] {
+            assert_eq!(
+                ocaml_float_of_string(&format!("123.25e+{e}")),
+                Some(f64::INFINITY)
+            );
+            assert_eq!(ocaml_float_of_string(&format!("123.25e-{e}")), Some(0.0));
+        }
+        assert_eq!(
+            ocaml_float_of_string("1e99999999999999999999999999"),
+            Some(f64::INFINITY)
+        );
+        assert_eq!(
+            ocaml_float_of_string("-1e-99999999999999999999999999"),
+            Some(-0.0)
+        );
     }
 }
