@@ -338,7 +338,7 @@ fn set(nums: &[&str]) -> BTreeSet<String> {
 #[test]
 fn 節番号の形と見出しを調べる() {
     let s = set(&["6.3", "8", "13.2", "18.2"]);
-    assert_eq!(check("取り出せません。LangSpec §8)", &s), (1, vec![]));
+    assert_eq!(check("のためのものです。LangSpec §8)", &s), (1, vec![]));
     assert_eq!(check("通りません。LangSpec §6.3、§18.2)", &s), (2, vec![]));
     assert_eq!(
         check("(LangSpec §13.2)。LangSpec §8 も見よ", &s),
