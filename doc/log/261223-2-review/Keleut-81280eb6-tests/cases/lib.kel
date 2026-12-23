@@ -1,0 +1,3 @@
+pub module M { pub let x: Int32 = 1 }
+module M { pub let x: Int32 = 2 }
+pub let here(): Int32 = M.x

@@ -1,0 +1,2 @@
+let accept(r) = r match { case {} => 1 }
+echoln(show(accept({x = 23})))

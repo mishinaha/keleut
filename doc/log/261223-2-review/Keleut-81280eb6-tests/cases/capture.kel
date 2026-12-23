@@ -1,0 +1,12 @@
+effect Stop = { stop: () => Never }
+let work(): Int32 @ {} = run h {
+  let a = MutableArray.new(1, 42)
+  let see(b: Boolean): Unit @ {} = (a, b) match { case (_, true) => () }
+  let report(): Int32 @ {} =
+    finally_(fn() => see(false), fn() => perform stop())
+    handle { case stop() => 7 }
+  let first = report()
+  MutableArray.set(a, 0, 99)
+  first + report()
+}
+echoln(show(work()))

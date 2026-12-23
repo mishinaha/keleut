@@ -1,0 +1,2 @@
+let move[r,s](x: Ref[r, Int32], y: Ref[s, Int32]): Unit @ {Heap[r], Heap[s]} =
+  Ref.set(y, Ref.get(x))

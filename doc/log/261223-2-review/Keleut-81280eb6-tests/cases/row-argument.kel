@@ -1,0 +1,6 @@
+newtype Tagged[R: RecordRow] = Tagged({tag: String extends R})
+newtype Message[Q: VariantRow] = Message(#Stop | Q)
+let t = Tagged({tag = "a", x = 1})
+let t2: Tagged[{x: Int32}] = t
+let m: Message[#Data(Int32)] = Message(#Data(3))
+let m2: Message[#Data(Int32)] = m

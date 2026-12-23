@@ -1,0 +1,2382 @@
+[
+  {
+    "file": "cases/abort.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "driver : () => Int32 @ {Console}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "driver : () => Int32 @ {Console}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "inner\nouter\nhandler\n7\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "inner\nouter\nhandler\n7\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "inner\nouter\nhandler\n7\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "inner\nouter\nhandler\n7\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "inner\nouter\nhandler\n7\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "inner\nouter\nhandler\n7\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/capture.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "work : () => Int32 @ {}\n⚠ match が非網羅的です。たとえば (_, false) が漏れています\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "work : () => Int32 @ {}\n⚠ match が非網羅的です。たとえば (_, false) が漏れています\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "14\n",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [42]>, false)\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [99]>, false)\n"
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "14\n",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [42]>, false)\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [99]>, false)\n"
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "14\n",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [42]>, false)\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [99]>, false)\n"
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "14\n",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [42]>, false)\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [99]>, false)\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "14\n",
+        "err": "cancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [42]>, false)\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [99]>, false)\n"
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "14\n",
+        "err": "cancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [42]>, false)\ncancel 節で例外が抑制されました: match のどの節にも一致しません: (<mutable [99]>, false)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/collision.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "id : (A) => A\nfixed : (A) => A\nonly : (A) => A\n_ : {}\nm : A\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "id : (A) => A\nfixed : (A) => A\nonly : (A) => A\n_ : {}\nm : A\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "42\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "42\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "42\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "42\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "42\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "42\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/discard.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "driver : () => Int32 @ {Console}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "driver : () => Int32 @ {Console}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "handler\ninner\nouter\n7\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "handler\ninner\nouter\n7\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "handler\ninner\nouter\n7\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "handler\ninner\nouter\n7\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "handler\ninner\nouter\n7\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "handler\ninner\nouter\n7\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/dual-label.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "n : {_0: Int32, _item: Int32}\np : {_0: Int32, _item: Int32}\n_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "n : {_0: Int32, _item: Int32}\np : {_0: Int32, _item: Int32}\n_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "2\n2\n42\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "2\n2\n42\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "2\n2\n42\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "2\n2\n42\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "2\n2\n42\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "2\n2\n42\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/eq-custom.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "x : X\ny : Option[X]\nz : List[X]\nw : {p: X}\nt : (X, X)\nu : #Red(X) | #Blue\n_ : {}\n_ : {}\n_ : {}\n_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "x : X\ny : Option[X]\nz : List[X]\nw : {p: X}\nt : (X, X)\nu : #Red(X) | #Blue\n_ : {}\n_ : {}\n_ : {}\n_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "false\nfalse\nfalse\nfalse\nfalse\nfalse\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "false\nfalse\nfalse\nfalse\nfalse\nfalse\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "false\nfalse\nfalse\nfalse\nfalse\nfalse\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "false\nfalse\nfalse\nfalse\nfalse\nfalse\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "false\nfalse\nfalse\nfalse\nfalse\nfalse\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "false\nfalse\nfalse\nfalse\nfalse\nfalse\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/eq-trace.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "mark : (String, Int32) => Key @ {Console}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "mark : (String, Int32) => Key @ {Console}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "baaabafalse\n",
+        "err": "cancel 節で例外が抑制されました: panic: cmp 1/1\ncancel 節で例外が抑制されました: panic: cmp 2/9\n"
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "baaabafalse\n",
+        "err": "cancel 節で例外が抑制されました: panic: cmp 1/1\ncancel 節で例外が抑制されました: panic: cmp 2/9\n"
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "baaabafalse\n",
+        "err": "cancel 節で例外が抑制されました: panic: cmp 1/1\ncancel 節で例外が抑制されました: panic: cmp 2/9\n"
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "baaabafalse\n",
+        "err": "cancel 節で例外が抑制されました: panic: cmp 1/1\ncancel 節で例外が抑制されました: panic: cmp 2/9\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "baaabafalse\n",
+        "err": "cancel 節で例外が抑制されました: panic: cmp 1/1\ncancel 節で例外が抑制されました: panic: cmp 2/9\n"
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "baaabafalse\n",
+        "err": "cancel 節で例外が抑制されました: panic: cmp 1/1\ncancel 節で例外が抑制されました: panic: cmp 2/9\n"
+      }
+    }
+  },
+  {
+    "file": "cases/erecord.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "accept : ({extends R1}) => Int32\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "accept : ({extends R1}) => Int32\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/etuple.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "accept : ({}) => Int32\n! cases/etuple.kel:2:20: 型エラー: ラベル x がありません(行は閉じています)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "accept : ({}) => Int32\n! cases/etuple.kel:2:20: 型エラー: ラベル x がありません(行は閉じています)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/etuple.kel:2:20: 型エラー: ラベル x がありません(行は閉じています)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/etuple.kel:2:20: 型エラー: ラベル x がありません(行は閉じています)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/etuple.kel:2:20: 型エラー: ラベル x がありません(行は閉じています)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/etuple.kel:2:20: 型エラー: ラベル x がありません(行は閉じています)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/float.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "x : Float64\n_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "x : Float64\n_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "1125899906842624.2\ntrue\ntrue\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "1125899906842624.2\ntrue\ntrue\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "1125899906842624.2\ntrue\ntrue\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "1125899906842624.2\ntrue\ntrue\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "1125899906842624.2\ntrue\ntrue\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "1125899906842624.2\ntrue\ntrue\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/former-forward.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/former-forward.kel:1:11: 型エラー: 未束縛の変数: x(後ろで宣言しています。宣言をここより前に移してください)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/former-forward.kel:1:11: 型エラー: 未束縛の変数: x(後ろで宣言しています。宣言をここより前に移してください)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-forward.kel:1:11: 型エラー: 未束縛の変数: x(後ろで宣言しています。宣言をここより前に移してください)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-forward.kel:1:11: 型エラー: 未束縛の変数: x(後ろで宣言しています。宣言をここより前に移してください)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-forward.kel:1:11: 型エラー: 未束縛の変数: x(後ろで宣言しています。宣言をここより前に移してください)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-forward.kel:1:11: 型エラー: 未束縛の変数: x(後ろで宣言しています。宣言をここより前に移してください)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/former-row.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/former-row.kel:1:31: 型エラー: 行の種類が合いません(エフェクト行、レコードの行、ヴァリアントの行は別のカインドです): R\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/former-row.kel:1:31: 型エラー: 行の種類が合いません(エフェクト行、レコードの行、ヴァリアントの行は別のカインドです): R\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-row.kel:1:31: 型エラー: 行の種類が合いません(エフェクト行、レコードの行、ヴァリアントの行は別のカインドです): R\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-row.kel:1:31: 型エラー: 行の種類が合いません(エフェクト行、レコードの行、ヴァリアントの行は別のカインドです): R\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-row.kel:1:31: 型エラー: 行の種類が合いません(エフェクト行、レコードの行、ヴァリアントの行は別のカインドです): R\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/former-row.kel:1:31: 型エラー: 行の種類が合いません(エフェクト行、レコードの行、ヴァリアントの行は別のカインドです): R\n"
+      }
+    }
+  },
+  {
+    "file": "cases/index-limit.kel",
+    "runs": {
+      "dk-check": {
+        "code": 2,
+        "out": "",
+        "err": "cases/index-limit.kel:1:16: 構文エラー: タプルの添字が大きすぎます(処理系の上限は 10000 です)\n"
+      },
+      "kr-check": {
+        "code": 2,
+        "out": "",
+        "err": "cases/index-limit.kel:1:16: 構文エラー: タプルの添字が大きすぎます(処理系の上限は 10000 です)\n"
+      },
+      "dk": {
+        "code": 2,
+        "out": "",
+        "err": "cases/index-limit.kel:1:16: 構文エラー: タプルの添字が大きすぎます(処理系の上限は 10000 です)\n"
+      },
+      "dk-ir": {
+        "code": 2,
+        "out": "",
+        "err": "cases/index-limit.kel:1:16: 構文エラー: タプルの添字が大きすぎます(処理系の上限は 10000 です)\n"
+      },
+      "kr-ki": {
+        "code": 2,
+        "out": "",
+        "err": "cases/index-limit.kel:1:16: 構文エラー: タプルの添字が大きすぎます(処理系の上限は 10000 です)\n"
+      },
+      "kr-extra": {
+        "code": 2,
+        "out": "",
+        "err": "cases/index-limit.kel:1:16: 構文エラー: タプルの添字が大きすぎます(処理系の上限は 10000 です)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/instance-first.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "n : N\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "n : N\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "12\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "12\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "12\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "12\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "12\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "12\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/instance-late.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "n : N\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "n : N\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: Show[N] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n"
+      },
+      "dk-ir": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: Show[N] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n"
+      },
+      "kr-ki": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: Show[N] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n"
+      },
+      "kr-extra": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: Show[N] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: Show[N] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n"
+      },
+      "kr-read": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: Show[N] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/lib.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "M.x : Int32\nM.x : Int32\nhere : () => Int32 @ {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "M.x : Int32\nM.x : Int32\nhere : () => Int32 @ {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/list.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: head\n"
+      },
+      "dk-ir": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: head\n"
+      },
+      "kr-ki": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: head\n"
+      },
+      "kr-extra": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: head\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: head\n"
+      },
+      "kr-read": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: head\n"
+      }
+    }
+  },
+  {
+    "file": "cases/module.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "1\n2\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "1\n2\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "1\n2\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "1\n2\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "1\n2\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "1\n2\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/one-tail.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "f : () => {} @ {Console, Print extends R1}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "f : () => {} @ {Console, Print extends R1}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/opaque-fix.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "Meter.zero : Meter.Rep\n! cases/opaque-fix.kel:6:36: 型エラー: コンストラクタ Zero は module Meter の外からは参照できません(newtype Meter.Rep に pub を付けてください)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "Meter.zero : Meter.Rep\n! cases/opaque-fix.kel:6:36: 型エラー: コンストラクタ Zero は module Meter の外からは参照できません(newtype Meter.Rep に pub を付けてください)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/opaque-fix.kel:6:36: 型エラー: コンストラクタ Zero は module Meter の外からは参照できません(newtype Meter.Rep に pub を付けてください)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/opaque-fix.kel:6:36: 型エラー: コンストラクタ Zero は module Meter の外からは参照できません(newtype Meter.Rep に pub を付けてください)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/opaque-fix.kel:6:36: 型エラー: コンストラクタ Zero は module Meter の外からは参照できません(newtype Meter.Rep に pub を付けてください)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/opaque-fix.kel:6:36: 型エラー: コンストラクタ Zero は module Meter の外からは参照できません(newtype Meter.Rep に pub を付けてください)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/opaque.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "Meter.zero : Meter.Rep\nf : (Meter.Rep) => A\n⚠ match が非網羅的です。たとえば Zero が漏れています\nn : Meter.Rep\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "Meter.zero : Meter.Rep\nf : (Meter.Rep) => A\n⚠ match が非網羅的です。たとえば Zero が漏れています\nn : Meter.Rep\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば Zero が漏れています\n"
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば Zero が漏れています\n"
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば Zero が漏れています\n"
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば Zero が漏れています\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば Zero が漏れています\n"
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば Zero が漏れています\n"
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/open.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "head : ({_item: Boolean extends R1}) => Int32\n⚠ match が非網羅的です。たとえば (false,) が漏れています\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "head : ({_item: Boolean extends R1}) => Int32\n⚠ match が非網羅的です。たとえば (false,) が漏れています\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (false,) が漏れています\n"
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (false,) が漏れています\n"
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (false,) が漏れています\n"
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (false,) が漏れています\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (false,) が漏れています\n"
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (false,) が漏れています\n"
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/operation.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "f : () => String @ {Ask}\ng : () => String @ {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "f : () => String @ {Ask}\ng : () => String @ {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "yes\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "yes\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "yes\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "yes\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "yes\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "yes\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/overflow.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "_ : {}\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "inf\ntrue\n-0.0\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "inf\ntrue\n-0.0\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "inf\ntrue\n-0.0\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "inf\ntrue\n-0.0\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "inf\ntrue\n-0.0\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "inf\ntrue\n-0.0\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/pinned.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "file_read : (Int32) => String @ {Blocking}\nread0 : () => String @ {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "file_read : (Int32) => String @ {Blocking}\nread0 : () => String @ {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/print-type.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "fixed : (A) => A\nid : (A) => A\na : (A) => A\nb : (A) => A\n! cases/print-type.kel:6:14: 型エラー: 型が一致しません: Boolean と A\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "fixed : (A) => A\nid : (A) => A\na : (A) => A\nb : (A) => A\n! cases/print-type.kel:6:14: 型エラー: 型が一致しません: Boolean と A\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/print-type.kel:6:14: 型エラー: 型が一致しません: Boolean と A\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/print-type.kel:6:14: 型エラー: 型が一致しません: Boolean と A\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/print-type.kel:6:14: 型エラー: 型が一致しません: Boolean と A\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/print-type.kel:6:14: 型エラー: 型が一致しません: Boolean と A\n"
+      }
+    }
+  },
+  {
+    "file": "cases/rec-ab-closed.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "g : (A) => A @ {}\nf : (A, B) => B\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "g : (A) => A @ {}\nf : (A, B) => B\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/rec-ab.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "g : (A) => A\nf : (A, B) => B\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "g : (A) => A\nf : (A, B) => B\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/rec-ba-closed.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "f : (A, B) => B\ng : (A) => A @ {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "f : (A, B) => B\ng : (A) => A @ {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "-2147483648\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/rec-ba.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "f : (A, A) => A\ng : (A) => A\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "f : (A, A) => A\ng : (A) => A\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "2147483648\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "2147483648\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "2147483648\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "2147483648\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "2147483648\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "2147483648\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/record-fix.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "head : ({_item: Boolean extends R1}) => Int32\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "head : ({_item: Boolean extends R1}) => Int32\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/regions-rs.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/regions-rs.kel:2:11: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/regions-rs.kel:2:11: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-rs.kel:2:11: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-rs.kel:2:11: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-rs.kel:2:11: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-rs.kel:2:11: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/regions-sr.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/regions-sr.kel:2:22: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/regions-sr.kel:2:22: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-sr.kel:2:22: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-sr.kel:2:22: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-sr.kel:2:22: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/regions-sr.kel:2:22: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/row-argument.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "t : Tagged[{x: Int32}]\nt2 : Tagged[{x: Int32}]\nm : Message[#Data(Int32)]\nm2 : Message[#Data(Int32)]\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "t : Tagged[{x: Int32}]\nt2 : Tagged[{x: Int32}]\nm : Message[#Data(Int32)]\nm2 : Message[#Data(Int32)]\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/row-name.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "keep : ({x: R1 extends R1}) => {x: R1 extends R1}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "keep : ({x: R1 extends R1}) => {x: R1 extends R1}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/rows-repeated.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/rows-repeated.kel:1:15: 型エラー: 型パラメータ T が二重に宣言されています\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/rows-repeated.kel:1:15: 型エラー: 型パラメータ T が二重に宣言されています\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/rows-repeated.kel:1:15: 型エラー: 型パラメータ T が二重に宣言されています\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/rows-repeated.kel:1:15: 型エラー: 型パラメータ T が二重に宣言されています\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/rows-repeated.kel:1:15: 型エラー: 型パラメータ T が二重に宣言されています\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/rows-repeated.kel:1:15: 型エラー: 型パラメータ T が二重に宣言されています\n"
+      }
+    }
+  },
+  {
+    "file": "cases/shadow-method.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "show : (Int32) => String\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "show : (Int32) => String\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "local\n42\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "local\n42\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "local\n42\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "local\n42\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "local\n42\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "local\n42\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/short-panic.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "l : {z: Key, y: Key, a: Key, a: Key}\nr : {y: Key, a: Key, z: Key, a: Key}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "l : {z: Key, y: Key, a: Key, a: Key}\nr : {y: Key, a: Key, z: Key, a: Key}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: -4\n"
+      },
+      "dk-ir": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: -4\n"
+      },
+      "kr-ki": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: -4\n"
+      },
+      "kr-extra": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: -4\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: -4\n"
+      },
+      "kr-read": {
+        "code": 3,
+        "out": "",
+        "err": "実行時エラー: panic: -4\n"
+      }
+    }
+  },
+  {
+    "file": "cases/short.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "l : {z: Key, y: Key, a: Key, a: Key}\nr : {y: Key, a: Key, z: Key, a: Key}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "l : {z: Key, y: Key, a: Key, a: Key}\nr : {y: Key, a: Key, z: Key, a: Key}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "false\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "false\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "false\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "false\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "false\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "false\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/sin.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "sin : (Float64) => Float64 @ {}\nx : Float64\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "sin : (Float64) => Float64 @ {}\nx : Float64\n_ : {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "-0.750987246771676\ntrue\n",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "-0.750987246771676\ntrue\n",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "-0.7509872467716762\nfalse\n",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "-0.7509872467716762\nfalse\n",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "-0.750987246771676\ntrue\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "-0.7509872467716762\nfalse\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/skip-copy.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "skip : (() => {}) => {}\ncopy : (() => {} @ {}) => {}\n! cases/skip-copy.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "skip : (() => {}) => {}\ncopy : (() => {} @ {}) => {}\n! cases/skip-copy.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/skip-copy.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/skip-copy.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/skip-copy.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/skip-copy.kel:3:14: 型エラー: ラベル Console がありません(行は閉じています)(この位置の行は空 = 純粋です — 注釈の @ {} か、高階の引数の行が @ {} だからです(入れ子の矢印の @ 省略も @ {} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。§9)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/skip.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "skip : (() => {}) => {}\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "skip : (() => {}) => {}\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/spawn.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "parent : () => {} @ {Nursery, Async}\n⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "parent : () => {} @ {Nursery, Async}\n⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n"
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/tuple-fix.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/tuple-fix.kel:3:7: 型エラー: 行 ς1 は注釈で固定された行変数なので、空の行と一致させられません\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/tuple-fix.kel:3:7: 型エラー: 行 ς1 は注釈で固定された行変数なので、空の行と一致させられません\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/tuple-fix.kel:3:7: 型エラー: 行 ς1 は注釈で固定された行変数なので、空の行と一致させられません\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/tuple-fix.kel:3:7: 型エラー: 行 ς1 は注釈で固定された行変数なので、空の行と一致させられません\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/tuple-fix.kel:3:7: 型エラー: 行 ς1 は注釈で固定された行変数なので、空の行と一致させられません\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/tuple-fix.kel:3:7: 型エラー: 行 ς1 は注釈で固定された行変数なので、空の行と一致させられません\n"
+      }
+    }
+  },
+  {
+    "file": "cases/two-results.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "constant : (A) => A\nidentity : (A) => A\nexample : A\nother : Boolean\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "constant : (A) => A\nidentity : (A) => A\nexample : A\nother : Boolean\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/two-tails.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/two-tails.kel:3:31: 型エラー: エイリアス Left は開いた行に展開されるので、extends や別の開いた行と同じ行には置けません(行変数は 1 つまで)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/two-tails.kel:3:31: 型エラー: エイリアス Left は開いた行に展開されるので、extends や別の開いた行と同じ行には置けません(行変数は 1 つまで)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/two-tails.kel:3:31: 型エラー: エイリアス Left は開いた行に展開されるので、extends や別の開いた行と同じ行には置けません(行変数は 1 つまで)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/two-tails.kel:3:31: 型エラー: エイリアス Left は開いた行に展開されるので、extends や別の開いた行と同じ行には置けません(行変数は 1 つまで)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/two-tails.kel:3:31: 型エラー: エイリアス Left は開いた行に展開されるので、extends や別の開いた行と同じ行には置けません(行変数は 1 つまで)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/two-tails.kel:3:31: 型エラー: エイリアス Left は開いた行に展開されるので、extends や別の開いた行と同じ行には置けません(行変数は 1 つまで)\n"
+      }
+    }
+  },
+  {
+    "file": "cases/two-warnings.kel",
+    "runs": {
+      "dk-check": {
+        "code": 0,
+        "out": "h1 : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 1 が漏れています\nh2 : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 1 が漏れています\n_ : {}\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 0,
+        "out": "h1 : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 1 が漏れています\nh2 : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 1 が漏れています\n_ : {}\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 0,
+        "out": "1\n",
+        "err": "⚠ match が非網羅的です。たとえば 1 が漏れています\n⚠ match が非網羅的です。たとえば 1 が漏れています\n"
+      },
+      "dk-ir": {
+        "code": 0,
+        "out": "1\n",
+        "err": "⚠ match が非網羅的です。たとえば 1 が漏れています\n⚠ match が非網羅的です。たとえば 1 が漏れています\n"
+      },
+      "kr-ki": {
+        "code": 0,
+        "out": "1\n",
+        "err": "⚠ match が非網羅的です。たとえば 1 が漏れています\n⚠ match が非網羅的です。たとえば 1 が漏れています\n"
+      },
+      "kr-extra": {
+        "code": 0,
+        "out": "1\n",
+        "err": "⚠ match が非網羅的です。たとえば 1 が漏れています\n⚠ match が非網羅的です。たとえば 1 が漏れています\n"
+      },
+      "dk-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば 1 が漏れています\n⚠ match が非網羅的です。たとえば 1 が漏れています\n"
+      },
+      "kr-write": {
+        "code": 0,
+        "out": "",
+        "err": "⚠ match が非網羅的です。たとえば 1 が漏れています\n⚠ match が非網羅的です。たとえば 1 が漏れています\n"
+      },
+      "dk-read": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      },
+      "kr-read": {
+        "code": 0,
+        "out": "1\n",
+        "err": ""
+      }
+    }
+  },
+  {
+    "file": "cases/unselectable.kel",
+    "runs": {
+      "dk-check": {
+        "code": 1,
+        "out": "! cases/unselectable.kel:1:34: 型エラー: ラベル _item がありません(行は閉じています)(._N はタプルの要素を選びます。ラベル _0 のフィールドは選択では取り出せません。§8)\n",
+        "err": ""
+      },
+      "kr-check": {
+        "code": 1,
+        "out": "! cases/unselectable.kel:1:34: 型エラー: ラベル _item がありません(行は閉じています)(._N はタプルの要素を選びます。ラベル _0 のフィールドは選択では取り出せません。§8)\n",
+        "err": ""
+      },
+      "dk": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/unselectable.kel:1:34: 型エラー: ラベル _item がありません(行は閉じています)(._N はタプルの要素を選びます。ラベル _0 のフィールドは選択では取り出せません。§8)\n"
+      },
+      "dk-ir": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/unselectable.kel:1:34: 型エラー: ラベル _item がありません(行は閉じています)(._N はタプルの要素を選びます。ラベル _0 のフィールドは選択では取り出せません。§8)\n"
+      },
+      "kr-ki": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/unselectable.kel:1:34: 型エラー: ラベル _item がありません(行は閉じています)(._N はタプルの要素を選びます。ラベル _0 のフィールドは選択では取り出せません。§8)\n"
+      },
+      "kr-extra": {
+        "code": 1,
+        "out": "",
+        "err": "! cases/unselectable.kel:1:34: 型エラー: ラベル _item がありません(行は閉じています)(._N はタプルの要素を選びます。ラベル _0 のフィールドは選択では取り出せません。§8)\n"
+      }
+    }
+  }
+]

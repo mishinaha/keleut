@@ -1,0 +1,10 @@
+effect Stop = { stop: () => Never }
+newtype Key(Int32)
+type instance Eq[Key] {
+  let eq(Key(x), Key(y)): Boolean @ {} =
+    finally_(fn() => __panic("cmp " + show(x) + "/" + show(y)),
+             fn() => perform stop())
+    handle { case stop() => x == y }
+}
+let mark(s: String, n: Int32): Key @ Console = {echo(s); Key(n)}
+echoln(show({b=mark("b",3),a=mark("a",1),a=mark("a",2)} == {a=mark("a",1),b=mark("b",3),a=mark("a",9)}))

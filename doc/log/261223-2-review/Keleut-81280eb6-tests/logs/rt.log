@@ -1,0 +1,5 @@
+native f64 56145 passed
+rt.wasm f64 56145 passed
+fields 1001 labels 501501 label bytes 2006004
+fields 2001 labels 2003001 label bytes 8012004
+fields 6001 labels 18009001 label bytes 72036004

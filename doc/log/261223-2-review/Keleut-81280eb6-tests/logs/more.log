@@ -1,0 +1,3 @@
+LangSpec 42 equal, nonzero first source lines [617, 699, 762, 797, 1439]
+REPL baseline + 90 failed insertions per implementation, unchanged
+depth inputs 624 emitted 281 equal comparisons 1086

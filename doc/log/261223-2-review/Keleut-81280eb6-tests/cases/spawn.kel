@@ -1,0 +1,7 @@
+effect Async = { yield_: () => Unit }
+effect Nursery = { spawn: (() => Unit @ Async) => Unit }
+let parent(): Unit @ {Nursery, Async} = run h {
+  let a = MutableArray.new(1, 42)
+  perform spawn(fn() => (a, false) match { case (_, true) => () })
+  MutableArray.set(a, 0, 99)
+}

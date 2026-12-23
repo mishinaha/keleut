@@ -1,0 +1,3 @@
+from "./lib" import {M, here}
+echoln(show(M.x))
+echoln(show(here()))

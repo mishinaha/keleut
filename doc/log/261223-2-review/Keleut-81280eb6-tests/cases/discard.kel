@@ -1,0 +1,7 @@
+effect Stop = { stop: () => Int32 }
+let driver(): Int32 @ Console = {
+  with _ = finally_(fn() => echoln("outer"))
+  with _ = finally_(fn() => echoln("inner"))
+  perform stop()
+} handle { case stop() => {echoln("handler"); 7} }
+echoln(show(driver()))

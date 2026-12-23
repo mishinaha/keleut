@@ -1,0 +1,5 @@
+newtype Key(Int32)
+type instance Eq[Key] { let eq(Key(x), Key(y)): Boolean = if x < 0 then __panic(show(x)) else x == y }
+let l = {z = Key(-1), y = Key(2), a = Key(3), a = Key(-4)}
+let r = {y = Key(2), a = Key(0), z = Key(-1), a = Key(4)}
+echoln(show(l == r))

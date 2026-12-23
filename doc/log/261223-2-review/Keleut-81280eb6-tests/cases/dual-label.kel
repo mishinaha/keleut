@@ -1,0 +1,6 @@
+let n = {_0 = 1, _item = 2}
+let p = {n with _0 = 42}
+let {_0 = x} = p
+echoln(show(n._0))
+echoln(show(p._0))
+echoln(show(x))

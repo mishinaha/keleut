@@ -1,0 +1,14 @@
+newtype X(Int32)
+type instance Eq[X] { let eq(a,b) = false }
+let x = X(1)
+let y = Some(x)
+let z = Cons(x,Nil)
+let w = {p=x}
+let t = (x,x)
+let u: #Red(X)|#Blue = #Red(x)
+echoln(show(x == x))
+echoln(show(y == y))
+echoln(show(z == z))
+echoln(show(w == w))
+echoln(show(t == t))
+echoln(show(u == u))

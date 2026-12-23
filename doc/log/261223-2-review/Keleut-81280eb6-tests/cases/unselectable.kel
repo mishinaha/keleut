@@ -1,0 +1,2 @@
+let get(r: {_0: Int32}): Int32 = r._0
+echoln(show(get({_0 = 7})))

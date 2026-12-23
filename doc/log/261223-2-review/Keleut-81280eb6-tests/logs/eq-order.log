@@ -1,0 +1,4 @@
+diktor records 720 Eq calls 2016 separate + merged OK
+diktor --via-ir records 720 Eq calls 2016 separate + merged OK
+kr run --backend interp records 720 Eq calls 2016 separate + merged OK
+kr run --backend interp --gc-stress --no-yield-prune records 720 Eq calls 2016 separate + merged OK

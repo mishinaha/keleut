@@ -1,0 +1,1 @@
+let repeat[T, T](x: T): T = x

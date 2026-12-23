@@ -1,0 +1,7 @@
+module Meter {
+ newtype Rep = Zero | One
+ pub type T = Rep
+ pub let zero: T = Zero
+}
+let f(x: Meter.T) = x match { case Zero => 1 }
+let n = Meter.zero

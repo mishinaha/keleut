@@ -1,0 +1,3 @@
+let show(x: Int32): String = "local"
+echoln(show(42))
+echoln(Show.show(42))

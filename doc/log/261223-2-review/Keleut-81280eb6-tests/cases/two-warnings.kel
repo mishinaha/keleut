@@ -1,0 +1,3 @@
+let h1(n: Int32) = n match { case 0 => 1 }
+let h2(m: Int32) = m match { case 0 => 1 }
+echoln(show(h2(0)))

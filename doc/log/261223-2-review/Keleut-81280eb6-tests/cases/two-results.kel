@@ -1,0 +1,5 @@
+newtype A(Int32)
+let constant(x) = A(0)
+let identity(x) = x
+let example = constant(true)
+let other = identity(true)

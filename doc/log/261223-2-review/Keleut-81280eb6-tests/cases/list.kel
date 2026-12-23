@@ -1,0 +1,3 @@
+newtype Key(Int32)
+type instance Eq[Key] { let eq(x, y): Boolean = __panic("head") }
+echoln(show(Cons(Key(1), Nil) == Cons(Key(1), Cons(Key(2), Nil))))

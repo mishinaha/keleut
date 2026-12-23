@@ -1,0 +1,2 @@
+let trans[R](r: {extends R}): #OK | R = #OK
+let u = trans({x = 42})
