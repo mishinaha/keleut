@@ -1,0 +1,1 @@
+let any[R](r: {_item: Boolean extends R}): Int32 = r match { }

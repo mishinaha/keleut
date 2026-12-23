@@ -1,0 +1,2 @@
+let elem[R](p: ({_item: Boolean extends R}, Boolean)): Int32 =
+  p match { case ({_item = true}, true) => 1 case (_, false) => 2 }

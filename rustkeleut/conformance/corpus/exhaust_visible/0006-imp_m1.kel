@@ -1,0 +1,4 @@
+from "./lib" import { T, zero, pzero }
+let f(x: T): Int32 = x match { }
+let g(p: (T, Boolean)): Int32 = p match { case (_, true) => 1 }
+let h = (pzero, true) match { case (_, true) => 1 }

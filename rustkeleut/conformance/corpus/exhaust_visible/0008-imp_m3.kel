@@ -1,0 +1,2 @@
+from "./lib" import { PRep, pzero }
+let h = (pzero, true) match { case (_, true) => 1 }

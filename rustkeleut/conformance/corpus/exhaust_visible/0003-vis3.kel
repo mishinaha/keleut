@@ -1,0 +1,6 @@
+module Meter {
+  newtype Rep = Zero | One
+  pub type T = Rep
+  pub let zero: T = Zero
+}
+let f(x: Meter.T): Int32 = x match { case One => 1 case _ => 0 }

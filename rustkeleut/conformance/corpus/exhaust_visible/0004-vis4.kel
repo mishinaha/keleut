@@ -1,0 +1,12 @@
+module Meter {
+  newtype Rep = Zero | One
+  pub type T = Rep
+  pub let zero: T = Zero
+  pub let inside(p: (T, Boolean)): Int32 = p match { case (_, true) => 1 }
+  pub newtype Pub = PZero | POne
+}
+module Other {
+  pub let o(p: (Meter.T, Boolean)): Int32 = p match { case (_, true) => 1 }
+}
+let k(p: (Meter.Pub, Boolean)): Int32 = p match { case (_, true) => 1 }
+let l(p: (Meter.Pub, Boolean)): Int32 = p match { case (Meter.PZero, _) => 1 }

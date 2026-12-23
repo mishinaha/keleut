@@ -1,0 +1,2 @@
+let pay[R: RecordRow](p: (#A({extends R}) | #B, Boolean)): Int32 =
+  p match { case (#A({}), true) => 1 case (#B, _) => 2 }

@@ -621,6 +621,15 @@ eval/0049-leftmostrun.kel	eval.t:940
 eval/0050-strict.kel	eval.t:963	
 eval/0051-with1.kel	eval.t:983	
 eval/0052-with2.kel	eval.t:1002	
+exhaust_visible/0001-vis1.kel	exhaust_visible.t:11	
+exhaust_visible/0002-vis2.kel	exhaust_visible.t:35	
+exhaust_visible/0003-vis3.kel	exhaust_visible.t:56	
+exhaust_visible/0004-vis4.kel	exhaust_visible.t:72	
+exhaust_visible/0005-vis5.kel	exhaust_visible.t:99	
+exhaust_visible/0006-imp_m1.kel	exhaust_visible.t:141	
+exhaust_visible/0007-imp_m2.kel	exhaust_visible.t:158	
+exhaust_visible/0008-imp_m3.kel	exhaust_visible.t:172	
+exhaust_visible/0009-imp_m4.kel	exhaust_visible.t:185	
 extern_c/0001-cok.kel	extern_c.t:13	
 extern_c/0002-cunk.kel	extern_c.t:33	
 extern_c/0003-mffi.kel	extern_c.t:58	
@@ -1479,6 +1488,15 @@ numeric/0044-dupdistinct.kel	numeric.t:804
 numeric/0045-cxopen.kel	numeric.t:843	
 numeric/0046-cxopenrec.kel	numeric.t:857	
 numeric/0047-cxnever.kel	numeric.t:871	
+numeric/0048-cxor1.kel	numeric.t:886	
+numeric/0049-cxor2.kel	numeric.t:899	
+numeric/0050-cxor3.kel	numeric.t:908	
+numeric/0051-cxor4.kel	numeric.t:917	
+numeric/0052-cxor5.kel	numeric.t:927	
+numeric/0053-cxor6.kel	numeric.t:937	
+numeric/0054-cxor7.kel	numeric.t:949	
+numeric/0055-cxor8.kel	numeric.t:961	
+numeric/0056-cxor9.kel	numeric.t:990	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude

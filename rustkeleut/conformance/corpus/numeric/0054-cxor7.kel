@@ -1,0 +1,2 @@
+let free(r) = r match { case {_item = true} => 1 }
+let later(x) = { let n = x match { case {_item = true} => 1 }; let (a,) = x; n }

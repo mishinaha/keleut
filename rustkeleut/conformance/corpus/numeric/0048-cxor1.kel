@@ -1,0 +1,3 @@
+let one[R](r: {_item: Boolean extends R}): Int32 = r match { case {_item = true} => 1 }
+let two[R](r: {_item: Boolean, _item: Boolean extends R}): Int32 =
+  r match { case {_item = false} => 1 case {_item = true, _item = false} => 2 }

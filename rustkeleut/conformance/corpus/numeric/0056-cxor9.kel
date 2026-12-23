@@ -1,0 +1,8 @@
+let c1(r: (Boolean,)): Int32 = r match { case (true,) => 1 }
+let c2(r: {}): Int32 = r match { }
+newtype N[R: RecordRow] = MkN({_item: Boolean extends R})
+let c3(n: N[{}]): Int32 = n match { case MkN({_item = true}) => 1 }
+let c4(n: N[{y: Int32}]): Int32 = n match { case MkN({_item = true}) => 1 }
+let c5[R](r: {_item: Boolean, x: Boolean extends R}): Int32 = r match { case {_item = true} => 1 }
+let c6[R](r: {x: Boolean extends R}): Int32 = r match { case {x = true} => 1 }
+let c7[R: RecordRow](v: #A({extends R}) | #B): Int32 = v match { case #B => 1 }

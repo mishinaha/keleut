@@ -1,0 +1,13 @@
+let one[R](r: {_item: Boolean extends R}): Int32 = r match { case {_item = true} => 1 case {_item = false} => 0 }
+let two[R](r: {_item: Boolean, _item: Boolean extends R}): Int32 =
+  r match { case {_item = false} => 1 case {_item = true, _item = false} => 2 case {_item = true, _item = true} => 0 }
+let none[R](r: {extends R}): Int32 = r match { case {} => 0 }
+let any[R](r: {_item: Boolean extends R}): Int32 = r match { case {_item = _} => 0 }
+let elem[R](p: ({_item: Boolean extends R}, Boolean)): Int32 =
+  p match { case ({_item = true}, true) => 1 case (_, false) => 2 case ({_item = false}, true) => 0 }
+let pay[R: RecordRow](p: (#A({extends R}) | #B, Boolean)): Int32 =
+  p match { case (#A({}), true) => 1 case (#B, _) => 2 case (#A({}), false) => 0 }
+newtype N[R: RecordRow] = MkN({_item: Boolean extends R})
+let arg[R: RecordRow](n: N[R]): Int32 = n match { case MkN({_item = true}) => 1 case MkN({_item = false}) => 0 }
+let free(r) = r match { case {_item = true} => 1 case {_item = false} => 0 }
+let later(x) = { let n = x match { case {_item = true} => 1 case {_item = false} => 0 }; let (a,) = x; n }

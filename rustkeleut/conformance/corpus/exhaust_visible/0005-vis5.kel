@@ -1,0 +1,11 @@
+module A {
+  pub newtype T = MkA | NoA
+}
+module B {
+  newtype T = MkB | NoB
+  pub type U = T
+  pub let inB(p: (T, A.T)): Int32 = p match { case (_, A.MkA) => 1 }
+}
+let f(p: (A.T, B.U)): Int32 = p match { case (A.MkA, _) => 1 }
+let g(p: (B.U, A.T)): Int32 = p match { case (_, MkA) => 1 }
+let h(x: B.U): Int32 = { let n: Int32 = x match { }; n }

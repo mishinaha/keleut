@@ -1,0 +1,1 @@
+let none[R](r: {extends R}): Int32 = r match { }

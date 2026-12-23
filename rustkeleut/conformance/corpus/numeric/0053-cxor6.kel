@@ -1,0 +1,2 @@
+newtype N[R: RecordRow] = MkN({_item: Boolean extends R})
+let arg[R: RecordRow](n: N[R]): Int32 = n match { case MkN({_item = true}) => 1 }
