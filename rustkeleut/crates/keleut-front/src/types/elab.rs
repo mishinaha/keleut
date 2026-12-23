@@ -307,7 +307,12 @@ impl Tc {
         }
     }
 
-    /// 型が `Int32` か `Int64` に決まった式とパターンの数値リテラルが、その型の範囲に収まることを調べる(Diktor の `check_number_ranges` に対応する)。
+    /// 型が `Int32`、`Int64`、`Float64` に決まった式とパターンの数値リテラルが、その型の範囲に収まることを調べる(Diktor の `check_number_ranges` に対応する)。
+    ///
+    /// 整数リテラルは、その型の数値として読み取れないときに範囲外とする。
+    /// `Float64` のリテラルの読み取りは、絶対値が大きすぎても失敗せず、無限大を返すので、読み取った値が無限大のときに範囲外とする。
+    /// 読み取りは最も近い値への丸めなので、範囲外になるのは、絶対値が 2^1024 − 2^970 以上のリテラルである。
+    /// 絶対値が小さすぎるリテラルは、同じ丸めで非正規化数か 0 になり、範囲外にはしない。
     ///
     /// 式のリテラルとパターンのリテラルは 1 つの一覧に入っていて、推論した順で最初のものを報告する。
     /// 診断の文言は、式とパターンで分ける。
@@ -317,12 +322,19 @@ impl Tc {
             let t = self.repr(t);
             let i32o = self.intern("Int32");
             let i64o = self.intern("Int64");
+            let f64o = self.intern("Float64");
             let fits = match self.node_ref(t) {
                 TyNode::Con(c, args) if args.is_empty() && *c == i32o => {
                     Some(("Int32", super::exhaust::ocaml_int32_opt(&n.text).is_some()))
                 }
                 TyNode::Con(c, args) if args.is_empty() && *c == i64o => {
                     Some(("Int64", super::exhaust::ocaml_int64_opt(&n.text).is_some()))
+                }
+                TyNode::Con(c, args) if args.is_empty() && *c == f64o => {
+                    // 読み取りは失敗しない。無限大になったときだけ範囲外とする。
+                    let infinite = super::emit::ocaml_float_of_string(&n.text)
+                        .is_some_and(|v| v.is_infinite());
+                    Some(("Float64", !infinite))
                 }
                 _ => None,
             };
