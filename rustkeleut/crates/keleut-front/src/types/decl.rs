@@ -231,7 +231,17 @@ impl Tc {
         let mut ops = Vec::new();
         for (op, te) in &e.ops {
             match te.kind {
-                TypeExpKind::Arrow(..) => {
+                TypeExpKind::Arrow(_, _, ref eff) => {
+                    // 先頭の矢印に書いた `@` を、型の式を読む前に拒否する。
+                    // 診断は `@` の右に書いた行を指す。
+                    if let Some(row) = eff {
+                        return Err(Fail::TypeAt(
+                            row.meta.span,
+                            format!(
+                                "操作 {op} の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)"
+                            ),
+                        ));
+                    }
                     let ty = self.elab_type(env, 1, te)?;
                     self.generalize(0, ty)?;
                     let o = self.intern(op);
@@ -254,7 +264,7 @@ impl Tc {
             }
         }
         // 処理系が実装を持つ操作(Console の write、Print の print)は、プレリュードが宣言する型を `(String) => {}` と照合する。
-        // エイリアスを展開した後の型で比べ、操作の行は比べない。診断は、その操作の型を指す。
+        // エイリアスを展開した後の型で比べる。診断は、その操作の型を指す。
         if self.d.in_prelude
             && let Some((_, op)) = super::elab::PRELUDE_STRING_OPS
                 .iter()
