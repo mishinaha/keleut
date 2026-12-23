@@ -191,7 +191,7 @@ LLVM バックエンドの最適化と定数畳み込みが IEEE 754 の丸め�
 KIR は Float64 のリテラルをビット列で持つので、読み手にとって、無限大のリテラルはほかの値のリテラルと同じである。
 inf.kirt は、そのリテラルを受理していた版の Diktor が書き出した KIR のテキストで、式とパターンの両方に 0x7ff0000000000000 と 0xfff0000000000000 のリテラルを持つ。
 inf.kir は、それを keleut kir asm でバイナリに変換したものである。
-元のソースは、次の 8 行である:
+元のソースは、次の 8 行である。書き出したときのファイル名は float_inf.kel で、標本はその名前を記録している:
 
   $ cat > inf.kel <<'EOF'
   > echoln(show(1e999))
@@ -218,3 +218,28 @@ inf.kir は、それを keleut kir asm でバイナリに変換したもので�
   -inf
   other
   true
+
+仮数の桁が長く、指数の絶対値が大きい表記も、値のとおりに読む。
+1 の後ろに 0 を 699,700 個続けて指数を -700000 にした表記と、0. の後ろに 0 を 699,699 個と 1 を続けて指数を 700000 にした表記は、1e-300 と 1e300 である。
+後者の指数を 700309 にした表記は 1e609 で、範囲を超える。
+指数の数字が 64 ビットの整数に収まらない表記は、範囲を超えるか、0 になる:
+
+  $ python3 -c 'print("echoln(show(1" + "0" * 699700 + "e-700000))")' > big1.kel
+  $ keleut run big1.kel
+  1e-300
+  $ python3 -c 'print("echoln(show(0." + "0" * 699699 + "1e700000))")' > big2.kel
+  $ keleut run big2.kel
+  1e300
+  $ python3 -c 'print("let f(x: Float64): Int32 = x match { case 1" + "0" * 699700 + "e-700000 => 1 case _ => 0 }"); print("echoln(show(f(1e-300)))")' > big3.kel
+  $ keleut run big3.kel
+  1
+  $ python3 -c 'print("echoln(show(0." + "0" * 699699 + "1e700309))")' > big4.kel
+  $ keleut run big4.kel 2>&1 | grep -c '^! big4.kel:1:13: 型エラー: 数値リテラル 0\.0*1e700309 は Float64 の範囲を超えます$'
+  1
+  $ python3 -c 'print("echoln(show(123.25e18446744073709551616))")' > big5.kel
+  $ keleut run big5.kel
+  ! big5.kel:1:13: 型エラー: 数値リテラル 123.25e18446744073709551616 は Float64 の範囲を超えます
+  [1]
+  $ python3 -c 'print("echoln(show(123.25e-18446744073709551616))")' > big6.kel
+  $ keleut run big6.kel
+  0.0
