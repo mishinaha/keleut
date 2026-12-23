@@ -1,0 +1,5 @@
+let inf = 1.0 / 0.0
+let f(x: Float64): String = x match { case y if y == inf => "+inf" case y if y == 0.0 - inf => "-inf" case _ => "other" }
+echoln(f(inf))
+echoln(f(0.0 - inf))
+echoln(f(1.7976931348623157e308))

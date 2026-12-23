@@ -1,0 +1,1 @@
+let f(1e999: Float64): Int32 = 1

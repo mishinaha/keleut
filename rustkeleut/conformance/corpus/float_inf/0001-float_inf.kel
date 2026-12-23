@@ -1,0 +1,8 @@
+echoln(show(1e999))
+echoln(show(-1e999))
+let inf = 1.0 / 0.0
+let f(x: Float64): String = x match { case 1e999 => "+inf" case -1e999 => "-inf" case _ => "other" }
+echoln(f(inf))
+echoln(f(0.0 - inf))
+echoln(f(1.7976931348623157e308))
+echoln(show(1e999 == inf))

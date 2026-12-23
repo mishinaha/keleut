@@ -1,0 +1,2 @@
+type class Big[A] { val big: (A) => Float64 }
+type instance Big[Boolean] { let big(b) = 1e999 }

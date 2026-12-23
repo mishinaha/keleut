@@ -681,6 +681,7 @@ finally/0017-fin16b.kel	finally.t:210
 finally/0018-fin17.kel	finally.t:219	
 finally/0019-fin18.kel	finally.t:230	
 finally/0020-finrow.kel	finally.t:262	
+float_inf/0001-float_inf.kel	float_inf.t:11	
 handle_clause_loc/0001-arity2.kel	handle_clause_loc.t:14	
 handle_clause_loc/0002-arity0.kel	handle_clause_loc.t:29	
 handle_clause_loc/0003-aritysecond.kel	handle_clause_loc.t:42	
@@ -1508,6 +1509,42 @@ numeric/0054-cxor7.kel	numeric.t:949
 numeric/0055-cxor8.kel	numeric.t:961	
 numeric/0056-cxor9.kel	numeric.t:990	
 numeric/0057-fround.kel	numeric.t:1021	
+numeric/0058-frange1.kel	numeric.t:1039	
+numeric/0059-frange2.kel	numeric.t:1049	
+numeric/0060-frange3.kel	numeric.t:1055	
+numeric/0061-frange4.kel	numeric.t:1061	
+numeric/0062-frange5.kel	numeric.t:1067	
+numeric/0063-frange6.kel	numeric.t:1073	
+numeric/0064-frange7.kel	numeric.t:1083	
+numeric/0065-frange8.kel	numeric.t:1089	
+numeric/0066-frange9.kel	numeric.t:1095	
+numeric/0067-frange10.kel	numeric.t:1101	
+numeric/0068-fedge1.kel	numeric.t:1112	
+numeric/0069-fedge2.kel	numeric.t:1135	
+numeric/0070-fedge3.kel	numeric.t:1141	
+numeric/0071-fedge4.kel	numeric.t:1147	
+numeric/0072-fedge5.kel	numeric.t:1153	
+numeric/0073-fedge6.kel	numeric.t:1159	
+numeric/0074-fedge7.kel	numeric.t:1165	
+numeric/0075-fedge8.kel	numeric.t:1171	
+numeric/0076-fedge9.kel	numeric.t:1177	
+numeric/0077-fexp1.kel	numeric.t:1186	
+numeric/0078-fzero.kel	numeric.t:1201	
+numeric/0079-fpat1.kel	numeric.t:1223	
+numeric/0080-fpat2.kel	numeric.t:1229	
+numeric/0081-fpat3.kel	numeric.t:1235	
+numeric/0082-fpat4.kel	numeric.t:1241	
+numeric/0083-fpat5.kel	numeric.t:1247	
+numeric/0084-fpat6.kel	numeric.t:1253	
+numeric/0085-fpat7.kel	numeric.t:1263	
+numeric/0086-fpat8.kel	numeric.t:1270	
+numeric/0087-fpat9.kel	numeric.t:1279	
+numeric/0088-flazy1.kel	numeric.t:1293	
+numeric/0089-flazy2.kel	numeric.t:1300	
+numeric/0090-flazy3.kel	numeric.t:1306	
+numeric/0091-flazy4.kel	numeric.t:1313	
+numeric/0092-flazy5.kel	numeric.t:1320	
+numeric/0093-fhex.kel	numeric.t:1331	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude

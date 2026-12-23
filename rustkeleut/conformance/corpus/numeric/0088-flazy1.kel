@@ -1,0 +1,2 @@
+let f() = 1e999
+echoln("x")

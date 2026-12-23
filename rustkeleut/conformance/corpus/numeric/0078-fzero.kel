@@ -1,0 +1,8 @@
+echoln(show(1e-400))
+echoln(show(-1e-999))
+echoln(show(2.4703282292062327e-324))
+echoln(show(2.4703282292062328e-324))
+echoln(show(1e-320))
+echoln(show(0.0 match { case 1e-400 => 1 case _ => 2 }))
+echoln(show(1.0 / 0.0))
+echoln(show(1e308 * 10.0))
