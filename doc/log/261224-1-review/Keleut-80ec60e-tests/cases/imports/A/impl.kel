@@ -1,0 +1,2 @@
+from "./dep" import answer
+pub let result: String = answer

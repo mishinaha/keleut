@@ -1,0 +1,4 @@
+from "./left" import left
+from "./right" import right
+let f(x) = left(x) + right(x)
+echoln(f(10))

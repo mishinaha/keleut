@@ -1,0 +1,8 @@
+let visit(n: Int32): Int32 @ {} = run h {
+  let r = Ref.new(n)
+  let tick() = Ref.set(r, Ref.get(r) + 1)
+  tick()
+  tick()
+  Ref.get(r)
+}
+echoln(show(visit(40)))

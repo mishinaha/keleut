@@ -1,0 +1,5 @@
+let use[E](f: () => Unit @ E): Unit @ E = f()
+let skip[E](f: () => Unit @ E): Unit = ()
+let act(): Unit @ Console = echoln("ran")
+skip(act)
+use(act)

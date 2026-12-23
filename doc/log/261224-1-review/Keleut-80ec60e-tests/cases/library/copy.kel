@@ -1,0 +1,4 @@
+let skip[E](f: () => Unit @ E): Unit = ()
+let copy: (() => {}) => {} = skip
+let act(): Unit @ Console = echoln("ran")
+copy(act)

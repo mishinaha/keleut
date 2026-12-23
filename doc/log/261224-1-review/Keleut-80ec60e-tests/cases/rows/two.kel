@@ -1,0 +1,4 @@
+newtype Empty = Left(Never) | Right(Never)
+effect E = { op: (Empty) => Unit }
+let f(x: Empty): Unit = x match { case Left(_) => () }
+let h(): Unit = () handle { case E.op(Left(_)) => () }

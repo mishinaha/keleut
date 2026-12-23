@@ -1,0 +1,2 @@
+from "impl" import result
+echoln(result)

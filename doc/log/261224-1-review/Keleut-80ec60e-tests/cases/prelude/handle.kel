@@ -1,0 +1,1 @@
+let r = perform Console.other() handle { case Console.other() => 42 case Console.write(_) => 0 }

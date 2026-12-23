@@ -1,0 +1,1 @@
+let head[R](r: {_item: Boolean extends R}): Int32 = r match { case {_item = true} => 1 }

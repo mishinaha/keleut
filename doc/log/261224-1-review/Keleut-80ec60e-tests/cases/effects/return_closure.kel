@@ -1,0 +1,6 @@
+let n = run h {
+  let r = Ref.new(40)
+  let read = run j { fn() => Ref.get(r) }
+  read()
+}
+echoln(show(n))

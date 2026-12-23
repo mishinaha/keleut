@@ -1,0 +1,4 @@
+newtype A = Mark
+let id[T](x: T): T = x
+let fixed[T](x: T): A = Mark
+let only(x: A): A = x

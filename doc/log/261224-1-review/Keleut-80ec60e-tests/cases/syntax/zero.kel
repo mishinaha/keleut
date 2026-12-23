@@ -1,0 +1,2 @@
+let n: Int32 = {extends 42}
+echoln(show(n))

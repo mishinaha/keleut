@@ -1,0 +1,25 @@
+classes/both.kel 35130 29355
+classes/phi0.kel 35288 29355
+classes/phi1.kel 35655 29355
+effects/cleanup.kel 33494 29355
+effects/keep.kel 33457 29355
+effects/no_inner.kel 33587 29355
+effects/region.kel 33105 29355
+effects/reparent.kel 39591 29355
+effects/resume_twice.kel 38294 29355
+effects/return_closure.kel 32864 29355
+init/after.kel 35245 29355
+init/before.kel 35245 29355
+library/list.kel 33346 29355
+library/open.kel 32979 29355
+library/open_record.kel 32475 29355
+library/show.kel 32614 29355
+library/skip.kel 34466 29355
+rows/first.kel 33093 29355
+rows/plain.kel 32668 29355
+syntax/ctor.kel 32714 29355
+syntax/diag.kel 33018 29355
+syntax/leading.kel 32781 29355
+syntax/leading_arg.kel 32802 29355
+syntax/zero.kel 32656 29355
+validated 24

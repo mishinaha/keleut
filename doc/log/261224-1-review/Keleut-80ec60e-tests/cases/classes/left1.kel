@@ -1,0 +1,3 @@
+pub type class Describe[A] { val desc: (A) => String }
+type instance Describe[Int32] { let desc(n) = "L" }
+pub let left[A: Describe](x: A): String = desc(x)

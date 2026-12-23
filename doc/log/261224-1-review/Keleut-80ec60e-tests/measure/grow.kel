@@ -1,0 +1,3 @@
+let rec grow[R: RecordRow](r: {x: Int32 extends R}, n: Int32): Int32 @ {} =
+  if n == 0 then r.x else grow({x = n extends r}, n - 1)
+echoln(show(grow({x=0}, 500)))

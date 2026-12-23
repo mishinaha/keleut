@@ -1,0 +1,7 @@
+effect Tick = { tick: () => Int32 }
+let n = perform tick() handle {
+  case tick() => {
+    let x = resume(1)
+    resume({echoln("arg"); x + 1})
+  }
+}

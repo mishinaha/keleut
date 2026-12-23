@@ -1,0 +1,2 @@
+kir-roundtrip: 2238 件のうち、通った 993 件、失敗 0 件、対象外 1245 件(1 が 1137 件、2 が 104 件、4 が 2 件、64 が 2 件)
+kir-roundtrip: フィクスチャ 19 個(rustkeleut/conformance/kir-fixtures)のうち、通った 19 個、失敗 0 個

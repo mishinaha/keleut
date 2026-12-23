@@ -1,0 +1,2 @@
+let n = {x = 1 extends 42}
+echoln(show(n))

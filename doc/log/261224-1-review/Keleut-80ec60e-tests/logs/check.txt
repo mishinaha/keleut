@@ -1,0 +1,18 @@
+固定例 42 実行回数 252
+生成例 192 型検査回数 384
+handle-bare {(0, False): 12}
+handle-boolean {(1, False): 12}
+handle-nominal {(0, False): 6, (1, False): 6}
+handle-occupied {(1, False): 12}
+handle-record {(0, False): 6, (1, False): 6}
+handle-tuple {(0, False): 6, (1, False): 6}
+handle-variant {(0, False): 6, (1, False): 6}
+handle-wild {(1, False): 12}
+match-bare {(0, False): 12}
+match-boolean {(0, True): 12}
+match-nominal {(0, False): 12}
+match-occupied {(0, True): 12}
+match-record {(0, False): 12}
+match-tuple {(0, False): 12}
+match-variant {(0, False): 12}
+match-wild {(0, False): 12}

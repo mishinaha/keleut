@@ -1,0 +1,962 @@
+{
+  "handle-bare-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-bare-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-boolean-bpz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-bpz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-bzp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-bzp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-pbz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-pbz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-pzb-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-pzb-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-zbp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-zbp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-zpb-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-boolean-zpb-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-nominal-bpz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-nominal-bpz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-nominal-bzp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-nominal-bzp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-nominal-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-nominal-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-nominal-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-nominal-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-nominal-zbp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-nominal-zbp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-nominal-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-nominal-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-occupied-bpz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-bpz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-bzp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-bzp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-pbz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-pbz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-pzb-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-pzb-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-zbp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-zbp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-zpb-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-occupied-zpb-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-record-bpz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-record-bpz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-record-bzp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-record-bzp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-record-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-record-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-record-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-record-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-record-zbp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-record-zbp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-record-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-record-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-tuple-bpz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-tuple-bpz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-tuple-bzp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-tuple-bzp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-tuple-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-tuple-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-tuple-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-tuple-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-tuple-zbp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-tuple-zbp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-tuple-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-tuple-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-variant-bpz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-variant-bpz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-variant-bzp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-variant-bzp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-variant-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-variant-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-variant-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-variant-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-variant-zbp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-variant-zbp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-variant-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-variant-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : () => {}\n"
+  },
+  "handle-wild-bpz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-bpz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-bzp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-bzp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-pbz-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-pbz-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-pzb-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-pzb-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-zbp-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-zbp-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-zpb-bp": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "handle-wild-zpb-pb": {
+    "exit": 1,
+    "stderr": "",
+    "stdout": "! m.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+  },
+  "match-bare-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Never, z: Int32}) => {}\n"
+  },
+  "match-bare-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Never, z: Int32}) => {}\n"
+  },
+  "match-bare-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Never}) => {}\n"
+  },
+  "match-bare-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Never}) => {}\n"
+  },
+  "match-bare-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Never, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-bare-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Never, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-bare-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Never, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-bare-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Never, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-bare-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Never}) => {}\n"
+  },
+  "match-bare-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Never}) => {}\n"
+  },
+  "match-bare-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Never, b: Boolean}) => {}\n"
+  },
+  "match-bare-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Never, b: Boolean}) => {}\n"
+  },
+  "match-boolean-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Boolean, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {b = false, p = true, z = _} が漏れています\n"
+  },
+  "match-boolean-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Boolean, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {b = false, p = true, z = _} が漏れています\n"
+  },
+  "match-boolean-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {b = false, z = _, p = true} が漏れています\n"
+  },
+  "match-boolean-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {b = false, z = _, p = true} が漏れています\n"
+  },
+  "match-boolean-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Boolean, b: Boolean, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {p = true, b = false, z = _} が漏れています\n"
+  },
+  "match-boolean-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Boolean, b: Boolean, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {p = true, b = false, z = _} が漏れています\n"
+  },
+  "match-boolean-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Boolean, z: Int32, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {p = true, z = _, b = false} が漏れています\n"
+  },
+  "match-boolean-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Boolean, z: Int32, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {p = true, z = _, b = false} が漏れています\n"
+  },
+  "match-boolean-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {z = _, b = false, p = true} が漏れています\n"
+  },
+  "match-boolean-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {z = _, b = false, p = true} が漏れています\n"
+  },
+  "match-boolean-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Boolean, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {z = _, p = true, b = false} が漏れています\n"
+  },
+  "match-boolean-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Boolean, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {z = _, p = true, b = false} が漏れています\n"
+  },
+  "match-nominal-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Void, z: Int32}) => {}\n"
+  },
+  "match-nominal-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Void, z: Int32}) => {}\n"
+  },
+  "match-nominal-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Void}) => {}\n"
+  },
+  "match-nominal-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Void}) => {}\n"
+  },
+  "match-nominal-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-nominal-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-nominal-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-nominal-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-nominal-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Void}) => {}\n"
+  },
+  "match-nominal-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Void}) => {}\n"
+  },
+  "match-nominal-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Void, b: Boolean}) => {}\n"
+  },
+  "match-nominal-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Void, b: Boolean}) => {}\n"
+  },
+  "match-occupied-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Box, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {b = false, p = MkBox(_), z = _} が漏れています\n"
+  },
+  "match-occupied-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Box, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {b = false, p = MkBox(_), z = _} が漏れています\n"
+  },
+  "match-occupied-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Box}) => {}\n⚠ match が非網羅的です。たとえば {b = false, z = _, p = MkBox(_)} が漏れています\n"
+  },
+  "match-occupied-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Box}) => {}\n⚠ match が非網羅的です。たとえば {b = false, z = _, p = MkBox(_)} が漏れています\n"
+  },
+  "match-occupied-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Box, b: Boolean, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {p = MkBox(_), b = false, z = _} が漏れています\n"
+  },
+  "match-occupied-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Box, b: Boolean, z: Int32}) => {}\n⚠ match が非網羅的です。たとえば {p = MkBox(_), b = false, z = _} が漏れています\n"
+  },
+  "match-occupied-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Box, z: Int32, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {p = MkBox(_), z = _, b = false} が漏れています\n"
+  },
+  "match-occupied-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Box, z: Int32, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {p = MkBox(_), z = _, b = false} が漏れています\n"
+  },
+  "match-occupied-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Box}) => {}\n⚠ match が非網羅的です。たとえば {z = _, b = false, p = MkBox(_)} が漏れています\n"
+  },
+  "match-occupied-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Box}) => {}\n⚠ match が非網羅的です。たとえば {z = _, b = false, p = MkBox(_)} が漏れています\n"
+  },
+  "match-occupied-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Box, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {z = _, p = MkBox(_), b = false} が漏れています\n"
+  },
+  "match-occupied-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Box, b: Boolean}) => {}\n⚠ match が非網羅的です。たとえば {z = _, p = MkBox(_), b = false} が漏れています\n"
+  },
+  "match-record-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: {v: Never}, z: Int32}) => {}\n"
+  },
+  "match-record-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: {v: Never}, z: Int32}) => {}\n"
+  },
+  "match-record-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: {v: Never}}) => {}\n"
+  },
+  "match-record-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: {v: Never}}) => {}\n"
+  },
+  "match-record-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: {v: Never}, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-record-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: {v: Never}, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-record-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: {v: Never}, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-record-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: {v: Never}, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-record-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: {v: Never}}) => {}\n"
+  },
+  "match-record-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: {v: Never}}) => {}\n"
+  },
+  "match-record-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: {v: Never}, b: Boolean}) => {}\n"
+  },
+  "match-record-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: {v: Never}, b: Boolean}) => {}\n"
+  },
+  "match-tuple-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: (Never,), z: Int32}) => {}\n"
+  },
+  "match-tuple-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: (Never,), z: Int32}) => {}\n"
+  },
+  "match-tuple-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: (Never,)}) => {}\n"
+  },
+  "match-tuple-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: (Never,)}) => {}\n"
+  },
+  "match-tuple-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: (Never,), b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-tuple-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: (Never,), b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-tuple-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: (Never,), z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-tuple-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: (Never,), z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-tuple-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: (Never,)}) => {}\n"
+  },
+  "match-tuple-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: (Never,)}) => {}\n"
+  },
+  "match-tuple-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: (Never,), b: Boolean}) => {}\n"
+  },
+  "match-tuple-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: (Never,), b: Boolean}) => {}\n"
+  },
+  "match-variant-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: #V(Never), z: Int32}) => {}\n"
+  },
+  "match-variant-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: #V(Never), z: Int32}) => {}\n"
+  },
+  "match-variant-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: #V(Never)}) => {}\n"
+  },
+  "match-variant-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: #V(Never)}) => {}\n"
+  },
+  "match-variant-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: #V(Never), b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-variant-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: #V(Never), b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-variant-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: #V(Never), z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-variant-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: #V(Never), z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-variant-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: #V(Never)}) => {}\n"
+  },
+  "match-variant-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: #V(Never)}) => {}\n"
+  },
+  "match-variant-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: #V(Never), b: Boolean}) => {}\n"
+  },
+  "match-variant-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: #V(Never), b: Boolean}) => {}\n"
+  },
+  "match-wild-bpz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Void, z: Int32}) => {}\n"
+  },
+  "match-wild-bpz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, p: Void, z: Int32}) => {}\n"
+  },
+  "match-wild-bzp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Void}) => {}\n"
+  },
+  "match-wild-bzp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({b: Boolean, z: Int32, p: Void}) => {}\n"
+  },
+  "match-wild-pbz-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-wild-pbz-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, b: Boolean, z: Int32}) => {}\n"
+  },
+  "match-wild-pzb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-wild-pzb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({p: Void, z: Int32, b: Boolean}) => {}\n"
+  },
+  "match-wild-zbp-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Void}) => {}\n"
+  },
+  "match-wild-zbp-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, b: Boolean, p: Void}) => {}\n"
+  },
+  "match-wild-zpb-bp": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Void, b: Boolean}) => {}\n"
+  },
+  "match-wild-zpb-pb": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "h : ({z: Int32, p: Void, b: Boolean}) => {}\n"
+  }
+}

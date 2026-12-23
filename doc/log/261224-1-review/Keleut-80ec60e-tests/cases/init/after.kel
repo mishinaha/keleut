@@ -1,0 +1,5 @@
+type class Name[A] { val name: (A) => String }
+let f: (Int32) => String @ {} = name
+echoln("start")
+type instance Name[Int32] { let name(n) = "ok" }
+echoln(f(42))

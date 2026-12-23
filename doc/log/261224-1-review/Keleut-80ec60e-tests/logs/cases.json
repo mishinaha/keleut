@@ -1,0 +1,1346 @@
+{
+  "classes/both.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : [A: Describe + Describe] (A) => String\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "LR\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "LR\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "LR\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : [A: Describe + Describe] (A) => String\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "LR\n"
+    }
+  },
+  "classes/phi0.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    }
+  },
+  "classes/phi1.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "L\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "L\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "L\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "L\n"
+    }
+  },
+  "classes/phi2.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n! classes/phi2.kel:6:8: 型エラー: Int32 は Describe のインスタンスではありません\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! classes/phi2.kel:6:8: 型エラー: Int32 は Describe のインスタンスではありません\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! classes/phi2.kel:6:8: 型エラー: Int32 は Describe のインスタンスではありません\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! classes/phi2.kel:6:8: 型エラー: Int32 は Describe のインスタンスではありません\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n! classes/phi2.kel:6:8: 型エラー: Int32 は Describe のインスタンスではありません\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! classes/phi2.kel:6:8: 型エラー: Int32 は Describe のインスタンスではありません\n",
+      "stdout": ""
+    }
+  },
+  "classes/phi4.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n! classes/phi4.kel:6:42: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! classes/phi4.kel:6:42: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! classes/phi4.kel:6:42: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! classes/phi4.kel:6:42: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n! classes/phi4.kel:6:42: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! classes/phi4.kel:6:42: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    }
+  },
+  "classes/phi5.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n! classes/phi5.kel:6:56: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! classes/phi5.kel:6:56: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! classes/phi5.kel:6:56: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! classes/phi5.kel:6:56: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : [A: Describe] (A) => String\ng : [A: Describe] (A) => String\nboth : [A: Describe + Describe] (A) => String\n! classes/phi5.kel:6:56: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! classes/phi5.kel:6:56: 型エラー: 型パラメータ ς1 は Describe のインスタンスではありません。[A: Describe] のように制約を書いてください\n",
+      "stdout": ""
+    }
+  },
+  "effects/cleanup.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clean\nclause\n7\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clean\nclause\n7\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clean\nclause\n7\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clean\nclause\n7\n"
+    }
+  },
+  "effects/escape.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! effects/escape.kel:1:20: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! effects/escape.kel:1:20: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! effects/escape.kel:1:20: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! effects/escape.kel:1:20: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! effects/escape.kel:1:20: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! effects/escape.kel:1:20: 型エラー: スコープ付きの型 ς1 がスコープの外に漏れています\n",
+      "stdout": ""
+    }
+  },
+  "effects/inner.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! effects/inner.kel:3:19: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! effects/inner.kel:3:19: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! effects/inner.kel:3:19: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! effects/inner.kel:3:19: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! effects/inner.kel:3:19: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! effects/inner.kel:3:19: 型エラー: ほかのリージョンの Ref を使おうとしています(スコープ付きの型が一致しません: ς1 と ς2)\n",
+      "stdout": ""
+    }
+  },
+  "effects/keep.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clause\nclean\n7\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clause\nclean\n7\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clause\nclean\n7\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "clause\nclean\n7\n"
+    }
+  },
+  "effects/no_inner.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "a : Int32\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "4\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "4\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "4\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "a : Int32\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "4\n"
+    }
+  },
+  "effects/no_outer.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! effects/no_outer.kel:3:27: 型エラー: エフェクト Ask をここでは実行できません(ラベル Ask がありません(行は閉じています))\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! effects/no_outer.kel:3:27: 型エラー: エフェクト Ask をここでは実行できません(ラベル Ask がありません(行は閉じています))\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! effects/no_outer.kel:3:27: 型エラー: エフェクト Ask をここでは実行できません(ラベル Ask がありません(行は閉じています))\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! effects/no_outer.kel:3:27: 型エラー: エフェクト Ask をここでは実行できません(ラベル Ask がありません(行は閉じています))\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! effects/no_outer.kel:3:27: 型エラー: エフェクト Ask をここでは実行できません(ラベル Ask がありません(行は閉じています))\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! effects/no_outer.kel:3:27: 型エラー: エフェクト Ask をここでは実行できません(ラベル Ask がありません(行は閉じています))\n",
+      "stdout": ""
+    }
+  },
+  "effects/region.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "visit : (Int32) => Int32 @ {}\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "visit : (Int32) => Int32 @ {}\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    }
+  },
+  "effects/reparent.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "a : Int32\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "3\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "3\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "3\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "a : Int32\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "3\n"
+    }
+  },
+  "effects/resume_twice.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n"
+    },
+    "direct": {
+      "exit": 3,
+      "stderr": "実行時エラー: resume は高々1回しか呼べません(アフィン)\n",
+      "stdout": "arg\n"
+    },
+    "interp": {
+      "exit": 3,
+      "stderr": "実行時エラー: resume は高々1回しか呼べません(アフィン)\n",
+      "stdout": "arg\n"
+    },
+    "ir": {
+      "exit": 3,
+      "stderr": "実行時エラー: resume は高々1回しか呼べません(アフィン)\n",
+      "stdout": "arg\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n"
+    },
+    "stress": {
+      "exit": 3,
+      "stderr": "実行時エラー: resume は高々1回しか呼べません(アフィン)\n",
+      "stdout": "arg\n"
+    }
+  },
+  "effects/return_closure.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "40\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "40\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "40\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "40\n"
+    }
+  },
+  "imports/AB": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "A\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "A\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "A\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "A\n"
+    }
+  },
+  "imports/BA": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "B\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "B\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "B\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "B\n"
+    }
+  },
+  "init/after.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : (Int32) => String @ {}\n_ : {}\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "start\nok\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "start\nok\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "start\nok\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : (Int32) => String @ {}\n_ : {}\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "start\nok\n"
+    }
+  },
+  "init/before.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : (Int32) => String @ {}\n_ : {}\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 3,
+      "stderr": "実行時エラー: Name[Int32] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n",
+      "stdout": "start\n"
+    },
+    "interp": {
+      "exit": 3,
+      "stderr": "実行時エラー: Name[Int32] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n",
+      "stdout": "start\n"
+    },
+    "ir": {
+      "exit": 3,
+      "stderr": "実行時エラー: Name[Int32] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n",
+      "stdout": "start\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : (Int32) => String @ {}\n_ : {}\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 3,
+      "stderr": "実行時エラー: Name[Int32] のインスタンスは宣言より前の位置では使えません(実行はまだ実体を持ちません。インスタンス宣言を使用より前に置いてください)\n",
+      "stdout": "start\n"
+    }
+  },
+  "library/copy.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "skip : (() => {}) => {}\ncopy : (() => {} @ {}) => {}\nact : () => {} @ {Console}\n! library/copy.kel:4:6: 型エラー: ラベル Console がありません(行は閉じています)\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! library/copy.kel:4:6: 型エラー: ラベル Console がありません(行は閉じています)\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! library/copy.kel:4:6: 型エラー: ラベル Console がありません(行は閉じています)\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! library/copy.kel:4:6: 型エラー: ラベル Console がありません(行は閉じています)\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "skip : (() => {}) => {}\ncopy : (() => {} @ {}) => {}\nact : () => {} @ {Console}\n! library/copy.kel:4:6: 型エラー: ラベル Console がありません(行は閉じています)\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! library/copy.kel:4:6: 型エラー: ラベル Console がありません(行は閉じています)\n",
+      "stdout": ""
+    }
+  },
+  "library/float.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "x : Float64\n! library/float.kel:1:9: 型エラー: 数値リテラル 1e309 は Float64 の範囲を超えます\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! library/float.kel:1:9: 型エラー: 数値リテラル 1e309 は Float64 の範囲を超えます\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! library/float.kel:1:9: 型エラー: 数値リテラル 1e309 は Float64 の範囲を超えます\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! library/float.kel:1:9: 型エラー: 数値リテラル 1e309 は Float64 の範囲を超えます\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "x : Float64\n! library/float.kel:1:9: 型エラー: 数値リテラル 1e309 は Float64 の範囲を超えます\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! library/float.kel:1:9: 型エラー: 数値リテラル 1e309 は Float64 の範囲を超えます\n",
+      "stdout": ""
+    }
+  },
+  "library/list.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "xs : List[Int32]\n_ : {}\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "[1, 2]\ntrue\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "[1, 2]\ntrue\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "[1, 2]\ntrue\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "xs : List[Int32]\n_ : {}\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "[1, 2]\ntrue\n"
+    }
+  },
+  "library/open.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "use : (() => {} @ R1) => {} @ R1\nskip : (() => {}) => {}\nact : () => {} @ {Console}\n_ : {}\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ran\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ran\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ran\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "use : (() => {} @ R1) => {} @ R1\nskip : (() => {}) => {}\nact : () => {} @ {Console}\n_ : {}\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ran\n"
+    }
+  },
+  "library/open_record.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "head : ({_item: Boolean extends R1}) => Int32\n⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "head : ({_item: Boolean extends R1}) => Int32\n⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n",
+      "stdout": ""
+    }
+  },
+  "library/operation.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! library/operation.kel:1:35: 型エラー: 操作 ask の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! library/operation.kel:1:35: 型エラー: 操作 ask の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! library/operation.kel:1:35: 型エラー: 操作 ask の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! library/operation.kel:1:35: 型エラー: 操作 ask の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! library/operation.kel:1:35: 型エラー: 操作 ask の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! library/operation.kel:1:35: 型エラー: 操作 ask の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)\n",
+      "stdout": ""
+    }
+  },
+  "library/reserved.kel": {
+    "dcheck": {
+      "exit": 2,
+      "stderr": "library/reserved.kel:1:10: 構文エラー: レコードのラベルに _0 は書けません(_ と数字だけの名前は、タプルの要素の選択 t._N のためのものです。LangSpec §8)\n",
+      "stdout": ""
+    },
+    "direct": {
+      "exit": 2,
+      "stderr": "library/reserved.kel:1:10: 構文エラー: レコードのラベルに _0 は書けません(_ と数字だけの名前は、タプルの要素の選択 t._N のためのものです。LangSpec §8)\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 2,
+      "stderr": "library/reserved.kel:1:10: 構文エラー: レコードのラベルに _0 は書けません(_ と数字だけの名前は、タプルの要素の選択 t._N のためのものです。LangSpec §8)\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 2,
+      "stderr": "library/reserved.kel:1:10: 構文エラー: レコードのラベルに _0 は書けません(_ と数字だけの名前は、タプルの要素の選択 t._N のためのものです。LangSpec §8)\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 2,
+      "stderr": "library/reserved.kel:1:10: 構文エラー: レコードのラベルに _0 は書けません(_ と数字だけの名前は、タプルの要素の選択 t._N のためのものです。LangSpec §8)\n",
+      "stdout": ""
+    },
+    "stress": {
+      "exit": 2,
+      "stderr": "library/reserved.kel:1:10: 構文エラー: レコードのラベルに _0 は書けません(_ と数字だけの名前は、タプルの要素の選択 t._N のためのものです。LangSpec §8)\n",
+      "stdout": ""
+    }
+  },
+  "library/show.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "id : (B) => B\nfixed : (B) => A\nonly : (A) => A\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "id : (B) => B\nfixed : (B) => A\nonly : (A) => A\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": ""
+    }
+  },
+  "library/skip.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "sum_positive : (List[Int32]) => Int32 @ {Skip}\nnumbers : List[Int32]\ntotal : Int32\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "skipped -1\ntotal 7\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "skipped -1\ntotal 7\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "skipped -1\ntotal 7\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "sum_positive : (List[Int32]) => Int32 @ {Skip}\nnumbers : List[Int32]\ntotal : Int32\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "skipped -1\ntotal 7\n"
+    }
+  },
+  "prelude/handle.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! prelude/handle.kel:1:9: 型エラー: エフェクト Console はランタイムが提供するため、ユーザはハンドルできません(仕様 sample.kel:466, :538)。出力先を変えたいときは Print をハンドルしてください(プレリュードの with_stdout が Print を Console へ置き換えます)\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! prelude/handle.kel:1:9: 型エラー: エフェクト Console はランタイムが提供するため、ユーザはハンドルできません(仕様 sample.kel:466, :538)。出力先を変えたいときは Print をハンドルしてください(プレリュードの with_stdout が Print を Console へ置き換えます)\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! prelude/handle.kel:1:9: 型エラー: エフェクト Console はランタイムが提供するため、ユーザはハンドルできません(仕様 sample.kel:466, :538)。出力先を変えたいときは Print をハンドルしてください(プレリュードの with_stdout が Print を Console へ置き換えます)\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! prelude/handle.kel:1:9: 型エラー: エフェクト Console はランタイムが提供するため、ユーザはハンドルできません(仕様 sample.kel:466, :538)。出力先を変えたいときは Print をハンドルしてください(プレリュードの with_stdout が Print を Console へ置き換えます)\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! prelude/handle.kel:1:9: 型エラー: エフェクト Console はランタイムが提供するため、ユーザはハンドルできません(仕様 sample.kel:466, :538)。出力先を変えたいときは Print をハンドルしてください(プレリュードの with_stdout が Print を Console へ置き換えます)\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! prelude/handle.kel:1:9: 型エラー: エフェクト Console はランタイムが提供するため、ユーザはハンドルできません(仕様 sample.kel:466, :538)。出力先を変えたいときは Print をハンドルしてください(プレリュードの with_stdout が Print を Console へ置き換えます)\n",
+      "stdout": ""
+    }
+  },
+  "prelude/operation.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "r : Int32\n"
+    },
+    "direct": {
+      "exit": 3,
+      "stderr": "未処理のエフェクト操作: Console.other\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 3,
+      "stderr": "未処理のエフェクト操作: Console.other\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 3,
+      "stderr": "未処理のエフェクト操作: Console.other\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "r : Int32\n"
+    },
+    "stress": {
+      "exit": 3,
+      "stderr": "未処理のエフェクト操作: Console.other\n",
+      "stdout": ""
+    }
+  },
+  "rows/first.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "h : () => {}\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "h : () => {}\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    }
+  },
+  "rows/last.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! rows/last.kel:3:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! rows/last.kel:3:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! rows/last.kel:3:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! rows/last.kel:3:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! rows/last.kel:3:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! rows/last.kel:3:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    }
+  },
+  "rows/plain.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : ({b: Boolean, p: Void}) => {}\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : ({b: Boolean, p: Void}) => {}\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    }
+  },
+  "rows/two.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : (Empty) => {}\n! rows/two.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! rows/two.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! rows/two.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! rows/two.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "f : (Empty) => {}\n! rows/two.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! rows/two.kel:4:17: 型エラー: 操作 op には、ガードがなく、どんな引数にも一致する節がありません(どの節にも一致しなかった操作を外側のハンドラへ回す規則はありません)。ガードのない case op(_) を最後に置いてください\n",
+      "stdout": ""
+    }
+  },
+  "syntax/ctor.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "get : (T) => Int32\n⚠ 第 2 節は到達不能です(冗長)\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "⚠ 第 2 節は到達不能です(冗長)\n",
+      "stdout": "0\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "⚠ 第 2 節は到達不能です(冗長)\n",
+      "stdout": "0\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "⚠ 第 2 節は到達不能です(冗長)\n",
+      "stdout": "0\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "get : (T) => Int32\n⚠ 第 2 節は到達不能です(冗長)\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "⚠ 第 2 節は到達不能です(冗長)\n",
+      "stdout": "0\n"
+    }
+  },
+  "syntax/diag.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 0 が漏れています\ng : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 0 が漏れています\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば 0 が漏れています\n⚠ match が非網羅的です。たとえば 0 が漏れています\n",
+      "stdout": "3\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば 0 が漏れています\n⚠ match が非網羅的です。たとえば 0 が漏れています\n",
+      "stdout": "3\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば 0 が漏れています\n⚠ match が非網羅的です。たとえば 0 が漏れています\n",
+      "stdout": "3\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "f : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 0 が漏れています\ng : (Int32) => Int32\n⚠ match が非網羅的です。たとえば 0 が漏れています\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "⚠ match が非網羅的です。たとえば 0 が漏れています\n⚠ match が非網羅的です。たとえば 0 が漏れています\n",
+      "stdout": "3\n"
+    }
+  },
+  "syntax/leading.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "_pass : (() => A @ R1) => A @ R1\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "_pass : (() => A @ R1) => A @ R1\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    }
+  },
+  "syntax/leading_arg.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "pass : ((Int32) => A @ R1) => A @ R1\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "pass : ((Int32) => A @ R1) => A @ R1\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    }
+  },
+  "syntax/one.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! syntax/one.kel:1:9: 型エラー: {extends _R1} は Integral のインスタンスではありません\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! syntax/one.kel:1:9: 型エラー: {extends _R1} は Integral のインスタンスではありません\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! syntax/one.kel:1:9: 型エラー: {extends _R1} は Integral のインスタンスではありません\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! syntax/one.kel:1:9: 型エラー: {extends _R1} は Integral のインスタンスではありません\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! syntax/one.kel:1:9: 型エラー: {extends _R1} は Integral のインスタンスではありません\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! syntax/one.kel:1:9: 型エラー: {extends _R1} は Integral のインスタンスではありません\n",
+      "stdout": ""
+    }
+  },
+  "syntax/variant.kel": {
+    "dcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! syntax/variant.kel:2:32: 型エラー: 型が一致しません: Int32 と {}\n"
+    },
+    "direct": {
+      "exit": 1,
+      "stderr": "! syntax/variant.kel:2:32: 型エラー: 型が一致しません: Int32 と {}\n",
+      "stdout": ""
+    },
+    "interp": {
+      "exit": 1,
+      "stderr": "! syntax/variant.kel:2:32: 型エラー: 型が一致しません: Int32 と {}\n",
+      "stdout": ""
+    },
+    "ir": {
+      "exit": 1,
+      "stderr": "! syntax/variant.kel:2:32: 型エラー: 型が一致しません: Int32 と {}\n",
+      "stdout": ""
+    },
+    "kcheck": {
+      "exit": 1,
+      "stderr": "",
+      "stdout": "! syntax/variant.kel:2:32: 型エラー: 型が一致しません: Int32 と {}\n"
+    },
+    "stress": {
+      "exit": 1,
+      "stderr": "! syntax/variant.kel:2:32: 型エラー: 型が一致しません: Int32 と {}\n",
+      "stdout": ""
+    }
+  },
+  "syntax/zero.kel": {
+    "dcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "direct": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "interp": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "ir": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    },
+    "kcheck": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "n : Int32\n_ : {}\n"
+    },
+    "stress": {
+      "exit": 0,
+      "stderr": "",
+      "stdout": "42\n"
+    }
+  }
+}

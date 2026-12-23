@@ -1,0 +1,4 @@
+let read_later() = run h {
+  let r = Ref.new(40)
+  fn() => Ref.get(r)
+}

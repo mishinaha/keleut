@@ -1,0 +1,6 @@
+effect Stop = { stop: () => Int32 }
+let n = {
+  with _ = finally_(fn() => echoln("clean"))
+  perform stop()
+} handle { case stop() => { echoln("clause"); 7 } }
+echoln(show(n))

@@ -1,0 +1,6 @@
+from "./left1" import {left, Describe}
+from "./right1" import right
+let f(x) = left(x)
+let g(x) = right(x)
+let both(x) = f(x) + g(x)
+pub let h[A: Describe + Describe](x: A): String = both(x)
