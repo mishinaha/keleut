@@ -1,0 +1,5 @@
+pub type class A[T] { val m: (T) => T }
+pub effect B = { opb: () => Unit }
+type class C[T] { val n: (T) => T }
+effect R1 = { opr: () => Unit }
+pub let one: Int32 = 1

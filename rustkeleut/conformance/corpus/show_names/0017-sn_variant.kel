@@ -1,0 +1,5 @@
+newtype R1 = MkR1
+effect R2 = { opr: () => Unit }
+type class R3[T] { val m: (T) => T }
+let v[Q: VariantRow](x: #A | #B(R1) | Q): #A | #B(R1) | Q = x
+let h[r: Region](x: Ref[r, Int32]): Ref[r, Int32] = x

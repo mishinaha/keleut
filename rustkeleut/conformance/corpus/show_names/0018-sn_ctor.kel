@@ -1,0 +1,7 @@
+type class F[T] { val m: (T) => T }
+effect G = { opg: () => Unit }
+module H1 {
+  pub type H = Int32
+}
+let g[M[_], N[_], O[_], X](x: M[X], y: N[X], z: O[X]): M[X] = x
+let k[M[_], X: F](x: M[X]): M[X] = x

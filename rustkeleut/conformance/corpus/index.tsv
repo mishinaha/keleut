@@ -1824,6 +1824,9 @@ show_names/0013-sn_imp_lib.kel	show_names.t:215	?
 show_names/0014-sn_imp_dep.kel	show_names.t:234	
 show_names/0015-sn_pre.kel	show_names.t:260	?
 show_names/0016-sn_pre1.kel	show_names.t:271	?
+show_names/0017-sn_variant.kel	show_names.t:338	
+show_names/0018-sn_ctor.kel	show_names.t:352	
+show_names/0019-sn_far_lib.kel	show_names.t:370	?
 spec_gaps/0001-wrap.kel	spec_gaps.t:38	
 spec_gaps/0002-orderfirst.kel	spec_gaps.t:72	
 spec_gaps/0003-orderlist.kel	spec_gaps.t:82	
