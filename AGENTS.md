@@ -25,7 +25,7 @@ Use an opam switch with OCaml >= 5.2. Run these commands inside `diktor/`:
 - `dune exec diktor -- path/to/program.kel` — execute a Keleut file; add `--type-check` before the path to check types only.
 - `awk -f tools/weave.awk lib/unify.ml > /tmp/unify.md` — render a literate source chapter as Markdown.
 - `python3 tools/litwrap.py lib/unify.ml` — wrap long lines in literate article blocks after Japanese commas.
-- `python3 tools/litcheck.py` — after comment-only edits, confirm that the code tokens still match `HEAD` and that the comments keep the literate conventions (no `"` or unpaired `(*`, block indentation, line width).
+- `python3 tools/litcheck.py` — after comment-only edits, confirm that the code tokens still match `HEAD` and that the comments keep the literate conventions (no `"` or unpaired `(*`, block indentation, line width). It also checks (`secref`) that every `§` in a string literal is written as `LangSpec §N` (further numbers as `、§N`) and that `N` is a heading number of `doc/LangSpec.md`, so run it after changing a diagnostic that cites a section or after renumbering LangSpec; where `doc/LangSpec.md` is absent it checks the form only.
 
 Run these commands inside `rustkeleut/` (no rustup is needed; only the x86_64 standard library):
 
