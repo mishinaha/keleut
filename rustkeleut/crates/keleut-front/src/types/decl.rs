@@ -1103,6 +1103,43 @@ impl Tc {
         Ok(())
     }
 
+    /// 型変数の表示名に使わない綴りの集合に、名前 `name` の成分を入れる(Diktor の `note_shown_name`)。
+    ///
+    /// 単位の接頭辞を外した名前を `.` で分け、それぞれの成分を入れる。
+    fn note_shown_name(&mut self, name: &str) {
+        for part in display(name).split('.') {
+            self.d.shown_taken.insert(part.to_string());
+        }
+    }
+
+    /// 宣言の並び `decls` が宣言する newtype、型エイリアス、エフェクト、型クラスの名前を、
+    /// 型変数の表示名に使わない綴りの集合に入れる(Diktor の `note_decl_names`)。
+    ///
+    /// module は中へ下り、中の宣言の名前に `prefix` と module の名前を前に付けて渡す。
+    /// module の名前そのものは入れない。
+    /// 平坦化した後の宣言は名前が `M.T` になっているので、平坦化の前でも後でも、集合に入る綴りは同じである。
+    /// 型の表示はパス 1a と 1b の診断でも行うので、宣言を登録する各パスより前に呼ぶ。
+    pub(crate) fn note_decl_names(&mut self, prefix: &str, decls: &[Decl]) {
+        for node in decls {
+            let name = match &node.kind {
+                DeclKind::Type(t) => &t.name,
+                DeclKind::Newtype(n) => &n.name,
+                DeclKind::Effect(e) => &e.name,
+                DeclKind::Class(c) => &c.name,
+                DeclKind::Module(_, m, body) => {
+                    self.note_decl_names(&format!("{prefix}{m}."), body);
+                    continue;
+                }
+                _ => continue,
+            };
+            if prefix.is_empty() {
+                self.note_shown_name(name);
+            } else {
+                self.note_shown_name(&format!("{prefix}{name}"));
+            }
+        }
+    }
+
     /// 宣言の並びを処理する(Diktor の `process_decls`)。
     pub(crate) fn process_decls(
         &mut self,
@@ -1111,6 +1148,7 @@ impl Tc {
         decls: &[Decl],
         emit: Emit,
     ) -> R<Env> {
+        self.note_decl_names("", decls);
         let eff0 = self.toplevel_eff(toplevel_extra);
         // パス 1a: 型の名前、型構成子と型エイリアスのカインド、エフェクトの名前を登録する。
         // newtype と型エイリアスの型パラメータのカインドは、パラメータに書いた形だけで、ここで決まる。

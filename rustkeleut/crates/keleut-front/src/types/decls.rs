@@ -86,6 +86,12 @@ pub struct Decls {
     pub in_prelude: bool,
     pub prelude_keys: JSet<(&'static str, Oid)>,
     pub type_namespace: JMap<Oid, &'static str>,
+    /// 型を表示するときに、型変数の名前に使わない綴りの集合(Diktor の `shown_taken`)。
+    ///
+    /// プログラムが宣言した newtype、型エイリアス、エフェクト、型クラスの名前を入れる。
+    /// `type_namespace` と違い、宣言を処理する前に、宣言の並びを走査して入れる。
+    /// module の中の宣言 `M.T` は、`M` と `T` の両方の綴りを入れる。
+    pub shown_taken: JSet<String>,
     pub externs: JSet<Oid>,
     pub con_kinds: JMap<Oid, Kind>,
     pub reserved_type_names: JSet<Oid>,
@@ -141,6 +147,7 @@ macro_rules! each_table {
     ($self:ident, $op:ident) => {
         $self.prelude_keys.$op();
         $self.type_namespace.$op();
+        $self.shown_taken.$op();
         $self.externs.$op();
         $self.con_kinds.$op();
         $self.reserved_type_names.$op();

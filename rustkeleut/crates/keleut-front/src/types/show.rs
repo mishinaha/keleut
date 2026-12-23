@@ -1,6 +1,7 @@
 //! 型を Keleut の構文の文字列にして表示する(Diktor の show.ml、第9章)。
 //!
 //! 型変数の名前は、1 回の表示の中で初めて現れた順に、カインドごとの名前の候補の並びから割り当てる。
+//! プログラムが宣言した型、型エイリアス、エフェクト、型クラスの名前と同じ綴りの候補は飛ばす。
 //! 表示名が同じで別の型(別の単位にある同名の型)が 1 回の表示に並ぶときは、型の名前に単位のパスを括弧で添える。
 
 use super::fx::{HashMap, HashSet};
@@ -29,6 +30,25 @@ fn pick(pool: &str, i: usize) -> String {
         s.push_str(&(i / n).to_string());
     }
     s
+}
+
+/// `count` の番号から候補を作り、型変数の名前に使わない綴り `taken` にあれば次の番号へ進む。
+///
+/// 採った番号も飛ばした番号も、二度は使わない。
+/// 宣言された名前と同じ綴りを変数の名前にすると、表示の中で、変数と宣言された型を読み分けられなくなる。
+fn fresh(
+    taken: &HashSet<String>,
+    count: &mut usize,
+    candidate: impl Fn(usize) -> String,
+) -> String {
+    loop {
+        let n = *count;
+        *count += 1;
+        let name = candidate(n);
+        if !taken.contains(&name) {
+            return name;
+        }
+    }
 }
 
 impl Tc {
@@ -129,26 +149,17 @@ impl Tc {
         let n = match st.names.get(&i.vid) {
             Some(n) => n.clone(),
             None => {
-                let base = match self.kview(i.vkind) {
+                let kind = self.kview(i.vkind);
+                let taken: &HashSet<String> = &self.d.shown_taken;
+                let base = match kind {
                     KView::EffRow | KView::RecordRow | KView::VariantRow => {
-                        st.row_count += 1;
-                        format!("R{}", st.row_count)
+                        fresh(taken, &mut st.row_count, |n| format!("R{}", n + 1))
                     }
-                    KView::Arrow(..) => {
-                        let n = st.arrow_count;
-                        st.arrow_count += 1;
-                        pick("FGH", n)
-                    }
+                    KView::Arrow(..) => fresh(taken, &mut st.arrow_count, |n| pick("FGH", n)),
                     _ if st.regions.contains(&i.vid) => {
-                        let n = st.region_count;
-                        st.region_count += 1;
-                        pick("h", n)
+                        fresh(taken, &mut st.region_count, |n| pick("h", n))
                     }
-                    _ => {
-                        let n = st.star_count;
-                        st.star_count += 1;
-                        pick("ABCDE", n)
-                    }
+                    _ => fresh(taken, &mut st.star_count, |n| pick("ABCDE", n)),
                 };
                 let base = if generic { base } else { format!("_{base}") };
                 st.names.insert(i.vid, base.clone());

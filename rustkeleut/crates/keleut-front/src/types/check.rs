@@ -481,6 +481,11 @@ fn check_units(
     flat: &mut Vec<Vec<Decl>>,
 ) -> Result<(), Fail> {
     let mut tables: HashMap<UnitId, UnitTable> = HashMap::default();
+    // すべての単位の宣言の名前を、どの単位を処理するよりも前に、型変数の表示名に使わない綴りの集合に入れる。
+    // import される側の単位の診断も、プレリュードの診断も、後で処理する単位が宣言する名前を避ける。
+    for su in &inputs {
+        tc.note_decl_names("", &su.decls);
+    }
     let env_std = tc.check_prelude(prelude)?;
     for su in inputs {
         let unit = su.id;
