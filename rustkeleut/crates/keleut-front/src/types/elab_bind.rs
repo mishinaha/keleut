@@ -778,9 +778,9 @@ impl Tc {
             Vec::new()
         };
         let sections = if !flowed.is_empty() {
-            "§6.3"
+            "LangSpec §6.3"
         } else {
-            "§6.3、§18.2"
+            "LangSpec §6.3、§18.2"
         };
         if facts.is_empty() {
             Ok(None)

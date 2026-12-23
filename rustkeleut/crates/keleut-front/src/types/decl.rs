@@ -206,7 +206,7 @@ impl Tc {
 
     fn register_effect(&mut self, env: &Env, e: &Effect) -> R<()> {
         if !e.params.is_empty() {
-            return terr("effect 宣言に型パラメータは書けません(sample.kel §9)");
+            return terr("effect 宣言に型パラメータは書けません(LangSpec §13.1)");
         }
         for (op, te) in &e.ops {
             let r = (|| -> R<()> {
@@ -890,7 +890,7 @@ impl Tc {
                         Err(Fail::Type(msg)) => {
                             if bare && row_failure_msg(&msg) {
                                 return terr(format!(
-                                    "型クラスのメソッドの実装は純粋でなければなりません(宣言の最も外側の行にラベルがありません — 仕様 §9)。インスタンスメソッド {mname}{culprit}{msg}"
+                                    "型クラスのメソッドの実装は純粋でなければなりません(宣言の最も外側の行にラベルがありません — LangSpec §12.2)。インスタンスメソッド {mname}{culprit}{msg}"
                                 ));
                             } else {
                                 return terr(format!(
