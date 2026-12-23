@@ -609,6 +609,26 @@ impl Tc {
         }
     }
 
+    /// コンストラクタ `ctor` を、現在の module と単位のパターンに名前で書ければ真を返す(Diktor の `ctor_writable` に対応する)。
+    ///
+    /// 書けるのは、次の 2 つがどちらも成り立つときである。
+    /// 表示名を現在の単位で解決すると `ctor` 自身になる。
+    /// 所有する型を現在の module から参照できる。
+    /// 可視性の登録がない型(トップレベルの型と標準環境の型)は、どこからでも参照できる。
+    /// 表示名がどの名前の綴りでもなければ、解決しても `ctor` にはならないので、偽を返す。
+    /// 網羅性の検査が、反例に置くコンストラクタを選ぶときに使う。
+    pub(crate) fn ctor_writable(&self, ctor: Oid) -> bool {
+        let shown = self.display_of(ctor);
+        let Some(&spelled) = self.intern_map.get(shown.as_str()) else {
+            return false;
+        };
+        self.resolve_ctor(spelled) == ctor
+            && match self.d.ctor_owner.get(&ctor) {
+                Some(&owner) => self.con_visible_here(owner).unwrap_or(true),
+                None => false,
+            }
+    }
+
     /// コンストラクタに付けた修飾子を検査する(Diktor の `check_ctor_qualifier` に対応する)。
     ///
     /// `Q.C` と書けるのは、`Q` が、コンストラクタ `C` を持つ newtype を宣言した module の名前のときだけである。

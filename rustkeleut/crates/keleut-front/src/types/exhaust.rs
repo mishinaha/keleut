@@ -2,7 +2,7 @@
 //! 判定には Maranget の usefulness のアルゴリズムを使う。
 
 use super::fx::{HashMap, HashSet};
-use super::{Fail, KView, Oid, R, Resolved, TVar, Tc, Ty, TyNode, bug, guard};
+use super::{Fail, KView, Oid, R, Resolved, TVar, Tc, Ty, TyNode, UnitId, bug, guard};
 use crate::ast::{Number, Pat, PatKind};
 use crate::escape::ocaml_escaped;
 use std::collections::BTreeMap;
@@ -76,6 +76,8 @@ enum IPat {
     Lit(Lit),
     Variant(Oid, Rc<IPat>),
     Ctor(Oid, Rc<[IPat]>),
+    /// 第 2 の値は閉じたパターンかどうかを表し、反例の表示にだけ使う。
+    /// 反例では、その位置の型の行の末尾が空の行のときに真にする([`Tc::rebuild`])。
     Record(Rc<[(Oid, IPat)]>, bool),
 }
 
@@ -93,10 +95,14 @@ enum Ctor {
 /// 検査キューの項目である。
 /// 検査するパターンとガードの有無の並び `rows` と、照合対象の型 `ty` を持つ。
 /// `rows` は、`match` では節ごとに 1 行、関数の引数や `let` などのパターンではガードなしの 1 行である。
+/// `module` と `unit` は、項目を追加した時点の module と単位である。
+/// 反例に置くコンストラクタを名前で書けるかどうかは、`match` を書いた位置で決まるので、項目が持ち運ぶ。
 #[derive(Clone)]
 pub struct Entry {
     rows: Vec<(Pat, bool)>,
     ty: Ty,
+    module: Option<String>,
+    unit: UnitId,
 }
 
 // ---- OCaml の数値の読み取り ----
@@ -438,7 +444,29 @@ impl Tc {
         }
     }
 
-    fn rebuild(&self, c: &Ctor, ws: Vec<IPat>) -> Vec<IPat> {
+    /// レコード型の行の末尾が空の行なら真を返す。レコード型でなければ真を返す。
+    /// 末尾が行変数なら、注釈で固定された行変数、一般化された行変数、未束縛の単一化変数のどれでも偽を返す。
+    fn record_closed(&mut self, ty: Ty) -> bool {
+        let ty = self.repr(ty);
+        match self.node(ty) {
+            TyNode::Record(row) => {
+                let tail = self.row_fields(row).1;
+                self.repr_is_empty(tail)
+            }
+            _ => true,
+        }
+    }
+
+    /// コンストラクタ `c` と、その引数の位置の反例に残りの列の反例を続けた `ws` から、反例の並びを組み立てる。
+    ///
+    /// `closed` は、レコードの反例に置く開閉で、ほかのコンストラクタでは使わない。
+    /// 呼び出し元は、その列の型を [`Self::record_closed`] で調べて渡す。
+    /// 閉じた行の反例は、すべてのフィールドを書いたレコードで、`_item` だけならタプルの記法で表示する。
+    /// 開いた行の反例は、検査の時点で分かっているフィールドだけを書いたレコードで、値はほかのフィールドを持っていてもよい。
+    /// これをタプルの記法で表示すると、ソースに書いたときに行を閉じるパターンになるので、レコードの記法のまま表示する。
+    /// 開閉は検査の時点の型で決め、後でその行が閉じても表示は変えない。
+    /// 開閉を [`Ctor::Record`] に持たせないのは、シグネチャが完全かどうかの判定がコンストラクタの比較によるからである。
+    fn rebuild(&self, closed: bool, c: &Ctor, ws: Vec<IPat>) -> Vec<IPat> {
         match c {
             Ctor::Variant(l) => {
                 let mut it = ws.into_iter();
@@ -465,7 +493,7 @@ impl Tc {
                 let mut ws = ws;
                 let rest = ws.split_off(n);
                 let fs = ls.iter().copied().zip(ws).collect();
-                let mut v = vec![IPat::Record(fs, true)];
+                let mut v = vec![IPat::Record(fs, closed)];
                 v.extend(rest);
                 v
             }
@@ -531,6 +559,15 @@ impl Tc {
         Ok(())
     }
 
+    /// 行列 `rows` のどの行にも一致しない値の形を 1 つ返す。なければ `None` を返す。
+    ///
+    /// シグネチャが完全でない列には、節に現れていないコンストラクタを置く。
+    /// ただし、置くコンストラクタが `newtype` のもので、どの節もその列にコンストラクタを書いておらず、
+    /// [`Tc::ctor_writable`] が偽なら、ワイルドカードを置く。
+    /// module の非公開の型や、import していない単位の型のコンストラクタは、示してもユーザが節に書けないからである。
+    /// どの節もコンストラクタを書いていない列では、どの行もその列がワイルドカードなので、ワイルドカードを置いた反例は正しい。
+    /// 節がコンストラクタを書いている列では、ワイルドカードを置くと節が覆っている値まで反例に含めるので、コンストラクタを置く。
+    /// `ctor_writable` は現在の module と単位を読むので、呼ぶ側が `match` を書いた位置のものに設定しておく([`Self::check_entry`])。
     fn missing(&mut self, rows: &[Vec<IPat>], tys: &[Ty]) -> R<Option<Vec<IPat>>> {
         guard()?;
         let Some((&ty, tys_tail)) = tys.split_first() else {
@@ -549,7 +586,8 @@ impl Tc {
                 let mut ts = self.sub_types(&c, ty)?;
                 ts.extend_from_slice(tys_tail);
                 if let Some(w) = self.missing(&sp, &ts)? {
-                    return Ok(Some(self.rebuild(&c, w)));
+                    let closed = self.record_closed(ty);
+                    return Ok(Some(self.rebuild(closed, &c, w)));
                 }
             }
             Ok(None)
@@ -560,9 +598,13 @@ impl Tc {
                 Some(w) => {
                     let head = match &sig {
                         Some(s) => match s.iter().find(|c| !roots.contains(c)) {
+                            Some(Ctor::Data(d)) if roots.is_empty() && !self.ctor_writable(*d) => {
+                                IPat::Wild
+                            }
                             Some(c) => {
                                 let n = self.ex_arity(c);
-                                self.rebuild(c, vec![IPat::Wild; n]).remove(0)
+                                let closed = self.record_closed(ty);
+                                self.rebuild(closed, c, vec![IPat::Wild; n]).remove(0)
                             }
                             None => IPat::Wild,
                         },
@@ -702,7 +744,12 @@ impl Tc {
 
     /// 検査を検査キューに追加する(Diktor の `Exhaust.queue`)。
     pub(crate) fn ex_queue(&mut self, rows: Vec<(Pat, bool)>, ty: Ty) {
-        self.pending.push(Entry { rows, ty });
+        self.pending.push(Entry {
+            rows,
+            ty,
+            module: self.d.current_module.clone(),
+            unit: self.d.current_unit,
+        });
     }
 
     fn empty_open_scrutinee(&mut self, e: &Entry) -> Option<i32> {
@@ -943,7 +990,18 @@ impl Tc {
         Ok(false)
     }
 
+    /// 項目を、追加した時点の module と単位のもとで検査し、終わったら元に戻す。
+    /// 外側の束縛まで遅らせた項目は、別の宣言の検査で調べることがあるので、調べる時点の module と単位は使わない。
     fn check_entry(&mut self, e: &Entry) -> R<Vec<String>> {
+        let cm = std::mem::replace(&mut self.d.current_module, e.module.clone());
+        let cu = std::mem::replace(&mut self.d.current_unit, e.unit);
+        let r = self.check_entry_here(e);
+        self.d.current_module = cm;
+        self.d.current_unit = cu;
+        r
+    }
+
+    fn check_entry_here(&mut self, e: &Entry) -> R<Vec<String>> {
         let mut out = Vec::new();
         let mut all: Vec<(Vec<IPat>, bool)> = Vec::new();
         for (p, g) in &e.rows {
