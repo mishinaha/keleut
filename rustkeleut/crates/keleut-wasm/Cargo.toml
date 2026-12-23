@@ -9,6 +9,8 @@ publish.workspace = true
 [dependencies]
 keleut-lir = { path = "../keleut-lir" }
 keleut-rtcore = { path = "../keleut-rtcore" }
+# 版を上げるときと wasmparser の feature を変えるときは、`src/check.rs` の `forbidden` と
+# `FORBIDDEN_LIST` の一覧、試験の個数(627 と 185)を見直す。
 wasm-encoder = { version = "=0.262.0", default-features = false, features = ["std"] }
 wasmparser = { version = "=0.262.0", default-features = false, features = ["std", "validate", "features", "simd"] }
 

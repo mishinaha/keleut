@@ -21,7 +21,7 @@
 
 use std::collections::HashMap;
 
-use wasmparser::{KnownCustom, Name, Parser, Payload, Validator, WasmFeatures};
+use wasmparser::{KnownCustom, Name, Operator, Parser, Payload, Validator, WasmFeatures};
 
 /// モジュールのバイト列を wasmparser で検証する。失敗したらエラーメッセージを返す。
 pub fn validate(bytes: &[u8]) -> Result<(), String> {
@@ -31,51 +31,79 @@ pub fn validate(bytes: &[u8]) -> Result<(), String> {
         .map_err(|e| format!("wasmparser の検証に失敗しました: {e}"))
 }
 
+/// [`op_name`] と、試験が使う `OP_NAMES` を作る。
+///
+/// `wasmparser::for_each_operator!` が、`Operator` のすべての変種をこのマクロに渡す。
+/// 渡される形は `@提案 変種 { 引数 } => visit_名前 (注釈)` の並びで、引数のない変種には `{ ... }` がない。
+/// wasmparser の feature `simd` が有効なので、SIMD の命令もこの並びに入る。
+macro_rules! define_op_names {
+    ($( @$proposal:ident $op:ident $({ $($payload:tt)* })? => $visit:ident ($($ann:tt)*) )*) => {
+        /// 命令 `op` の名前、つまり `Operator` の変種の名前を返す。
+        ///
+        /// `Operator` は `#[non_exhaustive]` なので、この版の一覧にない変種には `None` を返す。
+        fn op_name(op: &Operator<'_>) -> Option<&'static str> {
+            match op {
+                $( Operator::$op { .. } => Some(stringify!($op)), )*
+                _ => None,
+            }
+        }
+
+        /// `Operator` のすべての変種の名前。
+        #[cfg(test)]
+        const OP_NAMES: &[&str] = &[ $( stringify!($op) ),* ];
+    };
+}
+wasmparser::for_each_operator!(define_op_names);
+
+/// 補助関数の外に置けない命令のうち、名前を 1 つずつ挙げるもの。
+///
+/// 線形メモリの読み書きとアトミック命令は、ここに挙げず、[`forbidden`] が名前の一部で判定する。
+const FORBIDDEN_LIST: &[&str] = &[
+    "I32DivS",
+    "I32DivU",
+    "I32RemS",
+    "I32RemU",
+    "I64DivS",
+    "I64DivU",
+    "I64RemS",
+    "I64RemU",
+    "I32TruncF32S",
+    "I32TruncF32U",
+    "I32TruncF64S",
+    "I32TruncF64U",
+    "I64TruncF32S",
+    "I64TruncF32U",
+    "I64TruncF64S",
+    "I64TruncF64U",
+    "ArrayGet",
+    "ArrayGetS",
+    "ArrayGetU",
+    "ArraySet",
+    "ArrayNew",
+    "ArrayNewDefault",
+    "ArrayNewData",
+    "ArrayNewElem",
+    "ArrayCopy",
+    "ArrayFill",
+    "ArrayInitData",
+    "ArrayInitElem",
+    "MemoryCopy",
+    "MemoryFill",
+    "MemoryInit",
+    "TableGet",
+    "TableSet",
+    "TableCopy",
+    "TableInit",
+    "TableFill",
+    "CallIndirect",
+    "ReturnCallIndirect",
+];
+
 /// 命令の名前 `name` が、補助関数の外に置けない命令のものなら真を返す。
 ///
-/// 名前は、`Operator` を `{:?}` で文字列化したときの、先頭の英数字の並びである。
+/// 名前は、`Operator` の変種の名前である。
 pub fn forbidden(name: &str) -> bool {
-    const LIST: &[&str] = &[
-        "I32DivS",
-        "I32DivU",
-        "I32RemS",
-        "I32RemU",
-        "I64DivS",
-        "I64DivU",
-        "I64RemS",
-        "I64RemU",
-        "I32TruncF32S",
-        "I32TruncF32U",
-        "I32TruncF64S",
-        "I32TruncF64U",
-        "I64TruncF32S",
-        "I64TruncF32U",
-        "I64TruncF64S",
-        "I64TruncF64U",
-        "ArrayGet",
-        "ArrayGetS",
-        "ArrayGetU",
-        "ArraySet",
-        "ArrayNew",
-        "ArrayNewDefault",
-        "ArrayNewData",
-        "ArrayNewElem",
-        "ArrayCopy",
-        "ArrayFill",
-        "ArrayInitData",
-        "ArrayInitElem",
-        "MemoryCopy",
-        "MemoryFill",
-        "MemoryInit",
-        "TableGet",
-        "TableSet",
-        "TableCopy",
-        "TableInit",
-        "TableFill",
-        "CallIndirect",
-        "ReturnCallIndirect",
-    ];
-    LIST.contains(&name)
+    FORBIDDEN_LIST.contains(&name)
         || name.contains("Load")
         || name.contains("Store")
         || name.contains("Atomic")
@@ -138,11 +166,11 @@ pub fn trap_check(bytes: &[u8]) -> Result<Report, String> {
         while !ops.eof() {
             let op = ops.read().map_err(|e| e.to_string())?;
             rep.ops += 1;
-            let s = format!("{op:?}");
-            let head = s
-                .split(|c: char| !c.is_ascii_alphanumeric())
-                .next()
-                .unwrap_or("");
+            let Some(head) = op_name(&op) else {
+                return Err(format!(
+                    "名前を知らない命令 {op:?} が許可した補助関数の外(関数 {idx} {name})にあります"
+                ));
+            };
             if forbidden(head) {
                 return Err(format!(
                     "trap しうる命令 {head} が許可した補助関数の外(関数 {idx} {name})にあります"
@@ -157,6 +185,7 @@ pub fn trap_check(bytes: &[u8]) -> Result<Report, String> {
 mod tests {
     use super::*;
 
+    /// 試験が渡す名前は、どれも `Operator` の変種の名前でなければならない。
     #[test]
     fn 命令の分け方() {
         for n in [
@@ -167,18 +196,89 @@ mod tests {
             "MemoryCopy",
             "CallIndirect",
         ] {
+            assert!(OP_NAMES.contains(&n), "{n} は変種の名前でない");
             assert!(forbidden(n), "{n}");
         }
         for n in [
             "I32Add",
-            "RefCast",
+            "RefCastNonNull",
+            "RefCastNullable",
+            "RefAsNonNull",
+            "Unreachable",
             "StructGet",
             "ArrayLen",
             "CallRef",
             "ArrayNewFixed",
             "I32TruncSatF64S",
         ] {
+            assert!(OP_NAMES.contains(&n), "{n} は変種の名前でない");
             assert!(!forbidden(n), "{n}");
+        }
+    }
+
+    /// 名前を 1 つずつ挙げた一覧に、実在しない名前や重複がない。
+    ///
+    /// wasmparser が変種の名前を変えると、ここで落ちる。
+    #[test]
+    fn 一覧の名前はどれも変種の名前である() {
+        assert_eq!(FORBIDDEN_LIST.len(), 38);
+        for (i, n) in FORBIDDEN_LIST.iter().enumerate() {
+            assert!(OP_NAMES.contains(n), "{n} は変種の名前でない");
+            assert!(!FORBIDDEN_LIST[..i].contains(n), "{n} が 2 回ある");
+        }
+    }
+
+    /// 変種の個数と、そのうち補助関数の外に置けないものの個数を固定する。
+    ///
+    /// 個数が変わったら、増減した変種が trap するかを調べ、[`FORBIDDEN_LIST`] と [`forbidden`] を見直してから、
+    /// ここの数を直す。
+    /// 627 は、wasmparser の feature `simd` を有効にしたときの数である。
+    #[test]
+    fn 変種の個数と禁止の個数() {
+        for (i, n) in OP_NAMES.iter().enumerate() {
+            assert!(!OP_NAMES[..i].contains(n), "{n} が 2 回ある");
+        }
+        assert_eq!(OP_NAMES.len(), 627);
+        let bad: Vec<&str> = OP_NAMES.iter().copied().filter(|n| forbidden(n)).collect();
+        assert_eq!(bad.len(), 185, "{bad:?}");
+        let by_part = bad.iter().filter(|n| !FORBIDDEN_LIST.contains(n)).count();
+        assert_eq!(by_part, 147);
+    }
+
+    /// [`op_name`] は、引数のある変種にもない変種にも、変種の名前を返す。
+    ///
+    /// その名前は、`{:?}` で文字列化したときの先頭の英数字の並びと同じである。
+    #[test]
+    fn 命令の名前は変種の名前である() {
+        let ops = [
+            Operator::I32DivS,
+            Operator::Unreachable,
+            Operator::LocalGet { local_index: 3 },
+            Operator::RefCastNonNull {
+                hty: wasmparser::HeapType::FUNC,
+            },
+            Operator::ArrayGet {
+                array_type_index: 1,
+            },
+            Operator::V128Not,
+        ];
+        let want = [
+            "I32DivS",
+            "Unreachable",
+            "LocalGet",
+            "RefCastNonNull",
+            "ArrayGet",
+            "V128Not",
+        ];
+        for (op, w) in ops.iter().zip(want) {
+            assert_eq!(op_name(op), Some(w));
+            assert!(OP_NAMES.contains(&w));
+            let s = format!("{op:?}");
+            let head = s
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .next()
+                .unwrap();
+            assert_eq!(head, w);
         }
     }
 
