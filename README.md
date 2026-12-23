@@ -22,8 +22,10 @@ dune build
 
 続けて、RustKeleut をビルドします。Rust 1.98 以降と LLVM 22 を使います。
 ビルドできるのは、x86_64 のターゲットだけです。
-ランタイムの C のコードをコンパイルするので、`clang`、`llvm-ar`、`wasm-ld` も要ります。コマンドの名前は、環境変数 `KELEUT_CLANG`、`KELEUT_AR`、`KELEUT_WASM_LD` で替えられます。
-LLVM 22 の共有ライブラリと `llvm-config` がないときは `--no-default-features` を付けると、JIT を除いてビルドします。このときも、上の 3 つのコマンドは要ります。
+ランタイムの C のコードをコンパイルするので、`clang`、`llvm-ar`、`wasm-ld` も要ります。
+コマンドの名前は、環境変数 `KELEUT_CLANG`、`KELEUT_AR`、`KELEUT_WASM_LD` で替えられます。
+LLVM 22 の共有ライブラリと `llvm-config` がないときは `--no-default-features` を付けると、JIT を除いてビルドします。
+このときも、上の 3 つのコマンドは要ります。
 WasmGC バックエンドの実行には、Node 26.9.0 以降が要ります。
 
 ```sh
