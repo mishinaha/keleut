@@ -247,6 +247,117 @@ fn プレリュードの型と網羅性の警告() {
 }
 
 #[test]
+fn 開いた行の反例はレコードの記法で示す() {
+    // 閉じた行(closed、unit)と、_item 以外のラベルが混じる開いた行(mixed)は、タプルの記法の規則が変わらない。
+    // later の行は検査の後で閉じるが、反例は検査の時点の型で示す。
+    let src = concat!(
+        "let one[R](r: {_item: Boolean extends R}): Int32 = r match { case {_item = true} => 1 }\n",
+        "let none[R](r: {extends R}): Int32 = r match { }\n",
+        "let any[R](r: {_item: Boolean extends R}): Int32 = r match { }\n",
+        "let elem[R](p: ({_item: Boolean extends R}, Boolean)): Int32 = p match { case ({_item = true}, true) => 1 case (_, false) => 2 }\n",
+        "let pay[R: RecordRow](p: (#A({extends R}) | #B, Boolean)): Int32 = p match { case (#A({}), true) => 1 case (#B, _) => 2 }\n",
+        "let later(x) = { let n = x match { case {_item = true} => 1 }; let (a,) = x; n }\n",
+        "let closed(r: (Boolean,)): Int32 = r match { case (true,) => 1 }\n",
+        "let unit(r: {}, b: Boolean): Int32 = (r, b) match { case (_, true) => 1 }\n",
+        "let mixed[R](r: {_item: Boolean, y: Boolean extends R}): Int32 = r match { case {_item = true} => 1 }\n",
+    );
+    let out = concat!(
+        "one : ({_item: Boolean extends R1}) => Int32\n",
+        "⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n",
+        "none : ({extends R1}) => Int32\n",
+        "⚠ match が非網羅的です。たとえば {} が漏れています\n",
+        "any : ({_item: Boolean extends R1}) => Int32\n",
+        "⚠ match が非網羅的です。たとえば {_item = _} が漏れています\n",
+        "elem : (({_item: Boolean extends R1}, Boolean)) => Int32\n",
+        "⚠ match が非網羅的です。たとえば ({_item = false}, true) が漏れています\n",
+        "pay : ((#A({extends R1}) | #B, Boolean)) => Int32\n",
+        "⚠ match が非網羅的です。たとえば (#A({}), false) が漏れています\n",
+        "later : ((Boolean,)) => Int32\n",
+        "⚠ match が非網羅的です。たとえば {_item = false} が漏れています\n",
+        "closed : ((Boolean,)) => Int32\n",
+        "⚠ match が非網羅的です。たとえば (false,) が漏れています\n",
+        "unit : ({}, Boolean) => Int32\n",
+        "⚠ match が非網羅的です。たとえば ((), false) が漏れています\n",
+        "mixed : ({_item: Boolean, y: Boolean extends R1}) => Int32\n",
+        "⚠ match が非網羅的です。たとえば {_item = false, y = true} が漏れています\n",
+    );
+    expect(src, out, 0);
+}
+
+#[test]
+fn 名前で書けないコンストラクタは反例に示さない() {
+    // module の非公開の型は、module の外と、ほかの module の中の match で _ と示す。
+    let src = concat!(
+        "module Meter {\n",
+        "  newtype Rep = Zero | One\n",
+        "  pub type T = Rep\n",
+        "  pub let zero: T = Zero\n",
+        "  pub let inside(p: (T, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+        "}\n",
+        "module Other {\n",
+        "  pub let o(p: (Meter.T, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+        "}\n",
+        "let f(x: Meter.T): Int32 = x match { }\n",
+        "let g(p: (Option[Meter.T], Boolean)): Int32 = p match { case (None, _) => 1 case (_, true) => 2 }\n",
+    );
+    let out = concat!(
+        "Meter.zero : Meter.Rep\n",
+        "Meter.inside : ((Meter.Rep, Boolean)) => Int32 @ {}\n",
+        "⚠ match が非網羅的です。たとえば (Zero, false) が漏れています\n",
+        "Other.o : ((Meter.Rep, Boolean)) => Int32 @ {}\n",
+        "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
+        "f : (Meter.Rep) => Int32\n",
+        "⚠ match が非網羅的です。たとえば _ が漏れています\n",
+        "g : ((Option[Meter.Rep], Boolean)) => Int32\n",
+        "⚠ match が非網羅的です。たとえば (Some(_), false) が漏れています\n",
+    );
+    assert_eq!(check(&[("p.kel", src)], false), (out.to_string(), 0));
+    // import していない型のコンストラクタは、同じ綴りのコンストラクタを自分で宣言していても示さない。
+    let lib = concat!(
+        "newtype Rep = Zero | One\n",
+        "pub type T = Rep\n",
+        "pub let zero: T = Zero\n",
+        "pub newtype PRep = PZero | POne\n",
+        "pub let pzero: PRep = PZero\n",
+        "pub let inlib(p: (T, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+    );
+    let m = concat!(
+        "from \"./lib\" import { T, zero, pzero }\n",
+        "newtype Mine = PZero | Zero\n",
+        "let g(p: (T, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+        "let h = (pzero, true) match { case (_, true) => 1 }\n",
+        "let k(p: (Mine, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+    );
+    let out = concat!(
+        "⚠ lib.kel: match が非網羅的です。たとえば (Zero, false) が漏れています\n",
+        "g : ((Rep, Boolean)) => Int32\n",
+        "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
+        "h : Int32\n",
+        "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
+        "k : ((Mine, Boolean)) => Int32\n",
+        "⚠ match が非網羅的です。たとえば (PZero, false) が漏れています\n",
+    );
+    assert_eq!(
+        check(&[("m.kel", m), ("lib.kel", lib)], true),
+        (out.to_string(), 0)
+    );
+    // 型を import すれば、コンストラクタを示す。
+    let m = concat!(
+        "from \"./lib\" import { PRep, pzero }\n",
+        "let h = (pzero, true) match { case (_, true) => 1 }\n",
+    );
+    let out = concat!(
+        "⚠ lib.kel: match が非網羅的です。たとえば (Zero, false) が漏れています\n",
+        "h : Int32\n",
+        "⚠ match が非網羅的です。たとえば (PZero, false) が漏れています\n",
+    );
+    assert_eq!(
+        check(&[("m3.kel", m), ("lib.kel", lib)], true),
+        (out.to_string(), 0)
+    );
+}
+
+#[test]
 fn 型パラメータへの適用からカインドは循環しない() {
     // カインド変数は基底のカインドにしか決まらないので、自分自身への適用を書いても、カインドは循環しない。
     // カインドは書いた形から作る有限の形にしかならないので、カインドの照合の再帰は、書いた形の深さで止まる。
