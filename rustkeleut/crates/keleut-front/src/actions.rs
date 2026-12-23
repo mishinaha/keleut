@@ -504,6 +504,30 @@ fn is_index_label(s: &str) -> bool {
 /// 木の深さの上限(`--max-nest`)では変わらない。
 const MAX_TUPLE_INDEX: i64 = 10_000;
 
+/// ラベルを書く位置の名前 `s` を調べ、`_` と数字だけの名前なら構文エラーにする(Diktor の `label_name`)。
+///
+/// `t._N` は、ラベル `_item` の除去と選択に書き換わるので、ラベル `_N` のフィールドを選択で読む方法はない(LangSpec §8)。
+/// そこで、この表記の名前は、レコードのラベルにも、コンストラクタの名前付きフィールドの宣言にも書けない。
+/// 呼ぶのは、レコード式のフィールド(省略記法を含む)、除去 `\`、レコードパターンのフィールド(省略記法を含む)、レコード型のフィールド、コンストラクタの名前付きフィールドの宣言の意味動作である。
+/// 値の名前、パターンの変数、モジュールの値、型パラメータと、`arg`、`pat_arg` の名前付き引数には呼ばない。
+/// `what` は、診断の先頭に書く、名前を書いた位置の呼び名である。
+fn label_name(what: &str, pos: Pos, s: String) -> Result<String, ActErr> {
+    if is_index_label(&s) {
+        return syntax_error(
+            pos,
+            format!(
+                "{what}に {s} は書けません(_ と数字だけの名前は、タプルの要素の選択 t._N のためのものです。LangSpec §8)"
+            ),
+        );
+    }
+    Ok(s)
+}
+
+/// レコードのラベルを書く位置の名前を調べる(Diktor の `record_label`)。
+fn record_label(pos: Pos, s: String) -> Result<String, ActErr> {
+    label_name("レコードのラベル", pos, s)
+}
+
 fn dot_select(
     cx: &mut Ctx,
     sloc: (Pos, Pos),
@@ -1353,11 +1377,10 @@ fn lookup(key: &str) -> Option<ActFn> {
             ty: a.t(1).ty()
         })))),
         "ctor_field: lower_id COLON ty" => f!(|c, a| {
+            let pos = a.sp(1);
+            let l = label_name("コンストラクタのフィールドの名前", pos, a.t(1).s())?;
             let ty = a.t(3).ty();
-            Ok(Sv::Field(Box::new(FieldDecl {
-                label: Some(a.t(1).s()),
-                ty,
-            })))
+            Ok(Sv::Field(Box::new(FieldDecl { label: Some(l), ty })))
         }),
         "eff_decl_body: LBRACE_BLOCK eff_ops RBRACE"
         | "eff_decl_body: LBRACE_RECORD eff_ops RBRACE"
@@ -1523,7 +1546,7 @@ fn lookup(key: &str) -> Option<ActFn> {
             })
         }
         "postfix_exp: postfix_exp BACKSLASH lower_id" => f!(|c, a| {
-            let l = a.t(3).s();
+            let l = record_label(a.sp(3), a.t(3).s())?;
             let e = a.t(1).exp();
             Ok(Sv::Exp(Box::new(
                 c.exp(a.sloc, ExpKind::RecordRestriction(Box::new(e), l)),
@@ -1792,11 +1815,12 @@ fn lookup(key: &str) -> Option<ActFn> {
             Ok(Sv::RFields(l))
         }),
         "field: lower_id EQ exp" => f!(|c, a| {
+            let l = record_label(a.sp(1), a.t(1).s())?;
             let e = a.t(3).exp();
-            Ok(Sv::RField(Box::new((a.t(1).s(), e))))
+            Ok(Sv::RField(Box::new((l, e))))
         }),
         "field: lower_id" => f!(|c, a| {
-            let l = a.t(1).s();
+            let l = record_label(a.sp(1), a.t(1).s())?;
             let e = c.exp(a.sloc, ExpKind::Ident(LongId(vec![l.clone()])));
             Ok(Sv::RField(Box::new((l, e))))
         }),
@@ -1961,11 +1985,12 @@ fn lookup(key: &str) -> Option<ActFn> {
             Ok(Sv::RpItems(Box::new((fs, r))))
         }),
         "pat_field: lower_id EQ pat" => f!(|c, a| {
+            let l = record_label(a.sp(1), a.t(1).s())?;
             let p = a.t(3).pat();
-            Ok(Sv::PField(Box::new((a.t(1).s(), p))))
+            Ok(Sv::PField(Box::new((l, p))))
         }),
         "pat_field: lower_id" => f!(|c, a| {
-            let l = a.t(1).s();
+            let l = record_label(a.sp(1), a.t(1).s())?;
             let p = c.pat(a.sloc, PatKind::Var(l.clone()));
             Ok(Sv::PField(Box::new((l, p))))
         }),
@@ -2128,8 +2153,9 @@ fn lookup(key: &str) -> Option<ActFn> {
             Ok(Sv::BraceElems(l))
         }),
         "brace_item: lower_id COLON ty" => f!(|c, a| {
+            let l = record_label(a.sp(1), a.t(1).s())?;
             let t = a.t(3).ty();
-            Ok(Sv::BraceElem(Box::new(BraceElem::Field(a.t(1).s(), t))))
+            Ok(Sv::BraceElem(Box::new(BraceElem::Field(l, t))))
         }),
         "brace_item: eff_name" => f!(|c, a| {
             let (li, args) = a.t(1).effname();

@@ -1,12 +1,12 @@
 //! Diktor の文法(diktor/lib/parser.mly)の LR(1) の表である。
 //!
 //! tools/gen_tables.ml が menhir の .cmly から作った。手で書き換えない。
-//! 元の parser.mly の MD5 は 9599e9507b0714f65bad9baaec65135a である。
+//! 元の parser.mly の MD5 は 5a33ab739ff178122200244ea15ca1cc である。
 
 #![allow(clippy::all)]
 
 /// 表を作った元の parser.mly の MD5 である(テストが今の parser.mly と比べる)。
-pub const PARSER_MLY_MD5: &str = "9599e9507b0714f65bad9baaec65135a";
+pub const PARSER_MLY_MD5: &str = "5a33ab739ff178122200244ea15ca1cc";
 
 /// 終端記号の数である(`error` と `#` を含む)。
 pub const N_TERMINALS: usize = 70;
