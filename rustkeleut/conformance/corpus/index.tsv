@@ -1684,6 +1684,17 @@ reserved_label/0034-rl_eff.kel	reserved_label.t:381
 reserved_label/0035-rl_eff2.kel	reserved_label.t:388	
 reserved_label/0036-rl_eff3.kel	reserved_label.t:395	
 reserved_label/0037-rl_block.kel	reserved_label.t:409	
+reserved_label/0038-rl_ty_varg.kel	reserved_label.t:422	
+reserved_label/0039-rl_nest.kel	reserved_label.t:436	
+reserved_label/0040-rl_nest2.kel	reserved_label.t:442	
+reserved_label/0041-rl_nest_ty.kel	reserved_label.t:448	
+reserved_label/0042-rl_nest_pat.kel	reserved_label.t:454	
+reserved_label/0043-rl_open1.kel	reserved_label.t:465	
+reserved_label/0044-rl_open2.kel	reserved_label.t:471	
+reserved_label/0045-rl_open3.kel	reserved_label.t:477	
+reserved_label/0046-rl_open4.kel	reserved_label.t:487	
+reserved_label/0047-rl_open5.kel	reserved_label.t:493	
+reserved_label/0048-rl_tyerr.kel	reserved_label.t:504	
 resolved_names/0001-pmpre.kel	resolved_names.t:9	?
 resolved_names/0002-pmuse.kel	resolved_names.t:18	--prelude pmpre.kel
 resolved_names/0003-rebind.kel	resolved_names.t:35	

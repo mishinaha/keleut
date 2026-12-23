@@ -1,0 +1,3 @@
+newtype V[Q: VariantRow] = MkV(Int32)
+let g(v: V[{_0: Int32}]): Int32 = 1
+echoln("ok")
