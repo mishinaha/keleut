@@ -161,6 +161,59 @@ fn 行多相と型変数の名前() {
 }
 
 #[test]
+fn 型変数の表示名は宣言された名前を避ける() {
+    // newtype、型エイリアス、エフェクト、型クラスの名前と、module の中の型の名前の成分を避ける。
+    // 飛ばした候補の番号は使わず、宣言が後ろにあっても避ける。
+    // 型を宣言しない module の名前(G)は避けない。弱い変数は、下線を除いた部分で避ける。
+    let src = "let before(x) = x\nnewtype A = MkA(Int32)\nnewtype B = MkB(Int32)\nnewtype A1 = MkA1(Int32)\nnewtype F[X] = MkF(X)\neffect R1 = { tick: () => {} }\ntype class C[T] { val c: (T) => T }\nmodule M { pub newtype D = MkD(Int32)\n let id(x) = x }\nmodule G { pub let v: Int32 = 1 }\nlet six(a, b, c, d, e, f) = (a, b, c, d, e, f)\nlet g[K[_], X](x: K[X]): K[X] = x\nlet ap(f) = f()\nlet getx(r) = r.x + 1\nlet k[T: C](x: T, y: A): T = x\nlet weak = (fn(x) => x)(fn(y) => y)\n";
+    expect(
+        src,
+        "before : (E) => E\nM.id : (E) => E\nG.v : Int32\nsix : (E, B1, C1, D1, E1, A2) => (E, B1, C1, D1, E1, A2)\ng : (G[E]) => G[E]\nap : (() => E @ R2) => E @ R2\ngetx : ({x: Int32 extends R2}) => Int32\nk : [E: C] (E, A) => E\nweak : (_E) => _E\n",
+        0,
+    );
+    // import される側のファイルが宣言する名前は、import していなくても、pub でなくても避ける。
+    let lib = "pub let x: Int32 = 1\nnewtype A = MkA(Int32)\nmodule B { pub type C = Int32 }\n";
+    let (out, code) = check(
+        &[
+            (
+                "m.kel",
+                "from \"./lib\" import { x }\nlet id(v) = v\nlet bad: Int32 = fn(v) => v\n",
+            ),
+            ("lib.kel", lib),
+        ],
+        true,
+    );
+    assert_eq!(
+        (out.as_str(), code),
+        (
+            "id : (D) => D\n! m.kel:3:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と (_D) => _D)\n",
+            1
+        )
+    );
+    // import される側のファイルの診断も、import する側のファイルが宣言する名前を避ける。
+    let (out, code) = check(
+        &[
+            (
+                "m.kel",
+                "from \"./lib\" import { x }\nnewtype A = MkA(Int32)\nlet id(v) = v\n",
+            ),
+            (
+                "lib.kel",
+                "pub let x: Int32 = 1\nlet bad: Int32 = fn(v) => v\n",
+            ),
+        ],
+        true,
+    );
+    assert_eq!(
+        (out.as_str(), code),
+        (
+            "! lib.kel:2:5: 型エラー: 注釈された型を満たしません(型が一致しません: Int32 と (_B) => _B)\n",
+            1
+        )
+    );
+}
+
+#[test]
 fn 型エラーは位置と文面を出して_1_で終わる() {
     let (out, code) = check(
         &[("ml1b.kel", "let bad = fn(f) => {a = f(1), b = f(true)}\n")],
