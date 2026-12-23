@@ -13,11 +13,18 @@
 //! pairs = ["dk-ir", "ki"]           # 組の名前(`*` はすべての組)
 //! reason = "限度は I(§15.5)"
 //! ledger = "V213"
-//! when = "unimplemented"            # 省略できる。下を見よ
+//! when = "any"                      # "any"、"unimplemented"、"prefix" のどれか。下を見よ
 //! against = "record"                # 省略できる。下を見よ
 //! ```
 //!
-//! キー `when` は、項目が該当する条件を狭める。
+//! キー `when` は、項目が該当する条件を決める。
+//! 省略できない。
+//! `when = "any"` の項目は、差分の内容を見ずに該当する。
+//! 結果の内容を縛れない差分にだけ使う。
+//! `when = "prefix"` の項目は、比較対象とそのペアの結果の行数が同じで、違う行がどれも、一方が `diktor: `、他方が `keleut: ` で始まり、その後ろが同じであるときだけ該当する。
+//! 違う行の向きは、すべて同じでなければならない。
+//! 終了コードの行(`[N]`)も行として比べるので、終了コードが違えば該当しない。
+//! 診断の接頭辞だけが違う差分を登録するときに使う。
 //! `when = "unimplemented"` の項目は、差分のあるペアの結果が `keleut: 未実装` の行を含み、
 //! その行より前の行が、比較対象の先頭から同じ行数だけ取った行と一致するときだけ該当する。
 //! 行は、差分を見つけた比較と同じ形で比べる(`--pairs` では正規化した行、`kconform expect` では正規化しない行)。
@@ -67,14 +74,16 @@ pub struct Entry {
 }
 
 /// 項目が該当する条件である。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum When {
     /// ファイル、行、ペアが一致すれば該当する。
-    #[default]
-    Always,
+    /// 差分の内容は見ない。
+    Any,
     /// ファイル、行、ペアが一致し、さらに、差分のあるペアの結果が `keleut: 未実装` の行を含み、
     /// その行より前が比較対象の先頭と一致するときだけ該当する。
     Unimplemented,
+    /// ファイル、行、ペアが一致し、さらに、差分が診断の接頭辞(`diktor: ` と `keleut: `)の違いだけであるときに該当する。
+    Prefix,
 }
 
 /// 項目が許す比較である。
@@ -141,10 +150,61 @@ impl Entry {
             && self.pairs.iter().any(|p| p == pair || p == "*")
             && path_ends_with(path, &self.file)
             && match self.when {
-                When::Always => true,
+                When::Any => true,
                 When::Unimplemented => unimplemented_after_same_prefix(want, got),
+                When::Prefix => only_prefix_differs(want, got),
             }
     }
+}
+
+/// Diktor が診断の行の先頭に書く接頭辞である。
+/// 先頭の空白 2 個は、`.t` の期待出力の字下げである。
+const DIKTOR_PREFIX: &[u8] = b"  diktor: ";
+
+/// RustKeleut が診断の行の先頭に書く接頭辞である。
+const KELEUT_PREFIX: &[u8] = b"  keleut: ";
+
+/// `want` と `got` の違いが、診断の接頭辞の違いだけであれば真を返す。
+///
+/// 次のすべてが成り立つときである。
+///
+/// - 行数が同じである。
+/// - 違う行が 1 行以上ある。
+/// - 違う行はどれも、一方が `  diktor: `、他方が `  keleut: ` で始まり、その後ろのバイト列が同じである。
+/// - 違う行の向き(どちらの側が `diktor: ` で始まるか)が、すべて同じである。
+///
+/// 終了コードは [`crate::cram::render`] が `  [N]` の行にするので、終了コードが違えば行が違い、偽を返す。
+/// 向きを引数に取らないのは、期待出力が Diktor の結果である試験と、RustKeleut の結果である試験の両方があるからである。
+fn only_prefix_differs(want: &[Vec<u8>], got: &[Vec<u8>]) -> bool {
+    if want.len() != got.len() {
+        return false;
+    }
+    // 違う行の向きである。`want` の側が `diktor: ` で始まるとき真にする。
+    let mut direction: Option<bool> = None;
+    for (w, g) in want.iter().zip(got) {
+        if w == g {
+            continue;
+        }
+        let rest = |d: &[u8], k: &[u8]| match (
+            d.strip_prefix(DIKTOR_PREFIX),
+            k.strip_prefix(KELEUT_PREFIX),
+        ) {
+            (Some(a), Some(b)) => a == b,
+            _ => false,
+        };
+        let dir = if rest(w, g) {
+            true
+        } else if rest(g, w) {
+            false
+        } else {
+            return false;
+        };
+        if direction.is_some_and(|d| d != dir) {
+            return false;
+        }
+        direction = Some(dir);
+    }
+    direction.is_some()
 }
 
 /// `got` が `keleut: 未実装` の行を含み、その行より前の行が、`want` の先頭から同じ行数だけ取った行と一致すれば真を返す。
@@ -211,7 +271,7 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
         pairs: Option<Vec<String>>,
         reason: Option<String>,
         ledger: Option<String>,
-        when: When,
+        when: Option<When>,
         against: Against,
         start: usize,
     }
@@ -223,7 +283,7 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
             pairs: p.pairs.clone().ok_or_else(|| miss("pairs"))?,
             reason: p.reason.clone().ok_or_else(|| miss("reason"))?,
             ledger: p.ledger.clone().ok_or_else(|| miss("ledger"))?,
-            when: p.when,
+            when: p.when.ok_or_else(|| miss("when"))?,
             against: p.against,
             source_line: p.start,
             origin: String::new(),
@@ -269,10 +329,16 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
             "when" => {
                 let (s, rest) = parse_string(value, n)?;
                 end(rest, n)?;
-                p.when = match s.as_str() {
+                p.when = Some(match s.as_str() {
+                    "any" => When::Any,
                     "unimplemented" => When::Unimplemented,
-                    _ => return Err(format!("{n} 行: when の値は \"unimplemented\" だけです")),
-                };
+                    "prefix" => When::Prefix,
+                    _ => {
+                        return Err(format!(
+                            "{n} 行: when の値は \"any\" か \"unimplemented\" か \"prefix\" です"
+                        ));
+                    }
+                });
             }
             "against" => {
                 let (s, rest) = parse_string(value, n)?;
@@ -366,12 +432,16 @@ fn is_ledger(s: &str) -> bool {
 /// - ペアの名前が [`is_pair_name`] を満たさない項目。
 /// - `pairs` が空の項目。
 /// - 台帳の番号が `V` と数字の形式でない項目。
-/// - ファイル、行、ペア、`when` が同じで、許す比較が重なる 2 つ以上の項目。別の一覧のファイルにある項目どうしも調べる。
+/// - ファイル、行、ペアが同じで、許す比較が重なる 2 つ以上の項目。別の一覧のファイルにある項目どうしも調べる。
 ///
 /// 許す比較が重ならないのは、`against = "record"` と `against = "pair"` の組み合わせだけである。
+/// `when` が違っていても重なりにする。
+/// 内容を見ない項目を並べると、条件を狭めた項目の条件が効かなくなるからである。
+/// ファイルとペアは、項目に書いた綴りが同じかどうかだけを比べる。
+/// `pairs = ["*"]` の項目と個別のペアの項目、パスの末尾の綴りが違う項目は、同じコマンドに該当しても重なりにしない。
 pub fn validate(entries: &[Entry]) -> Vec<String> {
     let mut errs = Vec::new();
-    type Key<'a> = (&'a str, usize, &'a str, When);
+    type Key<'a> = (&'a str, usize, &'a str);
     let mut seen: std::collections::HashMap<Key, Vec<&Entry>> = std::collections::HashMap::new();
     let overlap = |a: Against, b: Against| a == Against::Both || b == Against::Both || a == b;
     for e in entries {
@@ -393,7 +463,7 @@ pub fn validate(entries: &[Entry]) -> Vec<String> {
                 errs.push(format!("{at}: 未知のペアです: {p}"));
                 continue;
             }
-            let prevs = seen.entry((&e.file, e.line, p, e.when)).or_default();
+            let prevs = seen.entry((&e.file, e.line, p)).or_default();
             if let Some(prev) = prevs.iter().find(|q| overlap(q.against, e.against)) {
                 errs.push(format!(
                     "{at}: ペア {p} が {} の {} 行の項目と重なっています",
@@ -418,6 +488,7 @@ line = 163
 pairs = ["dk-ir", "ki"]
 reason = "限度は \"I\""
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "a.t"
@@ -425,6 +496,7 @@ line = 1
 pairs = ["*"]
 reason = "r"
 ledger = "V1"
+when = "any"
 "#;
 
     #[test]
@@ -448,8 +520,87 @@ ledger = "V1"
             &[]
         ));
         assert!(es[1].matches(Path::new("/x/a.t"), 1, "dk", r, &[], &[]));
-        assert_eq!(es[0].when, When::Always);
+        assert_eq!(es[0].when, When::Any);
         assert_eq!(es[0].against, Against::Both);
+    }
+
+    /// 項目 1 つの一覧を作る。`extra` は `when` や `against` の行である。
+    fn item(pairs: &str, extra: &str) -> String {
+        format!(
+            "[[diff]]\nfile = \"a.t\"\nline = 3\npairs = [{pairs}]\nreason = \"r\"\nledger = \"V1\"\n{extra}"
+        )
+    }
+
+    #[test]
+    fn when_は省略できない() {
+        let e = parse(&item("\"ki\"", "")).unwrap_err();
+        assert!(e.contains("when がありません"), "{e}");
+        let e = parse(&item("\"ki\"", "against = \"pair\"\n")).unwrap_err();
+        assert!(e.contains("when がありません"), "{e}");
+        for (text, when) in [
+            ("any", When::Any),
+            ("unimplemented", When::Unimplemented),
+            ("prefix", When::Prefix),
+        ] {
+            let es = parse(&item("\"ki\"", &format!("when = \"{text}\"\n"))).unwrap();
+            assert_eq!(es[0].when, when);
+        }
+        let e = parse(&item("\"ki\"", "when = \"always\"\n")).unwrap_err();
+        assert!(
+            e.contains("\"any\" か \"unimplemented\" か \"prefix\""),
+            "{e}"
+        );
+    }
+
+    #[test]
+    fn 接頭辞の条件は接頭辞だけの違いに該当する() {
+        let es = parse(&item("\"ki\"", "when = \"prefix\"\n")).unwrap();
+        let any = parse(&item("\"ki\"", "when = \"any\"\n")).unwrap();
+        let p = Path::new("/x/a.t");
+        let ls = |v: &[&str]| -> Vec<Vec<u8>> { v.iter().map(|s| s.as_bytes().to_vec()).collect() };
+        let hit = |w: &[&str], g: &[&str]| {
+            let (w, g) = (ls(w), ls(g));
+            // 内容を見ない項目は、どの差分にも該当する。
+            assert!(any[0].matches(p, 3, "ki", Comparison::Record, &w, &g));
+            let r = es[0].matches(p, 3, "ki", Comparison::Record, &w, &g);
+            assert_eq!(r, es[0].matches(p, 3, "ki", Comparison::Pair, &w, &g));
+            // バックエンドのペアどうしの差分には該当しない。
+            assert!(!es[0].matches(p, 3, "ki", Comparison::Backend, &w, &g));
+            r
+        };
+        let d = "  diktor: ファイルを開けません: d: Is a directory";
+        let k = "  keleut: ファイルを開けません: d: Is a directory";
+        // 向きは 2 つある。期待出力が Diktor の結果である試験と、RustKeleut の結果である試験である。
+        assert!(hit(&[d, "  [64]"], &[k, "  [64]"]));
+        assert!(hit(&[k, "  [64]"], &[d, "  [64]"]));
+        // 接頭辞の違う行が複数あっても、向きが同じなら該当する。
+        assert!(hit(&["  a", d, d, "  [74]"], &["  a", k, k, "  [74]"]));
+        // 診断の本文が違う。
+        assert!(!hit(&[d, "  [64]"], &["  keleut: 別の診断", "  [64]"]));
+        // 行数が違う。
+        assert!(!hit(&[d, "  [64]"], &[k, "  続き", "  [64]"]));
+        assert!(!hit(&[d, "  [64]"], &[k]));
+        assert!(!hit(&[d], &[]));
+        // 終了コードが違う。
+        assert!(!hit(&[d, "  [64]"], &[k, "  [1]"]));
+        // 向きが混ざる。
+        assert!(!hit(&[d, k, "  [64]"], &[k, d, "  [64]"]));
+        // 接頭辞が行の途中にある。
+        assert!(!hit(&["  a.kel: diktor: x"], &["  a.kel: keleut: x"]));
+        assert!(!hit(&["  x diktor: y"], &["  x keleut: y"]));
+        // 字下げのない行は、接頭辞で始まる行ではない。
+        assert!(!hit(&["diktor: x"], &["keleut: x"]));
+        // 接頭辞が同じ側にある。
+        assert!(!hit(&["  diktor: x"], &["  diktor: y"]));
+        // 違いがない。
+        assert!(!hit(&[d, "  [64]"], &[d, "  [64]"]));
+        assert!(!hit(&[], &[]));
+        // 接頭辞の行は同じ形でも、プログラムの出力の行が違えば該当しない。
+        let err = "書き込みに失敗しました: No space left on device";
+        let (dw, kw) = (format!("  diktor: {err}"), format!("  keleut: {err}"));
+        assert!(hit(&["  out", &dw, "  [74]"], &["  out", &kw, "  [74]"]));
+        assert!(!hit(&["  out", &dw, "  [74]"], &["  OUT", &kw, "  [74]"]));
+        assert!(!hit(&["  out", &dw, "  [74]"], &["  OUT", &dw, "  [74]"]));
     }
 
     #[test]
@@ -470,6 +621,9 @@ ledger = "V1"
         // 未実装の機能に達しなければ該当しない。
         assert!(!es[0].matches(p, 3, "ki", r, &want, &[l("  x"), l("  [4]")]));
         assert!(parse("[[diff]]\nwhen = \"zz\"\n").is_err());
+        // 接頭辞の条件の項目は、未実装の診断の差分に該当しない。
+        let pre = parse(&item("\"ki\"", "when = \"prefix\"\n")).unwrap();
+        assert!(!pre[0].matches(p, 3, "ki", r, &want, &hit));
     }
 
     #[test]
@@ -489,8 +643,9 @@ ledger = "V1"
         for e in [
             one("\"kw\"", "when = \"unimplemented\"\n"),
             one("\"kw\"", "when = \"unimplemented\"\nagainst = \"pair\"\n"),
-            one("\"kw\"", ""),
-            one("\"*\"", ""),
+            one("\"kw\"", "when = \"any\"\n"),
+            one("\"*\"", "when = \"any\"\n"),
+            one("\"kw\"", "when = \"prefix\"\n"),
         ] {
             assert!(!e.matches(p, 3, "kw", b, &base, &hit));
             assert!(!e.matches(p, 3, "kw", b, &base, &base));
@@ -505,7 +660,7 @@ ledger = "V1"
     fn 許す比較を分ける() {
         let one = |against: &str| {
             parse(&format!(
-                "[[diff]]\nfile = \"a.t\"\nline = 3\npairs = [\"ki\"]\nreason = \"r\"\nledger = \"V1\"\nagainst = \"{against}\"\n"
+                "[[diff]]\nfile = \"a.t\"\nline = 3\npairs = [\"ki\"]\nreason = \"r\"\nledger = \"V1\"\nwhen = \"any\"\nagainst = \"{against}\"\n"
             ))
         };
         let p = Path::new("/x/a.t");
@@ -515,9 +670,9 @@ ledger = "V1"
         let pair = one("pair").unwrap();
         assert!(!pair[0].matches(p, 3, "ki", Comparison::Record, &[], &[]));
         assert!(pair[0].matches(p, 3, "ki", Comparison::Pair, &[], &[]));
-        // バックエンドのペアどうしの差分は、`when` のない項目にも該当しない。
+        // バックエンドのペアどうしの差分は、内容を見ない項目にも該当しない。
         let both = parse(
-            "[[diff]]\nfile = \"a.t\"\nline = 3\npairs = [\"*\"]\nreason = \"r\"\nledger = \"V1\"\n",
+            "[[diff]]\nfile = \"a.t\"\nline = 3\npairs = [\"*\"]\nreason = \"r\"\nledger = \"V1\"\nwhen = \"any\"\n",
         )
         .unwrap();
         assert!(both[0].matches(p, 3, "ki", Comparison::Pair, &[], &[]));
@@ -529,14 +684,15 @@ ledger = "V1"
 
     #[test]
     fn 組の名前と台帳の番号と重なりを確かめる() {
-        let e = |pairs: &str, ledger: &str, against: &str| {
+        let ew = |pairs: &str, ledger: &str, against: &str, when: &str| {
             let mut es = parse(&format!(
-                "[[diff]]\nfile = \"a.t\"\nline = 3\npairs = [{pairs}]\nreason = \"r\"\nledger = \"{ledger}\"\n{against}"
+                "[[diff]]\nfile = \"a.t\"\nline = 3\npairs = [{pairs}]\nreason = \"r\"\nledger = \"{ledger}\"\nwhen = \"{when}\"\n{against}"
             ))
             .unwrap();
             es[0].origin = "k.toml".to_string();
             es.remove(0)
         };
+        let e = |pairs: &str, ledger: &str, against: &str| ew(pairs, ledger, against, "any");
         assert!(validate(&[e("\"ki\", \"*\", \"kr-c\"", "V12", "")]).is_empty());
         assert_eq!(validate(&[e("\"kii\"", "V1", "")]).len(), 1);
         assert_eq!(validate(&[e("\"kr-\"", "V1", "")]).len(), 1);
@@ -549,12 +705,37 @@ ledger = "V1"
         let pair = e("\"ki\"", "V2", "against = \"pair\"\n");
         assert_eq!(validate(&[both.clone(), both.clone()]).len(), 2);
         assert_eq!(validate(&[both, pair.clone()]).len(), 1);
-        assert!(validate(&[rec, pair]).is_empty());
+        assert!(validate(&[rec, pair.clone()]).is_empty());
+        // `when` が違っても、ファイル、行、ペアが同じで、許す比較が重なればエラーである。
+        let any = e("\"ki\"", "V1", "");
+        let prefix = ew("\"ki\"", "V1", "", "prefix");
+        let unimpl = ew("\"ki\"", "V1", "", "unimplemented");
+        assert_eq!(validate(&[any.clone(), prefix.clone()]).len(), 1);
+        assert_eq!(validate(&[prefix.clone(), any.clone()]).len(), 1);
+        assert_eq!(validate(&[unimpl, prefix.clone()]).len(), 1);
+        assert_eq!(validate(&[pair.clone(), prefix.clone()]).len(), 1);
+        let prefix_rec = ew("\"ki\"", "V1", "against = \"record\"\n", "prefix");
+        assert!(validate(&[pair, prefix_rec]).is_empty());
+        // 重なりは、項目に書いた綴りで調べる。
+        // すべてのペアを指す項目と個別のペアの項目は、同じコマンドに該当しても重なりにしない。
+        let star = e("\"*\"", "V1", "");
+        assert!(validate(&[star.clone(), prefix.clone()]).is_empty());
+        let p = Path::new("/x/a.t");
+        let l = |s: &str| s.as_bytes().to_vec();
+        let (w, g) = ([l("  diktor: x")], [l("  keleut: y")]);
+        assert!(star.matches(p, 3, "ki", Comparison::Record, &w, &g));
+        assert!(!prefix.matches(p, 3, "ki", Comparison::Record, &w, &g));
     }
 
     #[test]
     fn 欠けた鍵と知らない鍵は誤り() {
         assert!(parse("[[diff]]\nfile = \"a\"\n").is_err());
+        // `when` だけが欠けた項目も誤りである。一覧の途中の項目でも、最後の項目でも同じである。
+        let full = item("\"ki\"", "when = \"any\"\n");
+        let bare = item("\"ki\"", "");
+        assert!(parse(&full).is_ok());
+        assert!(parse(&format!("{bare}\n{full}")).is_err());
+        assert!(parse(&format!("{full}\n{bare}")).is_err());
         assert!(parse("[[diff]]\nzz = 1\n").is_err());
         assert!(parse("file = \"a\"\n").is_err());
     }

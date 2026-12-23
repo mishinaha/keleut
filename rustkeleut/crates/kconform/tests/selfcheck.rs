@@ -383,10 +383,12 @@ fn フィールドの順序だけの違いは_expect_でだけ差分になる() 
 }
 
 /// 最後の引数のファイルの名前に `.diktor` か `.keleut`(自分の名前)を付けたファイルを、標準出力に書く偽の処理系である。
+/// その名前にさらに `.code` を付けたファイルがあれば、その内容を終了コードにして終了する。
 const CAT: &str = "#!/bin/sh\n\
 if [ \"$1\" = --version ]; then echo 'backends: interp jit wasm'; exit 0; fi\n\
 for f; do :; done\n\
-cat \"$f.${0##*/}\"\n";
+cat \"$f.${0##*/}\"\n\
+if [ -f \"$f.${0##*/}.code\" ]; then exit \"$(cat \"$f.${0##*/}.code\")\"; fi\n";
 
 /// 偽の処理系 [`CAT`] を使い、偽の diktor が `diktor` の行を、偽の keleut が `keleut` の行を書くコマンドの結果を比較する。
 /// 期待出力は、偽の diktor が書く行である。
@@ -396,6 +398,20 @@ fn compare_writers(
     sub: &[&str],
     diktor: &[&str],
     keleut: &[&str],
+    known: &str,
+) -> (i32, String) {
+    compare_writers_with_codes(name, sub, (diktor, 0), (keleut, 0), known)
+}
+
+/// [`compare_writers`] と同じ比較を、偽の処理系の終了コードを指定して行う。
+/// `diktor` と `keleut` は、それぞれの偽の処理系が書く行と終了コードである。
+/// 期待出力は、偽の diktor が書く行と、0 でなければその終了コードの行である。
+/// 比較するコマンドの行は、`compare_writers` より、0 でない終了コードの個数だけ後ろになる。
+fn compare_writers_with_codes(
+    name: &str,
+    sub: &[&str],
+    (diktor, diktor_code): (&[&str], i32),
+    (keleut, keleut_code): (&[&str], i32),
     known: &str,
 ) -> (i32, String) {
     use std::os::unix::fs::PermissionsExt;
@@ -415,10 +431,18 @@ fn compare_writers(
         }
         src.push_str("  > EOF\n");
     }
-    // 比較するコマンドの行は、`diktor.len() + keleut.len() + 5` 行目である。
+    for (n, code) in [("diktor", diktor_code), ("keleut", keleut_code)] {
+        if code != 0 {
+            src.push_str(&format!("  $ echo {code} > n.kel.{n}.code\n"));
+        }
+    }
+    // 比較するコマンドの行は、終了コードがどちらも 0 なら `diktor.len() + keleut.len() + 5` 行目である。
     src.push_str("  $ diktor n.kel\n");
     for l in diktor {
         src.push_str(&format!("  {l}\n"));
+    }
+    if diktor_code != 0 {
+        src.push_str(&format!("  [{diktor_code}]\n"));
     }
     let t = d.0.join("w.t");
     std::fs::write(&t, src).unwrap();
@@ -485,6 +509,102 @@ fn 未実装の条件の照合はフィールドの順序を_pairs_でだけ無�
     assert!(out.contains("、差分 2 件、既知の差分 0 件"), "{out}");
 }
 
+/// `when = "prefix"` の項目は、診断の接頭辞だけが違う差分を既知の差分にし、ほかの違いを隠さない。
+#[test]
+fn 接頭辞の条件の項目は本文と行数と終了コードの違いを隠さない() {
+    // 比較するコマンドの行は、偽の keleut が書く行が 1 行なら 9 行目である。
+    let item_at = |line: usize, when: &str| {
+        format!(
+            "[[diff]]\nfile = \"w.t\"\nline = {line}\npairs = [\"ki\"]\n{when}reason = \"試験\"\nledger = \"V0\"\n"
+        )
+    };
+    let item = |when: &str| item_at(9, when);
+    let prefix = item("when = \"prefix\"\n");
+    let d = "diktor: ファイルを開けません: d: Is a directory";
+    let k = "keleut: ファイルを開けません: d: Is a directory";
+    let dk_ki = &["--pairs", "dk,ki"][..];
+    let run = |name: &str, keleut: &[&str], code: i32, known: &str| {
+        compare_writers_with_codes(name, dk_ki, (&[d], 64), (keleut, code), known)
+    };
+    // 接頭辞だけが違えば、期待出力との差分と基準のペアとの差分の両方が既知の差分になる。
+    let (code, out) = run("prefix-same", &[k], 64, &prefix);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("、差分 0 件、既知の差分 2 件"), "{out}");
+    // 診断の本文、終了コード、行数のどれかが違えば、登録のない差分である。
+    for (name, keleut, exit) in [
+        ("prefix-text", &["keleut: 別の診断"][..], 64),
+        ("prefix-code", &[k][..], 1),
+        ("prefix-lines", &[k, "続き"][..], 64),
+        (
+            "prefix-noprefix",
+            &["ファイルを開けません: d: Is a directory"][..],
+            64,
+        ),
+    ] {
+        let line = 8 + keleut.len();
+        let known = item_at(line, "when = \"prefix\"\n");
+        let (code, out) = run(name, keleut, exit, &known);
+        assert_eq!(code, 1, "{name}: {out}");
+        assert!(
+            out.contains("、差分 2 件、既知の差分 0 件"),
+            "{name}: {out}"
+        );
+        assert!(
+            out.contains(&format!("w.t:{line} [ki]: 期待出力との差分")),
+            "{name}: {out}"
+        );
+        assert!(
+            out.contains(&format!("w.t:{line} [ki]: ペア dk との差分")),
+            "{name}: {out}"
+        );
+    }
+    // 登録がなければ、接頭辞だけの違いも差分である。
+    let (code, out) = run("prefix-none", &[k], 64, "");
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("、差分 2 件"), "{out}");
+    // `when = "any"` の項目は内容を見ないので、本文の違いも既知の差分になる。
+    let any = item("when = \"any\"\n");
+    let (code, out) = run("prefix-any", &["keleut: 別の診断"], 64, &any);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("、差分 0 件、既知の差分 2 件"), "{out}");
+    // `when` を省いた項目のある一覧は、使い方のエラーである。
+    let (code, out) = run("prefix-omitted", &[k], 64, &item(""));
+    assert_eq!(code, 64, "{out}");
+    // 同じファイル、行、ペアに `when` の違う項目を並べた一覧も、使い方のエラーである。
+    let (code, out) = run("prefix-overlap", &[k], 64, &format!("{any}\n{prefix}"));
+    assert_eq!(code, 64, "{out}");
+}
+
+/// 期待出力が RustKeleut の結果である試験では、接頭辞の向きが逆になる。
+/// `when = "prefix"` の項目は、その向きにも該当し、ほかの違いを隠さない。
+#[test]
+fn 接頭辞の条件の項目は逆の向きにも該当する() {
+    let known = "[[diff]]\nfile = \"w.t\"\nline = 11\npairs = [\"ki\"]\nwhen = \"prefix\"\nreason = \"試験\"\nledger = \"V0\"\n";
+    let k = "keleut: 書き込みに失敗しました: No space left on device";
+    let d = "diktor: 書き込みに失敗しました: No space left on device";
+    // 期待出力は偽の diktor が書く行なので、偽の diktor に `keleut: ` の行を、偽の keleut に `diktor: ` の行を書かせる。
+    // `kconform expect` は、偽の keleut の結果を期待出力と比べる。そのペアの名前は `ki` である。
+    let run = |name: &str, keleut: &[&str], code: i32| {
+        compare_writers_with_codes(name, &["expect"], (&["out", k], 74), (keleut, code), known)
+    };
+    let (code, out) = run("prefix-rev-same", &["out", d], 74);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("、差分 0 件、既知の差分 1 件"), "{out}");
+    for (name, keleut, exit) in [
+        // プログラムの出力の行が違う。
+        ("prefix-rev-out", &["OUT", d][..], 74),
+        ("prefix-rev-code", &["out", d][..], 1),
+        ("prefix-rev-text", &["out", "diktor: 別の診断"][..], 74),
+    ] {
+        let (code, out) = run(name, keleut, exit);
+        assert_eq!(code, 1, "{name}: {out}");
+        assert!(
+            out.contains("、差分 1 件、既知の差分 0 件"),
+            "{name}: {out}"
+        );
+    }
+}
+
 #[test]
 fn 既知の差に載せた差は失敗にしない() {
     let d = Dir::new("known");
@@ -493,7 +613,7 @@ fn 既知の差に載せた差は失敗にしない() {
     std::fs::write(&t, "  $ diktor a.kel\n  wrong\n").unwrap();
     std::fs::write(
         d.0.join("known-diffs.toml"),
-        "[[diff]]\nfile = \"k.t\"\nline = 1\npairs = [\"dk\"]\nreason = \"試験\"\nledger = \"V0\"\n",
+        "[[diff]]\nfile = \"k.t\"\nline = 1\npairs = [\"dk\"]\nwhen = \"any\"\nreason = \"試験\"\nledger = \"V0\"\n",
     )
     .unwrap();
     let (code, out) = kconform(&d.0, &fake, &["--pairs", "dk", t.to_str().unwrap()]);
@@ -501,7 +621,7 @@ fn 既知の差に載せた差は失敗にしない() {
     assert!(out.contains("既知の差分 1 件"), "{out}");
     std::fs::write(
         d.0.join("known-diffs.toml"),
-        "[[diff]]\nfile = \"k.t\"\nline = 2\npairs = [\"dk\"]\nreason = \"試験\"\nledger = \"V0\"\n",
+        "[[diff]]\nfile = \"k.t\"\nline = 2\npairs = [\"dk\"]\nwhen = \"any\"\nreason = \"試験\"\nledger = \"V0\"\n",
     )
     .unwrap();
     let (code, _) = kconform(&d.0, &fake, &["--pairs", "dk", t.to_str().unwrap()]);

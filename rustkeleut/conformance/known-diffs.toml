@@ -1,7 +1,7 @@
 # 既知の差分の一覧である。
 # kconform は、登録のない差分が 1 件でもあれば失敗する。
 # 各項目は、テストのパスの末尾、`  $ ` の行の番号、ペア、理由、台帳の番号を持つ。
-# キー when と against は省略できる(conformance/README.md と crates/kconform/src/known_diffs.rs を参照)。
+# キー when は省略できない("any"、"unimplemented"、"prefix" のどれかを書く)。キー against は省略できる(conformance/README.md と crates/kconform/src/known_diffs.rs を参照)。
 #
 # V213: OCAMLRUNPARAM=l=... で OCaml のスタックの上限を下げるブロックは、Diktor の構文木の評価器が使うスタックの上限を確かめるもので、そのワード数はほかの処理系の上限に対応しない。
 # 同じ意図のテストは、conformance/depth/ と conformance/frontend-depth/ に別に置いてある。
@@ -14,6 +14,7 @@ line = 259
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/if.t"
@@ -21,6 +22,7 @@ line = 280
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/if.t"
@@ -28,6 +30,7 @@ line = 298
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -35,6 +38,7 @@ line = 168
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -42,6 +46,7 @@ line = 170
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -49,6 +54,7 @@ line = 176
 pairs = ["dk-ir", "kf", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -56,6 +62,7 @@ line = 180
 pairs = ["dk-ir", "kf", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -63,6 +70,7 @@ line = 185
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -70,6 +78,7 @@ line = 195
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -77,6 +86,7 @@ line = 206
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -84,6 +94,7 @@ line = 208
 pairs = ["dk-ir", "kf", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/run_exit.t"
@@ -91,6 +102,7 @@ line = 215
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -98,6 +110,7 @@ line = 12
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -105,6 +118,7 @@ line = 23
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -112,6 +126,7 @@ line = 33
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -119,6 +134,7 @@ line = 46
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -126,6 +142,7 @@ line = 60
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -133,6 +150,7 @@ line = 71
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -140,6 +158,7 @@ line = 82
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -147,6 +166,7 @@ line = 97
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -154,6 +174,7 @@ line = 124
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -161,6 +182,7 @@ line = 138
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -168,6 +190,7 @@ line = 149
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -175,6 +198,7 @@ line = 163
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -182,6 +206,7 @@ line = 180
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -189,6 +214,7 @@ line = 191
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -196,6 +222,7 @@ line = 219
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -203,6 +230,7 @@ line = 221
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で実行した前のコマンドの出力を読む"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -210,6 +238,7 @@ line = 243
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -217,6 +246,7 @@ line = 245
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で実行した前のコマンドの出力を読む"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -224,6 +254,7 @@ line = 260
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -231,6 +262,7 @@ line = 262
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で実行した前のコマンドの出力を読む"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -238,6 +270,7 @@ line = 285
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -245,6 +278,7 @@ line = 287
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で実行した前のコマンドの出力を読む"
 ledger = "V213"
+when = "any"
 
 [[diff]]
 file = "diktor/test/tail_calls.t"
@@ -252,6 +286,7 @@ line = 307
 pairs = ["dk-ir", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。OCAMLRUNPARAM で構文木の評価器のスタックを絞る"
 ledger = "V213"
+when = "any"
 
 # ペア kf は型検査の呼び出しを keleut check で実行するので、標準出力に書けないときの診断の接頭辞が keleut: になる。
 # Diktor は diktor: と書く。
@@ -264,6 +299,7 @@ line = 636
 pairs = ["kf", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 # RustKeleut のペアは実行の呼び出しを keleut run で実行するので、標準出力に書けないときの診断の接頭辞も keleut: である。
 # conformance/bytes/ の期待出力は keleut の結果なので、keleut run の呼び出しを Diktor で実行するペア(dk、dk-ir、kf、x-ir)のほうが期待出力と違う。
@@ -277,6 +313,7 @@ line = 632
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "conformance/bytes/bytes.t"
@@ -284,6 +321,7 @@ line = 57
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -292,6 +330,7 @@ line = 57
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -300,6 +339,7 @@ line = 63
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -308,6 +348,7 @@ line = 63
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -316,6 +357,7 @@ line = 70
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -324,6 +366,7 @@ line = 70
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -332,6 +375,7 @@ line = 73
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -340,6 +384,7 @@ line = 73
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -348,6 +393,7 @@ line = 103
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -356,6 +402,7 @@ line = 103
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -364,6 +411,7 @@ line = 106
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -372,6 +420,7 @@ line = 106
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -380,6 +429,7 @@ line = 26
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -388,6 +438,7 @@ line = 26
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -396,6 +447,7 @@ line = 42
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -404,6 +456,7 @@ line = 42
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -412,6 +465,7 @@ line = 68
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -420,6 +474,7 @@ line = 68
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -428,6 +483,7 @@ line = 77
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "record"
 
 [[diff]]
@@ -436,6 +492,7 @@ line = 77
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 against = "pair"
 
 [[diff]]
@@ -444,6 +501,7 @@ line = 845
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 # RustKeleut のペアは対話的な実行(REPL)の呼び出しを keleut repl で実行するので、標準入力を読めないときの診断の接頭辞も keleut: である。
 # 終了コード(74)と、接頭辞に続く `標準入力を読めません: ` と OS のエラーメッセージは同じである。
@@ -454,6 +512,7 @@ line = 8
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/repl_stdin.t"
@@ -461,6 +520,7 @@ line = 14
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 # ペア kf は、実行と型検査の呼び出しを、import の解決を含めてすべて keleut check で先に実行するので、入力や import 先を開けないときの診断の接頭辞も keleut: である。
 # 終了コード(64)と診断の種類は同じである。
@@ -472,6 +532,7 @@ line = 298
 pairs = ["kf", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/verify_fixes.t"
@@ -479,6 +540,7 @@ line = 339
 pairs = ["kf", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/verify_fixes.t"
@@ -486,6 +548,7 @@ line = 668
 pairs = ["kf", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 # ペア x-ir は、KIR を書き出すだけの diktor の呼び出しも keleut emit-kir で実行するので、KIR を書き出す段階の診断の接頭辞が違う。
 
@@ -495,6 +558,7 @@ line = 14
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/ir_emit.t"
@@ -502,6 +566,7 @@ line = 825
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/ir_run.t"
@@ -509,6 +574,7 @@ line = 127
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/ir_run.t"
@@ -516,6 +582,7 @@ line = 133
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/ir_run.t"
@@ -523,6 +590,7 @@ line = 136
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/ir_run.t"
@@ -530,6 +598,7 @@ line = 383
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "diktor/test/ir_run.t"
@@ -537,6 +606,7 @@ line = 387
 pairs = ["x-ir"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 # コーパスのうち、開けないファイルを --prelude に渡す 2 つのプログラムである。
 # ペア kf、x-ir、kr-* では、keleut が型検査の前にプレリュードを読むので、プレリュードを開けないときの診断の接頭辞が keleut: になる。
@@ -547,6 +617,7 @@ line = 1
 pairs = ["kf", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 [[diff]]
 file = "corpus/resolved_names/0002-pmuse.kel"
@@ -554,6 +625,7 @@ line = 1
 pairs = ["kf", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
+when = "prefix"
 
 # V215: 1 回の確保の上限 N_alloc_max を超える確保は、keleut run ではメモリ不足の実行時エラー(終了コード 3)になる。
 # Diktor には上限がなく、テストに使うマシンでは確保に成功するので、conformance/oom/oom.t の期待出力(keleut run の結果)と違う。
@@ -565,6 +637,7 @@ line = 15
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "上限は I(§15.5)。Diktor には 1 回の確保の上限がない"
 ledger = "V215"
+when = "any"
 against = "record"
 
 [[diff]]
@@ -573,6 +646,7 @@ line = 15
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。Diktor には 1 回の確保の上限がない"
 ledger = "V215"
+when = "any"
 against = "pair"
 
 [[diff]]
@@ -581,6 +655,7 @@ line = 31
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "上限は I(§15.5)。Diktor には 1 回の確保の上限がない"
 ledger = "V215"
+when = "any"
 against = "record"
 
 [[diff]]
@@ -589,6 +664,7 @@ line = 31
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。Diktor には 1 回の確保の上限がない"
 ledger = "V215"
+when = "any"
 against = "pair"
 
 # V240: レコードの拡張の連鎖を、仮想メモリを 512 MiB に制限して実行すると、keleut run はシェイプ表を拡張できず、メモリ不足の実行時エラー(終了コード 3)になる。
@@ -601,6 +677,7 @@ line = 31
 pairs = ["dk", "dk-ir", "kf", "x-ir"]
 reason = "RustKeleut のシェイプ表が 2 乗で大きくなり、Diktor より先にメモリ不足になる"
 ledger = "V240"
+when = "any"
 against = "record"
 
 [[diff]]
@@ -609,6 +686,7 @@ line = 31
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "RustKeleut のシェイプ表が 2 乗で大きくなり、Diktor より先にメモリ不足になる"
 ledger = "V240"
+when = "any"
 against = "pair"
 
 # V213(conformance/depth/limit.t): LangSpec §15.5 は、評価に必要なメモリの上限の大きさを定めていないので、上限は処理系が決める(reason の `上限は I` はこのことを指す)。
@@ -621,6 +699,7 @@ line = 23
 pairs = ["dk-ir", "x-ir"]
 reason = "上限は I(§15.5)。Diktor の KIR の評価器は 4096 段ごとのファイバーのスタックの上限で止まる"
 ledger = "V213"
+when = "any"
 against = "record"
 
 [[diff]]
@@ -629,4 +708,5 @@ line = 23
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "上限は I(§15.5)。Diktor の KIR の評価器は 4096 段ごとのファイバーのスタックの上限で止まる"
 ledger = "V213"
+when = "any"
 against = "pair"

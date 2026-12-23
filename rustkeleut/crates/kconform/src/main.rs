@@ -1194,7 +1194,7 @@ mod tests {
         assert_eq!(d[0].cmp, known_diffs::Comparison::Backend);
         // 両方のペアを挙げた項目も、すべてのペアを指す項目も該当しない。
         let es = known_diffs::parse(
-            "[[diff]]\nfile = \"a.t\"\nline = 1\npairs = [\"ki\", \"km\"]\nreason = \"r\"\nledger = \"V1\"\n\n[[diff]]\nfile = \"a.t\"\nline = 1\npairs = [\"*\"]\nreason = \"r\"\nledger = \"V1\"\nagainst = \"pair\"\n",
+            "[[diff]]\nfile = \"a.t\"\nline = 1\npairs = [\"ki\", \"km\"]\nreason = \"r\"\nledger = \"V1\"\nwhen = \"any\"\n\n[[diff]]\nfile = \"a.t\"\nline = 1\npairs = [\"*\"]\nreason = \"r\"\nledger = \"V1\"\nwhen = \"any\"\nagainst = \"pair\"\n",
         )
         .unwrap();
         for e in &es {
