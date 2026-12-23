@@ -1,0 +1,18 @@
+newtype Key(Int32)
+type instance Eq[Key] {
+  let eq(x, y): Boolean = x match {
+    case Key(a) => y match {
+      case Key(b) => if a == 9 then __panic("left 9") else if b == 9 then __panic("right 9") else a == b
+    }
+  }
+}
+// 先頭が等しくないので、2 番目の要素は比べない
+echoln(show(Cons(Key(1), Cons(Key(9), Nil)) == Cons(Key(2), Cons(Key(9), Nil))))
+// 左が先に終わるので、右の残りは比べない
+echoln(show(Cons(Key(1), Nil) == Cons(Key(1), Cons(Key(9), Nil))))
+// 右が先に終わる
+echoln(show(Cons(Key(1), Cons(Key(9), Nil)) == Cons(Key(1), Nil)))
+// != も同じ順序で比べる
+echoln(show(Cons(Key(1), Cons(Key(9), Nil)) != Cons(Key(2), Cons(Key(9), Nil))))
+// 長さが違っても、先頭から比べる。左の要素が第 1 引数になる
+echoln(show(Cons(Key(9), Nil) == Cons(Key(1), Cons(Key(2), Nil))))

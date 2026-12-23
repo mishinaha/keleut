@@ -1,0 +1,5 @@
+newtype K(Int32)
+type instance Show[K] {
+  let show(k) = k match { case K(n) => if n > 0 then __panic("show " + Show.show(n)) else "k" }
+}
+echoln(show(Cons(K(0), Cons(K(2), Cons(K(1), Nil)))))

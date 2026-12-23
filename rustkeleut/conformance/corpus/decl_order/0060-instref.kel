@@ -1,0 +1,5 @@
+newtype N(Int32)
+let n = N(12)
+let s: (N) => String = show
+type instance Show[N] { let show(N(x)) = show(x) }
+echoln(s(n))

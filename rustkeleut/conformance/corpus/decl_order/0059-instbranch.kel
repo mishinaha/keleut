@@ -1,0 +1,4 @@
+newtype N(Int32)
+let n = N(12)
+echoln(if false then show(n) else "x")
+type instance Show[N] { let show(N(x)) = show(x) }

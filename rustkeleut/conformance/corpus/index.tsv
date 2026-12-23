@@ -436,6 +436,10 @@ decl_order/0053-qualpriv2.kel	decl_order.t:586
 decl_order/0054-qualpriv_ok.kel	decl_order.t:594	
 decl_order/0055-file_f.kel	decl_order.t:605	
 decl_order/0056-file_g.kel	decl_order.t:609	
+decl_order/0057-instopt.kel	decl_order.t:621	
+decl_order/0058-instlam.kel	decl_order.t:631	
+decl_order/0059-instbranch.kel	decl_order.t:643	
+decl_order/0060-instref.kel	decl_order.t:653	
 decl_pos/0001-ntpos.kel	decl_pos.t:9	
 decl_pos/0002-ntpos2.kel	decl_pos.t:23	
 decl_pos/0003-effpos.kel	decl_pos.t:33	
@@ -1337,6 +1341,9 @@ let_literal_pattern/0011-llp11.kel	let_literal_pattern.t:133
 let_literal_pattern/0012-llp12.kel	let_literal_pattern.t:140	
 let_literal_pattern/0013-llp13.kel	let_literal_pattern.t:146	
 let_literal_pattern/0014-llp14.kel	let_literal_pattern.t:152	
+list_eq_order/0001-eqorder.kel	list_eq_order.t:6	
+list_eq_order/0002-eqright.kel	list_eq_order.t:36	
+list_eq_order/0003-showorder.kel	list_eq_order.t:54	
 literal_default/0001-remlit.kel	literal_default.t:9	
 literal_default/0002-lamlit.kel	literal_default.t:20	
 literal_default/0003-mixlit.kel	literal_default.t:31	
@@ -1500,6 +1507,7 @@ numeric/0053-cxor6.kel	numeric.t:937
 numeric/0054-cxor7.kel	numeric.t:949	
 numeric/0055-cxor8.kel	numeric.t:961	
 numeric/0056-cxor9.kel	numeric.t:990	
+numeric/0057-fround.kel	numeric.t:1021	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude

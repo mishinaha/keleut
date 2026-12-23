@@ -1,0 +1,9 @@
+newtype Key(Int32)
+type instance Eq[Key] {
+  let eq(x, y): Boolean = x match {
+    case Key(a) => y match {
+      case Key(b) => if a == 9 then __panic("left 9") else if b == 9 then __panic("right 9") else a == b
+    }
+  }
+}
+echoln(show(Cons(Key(1), Cons(Key(8), Nil)) == Cons(Key(1), Cons(Key(9), Cons(Key(3), Nil)))))
