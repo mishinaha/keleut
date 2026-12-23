@@ -503,8 +503,8 @@ let user_names[E](xs: List[User]): List[String] @ {Print extends E} =
 // （§8 の map と下の capture が例）。省略した `@` を行変数として一般化すると、newtype のフィールドを経由して、
 // エフェクト付きのクロージャを純粋な関数として取り出せてしまう。そのため、省略は純粋と読む。
 //
-// effect の操作型の先頭の矢印に書いた `@` は、現状ではどこからも参照されない。操作を perform した文脈の行は handle 側が決めるので、
-// ここに書いた行は型付けに影響しない（引数に現れる矢印には、入れ子の規則どおりに書ける）。
+// effect の操作型の先頭の矢印に `@` は書けない。操作を perform した文脈の行は handle 側が決めるので、
+// この位置に書く行には、読む側がいない（引数に現れる矢印には、入れ子の規則どおりに書ける）。
 // この位置に意味を与えるかどうかは、§14 の TODO で決める。
 newtype Callback[E: EffectRow] = Callback(() => Unit @ E)  // エフェクト付きのクロージャを持つ newtype は、このように書く
 let println(message: String): Unit @ Print = perform print(message + "\n")
