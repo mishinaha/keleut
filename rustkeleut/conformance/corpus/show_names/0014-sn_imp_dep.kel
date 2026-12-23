@@ -1,0 +1,2 @@
+pub let f[T](x: T): T = x
+pub let bad: Int32 = f

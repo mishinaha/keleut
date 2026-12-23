@@ -1,0 +1,3 @@
+newtype R1 = MkR
+let r = { let f = fn(x) => x.lab; f }
+let bad: Int32 = r

@@ -1,0 +1,4 @@
+newtype A = MkA
+newtype R1 = MkR
+let f[T](x: T): T = x
+let a: Int32 = f

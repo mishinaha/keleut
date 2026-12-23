@@ -1,0 +1,2 @@
+newtype A = MkA
+let bad[T](x: T): A = x

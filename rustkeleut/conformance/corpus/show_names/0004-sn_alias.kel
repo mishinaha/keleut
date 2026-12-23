@@ -1,0 +1,12 @@
+type A = Int32
+type F[X] = List[X]
+type R1 = {y: Int32}
+type R2: EffectRow = {}
+let id[T](x: T): T = x
+let b: (A) => A = id
+let g[M[_], X](x: M[X]): M[X] = x
+let g2: (F[Int32]) => F[Int32] = g
+let keep[R: RecordRow](r: {x: Int32 extends R}): {x: Int32 extends R} = r
+let keep2: ({x: Int32 extends R1}) => {x: Int32 extends R1} = keep
+let ap[E](f: () => Unit @ E): Unit @ E = f()
+let ap2: (() => {} @ R2) => {} @ R2 = ap

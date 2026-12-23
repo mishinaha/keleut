@@ -1,0 +1,6 @@
+effect A = { opa: () => Unit }
+effect R1 = { opr: () => Unit }
+let j[T](x: T): T = x
+let ap[E](f: () => Unit @ E): Unit @ E = f()
+let lab(f: () => Unit @ {A, R1}): Unit @ {A, R1} = f()
+let more[E](f: () => Unit @ {R1 extends E}): Unit @ {R1 extends E} = f()

@@ -1,0 +1,4 @@
+newtype R1 = MkR1
+newtype R3 = MkR3
+let keep[R: RecordRow](r: {x: R1 extends R}): {x: R1 extends R} = r
+let two[R: RecordRow, S: RecordRow](r: {x: R3 extends R}, s: {y: Int32 extends S}): ({x: R3 extends R}, {y: Int32 extends S}) = (r, s)

@@ -1,0 +1,18 @@
+module A {
+  pub newtype A = MkA
+  pub let id[T](x: T): T = x
+}
+module C {
+  pub newtype D = MkD
+  pub type H[X] = List[X]
+  pub let id[T](x: T): T = x
+  pub let only(x: D): D = x
+  pub let back: (D) => D = id
+}
+module F {
+  pub let v: Int32 = 1
+}
+let j[T](x: T): T = x
+let only(x: A): A = x
+let three[T, U, V](x: T, y: U, z: V): (T, U, V) = (x, y, z)
+let g[M[_], N[_], O[_], X](x: M[X], y: N[X], z: O[X]): M[X] = x

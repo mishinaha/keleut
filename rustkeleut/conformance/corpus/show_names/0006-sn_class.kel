@@ -1,0 +1,6 @@
+type class A[T] { val m: (T) => T }
+newtype B = MkB
+type class B[T] { val n: (T) => T }
+let j[T](x: T): T = x
+let k[T: A](x: T): T = A.m(x)
+let l[T: B, U: A](x: T, y: B, z: U): T = B.n(x)

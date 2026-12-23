@@ -1,0 +1,2 @@
+let idp[T](x: T): T = x
+let bad: Int32 = idp

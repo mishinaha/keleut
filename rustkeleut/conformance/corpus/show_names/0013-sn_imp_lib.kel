@@ -1,0 +1,8 @@
+pub module M {
+  pub newtype A = MkA
+  pub newtype B = MkB
+}
+pub newtype C = MkC
+newtype D = MkD
+pub let mk(): M.A = M.MkA
+pub let same[T](x: T): T = x

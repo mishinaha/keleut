@@ -1,0 +1,4 @@
+let f[T](x: T): T = x
+let p: (A) => Int32 = (f, f)
+newtype A = MkA
+newtype B = MkB

@@ -1808,6 +1808,22 @@ show_limit/0018-ref.kel	show_limit.t:236	?
 show_limit/0019-clo.kel	show_limit.t:252	?
 show_limit/0020-marr.kel	show_limit.t:268	?
 show_limit/0021-paniclong.kel	show_limit.t:279	
+show_names/0001-sn_newtype.kel	show_names.t:10	
+show_names/0002-sn_pool.kel	show_names.t:26	
+show_names/0003-sn_row.kel	show_names.t:41	
+show_names/0004-sn_alias.kel	show_names.t:56	
+show_names/0005-sn_effect.kel	show_names.t:84	
+show_names/0006-sn_class.kel	show_names.t:103	
+show_names/0007-sn_module.kel	show_names.t:122	
+show_names/0008-sn_diag1.kel	show_names.t:158	
+show_names/0009-sn_diag2.kel	show_names.t:168	
+show_names/0010-sn_diag3.kel	show_names.t:178	
+show_names/0011-sn_diag4.kel	show_names.t:185	
+show_names/0012-sn_diag5.kel	show_names.t:198	
+show_names/0013-sn_imp_lib.kel	show_names.t:215	?
+show_names/0014-sn_imp_dep.kel	show_names.t:234	
+show_names/0015-sn_pre.kel	show_names.t:260	?
+show_names/0016-sn_pre1.kel	show_names.t:271	?
 spec_gaps/0001-wrap.kel	spec_gaps.t:38	
 spec_gaps/0002-orderfirst.kel	spec_gaps.t:72	
 spec_gaps/0003-orderlist.kel	spec_gaps.t:82	

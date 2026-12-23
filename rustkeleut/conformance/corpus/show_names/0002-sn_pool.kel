@@ -1,0 +1,6 @@
+newtype A1 = MkA1
+newtype F[X] = MkF(X)
+newtype B = MkB
+let six[T1, T2, T3, T4, T5, T6](a: T1, b: T2, c: T3, d: T4, e: T5, f: T6): (T1, T2, T3, T4, T5, T6) = (a, b, c, d, e, f)
+let g[M[_], X](x: M[X]): M[X] = x
+let gf[M[_], X](x: M[X], y: F[X]): M[X] = x
