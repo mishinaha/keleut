@@ -263,6 +263,7 @@ fn end(rest: &str, n: usize) -> Result<(), String> {
 
 /// 一覧の内容を読み、項目の並びを返す。
 /// 書式のエラーがあれば、行番号を付けたメッセージを返す。
+/// 必要なキーのない項目、知らないキー、1 つの項目に 2 回書いたキーはエラーである。
 pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
     #[derive(Default)]
     struct Partial {
@@ -274,6 +275,8 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
         when: Option<When>,
         against: Against,
         start: usize,
+        /// この項目で既に読んだキーである。
+        keys: Vec<String>,
     }
     fn finish(p: Partial) -> Result<Entry, String> {
         let miss = |k: &str| format!("{} 行からの項目に {k} がありません", p.start);
@@ -315,6 +318,15 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
             .ok_or_else(|| format!("{n} 行: 「キー = 値」の形式ではありません"))?;
         let key = key.trim();
         let value = value.trim_start();
+        // 同じキーを 2 回書いた項目は誤りにする。
+        // 後の値で上書きすると、`when = "prefix"` の後ろに `when = "any"` を書いて条件を消せるからである。
+        if p.keys.iter().any(|k| k == key) {
+            return Err(format!(
+                "{n} 行: {} 行からの項目に {key} が 2 回書いてあります",
+                p.start
+            ));
+        }
+        p.keys.push(key.to_string());
         match key {
             "file" | "reason" | "ledger" => {
                 let (s, rest) = parse_string(value, n)?;
@@ -738,5 +750,30 @@ when = "any"
         assert!(parse(&format!("{full}\n{bare}")).is_err());
         assert!(parse("[[diff]]\nzz = 1\n").is_err());
         assert!(parse("file = \"a\"\n").is_err());
+    }
+
+    #[test]
+    fn 同じ項目に同じ鍵を_2_回書くと誤り() {
+        // 後の値で上書きすると、`when = "prefix"` の後ろに `when = "any"` を書いて条件を消せる。
+        for extra in [
+            "when = \"prefix\"\nwhen = \"any\"\n",
+            "when = \"any\"\nwhen = \"prefix\"\n",
+            "when = \"any\"\nwhen = \"any\"\n",
+            "when = \"any\"\nfile = \"b.t\"\n",
+            "when = \"any\"\nline = 4\n",
+            "when = \"any\"\npairs = [\"kw\"]\n",
+            "when = \"any\"\nreason = \"s\"\n",
+            "when = \"any\"\nledger = \"V2\"\n",
+            "when = \"any\"\nagainst = \"record\"\nagainst = \"pair\"\n",
+        ] {
+            let e = parse(&item("\"ki\"", extra)).unwrap_err();
+            assert!(e.contains("2 回書いてあります"), "{extra:?}: {e}");
+        }
+        let e = parse(&item("\"ki\"", "when = \"prefix\"\nwhen = \"any\"\n")).unwrap_err();
+        assert!(e.starts_with("8 行: "), "{e}");
+        // 別の項目の同じ鍵は、重複ではない。
+        let one = item("\"ki\"", "when = \"any\"\nagainst = \"record\"\n");
+        let two = item("\"kw\"", "when = \"prefix\"\nagainst = \"record\"\n");
+        assert_eq!(parse(&format!("{one}\n{two}")).unwrap().len(), 2);
     }
 }
