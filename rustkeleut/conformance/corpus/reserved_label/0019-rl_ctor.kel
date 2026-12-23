@@ -1,0 +1,3 @@
+newtype P(_0: Int32, y: Int32)
+let P(_0 = a, y = b) = P(_0 = 1, y = 2)
+echoln(show(a + b))

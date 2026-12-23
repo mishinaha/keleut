@@ -1,0 +1,3 @@
+newtype P(x: Int32, y: Int32)
+let p = P(_0 = 1, y = 2)
+echoln("ok")

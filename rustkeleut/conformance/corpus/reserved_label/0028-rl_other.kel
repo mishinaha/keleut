@@ -1,0 +1,5 @@
+let s = {_a = 1, _0a = 2, a_0 = 3, _0_ = 4}
+echoln(show(s._a + s._0a + s.a_0 + s._0_))
+newtype P(_a: Int32, _1x: Int32)
+let P(_a = a, _1x = b) = P(_a = 1, _1x = 2)
+echoln(show(a + b))

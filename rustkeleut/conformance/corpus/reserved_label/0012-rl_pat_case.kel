@@ -1,0 +1,2 @@
+let f(r: {x: Int32}): Int32 = r match { case {x = a, _1 = b} => a }
+echoln("ok")

@@ -1,0 +1,3 @@
+let t = (1, 2)
+let u = {t with _0 = 9}
+echoln("ok")

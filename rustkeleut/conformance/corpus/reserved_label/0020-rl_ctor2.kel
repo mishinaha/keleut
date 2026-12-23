@@ -1,0 +1,2 @@
+newtype Q = A(Int32) | B(x: Int32, _7: Int32)
+echoln("ok")

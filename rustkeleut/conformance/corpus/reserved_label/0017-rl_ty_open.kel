@@ -1,0 +1,2 @@
+let f[R: RecordRow](r: {_0: Int32 extends R}): Int32 = 1
+echoln("ok")

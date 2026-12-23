@@ -1647,6 +1647,38 @@ region/0035-kinst.kel	region.t:601
 region/0036-kinstshow.kel	region.t:608	
 region/0037-capt.kel	region.t:619	
 region/0038-captread.kel	region.t:635	
+reserved_label/0001-rl_exp.kel	reserved_label.t:9	
+reserved_label/0002-rl_dual.kel	reserved_label.t:25	
+reserved_label/0003-rl_extends.kel	reserved_label.t:35	
+reserved_label/0004-rl_short.kel	reserved_label.t:46	
+reserved_label/0005-rl_short2.kel	reserved_label.t:54	
+reserved_label/0006-rl_digits.kel	reserved_label.t:65	
+reserved_label/0007-rl_zero.kel	reserved_label.t:71	
+reserved_label/0008-rl_update.kel	reserved_label.t:83	
+reserved_label/0009-rl_update_tuple.kel	reserved_label.t:94	
+reserved_label/0010-rl_restrict.kel	reserved_label.t:103	
+reserved_label/0011-rl_pat.kel	reserved_label.t:114	
+reserved_label/0012-rl_pat_case.kel	reserved_label.t:122	
+reserved_label/0013-rl_pat_short.kel	reserved_label.t:132	
+reserved_label/0014-rl_pat_short2.kel	reserved_label.t:140	
+reserved_label/0015-rl_ty.kel	reserved_label.t:150	
+reserved_label/0016-rl_ty_alias.kel	reserved_label.t:157	
+reserved_label/0017-rl_ty_open.kel	reserved_label.t:167	
+reserved_label/0018-rl_ty_arg.kel	reserved_label.t:174	
+reserved_label/0019-rl_ctor.kel	reserved_label.t:187	
+reserved_label/0020-rl_ctor2.kel	reserved_label.t:195	
+reserved_label/0021-rl_ctor_use.kel	reserved_label.t:206	
+reserved_label/0022-rl_ctor_pat.kel	reserved_label.t:214	
+reserved_label/0023-rl_order1.kel	reserved_label.t:228	
+reserved_label/0024-rl_order2.kel	reserved_label.t:238	
+reserved_label/0025-rl_value.kel	reserved_label.t:250	
+reserved_label/0026-rl_module.kel	reserved_label.t:275	
+reserved_label/0027-rl_item.kel	reserved_label.t:287	
+reserved_label/0028-rl_other.kel	reserved_label.t:305	
+reserved_label/0029-rl_call.kel	reserved_label.t:320	
+reserved_label/0030-rl_perform.kel	reserved_label.t:327	
+reserved_label/0031-rl_variant.kel	reserved_label.t:335	
+reserved_label/0032-rl_variant_pat.kel	reserved_label.t:341	
 resolved_names/0001-pmpre.kel	resolved_names.t:9	?
 resolved_names/0002-pmuse.kel	resolved_names.t:18	--prelude pmpre.kel
 resolved_names/0003-rebind.kel	resolved_names.t:35	
@@ -1943,7 +1975,7 @@ tuple_index_note/0001-tin1.kel	tuple_index_note.t:5
 tuple_index_note/0002-tin2.kel	tuple_index_note.t:15	
 tuple_index_note/0003-tin3.kel	tuple_index_note.t:25	
 tuple_index_note/0004-tin4.kel	tuple_index_note.t:35	
-tuple_index_note/0005-tin5.kel	tuple_index_note.t:52	
+tuple_index_note/0005-tin5.kel	tuple_index_note.t:51	
 tuple_index_note/0006-tin6.kel	tuple_index_note.t:62	
 tuple_index_note/0007-tin7.kel	tuple_index_note.t:72	
 tuple_index_note/0008-tin8.kel	tuple_index_note.t:82	

@@ -1,0 +1,2 @@
+let n = {_0 = 1, _item = 2}
+echoln(show(n._0))

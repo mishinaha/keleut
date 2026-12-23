@@ -1,0 +1,12 @@
+let _0 = 5
+echoln(show(_0))
+let f(_1: Int32): Int32 = _1
+echoln(show(f(4)))
+let g[_2](x: _2): _2 = x
+echoln(show(g(6)))
+let h(p: (Int32, Int32)): Int32 = p match { case (_0, _1) => _0 + _1 }
+echoln(show(h((3, 4))))
+let {x = _3} = {x = 8}
+echoln(show(_3))
+let {..._4} = {x = 9}
+echoln(show(_4.x))

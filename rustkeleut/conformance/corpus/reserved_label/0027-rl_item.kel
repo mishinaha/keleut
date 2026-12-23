@@ -1,0 +1,7 @@
+let t = (1, 2)
+echoln(show(t._0))
+let r = {_item = 3, _item = 4}
+echoln(show(r._1))
+echoln(show((r \ _item)._item))
+let {_item = a, _item = b} = t
+echoln(show(a + b))

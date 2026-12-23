@@ -1,0 +1,3 @@
+newtype P(x: Int32, y: Int32)
+let g(p: P): Int32 = p match { case P(_0 = a, y = b) => a }
+echoln("ok")

@@ -1,0 +1,2 @@
+type T = {x: Int32, _3: Int32}
+echoln("ok")

@@ -1,0 +1,3 @@
+let f(v) = v match {
+  case #A(_0 = x) => x
+}
