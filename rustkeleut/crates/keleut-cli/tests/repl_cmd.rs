@@ -388,11 +388,8 @@ fn 資源の不足でセッションを_70_で終える() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    ch.stdin
-        .take()
-        .unwrap()
-        .write_all(b"1 + 1\nlet x = 2\nx\n")
-        .unwrap();
+    // 子プロセスは入力を読む前に終わることがあるので、書き込みの失敗(EPIPE)は見ない。
+    let _ = ch.stdin.take().unwrap().write_all(b"1 + 1\nlet x = 2\nx\n");
     let r = ch.wait_with_output().unwrap();
     assert_eq!(r.status.code(), Some(70));
     assert_eq!(String::from_utf8_lossy(&r.stdout), "");
