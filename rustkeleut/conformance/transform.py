@@ -12,17 +12,24 @@ CMD は、後ろに .kel のパスを付けて動かすコマンドである。
 
 変換の種類(--only に書く名前)
   fresh   改名。変数と型パラメータを、どこにも現れない綴りにする(§18.1)
+          新しい綴りは、ソースの識別子とプレリュードの名前のどれとも違うものを選ぶ
+          (base と alias が足すエイリアスの名前も同じ)
   perm    改名。変数の綴りどうし、型パラメータの綴りどうしを入れ替える(§18.1)
   pun     フィールドの省略記法を {a = a} の形に書き直す(§18.1 の改名の準備)
   swap    トップレベルの隣り合う 2 つの文を入れ替える(§18.2)
   rec     再帰群の束縛を並べ替える(§18.2)
-  label   型とレコードのパターンのラベルを並べ替える(§18.3)
+  label   型とレコードのパターンのラベルを並べ替える(§18.3)。並べ替えられる並びを、全部同時に並べ替える
+          型は、注釈、型エイリアスの右辺、コンストラクタのフィールドに書いたものである
+          パターンは、case の節、let と with の左辺、関数束縛と無名関数の引数に書いたものである
+  label1  label と同じ並びを、1 つだけ並べ替える。並びが 2 つ以上あるプログラムで、並びごとに 1 組を作る
+          全部同時に並べ替えると、2 つの変化が打ち消し合うことがあるからである
   base    基本型を型エイリアスに置き換える(§18.4)
+          基本型の綴りを宣言し直すか、型パラメータに使うプログラムは見送る(「見送った」に数える)
   alias   型の部分式を型エイリアスに置き換える(§18.4)
 
 結果の比べ方
   fresh、perm、pun では、前が受理されれば、後も受理され、標準出力と終了コードが同じである。
-  label、base、alias では、逆向きも変換なので、受理されるかどうかも、標準出力と終了コードも同じである。
+  label、label1、base、alias では、逆向きも変換なので、受理されるかどうかも、標準出力と終了コードも同じである。
   swap と rec では、前も後も受理されれば、標準出力と終了コードが同じである。
   base と alias の前は、使わないエイリアスの宣言を足したプログラムである。宣言を足すことは §18.4 の変換ではないからである。
   終了コードが 0、1、3 のどれでもない結果(構文エラー、内部エラーなど)は、前と後が同じでも違いに数える。
@@ -42,7 +49,23 @@ alias が作るエイリアスには、置き換える式を書いた位置か�
   F[_] の形に書いた型パラメータへの型引数の位置は Type である。
   リージョンの位置の式と、カインドを 1 つに決められない式は、置き換えない。
 
+§18 の保証の外の検査
+  診断と警告のメッセージは、評価の結果に含まれない(§18)。次の 3 つは §18 の違反ではないが、
+  型検査が書いた順に依存する箇所の手掛かりになるので、違いと同じく、組を残して終了コード 1 で終わる。
+  診断が違う    label、label1、base の、前も後も拒否される組で、標準エラーの診断を比べる。
+                ファイル名と位置を除き、base のエイリアスの名前を基本型に戻し、行ごとに単語を整列して比べる。
+                違えば、拒否の理由が入れ替わっていないかを調べる。
+  警告が違う    前も後も受理される組で、警告の種類(⚠ で始まる行の最初の「。」まで)の多重集合を比べる。
+  式を評価しない宣言どうしの組で受理が変わる
+                swap の組のうち、2 つの文がどちらも初期化で式を評価しない宣言(関数束縛、let rec、
+                type、newtype、effect、extern)で、参照をたどっても式を評価する文に届かない組では、
+                受理されるかどうかも比べる。§18.2 は受理を保証しないので、順序に依存する判断の候補である。
+  残すと決めた違いは、検査ごとの表 KNOWN_DIAG、KNOWN_WARN、KNOWN_FUN に載せる。
+  表の「拒否どうし」は、前も後も終了コード 1 で、標準出力も同じ組の数である。
+
 --fault は、条件を 1 つ外して変換する。違いを検出できることを確かめるときに使う。
+  条件を外した組は、診断も警告も受理も変わって当然なので、--fault を付けた実行では、
+  §18 の保証の外の検査を行わない。--fault label を付けた実行では、label1 の組を作らない。
   rename        1 つの出現だけ、名前を変えない
   label         同じラベルどうしも入れ替える
   cond1〜cond3  §18.2 の条件 1〜3 のどれかに反する 2 つの文だけを入れ替える
@@ -50,7 +73,8 @@ alias が作るエイリアスには、置き換える式を書いた位置か�
   group         完全なシグネチャを持たない束縛を、群のほかの束縛が参照する再帰群だけを並べ替える
   kind          alias が作るエイリアスに、カインドの注釈を書かない(「宣言で拒否」が出る)
 
-比べて違いか「宣言で拒否」があれば、その組を DIR に残して終了コード 1 で終わる。
+比べて違いか「宣言で拒否」か §18 の保証の外の検査の違いがあれば、その組を DIR に残して終了コード 1 で終わる。
+保証の外の検査で残した組には、2 つの標準エラーを書いたファイル(.diag)を添える。
 """
 
 import argparse
@@ -351,14 +375,36 @@ def apply_renames(s, tables, mapping, fault):
     return s.replace_tokens(new)
 
 
+def taken_spellings(s, names):
+    """新しい名前に使えない綴り。ソースの識別子と、プレリュードの名前である。"""
+    return {t.text for t in s.toks if t.kind == "id"} | names[0] | names[1]
+
+
+def numbered(prefix, taken):
+    """prefix に番号と _ を付けた綴りのうち、taken にないものを、番号の小さい順に作る。"""
+    i = 0
+    while True:
+        w = f"{prefix}{i}_"
+        if w not in taken:
+            yield w
+        i += 1
+
+
+def unused(stem, taken):
+    """taken にない綴りを返す。stem がすでにあれば、番号と _ を付ける。"""
+    return stem if stem not in taken else next(numbered(stem, taken))
+
+
 def t_rename(s, rng, names, opts):
     low, up = rename_targets(s, names)
     both = {**low, **up}
     if any(kind == "pun" for occ in low.values() for _, kind in occ):
         yield "pun", s.src, apply_renames(s, low, {}, False)
     if both:
-        m = {w: f"zq{i}_" for i, w in enumerate(sorted(low))}
-        m.update({w: f"Zq{i}_" for i, w in enumerate(sorted(up))})
+        # 新しい綴りは、ソースの識別子とプレリュードの名前のどれとも違うものを選ぶ
+        taken = taken_spellings(s, names)
+        m = dict(zip(sorted(low), numbered("zq", taken)))
+        m.update(zip(sorted(up), numbered("Zq", taken)))
         yield "fresh", s.src, apply_renames(s, both, m, opts.fault == "rename")
     m = {}
     for table in (low, up):
@@ -565,7 +611,10 @@ def parse_type(s, k, sigs=None, want="Type"):
 
 
 def type_sites(s, sigs=None):
-    """型を書く位置を、(先頭の番号, 部分式の列, 宣言の種類, pub か, 値束縛の注釈の先頭か, 名前のカインド) の列で返す。"""
+    """型を書く位置を、(先頭の番号, 部分式の列, 宣言の種類, pub か, 値束縛の注釈の先頭か, 名前のカインド) の列で返す。
+
+    宣言の種類の ctor は、コンストラクタの名前のないフィールドの型である。
+    """
     out, stmt, pub, done = [], "", False, -1
     for k, t in enumerate(s.toks):
         if t.kind == "id" and t.text in ("let", "newtype", "type", "effect", "extern", "val", "with"):
@@ -573,6 +622,17 @@ def type_sites(s, sigs=None):
         if k < done or t.kind != "op":
             continue
         e = s.parent[k]
+        if t.text == "(" and stmt == "newtype" and e == -1 and is_upper(s.toks[k - 1]) and s.at(k - 2) in ("=", "|") and k in s.partner:
+            # トップレベルの newtype のコンストラクタの、名前のないフィールドの型
+            for a, b in s.split(k + 1, s.partner[k]):
+                if any(s.at(j) == ":" and s.parent[j] == k for j in range(a, b)):
+                    continue
+                try:
+                    _, parts, kinds = parse_type(s, a, sigs, "Type")
+                except (NotAType, IndexError, TypeError):
+                    continue
+                out.append((a, parts, "ctor", pub, False, kinds))
+            continue
         start = None
         if t.text == ":" and not (e >= 0 and s.at(e) == "[") and stmt != "type":
             start = k + 1
@@ -658,7 +718,31 @@ def label_groups(s):
         if t.text == "let" and s.at(k + 1) == "{" and k + 1 in s.partner:
             if s.at(s.partner[k + 1] + 1) in ("=", ":"):
                 out.append(brace_items(s, k + 1))
-    return [g for g in out if len(g) > 1 and not any(head_name(s, x) in rows for x, _ in g)]
+        if t.text == "(" and t.kind == "op" and k in s.partner and param_list(s, k):
+            # 関数束縛と無名関数の引数のパターンは、引数の型の注釈の : の手前までである
+            for a, b in s.split(k + 1, s.partner[k]):
+                b = next((j for j in range(a, b) if s.at(j) == ":" and s.parent[j] == k), b)
+                out += [brace_items(s, j) for j in range(a, b) if s.at(j) == "{" and s.toks[j].kind == "op"]
+        if t.text == "with" and t.kind == "id":
+            # with の左辺のパターンは、同じ深さの = か : まで続く。レコードの更新の with では、この区間はラベルだけである
+            j = k + 1
+            while j < len(s.toks) and s.parent[j] >= s.parent[k] and not (s.parent[j] == s.parent[k] and s.at(j) in ("=", ":")):
+                if s.at(j) == "{" and s.toks[j].kind == "op":
+                    out.append(brace_items(s, j))
+                j += 1
+    # 同じ並びを 2 つの規則が拾うことがあるので、重複を除く
+    out = sorted({tuple(g) for g in out})
+    return [list(g) for g in out if len(g) > 1 and not any(head_name(s, x) in rows for x, _ in g)]
+
+
+def param_list(s, k):
+    """k 番目の ( が、関数束縛(let、let rec、and)か無名関数(fn)の引数の並びを開くか。"""
+    if s.at(k - 1) == "fn":
+        return True
+    h = k - 1
+    if s.at(h) == "]":
+        h = next((o for o, c in s.partner.items() if c == h), 0) - 1  # 型パラメータの並びの前
+    return h >= 1 and is_lower(s.toks[h]) and s.at(h - 1) in ("let", "rec", "and")
 
 
 def brace_items(s, k):
@@ -696,6 +780,16 @@ def t_label(s, rng, names, opts):
         cur = nxt
     if changed:
         yield "label", s.src, cur.src
+    # 全部を同時に変えると、2 つの変化が打ち消し合うことがある。並びが 2 つ以上あるときは、1 つだけを並べ替えた組も作る
+    groups = sorted(label_groups(s))
+    if len(groups) > 1 and opts.fault != "label":
+        for g in groups:
+            new = shuffled([s.text(*x) for x in g], lambda x: re.match(r"#?\w+", x).group(), rng)
+            if new is None:
+                continue
+            one = s.replace_spans([(a, b, x) for (a, b), x in zip(g, new)])
+            if Source(one).ok and one != s.src:
+                yield "label1", s.src, one
 
 
 # ---- 型エイリアス(§18.4) ----
@@ -709,9 +803,26 @@ def add_decl(s, decl):
     return s.src[:i] + decl + s.src[i:]
 
 
+def binder(s, k):
+    """k 番目の [ が、宣言の名前の後ろの型パラメータの並びを開くか。"""
+    return s.at(k - 2) in ("let", "rec", "and", "type", "newtype", "class", "val", "effect") or s.at(k - 1) == "instance"
+
+
 def t_base(s, rng, names, opts):
-    """基本型をすべてエイリアスに替える。"""
+    """基本型をすべてエイリアスに替える。
+
+    基本型の綴りを宣言し直すか、型パラメータに使うファイルは見送る。出現がどの宣言を指すかを、字句から決められないからである。
+    """
     used, new = set(), {}
+    for k, t in enumerate(s.toks):
+        if t.text not in BASE_TYPES or t.kind != "id":
+            continue
+        b = s.at(s.parent[k]) if s.parent[k] >= 0 else ""
+        if s.at(k - 1) in ("type", "newtype", "effect", "class", "module") or b == "[" and binder(s, s.parent[k]):
+            opts.skipped["見送った: base(基本型の綴りの宣言)"] += 1
+            return
+    taken = taken_spellings(s, names)
+    alias = {u: unused("Zq" + u, taken) for u in BASE_TYPES}
     for k, t in enumerate(s.toks):
         if t.text not in BASE_TYPES or t.kind != "id":
             continue
@@ -724,9 +835,9 @@ def t_base(s, rng, names, opts):
             e = s.parent[e]
         if target:
             continue
-        new[k] = "Zq" + t.text
+        new[k] = alias[t.text]
         used.add(t.text)
-    decl = "".join(f"type Zq{u} = {u}\n" for u in sorted(used))
+    decl = "".join(f"type {alias[u]} = {u}\n" for u in sorted(used))
     before = add_decl(s, decl) if used else None
     if before is not None:
         yield "base", before, add_decl(Source(s.replace_tokens(new)), decl)
@@ -756,14 +867,14 @@ def t_alias(s, rng, names, opts):
         sigs.setdefault(name, (("Type",) * text.count("_"), "Type"))
     for k, t in enumerate(s.toks):
         # 宣言の名前の後ろの [ ... ] に並ぶ型パラメータ
-        if t.text == "[" and (s.at(k - 2) in ("let", "rec", "and", "type", "newtype", "class", "val") or s.at(k - 1) == "instance"):
+        if t.text == "[" and binder(s, k):
             for a, _ in s.split(k + 1, s.partner.get(k, k + 1)):
                 tparams.add(s.at(a))
     shadowed = tparams & (declared | modules | set(prelude_upper))
     sites = []
     for start, parts, stmt, pub, head, kinds in type_sites(s, sigs):
-        if stmt in ("type", "effect"):
-            continue  # 操作の型と、エイリアスの宣言の右辺
+        if stmt in ("type", "effect", "ctor"):
+            continue  # 操作の型と、エイリアスの宣言の右辺と、コンストラクタの名前のないフィールドの型
         for a, b, kind, want in parts:
             inner = [q for q in parts if a <= q[0] and q[1] <= b]
             if kind == "name" or any(q[2] == "bare_arrow" for q in inner) and (pub or a == start and head):
@@ -774,6 +885,7 @@ def t_alias(s, rng, names, opts):
                 continue
             sites.append((a, b, want, kinds))
     rng.shuffle(sites)
+    fresh = unused("ZqAlias", taken_spellings(s, names))
     made = 0
     for a, b, want, kinds in sites:
         if made == opts.alias_per_file:
@@ -810,8 +922,8 @@ def t_alias(s, rng, names, opts):
         if opts.fault == "kind":
             # 試験の有効性を確かめるために、カインドの注釈を書かない
             heads, result = [re.sub(r": \w+$", "", h) for h in heads], ""
-        decl = "type ZqAlias" + (f"[{', '.join(heads)}]" if heads else "") + f"{result} = {body}\n"
-        use = "ZqAlias" + (f"[{', '.join(params)}]" if params else "")
+        decl = f"type {fresh}" + (f"[{', '.join(heads)}]" if heads else "") + f"{result} = {body}\n"
+        use = fresh + (f"[{', '.join(params)}]" if params else "")
         before = add_decl(s, decl)
         if before is None:
             return
@@ -877,6 +989,7 @@ def t_swap(s, rng, names, opts):
         for n in st.binds:
             owner.setdefault(n, set()).add(i)
     instances = {i for i, st in enumerate(everything) if st.kind in ("instance", "module")}
+    reached = {}  # 文の番号から、参照をたどって届く文の番号の集合
 
     def reach(i):
         """i 番目の文から、参照を繰り返したどって現れる綴り。"""
@@ -888,8 +1001,26 @@ def t_swap(s, rng, names, opts):
                 if j not in seen:
                     seen.add(j)
                     todo.append(j)
+        reached[i] = seen
         return words
 
+    def closure(i):
+        if i not in reached:
+            reach(i)
+        return reached[i]
+
+    def evaluates(st):
+        """文が、初期化で式を評価するか。モジュールは、関数束縛でない let を含めば、評価するとみなす。"""
+        if st.kind in ("val", "with"):
+            return True
+        if st.kind != "module":
+            return False
+        return any(
+            s.at(k) == "let" and s.at(k + 1) != "rec" and not (is_lower(s.toks[k + 1]) and s.at(k + 2) in ("(", "["))
+            for k in range(st.a, st.b)
+        )
+
+    evaluating = {i for i, st in enumerate(everything) if evaluates(st)}
     for i in range(len(sts) - 1):
         x, y = sts[i], sts[i + 1]
         kinds = {x.kind, y.kind}
@@ -910,7 +1041,9 @@ def t_swap(s, rng, names, opts):
         if broken - allowed or opts.fault in ("cond1", "cond2", "cond3") and opts.fault not in broken:
             continue
         a, b = s.text(x.a, x.b), s.text(y.a, y.b)
-        yield "swap", s.src, s.replace_spans([(x.a, x.b, b), (y.a, y.b, a)])
+        # 2 つとも初期化で式を評価しない宣言で、参照をたどっても式を評価する文に届かない組には、印を付ける
+        pure = x.kind == y.kind == "fun" and not evaluating & (closure(i) | closure(i + 1))
+        yield "swap", s.src, s.replace_spans([(x.a, x.b, b), (y.a, y.b, a)]), pure
 
 
 def full_signature(s, a, b):
@@ -966,7 +1099,7 @@ def t_rec(s, rng, names, opts):
 
 TRANSFORMS = {
     "rename": (t_rename, ("fresh", "perm", "pun")),
-    "label": (t_label, ("label",)),
+    "label": (t_label, ("label", "label1")),
     "base": (t_base, ("base",)),
     "alias": (t_alias, ("alias",)),
     "swap": (t_swap, ("swap",)),
@@ -975,20 +1108,112 @@ TRANSFORMS = {
 KINDS = [k for _, ks in TRANSFORMS.values() for k in ks]
 BOTH_ACCEPTED = {"swap", "rec"}  # 受理を保証しない変換
 # 逆向きも同じ節の変換になるので、拒否から受理に変わる組も違反になる変換
-TWO_WAY = {"label", "base", "alias"}
+TWO_WAY = {"label", "label1", "base", "alias"}
+
+# ---- §18 の保証の外の検査 ----
+#
+# 診断と警告のメッセージは、評価の結果に含まれない(§18)。次の 3 つの違いは §18 の違反ではないが、
+# 型検査が書いた順に依存する箇所の手掛かりになるので、違いと同じく組を残して終了コード 1 で終わる。
+# 残すと決めた違いは、検査ごとの表に (番号を除いたコーパスのパス, 変換の種類): 理由 の形で載せる。
+# コーパスの番号は、試験に小例を足すとずれるので、キーに入れない。
+# swap、label1、alias は 1 つずつ変える種類なので、1 つのキーが、そのファイルのその種類の組の全部を、
+# その検査に限って既知にする。載せるときは、理由に、載せた時点の組の数を書く。
+
+# 拒否どうしの組で診断を比べる変換。名前を変えず、変化が打ち消し合うことのある種類である
+DIAG = {"label", "label1", "base"}
+ROW = "行の要素を書いた順に調べるので、誤りが 2 つある行では、先に書いた要素の誤りを報告する(1 組)"
+EFF = "エフェクト行の位置に書いた Type の型への診断は、基本型とエイリアスで文が違う(1 組)"
+# 残すと決めた、拒否どうしの組の診断の違い
+KNOWN_DIAG = {
+    ("invariants/labelkindtype_a.kel", "label"): ROW,
+    ("invariants/labelkindtype_b.kel", "label"): ROW,
+    ("invariants/labelidtype_a.kel", "label"): ROW,
+    ("invariants/labelidtype_b.kel", "label"): ROW,
+    ("kind_annot/arg1.kel", "base"): EFF,
+    ("kind_annot/arg4.kel", "base"): EFF,
+    ("kind_annot/unused1.kel", "base"): EFF,
+    ("kinds/kinderr2.kel", "base"): EFF,
+}
+# 残すと決めた、式を評価しない宣言どうしの組の受理の違い(swap)
+KNOWN_FUN = {}
+# 残すと決めた、受理どうしの組の警告の違い
+KNOWN_WARN = {}
+# 検査の名前から、(既知の表, 既知の数を数える名前, 報告の文)
+CHECKS = {
+    "diag": (KNOWN_DIAG, "known_diag", "診断が違う(§18 の保証の外。拒否の理由が入れ替わっていないかを調べる)"),
+    "fun": (
+        KNOWN_FUN,
+        "known_fun",
+        "式を評価しない宣言どうしの組で受理が変わる(§18.2 は受理を保証しない。違反ではなく、順序に依存する判断の候補である)",
+    ),
+    "warn": (KNOWN_WARN, "known_warn", "警告が違う(§18 の保証の外。警告の種類と個数が、変換で変わる)"),
+}
 
 # ---- 実行と比較 ----
 
 
 def run(cmd, flags, path, timeout):
-    """(終了コード, 標準出力) を返す。時間切れの終了コードは None である。"""
+    """(終了コード, 標準出力, 標準エラー) を返す。時間切れの終了コードは None で、標準エラーは空である。"""
     try:
         r = subprocess.run(
-            cmd + flags + [path], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout
+            cmd + flags + [path], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout
         )
-        return r.returncode, r.stdout
+        return r.returncode, r.stdout, r.stderr
     except subprocess.TimeoutExpired as e:
-        return None, e.stdout or b""
+        return None, e.stdout or b"", b""
+
+
+WORD = re.compile(r"\w+|\S")
+# 診断の行の、ファイル名と位置。import したファイルの警告は、位置を持たない
+PLACE = re.compile(r"(?<!\S)\S*\.kel:(\d+:\d+)?")
+# base が作るエイリアスの綴り(unused が番号を付けたものを含む)
+BASE_ALIAS = re.compile(r"\bZq(" + "|".join(BASE_TYPES) + r")(\d+_)?\b")
+
+
+def without_place(line):
+    """行から、ファイル名と位置を除く。長い行は、先頭の 4,096 文字だけを見る。"""
+    return PLACE.sub("", line[:4096]) + line[4096:] if ".kel:" in line else line
+
+
+def diagnostics(err):
+    """標準エラーの行を、ファイル名と位置を除き、行ごとに単語を整列して返す。
+
+    単語を整列するのは、型の表示の中のラベルの順と、それに伴う型変数の名前の振り直しを、違いに数えないためである。
+    base が作ったエイリアスの名前は、基本型の名前に戻す。
+    1 行の中で語が入れ替わるだけの違いは、見逃す。
+    """
+    out = []
+    for line in err.decode("utf-8", "replace").splitlines():
+        line = BASE_ALIAS.sub(r"\1", without_place(line))
+        out.append(" ".join(sorted(WORD.findall(line))))
+    return out
+
+
+def warnings(err):
+    """標準エラーの警告の種類を、整列した列で返す。種類は、⚠ で始まる行の最初の「。」までである。
+
+    「。」より後ろの反例と説明は、文の順で入れ替わることがあるので比べない。節の番号と操作の名前は、そのまま比べる。
+    """
+    lines = err.decode("utf-8", "replace").splitlines()
+    return sorted(without_place(line.split("。")[0]) for line in lines if line.startswith("⚠"))
+
+
+def outside(kind, pure, p, q, verdict, both):
+    """§18 の保証の外の検査を行い、違いのあった検査の名前("diag"、"fun"、"warn")を返す。
+
+    違いがなければ、警告のある受理どうしの組では "warned"、ほかでは "" を返す。
+    p と q は run の結果、verdict と both は judge の結果、pure は式を評価しない宣言どうしの組の印である。
+    """
+    if pure and verdict == "order":
+        return "fun"
+    if verdict != "same" or p[0] is None:
+        return ""
+    if p[0] == 1 and kind in DIAG and diagnostics(p[2]) != diagnostics(q[2]):
+        return "diag"
+    if both and (p[2] or q[2]):
+        a, b = warnings(p[2]), warnings(q[2])
+        return "warn" if a != b else "warned" if a else ""
+    return ""
 
 
 def accepted(r):
@@ -1028,6 +1253,7 @@ def main():
         "--fault", choices=["rename", "label", "cond1", "cond2", "cond3", "group", "kind"], help="条件を 1 つ外して変換する"
     )
     opts = ap.parse_args()
+    opts.skipped = Counter()
     names = prelude_names(opts.prelude)
     opts.prelude_sigs = kind_sigs(Source(open(opts.prelude, encoding="utf-8").read()))
     kinds = set(opts.only or KINDS)
@@ -1056,19 +1282,20 @@ def main():
             if kinds.isdisjoint(ks):
                 continue
             rng = random.Random(f"{opts.seed}:{path}:{ks[0]}")
-            for kind, before, after in fn(s, rng, names, opts):
+            for kind, before, after, *pure in fn(s, rng, names, opts):
                 if kind not in kinds:
                     continue
                 if before == after:
                     count[f"前後が同じ: {kind}"] += 1
                     continue
-                pairs.append((path, kind, flags, before, after, src))
+                pairs.append((path, kind, flags, before, after, src, pure == [True]))
+    count.update(opts.skipped)
     print("プログラム:", ", ".join(f"{k} {v}" for k, v in sorted(count.items())))
 
     original = {}  # (コマンド, コーパスのパス) から、変換する前のプログラムの結果
 
     def compare(job):
-        i, (path, kind, flags, before, after, src) = job
+        i, (path, kind, flags, before, after, src, pure) = job
         base = os.path.join(opts.work, f"{path[:-4].replace('/', '__')}.{kind}{i}")
         files = (base + ".a.kel", base + ".b.kel")
         for f, text in zip(files, (before, after)):
@@ -1078,10 +1305,11 @@ def main():
         for impl in opts.impl:
             cmd = shlex.split(impl)
             for limit in (opts.timeout, opts.timeout * 4):
-                p, q = (run(cmd, flags, f, limit) for f in files)
+                pe, qe = (run(cmd, flags, f, limit) for f in files)
                 # 片方だけの時間切れは、制限時間を延ばしてもう 1 度比べる
-                if (p[0] is None) == (q[0] is None):
+                if (pe[0] is None) == (qe[0] is None):
                     break
+            p, q = pe[:2], qe[:2]
             verdict, both = judge(kind, p, q)
             if before == src:
                 o = p
@@ -1090,31 +1318,47 @@ def main():
                 if (impl, path) not in original:
                     with open(base + ".o.kel", "w", encoding="utf-8", newline="") as h:
                         h.write(src)
-                    original[impl, path] = run(cmd, flags, base + ".o.kel", opts.timeout)
+                    original[impl, path] = run(cmd, flags, base + ".o.kel", opts.timeout)[:2]
                     os.remove(base + ".o.kel")
                 o = original[impl, path]
             if verdict == "DIFF" and p == q and o[0] == p[0] and o[0] in CORPUS_ABNORMAL:
                 verdict = "broken"  # 変換する前から同じ構文エラーか未実装なので、変換によるものではない
             elif verdict != "DIFF" and accepted(o) and not accepted(p):
                 verdict = "DECL"  # 足した宣言が拒否された。前も後も拒否になるので、何も比べていない
-            out.append((impl, p, q, verdict, both))
-        keep = any(v in ("DIFF", "DECL") for *_, v, _ in out)
+            # 条件を外した組は、診断も警告も受理も変わって当然なので、保証の外の検査は行わない
+            extra = "" if opts.fault else outside(kind, pure, pe, qe, verdict, both)
+            if extra in CHECKS and (re.sub(r"/\d+-", "/", path), kind) in CHECKS[extra][0]:
+                extra = CHECKS[extra][1]
+            if extra in CHECKS:
+                with open(base + f".{len(out)}.diag", "w", encoding="utf-8") as h:
+                    h.write(f"{impl}: {CHECKS[extra][2]}\n")
+                    for f, r in zip(files, (pe, qe)):
+                        h.write(f"--- {os.path.basename(f)}: 終了コード {r[0]}\n{r[2].decode('utf-8', 'replace')}")
+            out.append((impl, p, q, verdict, both, extra))
+        keep = any(v in ("DIFF", "DECL") or x in CHECKS for *_, v, _, x in out)
         if not keep:
             for f in files:
                 os.remove(f)
-        return path, kind, files, out
+        return path, kind, files, pure, out
 
     table = {impl: {k: Counter() for k in KINDS} for impl in opts.impl}
     failed = 0
     with concurrent.futures.ThreadPoolExecutor(opts.jobs) as ex:
-        for path, kind, files, out in ex.map(compare, enumerate(pairs)):
-            for impl, p, q, verdict, both in out:
+        for path, kind, files, pure, out in ex.map(compare, enumerate(pairs)):
+            for n, (impl, p, q, verdict, both, extra) in enumerate(out):
                 c = table[impl][kind]
                 if verdict in ("DIFF", "DECL") and (path, kind) in KNOWN:
                     verdict = "known"
                 c["pairs"] += 1
                 c["both"] += both
                 c[verdict] += 1
+                c["rejected"] += verdict == "same" and p[0] == 1
+                c["pure"] += pure
+                c[extra] += 1
+                if extra in CHECKS:
+                    failed += 1
+                    diag = f"{os.path.basename(files[0])[:-6]}.{n}.diag"
+                    print(f"{CHECKS[extra][2]}: {files[0]} と {os.path.basename(files[1])}(標準エラーは {diag}) [{impl}]")
                 if verdict == "DECL":
                     failed += 1
                     print(f"宣言で拒否: {files[0]}: 足した宣言のないプログラムは受理され、足すと {p[0]} で終わる [{impl}]")
@@ -1123,14 +1367,26 @@ def main():
                     print(f"違い: {files[0]} と {os.path.basename(files[1])}: {p[0]} {p[1][:40]!r} と {q[0]} {q[1][:40]!r} [{impl}]")
     for impl in opts.impl:
         print(f"\n{impl}")
-        print("種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否")
+        print(
+            "種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否"
+            "  拒否どうし  診断が違う  既知の診断  警告のある組  警告が違う  既知の警告  宣言どうしの組  受理が変わる  既知の受理"
+        )
         for k in KINDS:
             c = table[impl][k]
-            if c["pairs"]:
-                print(
-                    f"{k:6} {c['pairs']:5}  {c['both']:8}  {c['DIFF']:4}  {c['known']:4}  {c['order']:12}  {c['newly']:12}"
-                    f"  {c['timeout']:12}  {c['incomparable']:12}  {c['broken']:8}  {c['DECL']:10}"
-                )
+            if not c["pairs"]:
+                continue
+
+            def cell(name, width, on=True):
+                """保証の外の検査の列。その検査を行わない種類と、--fault を付けた実行では - を書く。"""
+                return f"{c[name]:{width}}" if on and not opts.fault else " " * (width - 1) + "-"
+
+            print(
+                f"{k:6} {c['pairs']:5}  {c['both']:8}  {c['DIFF']:4}  {c['known']:4}  {c['order']:12}  {c['newly']:12}"
+                f"  {c['timeout']:12}  {c['incomparable']:12}  {c['broken']:8}  {c['DECL']:10}  {c['rejected']:10}"
+                f"  {cell('diag', 10, k in DIAG)}  {cell('known_diag', 10, k in DIAG)}"
+                f"  {cell('warned', 12)}  {cell('warn', 10)}  {cell('known_warn', 10)}"
+                f"  {cell('pure', 14, k == 'swap')}  {cell('fun', 12, k == 'swap')}  {cell('known_fun', 10, k == 'swap')}"
+            )
     return 1 if failed else 0
 
 
