@@ -3,6 +3,8 @@
 //! 型変数の名前は、1 回の表示の中で初めて現れた順に、カインドごとの名前の候補の並びから割り当てる。
 //! プログラムが宣言した型、型エイリアス、エフェクト、型クラスの名前と同じ綴りの候補は飛ばす。
 //! 表示名が同じで別の型(別の単位にある同名の型)が 1 回の表示に並ぶときは、型の名前に単位のパスを括弧で添える。
+//! 制約の一覧に、表示名が同じで別の型クラスが並ぶときも、型クラスの名前に単位のパスを添える。
+//! 型クラスは型と別の名前空間にあるので、型やラベルとは別の表で数える。
 
 use super::fx::{HashMap, HashSet};
 use super::unify::is_data_row;
@@ -52,9 +54,10 @@ fn fresh(
 }
 
 impl Tc {
-    fn show_note(&self, st: &mut St, n: Oid) {
+    /// 名前 `n` を、表示名ごとに宣言を数える表 `seen` に入れる。
+    fn show_note(&self, seen: &mut HashMap<String, Vec<Oid>>, n: Oid) {
         let d = self.display_of(n);
-        let prev = st.seen.entry(d).or_default();
+        let prev = seen.entry(d).or_default();
         if !prev.contains(&n) {
             prev.insert(0, n);
         }
@@ -87,7 +90,7 @@ impl Tc {
         let t = self.repr(t);
         match self.node(t) {
             TyNode::Con(n, args) => {
-                self.show_note(st, n);
+                self.show_note(&mut st.seen, n);
                 if (n == self.ty_ref || n == self.ty_mutable_array) && !args.is_empty() {
                     self.show_region(st, args[0]);
                 }
@@ -108,7 +111,7 @@ impl Tc {
             }
             TyNode::Record(row) | TyNode::Variant(row) => self.show_collect(st, true, row)?,
             TyNode::RowExtend(l, f, rest) => {
-                self.show_note(st, l);
+                self.show_note(&mut st.seen, l);
                 if l == self.eff_heap && !structural {
                     self.show_region(st, f);
                 }
@@ -121,9 +124,11 @@ impl Tc {
         Ok(())
     }
 
-    fn show_con_name(&self, st: &St, n: Oid) -> String {
+    /// 名前 `n` を文字列にする。
+    /// 表 `seen` に、同じ表示名で別の宣言が 2 つ以上あれば、宣言した単位のパスを括弧で添える。
+    fn show_con_name(&self, seen: &HashMap<String, Vec<Oid>>, n: Oid) -> String {
         let d = self.display_of(n);
-        match st.seen.get(&d) {
+        match seen.get(&d) {
             Some(v) if v.len() >= 2 => {
                 let u = self.entity_unit(n);
                 format!("{d}({})", self.unit_path(u))
@@ -204,9 +209,9 @@ impl Tc {
                 TVar::Rigid(i) => self.show_rigid_name(st, &i),
                 TVar::Link(t) => self.show_go(st, t)?,
             },
-            TyNode::Con(n, args) if args.is_empty() => self.show_con_name(st, n),
+            TyNode::Con(n, args) if args.is_empty() => self.show_con_name(&st.seen, n),
             TyNode::Con(n, args) => {
-                let head = self.show_con_name(st, n);
+                let head = self.show_con_name(&st.seen, n);
                 let mut parts = Vec::new();
                 let mut ks = self.con_param_kinds(n);
                 for a in args.iter() {
@@ -338,9 +343,9 @@ impl Tc {
         for (l, t) in &fields {
             // 引数を省略できない `Heap` だけは、ユニットの引数も `Heap[{}]` と書く。
             if self.show_is_unit(*t) && *l != self.eff_heap {
-                parts.push(self.show_con_name(st, *l));
+                parts.push(self.show_con_name(&st.seen, *l));
             } else {
-                let head = self.show_con_name(st, *l);
+                let head = self.show_con_name(&st.seen, *l);
                 let s = self.show_go(st, *t)?;
                 parts.push(format!("{head}[{s}]"));
             }
@@ -401,6 +406,13 @@ impl Tc {
         for &t in ts {
             strs.push(self.show_go(&mut st, t)?);
         }
+        // 制約の一覧は show_go の間にたまるので、型クラスの表は、すべての型を文字列にした後に作る。
+        let mut cls_seen: HashMap<String, Vec<Oid>> = HashMap::default();
+        for (_, cls) in &st.constrained {
+            for c in cls {
+                self.show_note(&mut cls_seen, *c);
+            }
+        }
         let ctx = if st.constrained.is_empty() {
             String::new()
         } else {
@@ -408,7 +420,11 @@ impl Tc {
                 .constrained
                 .iter()
                 .map(|(n, cls)| {
-                    let mut names: Vec<String> = cls.iter().map(|c| self.display_of(*c)).collect();
+                    // パスを添えた後の文字列を、バイト順に並べる。
+                    let mut names: Vec<String> = cls
+                        .iter()
+                        .map(|c| self.show_con_name(&cls_seen, *c))
+                        .collect();
                     names.sort();
                     format!("{n}: {}", names.join(" + "))
                 })
