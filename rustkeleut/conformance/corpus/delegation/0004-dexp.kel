@@ -1,0 +1,10 @@
+type Cb = (Int32) => Int32 @ {}
+newtype Box = MkBox((Int32) => Int32 @ {})
+let arg(f: (Int32) => Int32 @ {}): Int32 = f(1)
+let ret(n: Int32): (Int32) => Int32 @ {} = fn(m) => m + n
+let field(r: {f: (Int32) => Int32 @ {}, n: Int32}): Int32 = r.f(r.n)
+let elem(t: ((Int32) => Int32 @ {}, Int32)): Int32 = t._0(t._1)
+let ctor(b: Box): Int32 = b match { case MkBox(f) => f(1) }
+let alias(f: Cb): Int32 = f(1)
+let inc(n: Int32) = n + 1
+echoln(show(arg(inc) + ret(1)(1) + field({f = inc, n = 1}) + elem((inc, 1)) + ctor(MkBox(inc)) + alias(inc)))

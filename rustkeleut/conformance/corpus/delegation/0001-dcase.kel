@@ -1,0 +1,30 @@
+type Shape = {kind: #Circle | #Square | #Dot, size: Option[Int32]}
+newtype Absurd = MkA(Never)
+let apply[A, B](x: A, f: (A) => B): B = f(x)
+let area(s: Shape): Int32 = apply(s) {
+  case {kind = #Circle, size = Some(n)} => n
+  case {kind = #Square, size = _} => 4
+  case {kind = #Circle, size = Some(m)} => m + 1
+  case {size = None, kind = k} if false => 0
+}
+let closed(v) = apply(v) {
+  case #A => 1
+  case #B(n) => n
+}
+let opened(v) = apply(v) {
+  case #A => 1
+  case _ => 0
+}
+let guarded(v) = apply(v) {
+  case #A => 1
+  case #B(n) if n > 0 => n
+}
+let dead(a: Absurd): Int32 = apply(a) {
+  case MkA(x) => 1
+  case y => 2
+}
+let pair(t: (Boolean, Option[Boolean])): Int32 = apply(t) {
+  case (true, Some(b)) => 1
+  case (false, _) => 2
+}
+echoln(show(area({kind = #Square, size = None}) + closed(#B(2)) + opened(#C) + guarded(#A) + pair((false, None))))

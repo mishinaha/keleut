@@ -1,0 +1,27 @@
+effect Fail = { fail: (String) => Never }
+type Pt = {x: Int32, y: Int32}
+let arm(o: Option[Int32]): Int32 = o match {
+  case Some(n) => n
+  case None => perform fail("arm")
+}
+let branch(b: Boolean) = if b then "s" else perform fail("branch")
+let operand(n: Int32) = n + perform fail("operand")
+let field(n: Int32): Pt = {x = n, y = perform fail("field")}
+let argument(f: (Pt) => String) = f(perform fail("argument"))
+let free() = perform fail("free")
+let bound(): Int32 = {
+  let v = perform fail("bound")
+  v
+}
+let annotated(): Int32 = {
+  let v: Never = perform fail("annotated")
+  v match {}
+}
+let scrutinee(): Int32 = (perform fail("scrutinee")) match {}
+let condition(n: Int32): Int32 = if perform fail("condition") then n else 0
+let callee(n: Int32): Int32 = (perform fail("callee"))(n)
+let selected(n: Int32): Int32 = (perform fail("selected")).x + n
+let caught(f: () => String @ Fail): String = f() handle { case fail(m) => "fail: " + m }
+echoln(caught(fn() => show(arm(Some(1)))))
+echoln(caught(fn() => branch(true)))
+echoln(caught(fn() => show(arm(None))))

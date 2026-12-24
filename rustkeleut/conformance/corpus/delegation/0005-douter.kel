@@ -1,0 +1,22 @@
+module M {
+  pub let twice(n: Int32): Int32 = n + n
+  pub let twiceE(n: Int32): Int32 @ {} = n + n
+}
+type class Twice[A] {
+  val tw: (A) => A
+  val twE: (A) => A @ {}
+}
+type instance Twice[Int32] {
+  let tw(n) = n + n
+  let twE(n) = n + n
+}
+let idf[T](f: T): T = f
+let arr: Array[Int32] = run h { MutableArray.freeze(MutableArray.new(3, 7)) }
+let viaPub = idf(M.twice)
+let viaPubE = idf(M.twiceE)
+let viaMethod: (Int32) => Int32 = idf(tw)
+let viaMethodE: (Int32) => Int32 = idf(twE)
+let viaStd = idf(Array.length)
+let inConsole(): Int32 @ Console = viaPub(1) + viaPubE(1) + viaMethod(1) + viaMethodE(1) + viaStd(arr)
+let inPrint(): Int32 @ Print = viaPub(1) + viaPubE(1) + viaMethod(1) + viaMethodE(1) + viaStd(arr)
+echoln(show(inConsole()))

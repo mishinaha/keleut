@@ -1,0 +1,16 @@
+effect Ask = { ask: () => Int32, tell: (Int32) => Unit }
+effect Other = { peek: () => Int32 }
+let body(): Int32 @ {Ask, Other} = {
+  perform tell(perform ask() + perform peek())
+  perform Ask.ask()
+}
+let plain(): Int32 @ {Other, Console} = body() handle {
+  case ask() => resume(1)
+  case tell(n) => { echoln("tell " + show(n)); resume(()) }
+}
+let mixed(): Int32 @ {Other, Console} = body() handle {
+  case Ask.ask() => resume(2)
+  case tell(n) => { echoln("tell " + show(n)); resume(()) }
+}
+echoln(show(plain() handle { case peek() => resume(10) }))
+echoln(show(mixed() handle { case Other.peek() => resume(20) }))
