@@ -97,19 +97,28 @@ enum Ctor {
 /// 結果の表([`Memo`])の項目の数の上限である。超えたら、新しい結果を覚えない。
 const MEMO_MAX: usize = 65536;
 
-/// キーを作る量の限度である。
+/// 表が覚える行列の、行の数に 1 を足した値の合計の上限である([`Memo::nrows`])。超える結果は覚えない。
+/// 表が使うメモリは、項目の数ではなく、この合計で決まる。
+const MEMO_ROWS_MAX: usize = 524288;
+
+/// 表を引くための費用の限度である。
 ///
 /// キーを作るには行列の全体を読むので、表に当たらない形や、当たっても省ける仕事が小さい形では、
-/// キーを作る時間が検査の時間より大きくなりうる。
-/// そこで、キーを作るために読んだパターンの数([`MemoState::cost`])が、
+/// 表を引く時間が検査の時間より大きくなりうる。
+/// そこで、費用([`MemoState::cost`])が、
 /// この値と仕事の量([`MemoState::work`])の [`MEMO_SHARE`] 分の 1 の和を超えている間は、表を引かない。
-/// 仕事の量は表がなかったときの量を超えないので、キーを作る量は、項目ごとに、
-/// 表がなかったときの仕事の量の `MEMO_SHARE` 分の 1 とこの値の和までである。
+/// 仕事の量は表がなかったときの量を超えないので、費用は、項目ごとに、
+/// 表がなかったときの仕事の量の `MEMO_SHARE` 分の 1 と、この値と、
+/// 最後に引いた 1 回の分(キーを作る量と、項目を 1 つ比べる量)の和までである。
 /// 表が効く形では、当たるたびに省いた仕事の量が足されるので、限度に掛からない。
 const MEMO_FREE: u64 = 262144;
 
 /// [`MEMO_FREE`] を見よ。
 const MEMO_SHARE: u64 = 4;
+
+/// 仕事の量([`MemoState::work`])の上限である。
+/// 表に当たったときに足す量は指数的に増えうるので、この値で止める。
+const MEMO_WORK_MAX: u64 = (1 << 61) - 1;
 
 /// 1 回しか現れていない行列のハッシュ値を覚える個数の上限である([`Memo::seen`])。
 /// 超えたら、はじめて現れた行列の結果も覚える。
@@ -144,6 +153,18 @@ struct RowTable {
     rows: Vec<Vec<IPat>>,
 }
 
+impl MemoState {
+    /// 費用が限度([`MEMO_FREE`])を超えていれば真を返す。
+    fn over(&self) -> bool {
+        self.cost > MEMO_FREE + self.work / MEMO_SHARE
+    }
+
+    /// 仕事の量に `w` を足す。和が上限([`MEMO_WORK_MAX`])を超えるときは、上限にする。
+    fn add_work(&mut self, w: u64) {
+        self.work = self.work.saturating_add(w).min(MEMO_WORK_MAX);
+    }
+}
+
 impl RowTable {
     /// 行 `row` の番号を返す。表になければ足す。
     /// スタックの残りが足りなくて行を読めなかったときは、`None` を返す。
@@ -175,9 +196,11 @@ struct MemoState {
     rows: RowTable,
     /// この項目で `missing` と `useful` がした仕事の量。
     /// 呼び出しごとに行列の行の数に 1 を足した値を数え、表に当たったときは、覚えていた結果を求めたときの量を足す。
-    /// 表がなかったときの仕事の量を超えない。
+    /// 表がなかったときの仕事の量を超えない。[`MEMO_WORK_MAX`] で止める。
     work: u64,
-    /// この項目で、表のキーを作るために読んだパターンの数。
+    /// この項目で、表を引くために使った費用。
+    /// 表のキーを作るために読んだパターンの数と、
+    /// 表の中の同じハッシュ値の項目とキーを比べるために読むパターンと型の数である([`Tc::memo_find`])。
     cost: u64,
     /// 結果を覚える位置([`Probe::Store`])のキーのハッシュ値と、表を引いたときの仕事の量の組を、外側の位置から順に積んだもの。
     /// `missing` と `useful` の局所変数に置かないのは、再帰の 1 段が使うスタックを増やさないためである。
@@ -208,6 +231,8 @@ struct Memo<V> {
     tbl: HashMap<u64, Vec<MemoItem<V>>>,
     /// 項目の数。
     len: usize,
+    /// 覚えた行列の、行の数に 1 を足した値の合計。
+    nrows: usize,
     /// 1 回だけ現れた行列のハッシュ値。
     /// 結果を覚えるのは、同じハッシュ値の行列が 2 回目に現れたときからである。
     /// 同じ部分行列が現れない形(列の多い、ふつうの `match`)では、行列を 1 つも覚えずに済む。
@@ -220,18 +245,21 @@ impl<V> Memo<V> {
         Memo {
             tbl: HashMap::default(),
             len: 0,
+            nrows: 0,
             seen: HashSet::default(),
         }
     }
 
     /// 位置 `pos` の結果 `val` を覚える。
     /// キーのハッシュ値と、結果を求めたときの仕事の量は、表を引いたときに積んだ組([`MemoState::starts`])から得る。
-    /// 項目の数が上限に達しているときと、スタックの残りが足りなくて行を読めなかったときは、覚えない。
+    /// 項目の数か行の数の合計が上限([`MEMO_MAX`]、[`MEMO_ROWS_MAX`])を超えるときと、
+    /// スタックの残りが足りなくて行を読めなかったときは、覚えない。
     fn put(&mut self, st: &mut MemoState, pos: &Pos, val: V) {
         let Some((hash, start)) = st.starts.pop() else {
             return;
         };
-        if self.len >= MEMO_MAX {
+        let n = pos.rows.len() + 1;
+        if self.len >= MEMO_MAX || n > MEMO_ROWS_MAX - self.nrows {
             return;
         }
         let mut ids = Vec::with_capacity(pos.rows.len());
@@ -245,6 +273,7 @@ impl<V> Memo<V> {
             return;
         };
         self.len += 1;
+        self.nrows += n;
         self.tbl.entry(hash).or_default().push(MemoItem {
             rows: ids,
             q,
@@ -740,7 +769,9 @@ impl Tc {
     /// `missing` と `useful` が列の型から読むのは、代表までたどった後の構造だけなので、
     /// この意味で等しい型の列は、同じ行列に同じ答えを与える。
     /// スタックの残りが足りなければ偽を返す。偽は表に当たらないだけで、答えを変えない。
-    fn same_ty(&mut self, a: Ty, b: Ty) -> bool {
+    /// 比べた型の数を `n` に足す。
+    fn same_ty(&mut self, a: Ty, b: Ty, n: &mut u64) -> bool {
+        *n += 1;
         if a == b {
             return true;
         }
@@ -752,36 +783,45 @@ impl Tc {
             return false;
         }
         match (self.node(a), self.node(b)) {
-            (TyNode::Con(n, xs), TyNode::Con(m, ys)) => n == m && self.same_tys(&xs, &ys),
-            (TyNode::App(f, x), TyNode::App(g, y)) => self.same_ty(f, g) && self.same_ty(x, y),
+            (TyNode::Con(c, xs), TyNode::Con(d, ys)) => c == d && self.same_tys(&xs, &ys, n),
+            (TyNode::App(f, x), TyNode::App(g, y)) => {
+                self.same_ty(f, g, n) && self.same_ty(x, y, n)
+            }
             (TyNode::Arrow(a1, r1, e1), TyNode::Arrow(a2, r2, e2)) => {
-                self.same_ty(a1, a2) && self.same_ty(r1, r2) && self.same_ty(e1, e2)
+                self.same_ty(a1, a2, n) && self.same_ty(r1, r2, n) && self.same_ty(e1, e2, n)
             }
             (TyNode::Record(r), TyNode::Record(s)) | (TyNode::Variant(r), TyNode::Variant(s)) => {
-                self.same_ty(r, s)
+                self.same_ty(r, s, n)
             }
             (TyNode::RowEmpty, TyNode::RowEmpty) => true,
             (TyNode::RowExtend(l, f, r), TyNode::RowExtend(m, g, s)) => {
-                l == m && self.same_ty(f, g) && self.same_ty(r, s)
+                l == m && self.same_ty(f, g, n) && self.same_ty(r, s, n)
             }
             (TyNode::Var(r), TyNode::Var(s)) => r == s,
             _ => false,
         }
     }
 
-    fn same_tys(&mut self, xs: &[Ty], ys: &[Ty]) -> bool {
-        xs.len() == ys.len() && xs.iter().zip(ys).all(|(&x, &y)| self.same_ty(x, y))
+    fn same_tys(&mut self, xs: &[Ty], ys: &[Ty], n: &mut u64) -> bool {
+        xs.len() == ys.len() && xs.iter().zip(ys).all(|(&x, &y)| self.same_ty(x, y, n))
     }
 
     /// 位置 `pos` の結果を、表 `m` から引く。`st` は、検査中の項目の [`MemoState`] である。
     ///
-    /// キーを作る量が限度([`MEMO_FREE`])を超えているときと、スタックの残りが足りなくてパターンを読めなかったときは、[`Probe::Skip`] を返す。
+    /// 費用が限度([`MEMO_FREE`])を超えているときと、スタックの残りが足りなくてパターンを読めなかったときは、[`Probe::Skip`] を返す。
     /// ハッシュ値は、行列とベクトルの全体と、型の先頭の構成子から作る。同じ値になる型の区別は [`Self::same_ty`] に任せる。
+    ///
+    /// 同じハッシュ値の項目は、キーを 1 つずつ比べる。
+    /// 比べるたびに、引くキーの大きさ(ハッシュ値を作るために読んだパターンの数)に 1 を足した値と、比べた型の数を費用に足す。
+    /// 2 つ目からは、費用が限度を超えていたら、比べるのをやめて `Probe::Skip` を返す。
+    /// 同じ行列で列の型だけが違う位置は同じハッシュ値を持つので、比べる量にも限度が要る。
+    /// 1 つ目を必ず比べるのは、キーを作った直後は費用が限度を超えていることが多く、そこでやめると、覚えた結果に当たらなくなるからである。
     /// [`Probe::Store`] を返すときは、ハッシュ値とその時点の仕事の量を [`MemoState::starts`] に積む。
     fn memo_find<V: Clone>(&mut self, m: &mut Memo<V>, st: &mut MemoState, pos: &Pos) -> Probe<V> {
-        if st.cost > MEMO_FREE + st.work / MEMO_SHARE {
+        if st.over() {
             return Probe::Skip;
         }
+        let cost0 = st.cost;
         let mut h = FxHasher::default();
         for row in pos.rows.iter().map(|r| &r[..]).chain([pos.q]) {
             h.write_u8(7);
@@ -805,18 +845,23 @@ impl Tc {
             }
         }
         let hash = h.finish();
+        let size = st.cost - cost0;
         if let Some(items) = m.tbl.get(&hash) {
-            for it in items {
-                if it.rows.len() == pos.rows.len()
+            for (i, it) in items.iter().enumerate() {
+                if i > 0 && st.over() {
+                    return Probe::Skip;
+                }
+                st.cost += size + 1;
+                if self.same_tys(&it.tys, pos.tys, &mut st.cost)
+                    && same_row(&st.rows.rows[it.q as usize], pos.q)
+                    && it.rows.len() == pos.rows.len()
                     && it
                         .rows
                         .iter()
                         .zip(pos.rows)
                         .all(|(&i, r)| same_row(&st.rows.rows[i as usize], r))
-                    && same_row(&st.rows.rows[it.q as usize], pos.q)
-                    && self.same_tys(&it.tys, pos.tys)
                 {
-                    st.work = st.work.saturating_add(it.work);
+                    st.add_work(it.work);
                     return Probe::Hit(it.val.clone());
                 }
             }
@@ -903,8 +948,7 @@ impl Tc {
         if has_wild_row(rows, ncols) {
             return true;
         }
-        let w = &mut self.ex_memos.st.work;
-        *w = w.saturating_add(rows.len() as u64 + 1);
+        self.ex_memos.st.add_work(rows.len() as u64 + 1);
         false
     }
 
