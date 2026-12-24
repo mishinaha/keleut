@@ -1,11 +1,12 @@
 //! 網羅性と到達不能の検査である(Diktor の exhaust.ml、第10章に当たる)。
 //! 判定には Maranget の usefulness のアルゴリズムを使う。
 
-use super::fx::{HashMap, HashSet};
+use super::fx::{FxHasher, HashMap, HashSet};
 use super::{Fail, KView, Oid, R, Resolved, TVar, Tc, Ty, TyNode, UnitId, bug, guard};
 use crate::ast::{Number, Pat, PatKind};
 use crate::escape::ocaml_escaped;
 use std::collections::BTreeMap;
+use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 /// 型が値を持つかどうかの 1 回の判定で調べる、型の延べ数の上限である。
@@ -45,7 +46,7 @@ struct Inhabited {
 /// パターンのリテラルである。
 /// バリアントは Diktor の `lit` と同じ順に宣言する。
 /// 導出した `Ord` は、この宣言の順で値を比較する。
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Lit {
     Bool(bool),
     Text(String),
@@ -58,7 +59,7 @@ enum Lit {
 /// 数値リテラルの比較に使うキーである(Diktor の `num_key`)。
 ///
 /// 読めなかった値は `None` にする。
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum NumKey {
     /// 整数の形。`Int32` と `Int64` のそれぞれで読んだ値の組。
     /// 検査の時点では列の型が決まっていないことがあるので、両方の値が等しい表記だけを同じキーにする。
@@ -91,6 +92,180 @@ enum Ctor {
     Data(Oid),
     Lit(Lit),
     Record(Vec<Oid>),
+}
+
+/// 結果の表([`Memo`])の項目の数の上限である。超えたら、新しい結果を覚えない。
+const MEMO_MAX: usize = 65536;
+
+/// キーを作る量の限度である。
+///
+/// キーを作るには行列の全体を読むので、表に当たらない形や、当たっても省ける仕事が小さい形では、
+/// キーを作る時間が検査の時間より大きくなりうる。
+/// そこで、キーを作るために読んだパターンの数([`MemoState::cost`])が、
+/// この値と仕事の量([`MemoState::work`])の [`MEMO_SHARE`] 分の 1 の和を超えている間は、表を引かない。
+/// 仕事の量は表がなかったときの量を超えないので、キーを作る量は、項目ごとに、
+/// 表がなかったときの仕事の量の `MEMO_SHARE` 分の 1 とこの値の和までである。
+/// 表が効く形では、当たるたびに省いた仕事の量が足されるので、限度に掛からない。
+const MEMO_FREE: u64 = 262144;
+
+/// [`MEMO_FREE`] を見よ。
+const MEMO_SHARE: u64 = 4;
+
+/// 1 回しか現れていない行列のハッシュ値を覚える個数の上限である([`Memo::seen`])。
+/// 超えたら、はじめて現れた行列の結果も覚える。
+const MEMO_SEEN_MAX: usize = 4 * MEMO_MAX;
+
+/// 結果の表を引いた結果である([`Tc::memo_find`])。
+enum Probe<V> {
+    /// 当たった。値は覚えていた結果である。
+    Hit(V),
+    /// 外れた。呼んだ側は、求めた結果を覚える([`Memo::put`])。
+    Store,
+    /// 外れた。結果は覚えない。
+    Skip,
+}
+
+/// 結果の表のキーになる、枝分かれする位置である。
+/// 行列 `rows`、ベクトル `q`(`missing` では空)、列の型の並び `tys` を持つ。
+struct Pos<'a> {
+    rows: &'a [Vec<IPat>],
+    q: &'a [IPat],
+    tys: &'a [Ty],
+}
+
+/// 結果の表のキーに使う、行の表である。
+///
+/// 等しい行に同じ番号を振る。行列は、行の番号の並びで覚える。
+/// 部分行列は元の行列の行を使い回すので、行列ごとに行の写しを持つより、覚える量が少ない。
+#[derive(Clone, Default)]
+struct RowTable {
+    /// 行のハッシュ値から、その値を持つ行の番号の並びを引く。
+    index: HashMap<u64, Vec<u32>>,
+    rows: Vec<Vec<IPat>>,
+}
+
+impl RowTable {
+    /// 行 `row` の番号を返す。表になければ足す。
+    /// スタックの残りが足りなくて行を読めなかったときは、`None` を返す。
+    /// 等しい行に違う番号を振ることはあっても、違う行に同じ番号を振ることはない。
+    fn intern(&mut self, row: &[IPat]) -> Option<u32> {
+        let mut h = FxHasher::default();
+        let mut n = 0;
+        for p in row {
+            hash_ipat(&mut h, p, &mut n)?;
+        }
+        let h = h.finish();
+        if let Some(ids) = self.index.get(&h) {
+            for &i in ids {
+                if same_row(&self.rows[i as usize], row) {
+                    return Some(i);
+                }
+            }
+        }
+        let id = self.rows.len() as u32;
+        self.rows.push(row.to_vec());
+        self.index.entry(h).or_default().push(id);
+        Some(id)
+    }
+}
+
+/// 検査中の項目で、`missing` と `useful` がした仕事の量と、結果の表が共に使う値である。
+#[derive(Clone, Default)]
+struct MemoState {
+    rows: RowTable,
+    /// この項目で `missing` と `useful` がした仕事の量。
+    /// 呼び出しごとに行列の行の数に 1 を足した値を数え、表に当たったときは、覚えていた結果を求めたときの量を足す。
+    /// 表がなかったときの仕事の量を超えない。
+    work: u64,
+    /// この項目で、表のキーを作るために読んだパターンの数。
+    cost: u64,
+    /// 結果を覚える位置([`Probe::Store`])のキーのハッシュ値と、表を引いたときの仕事の量の組を、外側の位置から順に積んだもの。
+    /// `missing` と `useful` の局所変数に置かないのは、再帰の 1 段が使うスタックを増やさないためである。
+    starts: Vec<(u64, u64)>,
+    /// `missing` の表に当たったときの、覚えていた結果。[`Tc::memo_take_missing`] が取り出す。
+    /// 表を引いた関数の戻り値にしないのも、`missing` の再帰の 1 段が使うスタックを増やさないためである。
+    hit: Option<Vec<IPat>>,
+}
+
+/// 結果の表の 1 つの項目である。
+/// キーは、行列 `rows` とベクトル `q`(どちらも [`RowTable`] の行の番号。`missing` では `q` は空の行)と、列の型の並び `tys` である。
+#[derive(Clone)]
+struct MemoItem<V> {
+    rows: Vec<u32>,
+    q: u32,
+    tys: Vec<Ty>,
+    val: V,
+    /// `val` を求めたときの仕事の量([`MemoState::work`] の増分)。
+    work: u64,
+}
+
+/// `missing` と `useful` が、枝分かれする位置の結果を覚える表である。
+///
+/// 行列、ベクトル、型の先頭の構成子から作ったハッシュ値で引き、同じ値の項目は中身を比べる。
+/// 型は番号で比べない。同じ構造の型でも、作るたびに番号が変わるからである([`Tc::same_ty`])。
+#[derive(Clone)]
+struct Memo<V> {
+    tbl: HashMap<u64, Vec<MemoItem<V>>>,
+    /// 項目の数。
+    len: usize,
+    /// 1 回だけ現れた行列のハッシュ値。
+    /// 結果を覚えるのは、同じハッシュ値の行列が 2 回目に現れたときからである。
+    /// 同じ部分行列が現れない形(列の多い、ふつうの `match`)では、行列を 1 つも覚えずに済む。
+    /// 結果を覚えるかどうかを決めるだけなので、ハッシュ値が衝突しても答えは変わらない。
+    seen: HashSet<u64>,
+}
+
+impl<V> Memo<V> {
+    fn new() -> Self {
+        Memo {
+            tbl: HashMap::default(),
+            len: 0,
+            seen: HashSet::default(),
+        }
+    }
+
+    /// 位置 `pos` の結果 `val` を覚える。
+    /// キーのハッシュ値と、結果を求めたときの仕事の量は、表を引いたときに積んだ組([`MemoState::starts`])から得る。
+    /// 項目の数が上限に達しているときと、スタックの残りが足りなくて行を読めなかったときは、覚えない。
+    fn put(&mut self, st: &mut MemoState, pos: &Pos, val: V) {
+        let Some((hash, start)) = st.starts.pop() else {
+            return;
+        };
+        if self.len >= MEMO_MAX {
+            return;
+        }
+        let mut ids = Vec::with_capacity(pos.rows.len());
+        for row in pos.rows {
+            match st.rows.intern(row) {
+                Some(i) => ids.push(i),
+                None => return,
+            }
+        }
+        let Some(q) = st.rows.intern(pos.q) else {
+            return;
+        };
+        self.len += 1;
+        self.tbl.entry(hash).or_default().push(MemoItem {
+            rows: ids,
+            q,
+            tys: pos.tys.to_vec(),
+            val,
+            work: st.work.saturating_sub(start),
+        });
+    }
+}
+
+/// 検査中の項目の表である。[`Tc::check_entry`] が、項目ごとに作って置き、検査が終わったら外す。
+///
+/// `missing` の表は `missing` を呼ぶ間だけ、`useful` の表と行の表は節ごとに作り直して置く。
+/// 節が違えば、行列かベクトル `q` が違い、同じキーはほとんど現れないからである。
+/// `missing` の答えは、行列と列の型のほかに、[`Tc::ctor_writable`] が読む module と単位で決まり、
+/// この 2 つは 1 つの項目の検査の間は変わらない。
+#[derive(Clone, Default)]
+pub(crate) struct Memos {
+    st: MemoState,
+    missing: Option<Memo<Option<Vec<IPat>>>>,
+    useful: Option<Memo<bool>>,
 }
 
 /// 検査キューの項目である。
@@ -560,6 +735,179 @@ impl Tc {
         Ok(())
     }
 
+    /// 2 つの型が同じ構造なら真を返す。型変数は、同じ変数のときだけ等しい。
+    ///
+    /// `missing` と `useful` が列の型から読むのは、代表までたどった後の構造だけなので、
+    /// この意味で等しい型の列は、同じ行列に同じ答えを与える。
+    /// スタックの残りが足りなければ偽を返す。偽は表に当たらないだけで、答えを変えない。
+    fn same_ty(&mut self, a: Ty, b: Ty) -> bool {
+        if a == b {
+            return true;
+        }
+        let (a, b) = (self.repr(a), self.repr(b));
+        if a == b {
+            return true;
+        }
+        if guard().is_err() {
+            return false;
+        }
+        match (self.node(a), self.node(b)) {
+            (TyNode::Con(n, xs), TyNode::Con(m, ys)) => n == m && self.same_tys(&xs, &ys),
+            (TyNode::App(f, x), TyNode::App(g, y)) => self.same_ty(f, g) && self.same_ty(x, y),
+            (TyNode::Arrow(a1, r1, e1), TyNode::Arrow(a2, r2, e2)) => {
+                self.same_ty(a1, a2) && self.same_ty(r1, r2) && self.same_ty(e1, e2)
+            }
+            (TyNode::Record(r), TyNode::Record(s)) | (TyNode::Variant(r), TyNode::Variant(s)) => {
+                self.same_ty(r, s)
+            }
+            (TyNode::RowEmpty, TyNode::RowEmpty) => true,
+            (TyNode::RowExtend(l, f, r), TyNode::RowExtend(m, g, s)) => {
+                l == m && self.same_ty(f, g) && self.same_ty(r, s)
+            }
+            (TyNode::Var(r), TyNode::Var(s)) => r == s,
+            _ => false,
+        }
+    }
+
+    fn same_tys(&mut self, xs: &[Ty], ys: &[Ty]) -> bool {
+        xs.len() == ys.len() && xs.iter().zip(ys).all(|(&x, &y)| self.same_ty(x, y))
+    }
+
+    /// 位置 `pos` の結果を、表 `m` から引く。`st` は、検査中の項目の [`MemoState`] である。
+    ///
+    /// キーを作る量が限度([`MEMO_FREE`])を超えているときと、スタックの残りが足りなくてパターンを読めなかったときは、[`Probe::Skip`] を返す。
+    /// ハッシュ値は、行列とベクトルの全体と、型の先頭の構成子から作る。同じ値になる型の区別は [`Self::same_ty`] に任せる。
+    /// [`Probe::Store`] を返すときは、ハッシュ値とその時点の仕事の量を [`MemoState::starts`] に積む。
+    fn memo_find<V: Clone>(&mut self, m: &mut Memo<V>, st: &mut MemoState, pos: &Pos) -> Probe<V> {
+        if st.cost > MEMO_FREE + st.work / MEMO_SHARE {
+            return Probe::Skip;
+        }
+        let mut h = FxHasher::default();
+        for row in pos.rows.iter().map(|r| &r[..]).chain([pos.q]) {
+            h.write_u8(7);
+            for p in row {
+                if hash_ipat(&mut h, p, &mut st.cost).is_none() {
+                    return Probe::Skip;
+                }
+            }
+        }
+        for &ty in pos.tys {
+            let ty = self.repr(ty);
+            match self.node_ref(ty) {
+                TyNode::Con(n, _) => h.write_u32(*n),
+                TyNode::RowExtend(l, _, _) => h.write_u32(*l),
+                TyNode::Record(_) => h.write_u8(1),
+                TyNode::Variant(_) => h.write_u8(2),
+                TyNode::Arrow(..) => h.write_u8(3),
+                TyNode::App(..) => h.write_u8(4),
+                TyNode::Var(_) => h.write_u8(5),
+                TyNode::RowEmpty => h.write_u8(6),
+            }
+        }
+        let hash = h.finish();
+        if let Some(items) = m.tbl.get(&hash) {
+            for it in items {
+                if it.rows.len() == pos.rows.len()
+                    && it
+                        .rows
+                        .iter()
+                        .zip(pos.rows)
+                        .all(|(&i, r)| same_row(&st.rows.rows[i as usize], r))
+                    && same_row(&st.rows.rows[it.q as usize], pos.q)
+                    && self.same_tys(&it.tys, pos.tys)
+                {
+                    st.work = st.work.saturating_add(it.work);
+                    return Probe::Hit(it.val.clone());
+                }
+            }
+        }
+        if m.seen.len() < MEMO_SEEN_MAX && m.seen.insert(hash) {
+            return Probe::Skip;
+        }
+        st.starts.push((hash, st.work));
+        Probe::Store
+    }
+
+    /// `missing` の表を引く([`Self::memo_find`])。表を置いていないときは、[`Probe::Skip`] を返す。
+    /// 当たったときは、覚えていた結果を [`MemoState::hit`] に置く。呼んだ側は [`Self::memo_take_missing`] で取り出す。
+    ///
+    /// 表を引く関数と覚える関数は、`missing` と `useful` に埋め込ませない。
+    /// 埋め込むと、再帰の 1 段が使うスタックが増え、列の多い行列で入れ子の限度に早く達するからである。
+    #[inline(never)]
+    fn memo_find_missing(&mut self, rows: &[Vec<IPat>], tys: &[Ty]) -> Probe<()> {
+        let mut ms = std::mem::take(&mut self.ex_memos);
+        let pos = Pos { rows, q: &[], tys };
+        let r = match ms.missing.as_mut() {
+            Some(m) => match self.memo_find(m, &mut ms.st, &pos) {
+                Probe::Hit(r) => {
+                    ms.st.hit = r;
+                    Probe::Hit(())
+                }
+                Probe::Store => Probe::Store,
+                Probe::Skip => Probe::Skip,
+            },
+            None => Probe::Skip,
+        };
+        self.ex_memos = ms;
+        r
+    }
+
+    /// [`Self::memo_find_missing`] が当たったときの結果を取り出して、`missing` の戻り値の形で返す。
+    #[inline(never)]
+    fn memo_take_missing(&mut self) -> R<Option<Vec<IPat>>> {
+        Ok(self.ex_memos.st.hit.take())
+    }
+
+    /// `useful` の表を引く。
+    #[inline(never)]
+    fn memo_find_useful(&mut self, rows: &[Vec<IPat>], q: &[IPat], tys: &[Ty]) -> Probe<bool> {
+        let mut ms = std::mem::take(&mut self.ex_memos);
+        let pos = Pos { rows, q, tys };
+        let r = match ms.useful.as_mut() {
+            Some(m) => self.memo_find(m, &mut ms.st, &pos),
+            None => Probe::Skip,
+        };
+        self.ex_memos = ms;
+        r
+    }
+
+    /// `missing` の結果を覚える([`Memo::put`])。表を引いて [`Probe::Store`] を得た位置でだけ呼ぶ。
+    /// `val` は反例で、`None` は反例がないことを表す。
+    #[inline(never)]
+    fn memo_put_missing(&mut self, rows: &[Vec<IPat>], tys: &[Ty], val: Option<&[IPat]>) {
+        let ms = &mut self.ex_memos;
+        if let Some(m) = ms.missing.as_mut() {
+            m.put(
+                &mut ms.st,
+                &Pos { rows, q: &[], tys },
+                val.map(<[IPat]>::to_vec),
+            );
+        }
+    }
+
+    /// `useful` の結果を覚える。
+    #[inline(never)]
+    fn memo_put_useful(&mut self, rows: &[Vec<IPat>], q: &[IPat], tys: &[Ty], val: bool) {
+        let ms = &mut self.ex_memos;
+        if let Some(m) = ms.useful.as_mut() {
+            m.put(&mut ms.st, &Pos { rows, q, tys }, val);
+        }
+    }
+
+    /// 行のどれかがワイルドカードだけからなれば真を返す([`has_wild_row`])。`ncols` は列の数である。
+    /// なければ、この行列を調べる 1 回の呼び出しを仕事の量に足して、偽を返す。
+    ///
+    /// `missing` と `useful` に埋め込ませないのは、再帰の 1 段が使うスタックを増やさないためである。
+    #[inline(never)]
+    fn wild_row_or_count(&mut self, rows: &[Vec<IPat>], ncols: usize) -> bool {
+        if has_wild_row(rows, ncols) {
+            return true;
+        }
+        let w = &mut self.ex_memos.st.work;
+        *w = w.saturating_add(rows.len() as u64 + 1);
+        false
+    }
+
     /// 行列 `rows` のどの行にも一致しない値の形を 1 つ返す。なければ `None` を返す。
     ///
     /// シグネチャが完全でない列には、節に現れていないコンストラクタを置く。
@@ -571,6 +919,9 @@ impl Tc {
     /// `ctor_writable` は現在の module と単位を読むので、呼ぶ側が `match` を書いた位置のものに設定しておく([`Self::check_entry`])。
     fn missing(&mut self, rows: &[Vec<IPat>], tys: &[Ty]) -> R<Option<Vec<IPat>>> {
         guard()?;
+        if self.wild_row_or_count(rows, tys.len()) {
+            return Ok(None);
+        }
         let Some((&ty, tys_tail)) = tys.split_first() else {
             return Ok(if rows.is_empty() {
                 Some(Vec::new())
@@ -582,14 +933,32 @@ impl Tc {
         let roots = self.roots_of(rows, ty);
         let sig = self.complete_sig(ty);
         if sig_complete(&sig, &roots) {
-            for c in sig.unwrap_or_default() {
-                let sp = self.specialize(&c, rows);
-                let mut ts = self.sub_types(&c, ty)?;
+            let sig = sig.unwrap_or_default();
+            // コンストラクタが 1 個以下の列は枝分かれしないので、表を引かない。
+            // 同じ部分行列を何度も調べるのは、枝分かれの先だけだからである。
+            let mut store = false;
+            if sig.len() >= 2 {
+                match self.memo_find_missing(rows, tys) {
+                    Probe::Hit(()) => return self.memo_take_missing(),
+                    Probe::Store => store = true,
+                    Probe::Skip => {}
+                }
+            }
+            for c in &sig {
+                let sp = self.specialize(c, rows);
+                let mut ts = self.sub_types(c, ty)?;
                 ts.extend_from_slice(tys_tail);
                 if let Some(w) = self.missing(&sp, &ts)? {
                     let closed = self.record_closed(ty);
-                    return Ok(Some(self.rebuild(closed, &c, w)));
+                    let w = self.rebuild(closed, c, w);
+                    if store {
+                        self.memo_put_missing(rows, tys, Some(&w));
+                    }
+                    return Ok(Some(w));
                 }
+            }
+            if store {
+                self.memo_put_missing(rows, tys, None);
             }
             Ok(None)
         } else {
@@ -597,60 +966,7 @@ impl Tc {
             match self.missing(&dm, tys_tail)? {
                 None => Ok(None),
                 Some(w) => {
-                    let head = match &sig {
-                        Some(s) => match s.iter().find(|c| !roots.contains(c)) {
-                            Some(Ctor::Data(d)) if roots.is_empty() && !self.ctor_writable(*d) => {
-                                IPat::Wild
-                            }
-                            Some(c) => {
-                                let n = self.ex_arity(c);
-                                let closed = self.record_closed(ty);
-                                self.rebuild(closed, c, vec![IPat::Wild; n]).remove(0)
-                            }
-                            None => IPat::Wild,
-                        },
-                        None => {
-                            let used_num: Vec<&NumKey> = roots
-                                .iter()
-                                .filter_map(|c| match c {
-                                    Ctor::Lit(Lit::Num(n)) => Some(n),
-                                    _ => None,
-                                })
-                                .collect();
-                            let used_txt: Vec<&String> = roots
-                                .iter()
-                                .filter_map(|c| match c {
-                                    Ctor::Lit(Lit::Text(s)) => Some(s),
-                                    _ => None,
-                                })
-                                .collect();
-                            if !used_txt.is_empty() {
-                                let mut i = 0;
-                                loop {
-                                    let s = "a".repeat(i);
-                                    if !used_txt.contains(&&s) {
-                                        break IPat::Lit(Lit::Text(s));
-                                    }
-                                    i += 1;
-                                }
-                            } else if used_num.is_empty() {
-                                IPat::Wild
-                            } else {
-                                // 整数の形と浮動小数の形は、型検査で同じ列に混ざらない。
-                                // 列の型を見なくても、キーの種別で候補の表記を選べる。
-                                let mut i = 0;
-                                while may_match(i, &used_num) {
-                                    i += 1;
-                                }
-                                let is_float = matches!(used_num[0], NumKey::Float(_));
-                                IPat::Lit(Lit::Shown(if is_float {
-                                    format!("{i}.0")
-                                } else {
-                                    i.to_string()
-                                }))
-                            }
-                        }
-                    };
+                    let head = self.missing_head(ty, &sig, &roots);
                     let mut v = vec![head];
                     v.extend(w);
                     Ok(Some(v))
@@ -659,14 +975,81 @@ impl Tc {
         }
     }
 
+    /// シグネチャが完全でない列に置く、反例の先頭のパターンを返す。
+    /// `sig` は列の型 `ty` のシグネチャ、`roots` は行列のその列に現れるコンストラクタである。
+    ///
+    /// `missing` に埋め込ませないのは、再帰の 1 段が使うスタックを増やさないためである。
+    #[inline(never)]
+    fn missing_head(&mut self, ty: Ty, sig: &Option<Vec<Ctor>>, roots: &[Ctor]) -> IPat {
+        match sig {
+            Some(s) => match s.iter().find(|c| !roots.contains(c)) {
+                Some(Ctor::Data(d)) if roots.is_empty() && !self.ctor_writable(*d) => IPat::Wild,
+                Some(c) => {
+                    let n = self.ex_arity(c);
+                    let closed = self.record_closed(ty);
+                    self.rebuild(closed, c, vec![IPat::Wild; n]).remove(0)
+                }
+                None => IPat::Wild,
+            },
+            None => {
+                let used_num: Vec<&NumKey> = roots
+                    .iter()
+                    .filter_map(|c| match c {
+                        Ctor::Lit(Lit::Num(n)) => Some(n),
+                        _ => None,
+                    })
+                    .collect();
+                let used_txt: Vec<&String> = roots
+                    .iter()
+                    .filter_map(|c| match c {
+                        Ctor::Lit(Lit::Text(s)) => Some(s),
+                        _ => None,
+                    })
+                    .collect();
+                if !used_txt.is_empty() {
+                    let mut i = 0;
+                    loop {
+                        let s = "a".repeat(i);
+                        if !used_txt.contains(&&s) {
+                            break IPat::Lit(Lit::Text(s));
+                        }
+                        i += 1;
+                    }
+                } else if used_num.is_empty() {
+                    IPat::Wild
+                } else {
+                    // 整数の形と浮動小数の形は、型検査で同じ列に混ざらない。
+                    // 列の型を見なくても、キーの種別で候補の表記を選べる。
+                    let mut i = 0;
+                    while may_match(i, &used_num) {
+                        i += 1;
+                    }
+                    let is_float = matches!(used_num[0], NumKey::Float(_));
+                    IPat::Lit(Lit::Shown(if is_float {
+                        format!("{i}.0")
+                    } else {
+                        i.to_string()
+                    }))
+                }
+            }
+        }
+    }
+
     fn useful(&mut self, rows: &[Vec<IPat>], q: &[IPat], tys: &[Ty]) -> R<bool> {
         guard()?;
+        if self.wild_row_or_count(rows, tys.len()) {
+            return Ok(false);
+        }
         let Some((&ty, tys_tail)) = tys.split_first() else {
             return Ok(rows.is_empty());
         };
         let ty = self.repr(ty);
-        let head = q.first().cloned().unwrap_or(IPat::Wild);
-        match self.ctor_of(&head, ty) {
+        // q の先頭を写さずに読む。写すと、再帰の 1 段が使うスタックが増える。
+        let head = match q.first() {
+            Some(p) => self.ctor_of(p, ty),
+            None => None,
+        };
+        match head {
             Some(c) => {
                 let q2 = match self.specialize(&c, &[q.to_vec()]).pop() {
                     Some(q2) => q2,
@@ -681,17 +1064,31 @@ impl Tc {
                 let roots = self.roots_of(rows, ty);
                 let sig = self.complete_sig(ty);
                 if sig_complete(&sig, &roots) {
-                    for c in sig.unwrap_or_default() {
-                        let sp = self.specialize(&c, rows);
-                        let mut q2 = vec![IPat::Wild; self.ex_arity(&c)];
-                        q2.extend_from_slice(&q[1..]);
-                        let mut ts = self.sub_types(&c, ty)?;
-                        ts.extend_from_slice(tys_tail);
-                        if self.useful(&sp, &q2, &ts)? {
-                            return Ok(true);
+                    let sig = sig.unwrap_or_default();
+                    let mut store = false;
+                    if sig.len() >= 2 {
+                        match self.memo_find_useful(rows, q, tys) {
+                            Probe::Hit(r) => return Ok(r),
+                            Probe::Store => store = true,
+                            Probe::Skip => {}
                         }
                     }
-                    Ok(false)
+                    let mut found = false;
+                    for c in &sig {
+                        let sp = self.specialize(c, rows);
+                        let mut q2 = vec![IPat::Wild; self.ex_arity(c)];
+                        q2.extend_from_slice(&q[1..]);
+                        let mut ts = self.sub_types(c, ty)?;
+                        ts.extend_from_slice(tys_tail);
+                        if self.useful(&sp, &q2, &ts)? {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if store {
+                        self.memo_put_useful(rows, q, tys, found);
+                    }
+                    Ok(found)
                 } else {
                     let dm = default_matrix(rows);
                     self.useful(&dm, &q[1..], tys_tail)
@@ -993,10 +1390,17 @@ impl Tc {
 
     /// 項目を、追加した時点の module と単位のもとで検査し、終わったら元に戻す。
     /// 外側の束縛まで遅らせた項目は、別の宣言の検査で調べることがあるので、調べる時点の module と単位は使わない。
+    /// 結果の表は項目ごとに作り、検査が終わったら外す。
+    /// 操作節の判定([`Self::ex_op_clause_total`])は 1 行の行列しか調べないので、表を置かない。
     fn check_entry(&mut self, e: &Entry) -> R<Vec<String>> {
         let cm = std::mem::replace(&mut self.d.current_module, e.module.clone());
         let cu = std::mem::replace(&mut self.d.current_unit, e.unit);
+        self.ex_memos = Memos {
+            missing: Some(Memo::new()),
+            ..Memos::default()
+        };
         let r = self.check_entry_here(e);
+        self.ex_memos = Memos::default();
         self.d.current_module = cm;
         self.d.current_unit = cu;
         r
@@ -1029,12 +1433,17 @@ impl Tc {
             )),
             None => {}
         }
+        // `missing` の表は、ここから後では使わない。
+        self.ex_memos.missing = None;
         for (i, (row, _)) in all.iter().enumerate() {
             let prior: Vec<Vec<IPat>> = all[..i]
                 .iter()
                 .filter(|(_, g)| !g)
                 .map(|(r, _)| r.clone())
                 .collect();
+            self.ex_memos.st.rows = RowTable::default();
+            self.ex_memos.st.starts.clear();
+            self.ex_memos.useful = Some(Memo::new());
             if !self.useful(&prior, row, &tys)? {
                 out.push(if single {
                     "このパターンには一致する値がありません".to_string()
@@ -1152,6 +1561,81 @@ fn align_record_pat(labels: &[Oid], fields: &[(Oid, IPat)]) -> Vec<IPat> {
             IPat::Wild
         })
         .collect()
+}
+
+/// 行のどれかが、ワイルドカードだけからなれば真を返す。`ncols` は列の数である。
+///
+/// そのような行は `specialize` でも [`default_matrix`] でも残り、列がなくなったときに行列を空でなくする。
+/// したがって、`missing` は `None` を、`useful` は偽を返す。
+fn has_wild_row(rows: &[Vec<IPat>], ncols: usize) -> bool {
+    rows.iter()
+        .any(|r| r.len() >= ncols && r.iter().all(|p| matches!(p, IPat::Wild)))
+}
+
+/// パターンを、ハッシュ値の計算に加える。読んだパターンの数を `n` に足す。
+/// スタックの残りが足りなければ `None` を返す。
+fn hash_ipat(h: &mut FxHasher, p: &IPat, n: &mut u64) -> Option<()> {
+    guard().ok()?;
+    *n += 1;
+    match p {
+        IPat::Wild => h.write_u8(1),
+        IPat::Lit(l) => {
+            h.write_u8(2);
+            l.hash(h);
+        }
+        IPat::Variant(l, sub) => {
+            h.write_u8(3);
+            h.write_u32(*l);
+            hash_ipat(h, sub, n)?;
+        }
+        IPat::Ctor(c, subs) => {
+            h.write_u8(4);
+            h.write_u32(*c);
+            for s in subs.iter() {
+                hash_ipat(h, s, n)?;
+            }
+        }
+        IPat::Record(fs, closed) => {
+            h.write_u8(if *closed { 5 } else { 6 });
+            for (l, s) in fs.iter() {
+                h.write_u32(*l);
+                hash_ipat(h, s, n)?;
+            }
+        }
+    }
+    Some(())
+}
+
+/// 2 つのパターンが等しければ真を返す。共有している部分パターンは、中を読まずに等しいとする。
+/// スタックの残りが足りなければ偽を返す。偽は表に当たらないだけで、答えを変えない。
+fn same_ipat(a: &IPat, b: &IPat) -> bool {
+    if guard().is_err() {
+        return false;
+    }
+    match (a, b) {
+        (IPat::Wild, IPat::Wild) => true,
+        (IPat::Lit(x), IPat::Lit(y)) => x == y,
+        (IPat::Variant(l, x), IPat::Variant(m, y)) => {
+            l == m && (Rc::ptr_eq(x, y) || same_ipat(x, y))
+        }
+        (IPat::Ctor(c, xs), IPat::Ctor(d, ys)) => {
+            c == d && (Rc::ptr_eq(xs, ys) || same_row(xs, ys))
+        }
+        (IPat::Record(xs, c), IPat::Record(ys, d)) => {
+            c == d
+                && (Rc::ptr_eq(xs, ys)
+                    || xs.len() == ys.len()
+                        && xs
+                            .iter()
+                            .zip(ys.iter())
+                            .all(|((l, x), (m, y))| l == m && same_ipat(x, y)))
+        }
+        _ => false,
+    }
+}
+
+fn same_row(a: &[IPat], b: &[IPat]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same_ipat(x, y))
 }
 
 fn default_matrix(rows: &[Vec<IPat>]) -> Vec<Vec<IPat>> {
