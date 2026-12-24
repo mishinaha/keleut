@@ -426,9 +426,8 @@ pub struct Tc {
     pub(crate) group_stack: Vec<elab::GroupRec>,
 
     // ---- 網羅性(exhaust.ml) ----
-    pub(crate) pending: Vec<exhaust::Entry>,
-    /// 検査中の項目の、結果の表。項目を検査している間だけ置く。
-    pub(crate) ex_memos: exhaust::Memos,
+    /// 検査キューと、検査中の項目の結果の表。
+    pub(crate) ex: Box<exhaust::State>,
 }
 
 /// 精緻化の環境である(Diktor の `Elab.env`)。
@@ -521,8 +520,7 @@ impl Tc {
             pub_pure_cells: HashSet::default(),
             opened_rows: Vec::new(),
             group_stack: Vec::new(),
-            pending: Vec::new(),
-            ex_memos: exhaust::Memos::default(),
+            ex: Box::default(),
         };
         tc.row_empty = tc.mk(TyNode::RowEmpty);
         tc.k_star = tc.mk_kind(KNode::Star);

@@ -747,7 +747,7 @@ impl Tc {
         self.top_types.clear();
         self.collect_later_decls(&[]);
         self.unify_reset();
-        self.pending.clear();
+        self.ex.pending.clear();
         self.ranged_numbers.clear();
         self.group_stack.clear();
         self.opened_rows.clear();

@@ -1605,7 +1605,7 @@ impl Tc {
     pub(crate) fn start_program(&mut self) {
         self.warnings.clear();
         self.unify_reset();
-        self.pending.clear();
+        self.ex.pending.clear();
         self.ranged_numbers.clear();
         self.group_stack.clear();
         self.opened_rows.clear();

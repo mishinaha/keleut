@@ -94,12 +94,17 @@ enum Ctor {
     Record(Vec<Oid>),
 }
 
-/// 結果の表([`Memo`])の項目の数の上限である。超えたら、新しい結果を覚えない。
+/// 結果の表([`Memo`])の項目の数の上限である。
 const MEMO_MAX: usize = 65536;
 
-/// 表が覚える行列の、行の数に 1 を足した値の合計の上限である([`Memo::nrows`])。超える結果は覚えない。
-/// 表が使うメモリは、項目の数ではなく、この合計で決まる。
-const MEMO_ROWS_MAX: usize = 524288;
+/// 表が覚えるキーの大きさ(ハッシュ値を作るために読んだパターンの数)に 1 を足した値の合計の上限である([`Memo::size`])。
+///
+/// 新しい結果を覚えると項目の数かこの合計が上限を超えるときは、表を空にしてから覚える([`Memo::put`])。
+/// 空にせずに覚えるのをやめると、表が深い位置の結果で埋まった後は、浅い位置の結果を覚えられず、
+/// 同じ部分行列を調べ直す回数が減らないからである。
+/// 空にすると、消えた結果は、次に同じ位置に来たときに求め直す。
+/// 1 つで上限を超える結果は覚えない。
+const MEMO_SIZE_MAX: u64 = 524288;
 
 /// 表を引くための費用の限度である。
 ///
@@ -202,9 +207,10 @@ struct MemoState {
     /// 表のキーを作るために読んだパターンの数と、
     /// 表の中の同じハッシュ値の項目とキーを比べるために読むパターンと型の数である([`Tc::memo_find`])。
     cost: u64,
-    /// 結果を覚える位置([`Probe::Store`])のキーのハッシュ値と、表を引いたときの仕事の量の組を、外側の位置から順に積んだもの。
+    /// 結果を覚える位置([`Probe::Store`])のキーのハッシュ値と、表を引いたときの仕事の量と、キーの大きさの組を、
+    /// 外側の位置から順に積んだもの。
     /// `missing` と `useful` の局所変数に置かないのは、再帰の 1 段が使うスタックを増やさないためである。
-    starts: Vec<(u64, u64)>,
+    starts: Vec<(u64, u64, u64)>,
     /// `missing` の表に当たったときの、覚えていた結果。[`Tc::memo_take_missing`] が取り出す。
     /// 表を引いた関数の戻り値にしないのも、`missing` の再帰の 1 段が使うスタックを増やさないためである。
     hit: Option<Vec<IPat>>,
@@ -231,8 +237,8 @@ struct Memo<V> {
     tbl: HashMap<u64, Vec<MemoItem<V>>>,
     /// 項目の数。
     len: usize,
-    /// 覚えた行列の、行の数に 1 を足した値の合計。
-    nrows: usize,
+    /// 覚えたキーの大きさに 1 を足した値の合計。
+    size: u64,
     /// 1 回だけ現れた行列のハッシュ値。
     /// 結果を覚えるのは、同じハッシュ値の行列が 2 回目に現れたときからである。
     /// 同じ部分行列が現れない形(列の多い、ふつうの `match`)では、行列を 1 つも覚えずに済む。
@@ -245,22 +251,30 @@ impl<V> Memo<V> {
         Memo {
             tbl: HashMap::default(),
             len: 0,
-            nrows: 0,
+            size: 0,
             seen: HashSet::default(),
         }
     }
 
     /// 位置 `pos` の結果 `val` を覚える。
-    /// キーのハッシュ値と、結果を求めたときの仕事の量は、表を引いたときに積んだ組([`MemoState::starts`])から得る。
-    /// 項目の数か行の数の合計が上限([`MEMO_MAX`]、[`MEMO_ROWS_MAX`])を超えるときと、
-    /// スタックの残りが足りなくて行を読めなかったときは、覚えない。
+    /// キーのハッシュ値と大きさ、結果を求めたときの仕事の量は、表を引いたときに積んだ組([`MemoState::starts`])から得る。
+    /// 覚えると項目の数かキーの大きさの合計が上限([`MEMO_MAX`]、[`MEMO_SIZE_MAX`])を超えるときは、
+    /// 先に、表と行の表([`MemoState::rows`])を空にする。
+    /// 行の表を空にしてよいのは、`missing` の表と `useful` の表を同時には置かないからである([`Memos`])。
+    /// 1 つで上限を超える結果と、スタックの残りが足りなくて行を読めなかった結果は、覚えない。
     fn put(&mut self, st: &mut MemoState, pos: &Pos, val: V) {
-        let Some((hash, start)) = st.starts.pop() else {
+        let Some((hash, start, size)) = st.starts.pop() else {
             return;
         };
-        let n = pos.rows.len() + 1;
-        if self.len >= MEMO_MAX || n > MEMO_ROWS_MAX - self.nrows {
+        let n = size + 1;
+        if n > MEMO_SIZE_MAX {
             return;
+        }
+        if self.len >= MEMO_MAX || n > MEMO_SIZE_MAX - self.size {
+            self.tbl.clear();
+            self.len = 0;
+            self.size = 0;
+            st.rows = RowTable::default();
         }
         let mut ids = Vec::with_capacity(pos.rows.len());
         for row in pos.rows {
@@ -273,7 +287,7 @@ impl<V> Memo<V> {
             return;
         };
         self.len += 1;
-        self.nrows += n;
+        self.size += n;
         self.tbl.entry(hash).or_default().push(MemoItem {
             rows: ids,
             q,
@@ -287,14 +301,26 @@ impl<V> Memo<V> {
 /// 検査中の項目の表である。[`Tc::check_entry`] が、項目ごとに作って置き、検査が終わったら外す。
 ///
 /// `missing` の表は `missing` を呼ぶ間だけ、`useful` の表と行の表は節ごとに作り直して置く。
+/// 2 つの表を同時に置くことはない。
 /// 節が違えば、行列かベクトル `q` が違い、同じキーはほとんど現れないからである。
 /// `missing` の答えは、行列と列の型のほかに、[`Tc::ctor_writable`] が読む module と単位で決まり、
 /// この 2 つは 1 つの項目の検査の間は変わらない。
 #[derive(Clone, Default)]
-pub(crate) struct Memos {
+struct Memos {
     st: MemoState,
     missing: Option<Memo<Option<Vec<IPat>>>>,
     useful: Option<Memo<bool>>,
+}
+
+/// 網羅性の検査の状態である。[`Tc`] が箱に入れて持つ。
+/// 箱に入れるのは、`Tc` の値を大きくしないためである。
+/// `Tc` の値が大きいと、検査のスレッドの根元のフレームが大きくなり、すべての再帰で、使えるスタックが減る。
+#[derive(Clone, Default)]
+pub(crate) struct State {
+    /// 検査キュー。
+    pub(crate) pending: Vec<Entry>,
+    /// 検査中の項目の、結果の表。項目を検査している間だけ置く。
+    memos: Memos,
 }
 
 /// 検査キューの項目である。
@@ -816,7 +842,7 @@ impl Tc {
     /// 2 つ目からは、費用が限度を超えていたら、比べるのをやめて `Probe::Skip` を返す。
     /// 同じ行列で列の型だけが違う位置は同じハッシュ値を持つので、比べる量にも限度が要る。
     /// 1 つ目を必ず比べるのは、キーを作った直後は費用が限度を超えていることが多く、そこでやめると、覚えた結果に当たらなくなるからである。
-    /// [`Probe::Store`] を返すときは、ハッシュ値とその時点の仕事の量を [`MemoState::starts`] に積む。
+    /// [`Probe::Store`] を返すときは、ハッシュ値とその時点の仕事の量、キーの大きさを [`MemoState::starts`] に積む。
     fn memo_find<V: Clone>(&mut self, m: &mut Memo<V>, st: &mut MemoState, pos: &Pos) -> Probe<V> {
         if st.over() {
             return Probe::Skip;
@@ -869,7 +895,7 @@ impl Tc {
         if m.seen.len() < MEMO_SEEN_MAX && m.seen.insert(hash) {
             return Probe::Skip;
         }
-        st.starts.push((hash, st.work));
+        st.starts.push((hash, st.work, size));
         Probe::Store
     }
 
@@ -880,7 +906,7 @@ impl Tc {
     /// 埋め込むと、再帰の 1 段が使うスタックが増え、列の多い行列で入れ子の限度に早く達するからである。
     #[inline(never)]
     fn memo_find_missing(&mut self, rows: &[Vec<IPat>], tys: &[Ty]) -> Probe<()> {
-        let mut ms = std::mem::take(&mut self.ex_memos);
+        let mut ms = std::mem::take(&mut self.ex.memos);
         let pos = Pos { rows, q: &[], tys };
         let r = match ms.missing.as_mut() {
             Some(m) => match self.memo_find(m, &mut ms.st, &pos) {
@@ -893,26 +919,26 @@ impl Tc {
             },
             None => Probe::Skip,
         };
-        self.ex_memos = ms;
+        self.ex.memos = ms;
         r
     }
 
     /// [`Self::memo_find_missing`] が当たったときの結果を取り出して、`missing` の戻り値の形で返す。
     #[inline(never)]
     fn memo_take_missing(&mut self) -> R<Option<Vec<IPat>>> {
-        Ok(self.ex_memos.st.hit.take())
+        Ok(self.ex.memos.st.hit.take())
     }
 
     /// `useful` の表を引く。
     #[inline(never)]
     fn memo_find_useful(&mut self, rows: &[Vec<IPat>], q: &[IPat], tys: &[Ty]) -> Probe<bool> {
-        let mut ms = std::mem::take(&mut self.ex_memos);
+        let mut ms = std::mem::take(&mut self.ex.memos);
         let pos = Pos { rows, q, tys };
         let r = match ms.useful.as_mut() {
             Some(m) => self.memo_find(m, &mut ms.st, &pos),
             None => Probe::Skip,
         };
-        self.ex_memos = ms;
+        self.ex.memos = ms;
         r
     }
 
@@ -920,7 +946,7 @@ impl Tc {
     /// `val` は反例で、`None` は反例がないことを表す。
     #[inline(never)]
     fn memo_put_missing(&mut self, rows: &[Vec<IPat>], tys: &[Ty], val: Option<&[IPat]>) {
-        let ms = &mut self.ex_memos;
+        let ms = &mut self.ex.memos;
         if let Some(m) = ms.missing.as_mut() {
             m.put(
                 &mut ms.st,
@@ -933,7 +959,7 @@ impl Tc {
     /// `useful` の結果を覚える。
     #[inline(never)]
     fn memo_put_useful(&mut self, rows: &[Vec<IPat>], q: &[IPat], tys: &[Ty], val: bool) {
-        let ms = &mut self.ex_memos;
+        let ms = &mut self.ex.memos;
         if let Some(m) = ms.useful.as_mut() {
             m.put(&mut ms.st, &Pos { rows, q, tys }, val);
         }
@@ -948,7 +974,7 @@ impl Tc {
         if has_wild_row(rows, ncols) {
             return true;
         }
-        self.ex_memos.st.add_work(rows.len() as u64 + 1);
+        self.ex.memos.st.add_work(rows.len() as u64 + 1);
         false
     }
 
@@ -1186,7 +1212,7 @@ impl Tc {
 
     /// 検査を検査キューに追加する(Diktor の `Exhaust.queue`)。
     pub(crate) fn ex_queue(&mut self, rows: Vec<(Pat, bool)>, ty: Ty) {
-        self.pending.push(Entry {
+        self.ex.pending.push(Entry {
             rows,
             ty,
             module: self.d.current_module.clone(),
@@ -1439,12 +1465,12 @@ impl Tc {
     fn check_entry(&mut self, e: &Entry) -> R<Vec<String>> {
         let cm = std::mem::replace(&mut self.d.current_module, e.module.clone());
         let cu = std::mem::replace(&mut self.d.current_unit, e.unit);
-        self.ex_memos = Memos {
+        self.ex.memos = Memos {
             missing: Some(Memo::new()),
             ..Memos::default()
         };
         let r = self.check_entry_here(e);
-        self.ex_memos = Memos::default();
+        self.ex.memos = Memos::default();
         self.d.current_module = cm;
         self.d.current_unit = cu;
         r
@@ -1478,16 +1504,16 @@ impl Tc {
             None => {}
         }
         // `missing` の表は、ここから後では使わない。
-        self.ex_memos.missing = None;
+        self.ex.memos.missing = None;
         for (i, (row, _)) in all.iter().enumerate() {
             let prior: Vec<Vec<IPat>> = all[..i]
                 .iter()
                 .filter(|(_, g)| !g)
                 .map(|(r, _)| r.clone())
                 .collect();
-            self.ex_memos.st.rows = RowTable::default();
-            self.ex_memos.st.starts.clear();
-            self.ex_memos.useful = Some(Memo::new());
+            self.ex.memos.st.rows = RowTable::default();
+            self.ex.memos.st.starts.clear();
+            self.ex.memos.useful = Some(Memo::new());
             if !self.useful(&prior, row, &tys)? {
                 out.push(if single {
                     "このパターンには一致する値がありません".to_string()
@@ -1527,7 +1553,7 @@ impl Tc {
     /// 検査キューの項目を検査して、警告を返す(Diktor の `Exhaust.drain`)。
     /// 節のない `match` で照合対象の型がまだ未束縛の型変数である項目は、外側の束縛の検査まで遅らせるために検査キューに残すことがある。
     pub(crate) fn ex_drain(&mut self, level: i32, tys: &[Ty], gen_: bool) -> R<Vec<String>> {
-        let entries = std::mem::take(&mut self.pending);
+        let entries = std::mem::take(&mut self.ex.pending);
         let mut later = Vec::new();
         let mut now = Vec::new();
         for e in entries {
@@ -1541,7 +1567,7 @@ impl Tc {
                 now.push(e);
             }
         }
-        self.pending = later;
+        self.ex.pending = later;
         for e in &now {
             if let Some(l) = self.empty_open_scrutinee(e)
                 && l > level
