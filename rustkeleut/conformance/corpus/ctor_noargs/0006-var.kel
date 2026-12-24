@@ -1,0 +1,2 @@
+type V = #C(Int32)
+let f(v: V): Int32 = v match { case #C => 0 }

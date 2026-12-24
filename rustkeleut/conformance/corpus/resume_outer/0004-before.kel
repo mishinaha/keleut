@@ -1,0 +1,6 @@
+effect G = { get: () => Int32 }
+effect Ask = { ask: () => Int32 }
+let c = ((perform ask() + perform get()) handle {
+  case get() => (resume(1) handle { case ask() => resume(2) })
+}) handle { case ask() => resume(3) }
+echoln(show(c))

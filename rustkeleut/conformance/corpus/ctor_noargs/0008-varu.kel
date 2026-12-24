@@ -1,0 +1,5 @@
+type U = #C | #D(Int32)
+let f(u: U): Int32 = u match { case #C => 0 case #D(n) => n }
+let g(u: U): Int32 = u match { case #C() => 1 case #D(n) => n }
+echoln(show(f(#C)))
+echoln(show(g(#C(()))))

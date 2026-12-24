@@ -1,0 +1,5 @@
+newtype T = C(Int32)
+let get(t: T): Int32 = t match { case C => 0 case C(n) => n }
+let unit(t: T): Int32 = t match { case C() => 1 }
+echoln(show(get(C(7))))
+echoln(show(unit(C(7))))

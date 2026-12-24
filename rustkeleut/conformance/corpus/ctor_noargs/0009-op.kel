@@ -1,0 +1,2 @@
+effect E = { op: (Int32) => Int32 }
+let r = perform op(1) handle { case op() => resume(0) }

@@ -1,0 +1,10 @@
+newtype P = MkP(Int32, Boolean)
+newtype Q = MkQ(x: Int32, y: Boolean)
+let p(v: P): Int32 = v match { case MkP => 2 }
+let q(v: Q): Int32 = v match { case MkQ(y = true) => 3 case MkQ() => 4 }
+let o(v: Option[Int32]): Int32 = v match { case Some => 5 case None => 6 }
+let l(v: List[Int32]): Int32 = v match { case Cons => 7 case Nil => 8 }
+echoln(show(p(MkP(1, true))))
+echoln(show(q(MkQ(1, false))))
+echoln(show(o(Some(9))))
+echoln(show(l(Cons(1, Nil))))

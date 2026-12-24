@@ -1,0 +1,2 @@
+newtype T = C(Int32)
+let v = C

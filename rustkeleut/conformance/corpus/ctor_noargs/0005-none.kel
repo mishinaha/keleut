@@ -1,0 +1,1 @@
+let f(v: Option[Int32]): Int32 = v match { case None(x) => x case Some(n) => n }

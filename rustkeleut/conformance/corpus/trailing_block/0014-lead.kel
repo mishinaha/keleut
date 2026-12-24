@@ -1,0 +1,8 @@
+let _pass(f) = f()
+let pass(f) = f(41)
+module M { pub let _f(g: () => Int32 @ {}): Int32 @ {} = g() }
+let r = {_g = fn(g: () => Int32) => g() + 1}
+echoln(show(_pass { 42 }))
+echoln(show(pass { _n => _n + 1 }))
+echoln(show(M._f { 41 }))
+echoln(show(r._g { 41 }))

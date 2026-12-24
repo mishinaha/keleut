@@ -1,0 +1,4 @@
+newtype T = C(Int32)
+let k(C): Int32 = 5
+let C = C(7)
+echoln(show(k(C(1))))

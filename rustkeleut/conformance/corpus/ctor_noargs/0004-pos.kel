@@ -1,0 +1,2 @@
+newtype P = MkP(Int32, Boolean)
+let f(v: P): Int32 = v match { case MkP(_) => 0 }

@@ -365,6 +365,17 @@ ctor_field_row/0008-ctorrecnoarrow.kel	ctor_field_row.t:96
 ctor_field_row/0009-ctormixed.kel	ctor_field_row.t:112	
 ctor_field_row/0010-ctorarity.kel	ctor_field_row.t:123	
 ctor_field_row/0011-ctorrecmiss.kel	ctor_field_row.t:132	
+ctor_noargs/0001-one.kel	ctor_noargs.t:8	
+ctor_noargs/0002-two.kel	ctor_noargs.t:22	
+ctor_noargs/0003-bind.kel	ctor_noargs.t:42	
+ctor_noargs/0004-pos.kel	ctor_noargs.t:53	
+ctor_noargs/0005-none.kel	ctor_noargs.t:63	
+ctor_noargs/0006-var.kel	ctor_noargs.t:72	
+ctor_noargs/0007-var0.kel	ctor_noargs.t:79	
+ctor_noargs/0008-varu.kel	ctor_noargs.t:86	
+ctor_noargs/0009-op.kel	ctor_noargs.t:99	
+ctor_noargs/0010-opq.kel	ctor_noargs.t:106	
+ctor_noargs/0011-exp.kel	ctor_noargs.t:116	
 ctor_qual/0001-cq1.kel	ctor_qual.t:7	
 ctor_qual/0002-cq_k.kel	ctor_qual.t:28	?
 ctor_qual/0003-cq_main.kel	ctor_qual.t:37	?
@@ -1808,6 +1819,12 @@ resume_guard/0004-innerguard.kel	resume_guard.t:47
 resume_guard/0005-guardhandle.kel	resume_guard.t:65	
 resume_guard/0006-nestresume.kel	resume_guard.t:81	
 resume_guard/0007-nestresumediv.kel	resume_guard.t:96	
+resume_outer/0001-inner.kel	resume_outer.t:8	
+resume_outer/0002-outer.kel	resume_outer.t:21	
+resume_outer/0003-noouter.kel	resume_outer.t:34	
+resume_outer/0004-before.kel	resume_outer.t:47	
+resume_outer/0005-twice.kel	resume_outer.t:61	
+resume_outer/0006-stop.kel	resume_outer.t:76	
 resume_sites/0001-guard.kel	resume_sites.t:8	
 resume_sites/0002-neverguard.kel	resume_sites.t:15	
 resume_sites/0003-ownreturn.kel	resume_sites.t:25	
@@ -2072,6 +2089,7 @@ trailing_block/0010-resume.kel	trailing_block.t:340
 trailing_block/0011-resume2.kel	trailing_block.t:351	
 trailing_block/0012-run1.kel	trailing_block.t:367	
 trailing_block/0013-run2.kel	trailing_block.t:378	
+trailing_block/0014-lead.kel	trailing_block.t:401	
 trailing_comma/0001-tc.kel	trailing_comma.t:6	
 trailing_comma/0002-tc2.kel	trailing_comma.t:18	
 trailing_comma/0003-tc3.kel	trailing_comma.t:43	
@@ -2197,6 +2215,7 @@ typecheck_m7/0025-v10f.kel	typecheck_m7.t:371	--no-prelude
 typecheck_m7/0026-v10g.kel	typecheck_m7.t:386	--no-prelude
 typecheck_m7/0027-v10h.kel	typecheck_m7.t:403	--no-prelude
 typecheck_m7/0028-v10hp.kel	typecheck_m7.t:412	--no-prelude
+unhandled_op/0001-pre.kel	unhandled_op.t:7	?
 uninhabited_pattern/0001-params.kel	uninhabited_pattern.t:13	--no-prelude
 uninhabited_pattern/0002-single.kel	uninhabited_pattern.t:37	--no-prelude
 uninhabited_pattern/0003-elim.kel	uninhabited_pattern.t:58	
