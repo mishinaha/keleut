@@ -1,0 +1,15 @@
+let call1[R, E](n: Int32, f: (Int32) => R @ E): R @ E = f(n)
+let viafn(): Int32 = run h {
+  let r = Ref.new(10)
+  call1(1, fn(x) => Ref.get(r) + x)
+}
+let viablock(): Int32 = run h {
+  let r = Ref.new(10)
+  call1(1) { x => Ref.get(r) + x }
+}
+let viawith(): Int32 = run h {
+  let r = Ref.new(10)
+  with x = call1(1)
+  Ref.get(r) + x
+}
+echoln(show(viafn()) + " " + show(viablock()) + " " + show(viawith()))

@@ -1,0 +1,15 @@
+effect Tick = { tick: () => Unit }
+let viafn({b = true}: {b: Boolean}, {c = true}: {c: Boolean}): Int32 = 1
+let vialam = fn({b = true}: {b: Boolean}, {c = true}: {c: Boolean}) => 1
+let vialet(x: {b: Boolean}, y: {c: Boolean}): Int32 = {
+  let {b = true} = x
+  let {c = true} = y
+  1
+}
+let viaret(k: () => {b: Boolean} @ Tick): Int32 = k() handle {
+  case return({b = true}) => 1
+  case tick() => resume(())
+}
+let viamatch(x: {b: Boolean}, y: {c: Boolean}): Int32 = x match {
+  case {b = true} => y match { case {c = true} => 1 }
+}

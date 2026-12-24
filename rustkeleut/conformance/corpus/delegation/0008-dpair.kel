@@ -1,0 +1,4 @@
+let a: #Pair(Int32, String) = #Pair(1, "s")
+let f(v: #Pair(Int32, String)): String = v match { case #Pair(x, y) => y + show(x) }
+let #Pair(m, n) = a
+echoln(f(a) + show(m) + n)

@@ -1,0 +1,5 @@
+type class K[A] { val k: (A, Option[Boolean]) => Int32 }
+type instance K[Int64] {
+  let k(n, o) = o match { case Some(true) => n match { case 4294967296 => 1 } }
+}
+let k2(n: Int64, o: Option[Boolean]) = o match { case Some(true) => n match { case 4294967296 => 1 } }
