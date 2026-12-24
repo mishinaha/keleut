@@ -3381,7 +3381,7 @@ impl Tc {
             }
             let total = c.guard.is_none() && {
                 let pats: Vec<&Pat> = args.iter().map(|a| &a.pat).collect();
-                self.ex_missing_pats(&pats, &param_tys)?
+                self.ex_op_clause_total(&pats, &param_tys, ar)?
             };
             op_clauses.push(OpClause {
                 op: *op,

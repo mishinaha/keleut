@@ -11,7 +11,8 @@ use std::rc::Rc;
 /// 型が値を持つかどうかの 1 回の判定で調べる、型の延べ数の上限である。
 /// データ型のほかに、その型引数、行のフィールドの型、コンストラクタの引数の型と、キーを作るために調べる型のノードも数える。
 /// 型構成子を取る型引数は縮めないので、キーのノードを数えないと、大きな型構成子で時間とメモリが抑えられない。
-/// Diktor の `max_steps` と同じ値にする。違う値にすると、2 つの実装で警告の有無が変わることがある。
+/// Diktor の `max_steps` と同じ値にする。
+/// 違う値にすると、2 つの実装で、警告の有無と、操作節の条件の判定(ハンドラの受理)が変わることがある。
 const MAX_STEPS: usize = 30000;
 
 /// 粗い規則([`Tc::inhabited_coarse`])の 1 回の判定で、キーを作るために調べる型のノードの延べ数の上限である。
@@ -1118,14 +1119,20 @@ impl Tc {
         }
     }
 
-    /// パターンの並び `pats` が型 `tys` の値を網羅していれば真を返す。
-    /// Diktor の `Exhaust.missing` を、1 行のパターン行列に適用したものである。
-    pub(crate) fn ex_missing_pats(&mut self, pats: &[&Pat], tys: &[Ty]) -> R<bool> {
+    /// 操作節の引数のパターンの並び `pats` が、どんな引数にも一致するなら真を返す
+    /// (Diktor の `Exhaust.op_clause_total` に対応する)。
+    ///
+    /// `tys` は引数の型の並び、`args_ty` は引数の並びをそのままレコード型にしたものである。
+    /// 1 行のパターン行列に `missing` が反例を返さなければ、真である。
+    /// 反例が返っても、引数の並びの型が値を持たなければ、真である。
+    /// その操作に渡せる引数がないので、パターンの形によらず、漏れる引数もないからである。
+    /// `missing` を先に呼び、反例が返ったときにだけ [`Tc::inhabited`] を呼ぶ。
+    pub(crate) fn ex_op_clause_total(&mut self, pats: &[&Pat], tys: &[Ty], args_ty: Ty) -> R<bool> {
         let mut row = Vec::new();
         for p in pats {
             row.push(self.ex_convert(p)?);
         }
-        Ok(self.missing(&[row], tys)?.is_none())
+        Ok(self.missing(&[row], tys)?.is_none() || !self.inhabited(args_ty)?)
     }
 }
 
