@@ -54,6 +54,7 @@ alias が作るエイリアスには、置き換える式を書いた位置か�
   型検査が書いた順に依存する箇所の手掛かりになるので、違いと同じく、組を残して終了コード 1 で終わる。
   診断が違う    label、label1、base の、前も後も拒否される組で、標準エラーの診断を比べる。
                 ファイル名と位置を除き、base のエイリアスの名前を基本型に戻し、行ごとに単語を整列して比べる。
+                警告の行は、最初の「。」までを比べる(反例は比べない)。
                 違えば、拒否の理由が入れ替わっていないかを調べる。
   警告が違う    前も後も受理される組で、警告の種類(⚠ で始まる行の最初の「。」まで)の多重集合を比べる。
   式を評価しない宣言どうしの組で受理が変わる
@@ -62,6 +63,7 @@ alias が作るエイリアスには、置き換える式を書いた位置か�
                 受理されるかどうかも比べる。§18.2 は受理を保証しないので、順序に依存する判断の候補である。
   残すと決めた違いは、検査ごとの表 KNOWN_DIAG、KNOWN_WARN、KNOWN_FUN に載せる。
   表の「拒否どうし」は、前も後も終了コード 1 で、標準出力も同じ組の数である。
+  表の「警告のある組」は、受理どうしの組のうち、前か後に警告のある組の数で、「警告が違う」と「既知の警告」の組を含む。
 
 --fault は、条件を 1 つ外して変換する。違いを検出できることを確かめるときに使う。
   条件を外した組は、診断も警告も受理も変わって当然なので、--fault を付けた実行では、
@@ -212,11 +214,15 @@ class Source:
         begins = b.kind in ("id", "num", "str", "hash") and b.text not in KEYWORDS or b.text in STARTERS
         return ends and begins and self.newline_between(k - 1, k)
 
-    def statements(self):
-        """トップレベルの文の区間 [(a, b)] を返す。"""
-        out, a = [], 0
-        for k in range(len(self.toks)):
-            if self.parent[k] != -1 or self.toks[k].text in (")", "]", "}") and self.toks[k].kind == "op":
+    def statements(self, a=0, end=None, level=-1):
+        """トップレベルの文の区間 [(a, b)] を返す。
+
+        a、end、level を渡すと、level 番目の開き括弧が囲む区間 a〜end の直下の文を返す。
+        """
+        out = []
+        end = len(self.toks) if end is None else end
+        for k in range(a, end):
+            if self.parent[k] != level or self.toks[k].text in (")", "]", "}") and self.toks[k].kind == "op":
                 continue
             if self.at(k) == ";":
                 if a < k:
@@ -225,8 +231,8 @@ class Source:
             elif k > a and self.separates(k):
                 out.append((a, k))
                 a = k
-        if a < len(self.toks):
-            out.append((a, len(self.toks)))
+        if a < end:
+            out.append((a, end))
         return out
 
     def split(self, a, b, sep=","):
@@ -282,8 +288,10 @@ def classify(s, k):
     if b == "{" and s.at(e - 1) == "import":
         return "other"
     if b == "{":
-        if p == "with" and n == "=" and e == k - 3:
+        if p == "with" and e == k - 3 and n == "=":
             return "label"  # レコードの更新 {r with a = 1}
+        if p == "with" and e == k - 3 and n in (",", "}"):
+            return "pun"  # レコードの更新の、with の直後の省略記法 {r with a, b = 1}
         if p in ("{", ",") and n in (":", "="):
             return "label"
         if p in ("{", ",") and n in (",", "}", "extends"):
@@ -1010,15 +1018,19 @@ def t_swap(s, rng, names, opts):
         return reached[i]
 
     def evaluates(st):
-        """文が、初期化で式を評価するか。モジュールは、関数束縛でない let を含めば、評価するとみなす。"""
+        """文が、初期化で式を評価するか。
+
+        モジュールは、直下の文(入れ子のモジュールでは、その直下の文)のどれかが評価すれば、評価するとみなす。
+        関数の本体の中の let は、初期化では評価しないので数えない。本体を読めないモジュールは、評価するとみなす。
+        """
         if st.kind in ("val", "with"):
             return True
         if st.kind != "module":
             return False
-        return any(
-            s.at(k) == "let" and s.at(k + 1) != "rec" and not (is_lower(s.toks[k + 1]) and s.at(k + 2) in ("(", "["))
-            for k in range(st.a, st.b)
-        )
+        k = next((j for j in range(st.a, st.b) if s.at(j) == "{" and s.toks[j].kind == "op"), None)
+        if k is None or k not in s.partner or s.at(k - 2) != "module":
+            return True
+        return any(evaluates(statement(s, a, b)) for a, b in s.statements(k + 1, s.partner[k], k))
 
     evaluating = {i for i, st in enumerate(everything) if evaluates(st)}
     for i in range(len(sts) - 1):
@@ -1180,10 +1192,14 @@ def diagnostics(err):
 
     単語を整列するのは、型の表示の中のラベルの順と、それに伴う型変数の名前の振り直しを、違いに数えないためである。
     base が作ったエイリアスの名前は、基本型の名前に戻す。
+    警告の行(⚠ で始まる行)は、warnings と同じく、最初の「。」までを比べる。
+    「。」より後ろの反例は、ラベルを並べ替えると、別の値に替わることがあるからである。
     1 行の中で語が入れ替わるだけの違いは、見逃す。
     """
     out = []
     for line in err.decode("utf-8", "replace").splitlines():
+        if line.startswith("⚠"):
+            line = line.split("。")[0]
         line = BASE_ALIAS.sub(r"\1", without_place(line))
         out.append(" ".join(sorted(WORD.findall(line))))
     return out
@@ -1202,6 +1218,7 @@ def outside(kind, pure, p, q, verdict, both):
     """§18 の保証の外の検査を行い、違いのあった検査の名前("diag"、"fun"、"warn")を返す。
 
     違いがなければ、警告のある受理どうしの組では "warned"、ほかでは "" を返す。
+    表の「警告のある組」は、"warned" の組に、警告が違う組と既知の警告の組を足した数である。
     p と q は run の結果、verdict と both は judge の結果、pure は式を評価しない宣言どうしの組の印である。
     """
     if pure and verdict == "order":
@@ -1296,7 +1313,7 @@ def main():
 
     def compare(job):
         i, (path, kind, flags, before, after, src, pure) = job
-        base = os.path.join(opts.work, f"{path[:-4].replace('/', '__')}.{kind}{i}")
+        base = os.path.join(opts.work, f"{path[:-4].replace('/', '__')}.{kind}.{i}")
         files = (base + ".a.kel", base + ".b.kel")
         for f, text in zip(files, (before, after)):
             with open(f, "w", encoding="utf-8", newline="") as h:
@@ -1355,6 +1372,7 @@ def main():
                 c["rejected"] += verdict == "same" and p[0] == 1
                 c["pure"] += pure
                 c[extra] += 1
+                c["warned_all"] += extra in ("warned", "warn", "known_warn")
                 if extra in CHECKS:
                     failed += 1
                     diag = f"{os.path.basename(files[0])[:-6]}.{n}.diag"
@@ -1384,7 +1402,7 @@ def main():
                 f"{k:6} {c['pairs']:5}  {c['both']:8}  {c['DIFF']:4}  {c['known']:4}  {c['order']:12}  {c['newly']:12}"
                 f"  {c['timeout']:12}  {c['incomparable']:12}  {c['broken']:8}  {c['DECL']:10}  {c['rejected']:10}"
                 f"  {cell('diag', 10, k in DIAG)}  {cell('known_diag', 10, k in DIAG)}"
-                f"  {cell('warned', 12)}  {cell('warn', 10)}  {cell('known_warn', 10)}"
+                f"  {cell('warned_all', 12)}  {cell('warn', 10)}  {cell('known_warn', 10)}"
                 f"  {cell('pure', 14, k == 'swap')}  {cell('fun', 12, k == 'swap')}  {cell('known_fun', 10, k == 'swap')}"
             )
     return 1 if failed else 0
