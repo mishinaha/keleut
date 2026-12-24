@@ -33,10 +33,10 @@ RustKeleut の差分テストのテストデータである。
 `float/` はリテラルの読み取りと境界値の表示を、`prim/` は演算、libm、整数への変換を扱う。
 値を文字列化する関数そのものは、crate `keleut-rtcore` のテスト `tests/fltcmp.rs` も、glibc の出力と比較して確かめる。
 
-`oom/shape.t` は、レコードの拡張を 3,000 段つないだ関数を、仮想メモリを制限して(`ulimit -v 524288`)実行する。
+`oom/shape.t` は、レコードの拡張を 4,200 段つないだ関数を、仮想メモリを制限して(`ulimit -v 524288`)実行する。
 `.kel` は制限をかけずに `keleut emit-kir` で `.kir` に変換し、制限をかけた状態では `.kir` だけを `--backend interp` で実行する。
 そのため、`gc/` のコマンドと同じく、ペア `kw` と `kr-kw` でもインタプリタで実行される。
-LLVM ペア(`kj`、`kt`、`ka`、`km`、`kr-kj`、`kr-kt`、`kr-ka`、`kr-km`)では shim がこのオプションを取り除いて JIT バックエンドを選ぶが、3,000 段の関数はコンパイルのコストが `JIT_COST_MAX` を超えるので、インタプリタで実行される。
+LLVM ペア(`kj`、`kt`、`ka`、`km`、`kr-kj`、`kr-kt`、`kr-ka`、`kr-km`)では shim がこのオプションを取り除いて JIT バックエンドを選ぶが、4,200 段の関数はコンパイルのコストが `JIT_COST_MAX` を超えるので、インタプリタで実行される。
 JIT コードがレコードを拡張する経路 `krt_rec_op` は、`crates/keleut-cli/tests/oom_cmd.rs` の `--tier jit-only` のテストが 300 段の連鎖で確かめる。
 Diktor は `oom.t` でも `shape.t` でも終了コード 0 で終了する。
 そこで、Diktor で実行するペアと期待出力との差分と、RustKeleut のペアと基準のペア `dk` との差分を、既知の差分に登録してある(`oom.t` は台帳 V215、`shape.t` は台帳 V240)。
