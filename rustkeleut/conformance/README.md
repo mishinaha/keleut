@@ -431,6 +431,9 @@ python3 conformance/transform.py \
 CI の `light` が、2 つの実装に毎回掛ける。
 手元では、LangSpec §18 か、型検査を変えたときに実行する。
 `diktor/test/gen_rename.t`、`gen_reorder.t`、`gen_reorder2.t`、`gen_labels.t`、`gen_alias.t` は、生成したプログラムで同じ保証を検査する。
+`diktor/test/gen_single.t` は、パターンが 1 つだけの位置(LangSpec §11.2 と §13.4)のプログラムを、位置、型の形、書き方、型のラベルの順とパターンのラベルの順のすべての組み合わせで作り、受理と警告の数を、仕様の文から計算した期待と比べる。
+`diktor/test/gen_repl.t` は、対話的な実行で受理されなかった入力の列を作り、後に続く入力の結果が変わらないこと(§18.5)を検査する。
+この 2 つは、組み合わせをすべて作るので、乱数の種を持たない。
 
 ## 主な使い方
 
