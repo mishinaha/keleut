@@ -1,0 +1,7 @@
+newtype R = MkR(R)
+effect E = { op: ({b: Boolean, p: R}) => Unit, ask: (Int32) => Int32 }
+let h(): Int32 = (perform E.ask(1) + perform E.ask(2)) handle {
+  case E.op({b = true, p = MkR(_)}) => 0
+  case E.ask(n) => resume(n * 10)
+}
+echoln(show(h()))

@@ -1554,6 +1554,37 @@ numeric/0090-flazy3.kel	numeric.t:1306
 numeric/0091-flazy4.kel	numeric.t:1313	
 numeric/0092-flazy5.kel	numeric.t:1320	
 numeric/0093-fhex.kel	numeric.t:1331	
+op_total/0001-first.kel	op_total.t:16	
+op_total/0002-last.kel	op_total.t:27	
+op_total/0003-never_pb.kel	op_total.t:42	
+op_total/0004-never_bp.kel	op_total.t:54	
+op_total/0005-wild_pb.kel	op_total.t:70	
+op_total/0006-wild_bp.kel	op_total.t:81	
+op_total/0007-two.kel	op_total.t:92	
+op_total/0008-args_pb.kel	op_total.t:107	
+op_total/0009-args_bp.kel	op_total.t:118	
+op_total/0010-argswild_pb.kel	op_total.t:129	
+op_total/0011-argswild_bp.kel	op_total.t:140	
+op_total/0012-tuple_pb.kel	op_total.t:151	
+op_total/0013-tuple_bp.kel	op_total.t:162	
+op_total/0014-nest_qc.kel	op_total.t:177	
+op_total/0015-nest_cq.kel	op_total.t:188	
+op_total/0016-lit_zpb.kel	op_total.t:199	
+op_total/0017-lit_pzb.kel	op_total.t:210	
+op_total/0018-variant_bp.kel	op_total.t:221	
+op_total/0019-variant_pb.kel	op_total.t:232	
+op_total/0020-valued.kel	op_total.t:248	
+op_total/0021-rec.kel	op_total.t:260	
+op_total/0022-guard.kel	op_total.t:272	
+op_total/0023-w_pb.kel	op_total.t:291	
+op_total/0024-w_bp.kel	op_total.t:304	
+op_total/0025-w3_pb.kel	op_total.t:317	
+op_total/0026-w3_bp.kel	op_total.t:332	
+op_total/0027-full_pb.kel	op_total.t:347	
+op_total/0028-full_bp.kel	op_total.t:360	
+op_total/0029-gfirst.kel	op_total.t:373	
+op_total/0030-ret_pb.kel	op_total.t:417	
+op_total/0031-ret_bp.kel	op_total.t:428	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude
