@@ -1,0 +1,17 @@
+effect Log = { put: ({level: Int32, text: String}) => Unit, last: () => Int32 }
+effect Other = { peek: () => Int32 }
+let body(): Int32 @ {Log, Other} = {
+  perform put({level = perform peek(), text = "a"})
+  perform put({text = "b", level = 2})
+  perform Log.last()
+}
+let plain(): Int32 @ {Other, Console} = body() handle {
+  case put({level = l, text = t}) => { echoln(t + show(l)); resume(()) }
+  case last() => resume(1)
+}
+let mixed(): Int32 @ {Other, Console} = body() handle {
+  case Log.last() => resume(2)
+  case put({level = l, text = t}) => { echoln(t + show(l)); resume(()) }
+}
+echoln(show(plain() handle { case peek() => resume(10) }))
+echoln(show(mixed() handle { case Other.peek() => resume(20) }))

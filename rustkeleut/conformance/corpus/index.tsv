@@ -464,6 +464,7 @@ delegation/0003-dfailc.kel	delegation.t:141
 delegation/0004-dexp.kel	delegation.t:159	
 delegation/0005-douter.kel	delegation.t:206	
 delegation/0006-dimport_dsame.kel	delegation.t:247	?
+delegation/0007-dimport_drec.kel	delegation.t:316	?
 dictionary_passing/0001-pure.kel	dictionary_passing.t:11	
 dictionary_passing/0002-lift2.kel	dictionary_passing.t:44	
 dictionary_passing/0003-pureamb.kel	dictionary_passing.t:68	
