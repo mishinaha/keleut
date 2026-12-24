@@ -502,10 +502,9 @@ function runProgram(dir, META, exit) {
   {
     let total = 0;
     for (const s of META.shapes) total += s.length;
-    while (total + 1 > capLabels || META.shapes.length + 1 > capShapes) {
-      capLabels *= 2;
-      capShapes *= 2;
-    }
+    // 2 つの容量を別々に、プログラムのシェイプが入る大きさまで 2 倍にする。
+    while (total + 1 > capLabels) capLabels *= 2;
+    while (META.shapes.length + 1 > capShapes) capShapes *= 2;
   }
   const table = newTable(capShapes, capLabels);
   if (table === 0) {
@@ -799,18 +798,23 @@ function runProgram(dir, META, exit) {
       }
       writeQuiet(2, bytesOf(['cancel 節で例外が抑制されました: ', text, '\n']));
     },
-    // シェイプ表を 2 倍に拡張する。
+    // シェイプ表の、足りない側の容量だけを 2 倍に拡張する。
+    // シェイプの個数が容量と等しければシェイプの容量を、そうでなければラベルの容量を 2 倍にする。
+    // 操作がまだいっぱいを返せば、program.wasm のランタイム関数がこの関数をもう一度呼ぶ。
     // 線形メモリを拡張できなければ、表も容量も元のまま 1 を返す。
     // 1 を受け取った program.wasm のランタイム関数が、メモリ不足の ERROR を設定する。
     // cancel 節の中で再び表がいっぱいになっても、同じサイズをもう一度要求して同じように失敗する。
     shapes_grow() {
-      const t2 = newTable(capShapes * 2, capLabels * 2);
+      const full = rt.krt_shapes_count(shapes.value) === capShapes;
+      const cs = full ? capShapes * 2 : capShapes;
+      const cl = full ? capLabels : capLabels * 2;
+      const t2 = newTable(cs, cl);
       if (t2 === 0) return 1;
       if (rt.krt_shapes_copy(t2, shapes.value) !== 0) {
         fatal(K_INTERNAL, 'シェイプ表を拡張できません');
       }
-      capShapes *= 2;
-      capLabels *= 2;
+      capShapes = cs;
+      capLabels = cl;
       shapes.value = t2;
       return 0;
     },

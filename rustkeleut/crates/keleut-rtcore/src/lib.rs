@@ -168,7 +168,7 @@ pub struct OutOfMemory;
 /// 番号の昇順に並べ、同じラベルが複数あるときは外側のものを先に置く。
 /// この並びを正準なレイアウト(canonical。一意に決まる形)と呼ぶ。
 /// フィールドの値の配列もこの順に並べる。
-/// 表がいっぱいになったら、容量を 2 倍にした新しい表に内容をコピーして、操作をやり直す。
+/// 表がいっぱいになったら、シェイプとラベルのうち足りない側の容量を 2 倍にした新しい表に内容をコピーして、操作をやり直す。
 /// 新しい表のメモリを確保できないときと、拡張後の容量の表を作れないときは、表を変更せずに [`OutOfMemory`] を返す。
 ///
 /// 表のメモリはグローバルアロケータの `alloc_zeroed` で確保し、確保の失敗を null で受け取る。
@@ -239,13 +239,25 @@ impl ShapeTable {
         self.mem.as_mut_ptr().cast()
     }
 
-    /// 容量を 2 倍にした新しい表を作り、内容をコピーする。
+    /// 足りない側の容量だけを 2 倍にした新しい表を作り、内容をコピーする。
     ///
-    /// ラベルの容量は、16 に満たなければ 16 として 2 倍にする。
+    /// シェイプの個数が容量と等しければ、シェイプの容量だけを 2 倍にする。
+    /// そうでなければ、ラベルの容量だけを 2 倍にする(16 に満たなければ 16 として 2 倍にする)。
+    /// 操作がいっぱいを返すのは、ラベルの残りが足りないときと、シェイプの個数が容量に達しているときだけなので、後者でなければ足りないのはラベルである。
+    /// 両方が足りないときは、[`ShapeTable::retry`] が呼び出しをくり返す間に、シェイプ、ラベルの順に増える。
     /// 新しい表を作れなければ、現在の表をそのまま残して [`OutOfMemory`] を返す。
     fn grow(&mut self) -> Result<(), OutOfMemory> {
-        let cap_shapes = self.cap_shapes.checked_mul(2).ok_or(OutOfMemory)?;
-        let cap_labels = self.cap_labels.max(16).checked_mul(2).ok_or(OutOfMemory)?;
+        let (cap_shapes, cap_labels) = if self.count() == self.cap_shapes {
+            (
+                self.cap_shapes.checked_mul(2).ok_or(OutOfMemory)?,
+                self.cap_labels,
+            )
+        } else {
+            (
+                self.cap_shapes,
+                self.cap_labels.max(16).checked_mul(2).ok_or(OutOfMemory)?,
+            )
+        };
         let mut mem = Self::fresh(cap_shapes, cap_labels)?;
         // SAFETY: mem は新しい容量で初期化した表で、self.mem も初期化済みの表である。
         // 新しい表は古い表のシェイプとラベルをすべて持てる容量なので、コピーは失敗しない。
@@ -259,6 +271,9 @@ impl ShapeTable {
     }
 
     /// `f` を実行し、表がいっぱいなら表を拡張して `f` をやり直す。
+    ///
+    /// いっぱいを返した操作は表を変更しないので、やり直しの間、シェイプの個数は変わらない。
+    /// したがって、1 回の操作でシェイプの容量を増やすのは 1 回までで、残りの拡張はラベルの容量を、操作に必要な数に届くまで増やす。
     fn retry(&mut self, mut f: impl FnMut(*mut sys::KrtShapes) -> u32) -> Result<u32, OutOfMemory> {
         loop {
             let r = f(self.raw_mut());
@@ -383,6 +398,72 @@ mod tests {
         assert_eq!(compare_bytes(b"\xff", b"\x01"), Ordering::Greater);
         assert_eq!(compare_bytes(b"abc", b"abd"), Ordering::Less);
         assert_eq!(compare_bytes(b"abc", b"abc"), Ordering::Equal);
+    }
+
+    /// 同じラベルのフィールドを追加し続けると、ラベルの合計は段数の 2 乗に比例して増え、シェイプは 1 段に 1 個しか増えない。
+    /// 表の拡張は足りない側だけを増やすので、シェイプの容量は個数に見合う大きさにとどまる。
+    #[test]
+    fn grow_doubles_only_the_full_side() {
+        let mut t = ShapeTable::new().unwrap();
+        let mut pos = Vec::new();
+        let mut id = t.intern(&[], &mut pos).unwrap();
+        for i in 0..4001u32 {
+            let (next, p) = t.extend(id, 7).unwrap();
+            assert_eq!(p, 0);
+            assert_eq!(t.labels(next).len(), i as usize + 1);
+            id = next;
+        }
+        // シェイプは空のものと合わせて 4,002 個、ラベルは 1 + 2 + … + 4001 = 8,006,001 個である。
+        assert_eq!(t.count(), 4002);
+        // SAFETY: 初期化済みの表を読むだけである。
+        assert_eq!(unsafe { sys::krt_shapes_labels_used(t.raw()) }, 8_006_001);
+        assert_eq!(t.cap_shapes, 4096);
+        assert_eq!(t.cap_labels, 8_388_608);
+    }
+
+    /// シェイプが容量に達していて、ラベルも足りない表から始めても、操作は成功する。
+    /// シェイプの番号とフィールドの位置は、容量に余裕のある表で同じ操作をしたときと同じになる。
+    #[test]
+    fn grow_from_the_smallest_table() {
+        let mut small = ShapeTable::with_capacity(1, 0).unwrap();
+        let mut large = ShapeTable::with_capacity(1024, 65536).unwrap();
+        assert_eq!((small.cap_shapes, small.cap_labels), (1, 0));
+        let mut ps = Vec::new();
+        let mut pl = Vec::new();
+        // 1 個目のシェイプで表のシェイプの側が満ちる。2 個目は、シェイプもラベルも足りない状態で作る。
+        let seqs: &[&[u32]] = &[&[], &[5, 3, 9, 3], &[1; 40], &[9, 3], &[2, 8, 2, 8, 4]];
+        let mut ids = Vec::new();
+        for labels in seqs {
+            let a = small.intern(labels, &mut ps).unwrap();
+            let b = large.intern(labels, &mut pl).unwrap();
+            assert_eq!(a, b);
+            assert_eq!(ps, pl);
+            assert_eq!(small.labels(a), large.labels(b));
+            ids.push(a);
+        }
+        for &id in &ids {
+            for label in [0, 3, 8, 100] {
+                assert_eq!(
+                    small.extend(id, label).unwrap(),
+                    large.extend(id, label).unwrap()
+                );
+                assert_eq!(
+                    small.restrict(id, label).unwrap(),
+                    large.restrict(id, label).unwrap()
+                );
+            }
+        }
+        assert_eq!(small.count(), large.count());
+        for i in 0..small.count() {
+            assert_eq!(small.labels(ShapeId(i)), large.labels(ShapeId(i)));
+        }
+        // 大きい表は拡張していない。小さい表のシェイプの容量は、個数の 2 倍より小さい 2 の冪になる。
+        assert_eq!((large.cap_shapes, large.cap_labels), (1024, 65536));
+        assert!(small.cap_shapes.is_power_of_two());
+        assert!(small.cap_shapes >= small.count() && small.cap_shapes < small.count() * 2);
+        // SAFETY: 初期化済みの表を読むだけである。
+        let used = unsafe { sys::krt_shapes_labels_used(small.raw()) };
+        assert!(small.cap_labels >= used && small.cap_labels.is_power_of_two());
     }
 
     #[test]
