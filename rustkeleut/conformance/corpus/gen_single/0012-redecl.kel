@@ -1,0 +1,5 @@
+module M {
+ newtype Int32 = C
+ let t: Int32 = C
+}
+echoln("ok")

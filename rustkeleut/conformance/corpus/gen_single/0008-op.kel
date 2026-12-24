@@ -1,0 +1,7 @@
+newtype Void = MkVoid(Never)
+effect E = { op: ({p: Void, b: Boolean}) => Unit, ask: (Int32) => Int32 }
+let h(): Int32 = perform E.ask(4) handle {
+  case E.op({p = MkVoid(_), b = true}) => 0
+  case E.ask(n) => resume(n * 10)
+}
+echoln(show(h()))

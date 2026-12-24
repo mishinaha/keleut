@@ -1,0 +1,3 @@
+newtype Void = MkVoid(Never)
+let f(x: {p: Void, b: Boolean}): Int32 = x match { case {p = MkVoid(_), b = true} => 1 }
+echoln("match")

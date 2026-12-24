@@ -1,0 +1,7 @@
+newtype Void = MkVoid(Never)
+effect E = { stop: () => Never }
+let g(k: () => {p: Void, b: Boolean} @ E): Int32 = k() handle {
+  case return({p = MkVoid(_), b = true}) => 1
+  case E.stop() => 2
+}
+echoln(show(g(fn() => perform E.stop())))

@@ -1,0 +1,3 @@
+newtype Void = MkVoid(Never)
+let f({p = MkVoid(_), b = true}: {p: Void, b: Boolean}): Int32 = 1
+echoln("fn")

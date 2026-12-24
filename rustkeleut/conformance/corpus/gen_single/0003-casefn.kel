@@ -1,0 +1,4 @@
+newtype Void = MkVoid(Never)
+let w(k: ({p: Void, b: Boolean}) => Int32): Int32 = 7
+let f(): Int32 = w() { case {p = MkVoid(_), b = true} => 1 }
+echoln(show(f()))
