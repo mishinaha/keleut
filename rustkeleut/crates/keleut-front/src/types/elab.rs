@@ -205,6 +205,7 @@ pub(crate) fn is_value(e: &Exp) -> bool {
         ExpKind::Variant(_, v) => is_value(v),
         ExpKind::Construct(_, args) => args.iter().all(|a| is_value(&a.exp)),
         ExpKind::RecordExtend(r, _, v) => is_value(r) && is_value(v),
+        ExpKind::RecordExtend0(r) => is_value(r),
         ExpKind::RecordRestriction(r, _) => is_value(r),
         _ => false,
     }
@@ -2595,6 +2596,21 @@ impl Tc {
                 let row = self.extend(lo, tv, rest_row);
                 Ok(self.record(row))
             }
+            ExpKind::RecordExtend0(rest) => {
+                // フィールドが 0 個の拡張も、`extends` の右にレコードを求める(LangSpec §7.2)。
+                // 型は右の式の型そのものである。
+                let trest = self.elab_exp(env, level, eff, rest)?;
+                let trest = self.repr(trest);
+                match self.node(trest) {
+                    TyNode::Record(_) => Ok(trest),
+                    _ => {
+                        let rest_row = self.new_record_row_var(level);
+                        let rr = self.record(rest_row);
+                        self.unify(trest, rr)?;
+                        Ok(rr)
+                    }
+                }
+            }
             ExpKind::RecordSelection(r, l) => {
                 let tf = self.new_var(level);
                 let rest = self.new_record_row_var(level);
@@ -2960,6 +2976,11 @@ impl Tc {
                     Err(e) => Err(e),
                 }
             }
+            (ExpKind::RecordExtend0(rest), TyNode::Record(_)) => {
+                // 期待型がレコードなら、右の式がレコードであることは期待型との検査が確かめるので、期待型をそのまま右の式へ渡す。
+                self.set_ty(node.meta.id, expected);
+                self.elab_check(row_note, env, level, eff, rest, expected)
+            }
             _ => self.elab_check_fallback(row_note, env, level, eff, node, expected),
         }
     }
@@ -3100,7 +3121,9 @@ impl Tc {
                 go(self, r)?;
                 go(self, v)
             }
-            ExpKind::RecordRestriction(r, _) | ExpKind::RecordSelection(r, _) => go(self, r),
+            ExpKind::RecordExtend0(r)
+            | ExpKind::RecordRestriction(r, _)
+            | ExpKind::RecordSelection(r, _) => go(self, r),
             ExpKind::Perform(_, a) => go(self, a),
             ExpKind::Run(_, b) => go(self, b),
         }

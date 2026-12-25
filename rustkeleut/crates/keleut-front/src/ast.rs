@@ -201,6 +201,9 @@ pub enum ExpKind {
     Match(Box<Exp>, Vec<Clause>),
     RecordEmpty,
     RecordExtend(Box<Exp>, String, Box<Exp>),
+    /// `{extends e}`。フィールドが 0 個の拡張で、値は `e` の値である。
+    /// `extends` の右にレコードを求める規則を型検査が調べられるように、ノードとして残す。
+    RecordExtend0(Box<Exp>),
     RecordUpdate(Box<Exp>, String, Box<Exp>),
     RecordRestriction(Box<Exp>, String),
     RecordSelection(Box<Exp>, String),
@@ -430,6 +433,7 @@ impl ExpKind {
             Variant(_, e)
             | Not(e)
             | Neg(e)
+            | RecordExtend0(e)
             | RecordRestriction(e, _)
             | RecordSelection(e, _)
             | Perform(_, e)
@@ -556,6 +560,7 @@ pub(crate) fn dismantle(mut work: Vec<Node>) {
                 ExpKind::Variant(_, e)
                 | ExpKind::Not(e)
                 | ExpKind::Neg(e)
+                | ExpKind::RecordExtend0(e)
                 | ExpKind::RecordRestriction(e, _)
                 | ExpKind::RecordSelection(e, _)
                 | ExpKind::Perform(_, e)

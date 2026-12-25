@@ -1361,7 +1361,8 @@ impl<'t> W<'t> {
                     value: v,
                 }
             }
-            ExpKind::Run(_, b) => return self.exp(env, b),
+            // `run` とフィールドが 0 個の拡張は KIR のノードを作らないので、中の式に環境をそのまま渡す。
+            ExpKind::Run(_, b) | ExpKind::RecordExtend0(b) => return self.exp(env, b),
         };
         Ok(self.push(e))
     }

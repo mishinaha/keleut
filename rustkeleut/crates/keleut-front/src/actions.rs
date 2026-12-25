@@ -1775,9 +1775,12 @@ fn lookup(key: &str) -> Option<ActFn> {
         "record_exp: LBRACE_RECORD RBRACE" => {
             f!(|c, a| Ok(Sv::Exp(Box::new(c.exp(a.sloc, ExpKind::RecordEmpty)))))
         }
-        "record_exp: LBRACE_RECORD EXTENDS exp RBRACE" => {
-            f!(|c, a| Ok(Sv::Exp(Box::new(a.t(3).exp()))))
-        }
+        "record_exp: LBRACE_RECORD EXTENDS exp RBRACE" => f!(|c, a| {
+            let e = a.t(3).exp();
+            Ok(Sv::Exp(Box::new(
+                c.exp(a.sloc, ExpKind::RecordExtend0(Box::new(e))),
+            )))
+        }),
         "record_exp: LBRACE_RECORD field_list RBRACE" => f!(|c, a| {
             let fs = fwd(a.t(2).rfields());
             let args = fs.into_iter().map(|(l, e)| (Some(l), e)).collect();

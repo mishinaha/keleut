@@ -205,6 +205,7 @@ fn exp(e: &Exp) -> Sexp {
         }
         RecordEmpty => a("{}"),
         RecordExtend(rest, l, v) => L(vec![a("extend"), a(l), exp(v), exp(rest)]),
+        RecordExtend0(x) => L(vec![a("extend0"), exp(x)]),
         RecordUpdate(r, l, v) => L(vec![a("update"), a(l), exp(v), exp(r)]),
         RecordRestriction(r, l) => L(vec![a("restrict"), a(l), exp(r)]),
         RecordSelection(r, l) => L(vec![a("select"), a(l), exp(r)]),

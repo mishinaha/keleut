@@ -1130,3 +1130,36 @@ fn ファイルへのリンクと到達のディレクトリ() {
         (String::new(), 0)
     );
 }
+
+#[test]
+fn フィールドが_0_個の拡張は右にレコードを求める() {
+    // 型は右の式の型で、右の型が決まっていなければ行変数のレコードになる。
+    expect(
+        "let r = {x = 1}\nlet s = {extends r}\nlet f(p) = {extends p}\nlet u = {extends ()}\n",
+        "r : {x: Int32}\ns : {x: Int32}\nf : ({extends R1}) => {extends R1}\nu : {}\n",
+        0,
+    );
+    // 値制限は右の式で判定するので、右が構文上の値なら束縛は一般化される。
+    expect(
+        "let id = {extends {f = fn(x) => x}}\nlet a = id.f(1)\nlet b = id.f(\"s\")\n",
+        "id : {f: (A) => A}\na : Int32\nb : String\n",
+        0,
+    );
+    // 検査モードでは、レコードの期待型を右の式へ渡す。
+    expect(
+        "let t: {f: (Int32) => Int32} = {extends {f = fn(x) => x}}\n",
+        "t : {f: (Int32) => Int32 @ {}}\n",
+        0,
+    );
+    // 右がレコードでなければ、フィールドが 1 個以上の拡張と同じ診断になる。
+    expect(
+        "let n: Int32 = {extends 42}\n",
+        "! p.kel:1:16: 型エラー: {extends _R1} は Integral のインスタンスではありません\n",
+        1,
+    );
+    expect(
+        "let g = {extends fn(x: Int32) => x}\n",
+        "! p.kel:1:9: 型エラー: 型が一致しません: (Int32) => Int32 と {extends _R1}\n",
+        1,
+    );
+}
