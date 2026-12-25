@@ -1,0 +1,15 @@
+let g(n, k) = k(n)
+let u(k) = k()
+let h() = {
+  with x = {extends g(1)}
+  with y = {extends {extends g(x + 1)}}
+  {a = x + y}
+}
+let w() = {
+  with _ = {extends u()}
+  echoln("in")
+}
+echoln(show(h().a))
+w()
+with z = {extends g(5)}
+echoln(show(z))

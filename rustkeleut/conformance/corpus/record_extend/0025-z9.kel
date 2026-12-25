@@ -1,0 +1,5 @@
+let r = {a = 1}
+let h() = {
+  with x = {extends {extends r}}
+  x
+}

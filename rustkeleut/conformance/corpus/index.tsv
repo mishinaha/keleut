@@ -1732,6 +1732,10 @@ record_extend/0018-z5.kel	record_extend.t:306
 record_extend/0019-z6.kel	record_extend.t:313	
 record_extend/0020-z7.kel	record_extend.t:322	
 record_extend/0021-z8.kel	record_extend.t:335	
+record_extend/0022-ext0blk.kel	record_extend.t:345	
+record_extend/0023-ext0with.kel	record_extend.t:385	
+record_extend/0024-ext0withast.kel	record_extend.t:412	
+record_extend/0025-z9.kel	record_extend.t:423	
 region/0001-read.kel	region.t:8	
 region/0002-bump.kel	region.t:23	
 region/0003-honest.kel	region.t:32	

@@ -1,0 +1,3 @@
+let g(n, k) = k(n)
+with z = {extends g(5)}
+z

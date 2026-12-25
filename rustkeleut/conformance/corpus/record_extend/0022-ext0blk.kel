@@ -1,0 +1,18 @@
+effect Ask = { ask: () => {n: Int32} }
+let r = {x = 1}
+let f() = {
+  echoln("a")
+  {extends { echoln("b"); r }}
+}
+let g() = {
+  echoln("c")
+  {extends {extends { echoln("d"); {extends { echoln("e"); r }} }}}
+}
+let q() = {n = (perform ask()).n + 1}
+let a = q() handle {
+  case ask() => {
+    echoln("h")
+    {extends { echoln("i"); resume({n = 41}) }}
+  }
+}
+echoln(show(f().x + g().x + a.n))
