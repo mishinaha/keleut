@@ -92,3 +92,19 @@ t._N は N 段の木になるので、添字の上限に収まる N でも、--m
   $ keleut dump ast --max-nest 1000000000000 ok.kel 2> err; echo "exit: $?"; head -1 err
   exit: 64
   keleut: bad --max-nest value: 1000000000000
+
+フィールドが 0 個の拡張 {extends e} は、括弧と違って木のノードを作るので、入れ子の上限に数える。
+上限を超える入れ子は、フィールドが 1 個の拡張を同じ深さに入れ子にしたときと同じ診断になる:
+
+  $ awk 'BEGIN { s = "r"; for (i = 0; i < 1200; i++) s = "{extends " s "}"; print "let r = {x = 1}"; print "let s = " s }' > ext0.kel
+  $ awk 'BEGIN { s = "r"; for (i = 0; i < 1200; i++) s = "{y = 1 extends " s "}"; print "let r = {x = 1}"; print "let s = " s }' > ext1.kel
+  $ keleut dump ast --max-nest 1000 ext0.kel; echo "exit: $?"
+  ext0.kel: 処理系の限度: 構文解析で再帰が深すぎます(入れ子の上限 1000 を超えました)
+  exit: 2
+  $ keleut dump ast --max-nest 1000 ext1.kel; echo "exit: $?"
+  ext1.kel: 処理系の限度: 構文解析で再帰が深すぎます(入れ子の上限 1000 を超えました)
+  exit: 2
+  $ keleut check --max-nest 2000 ext0.kel; echo "exit: $?"
+  r : {x: Int32}
+  s : {x: Int32}
+  exit: 0
