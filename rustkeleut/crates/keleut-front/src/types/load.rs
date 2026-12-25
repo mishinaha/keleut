@@ -20,7 +20,7 @@ use super::check::{Stop, parse_unit};
 use crate::actions::Ctx;
 use crate::ast::{Decl, ImportDecl};
 use crate::pos::{Files, Span};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// 入力ファイルを読む手段を表すトレイトである。
 ///
@@ -264,13 +264,33 @@ fn faithful_display(fs: &mut dyn SourceFs, id: &str, path: &str, display: String
     }
 }
 
-/// import 文の解決先を、(実際に開くパス, 表示用のパス, ファイルを区別するパス) の組で返す(Diktor の `resolve_import`)。
+/// 到達のディレクトリを返す(Diktor の `reached_dir`)。
+///
+/// 到達のディレクトリは、実際に開くパス `path` からファイル名を除いたディレクトリの、シンボリックリンクを解決した絶対パスである。
+/// 相対パスの import は実際に開くパスのディレクトリを起点にするので、同じファイルでも、到達のディレクトリが違えば相対パスの import の行き先が違う。
+fn reached_dir(fs: &mut dyn SourceFs, path: &str) -> Result<String, LoadError> {
+    Ok(fs.realpath(&dirname(path)).map_err(Stop::Input)?)
+}
+
+/// import 文の解決先である。
+struct Resolved {
+    /// 実際に開くパス。
+    path: String,
+    /// 表示用のパス。
+    display: String,
+    /// ファイルを区別するパス。
+    id: String,
+    /// 到達のディレクトリ。
+    dir: String,
+}
+
+/// import 文の解決先を返す(Diktor の `resolve_import`)。
 fn resolve_import(
     fs: &mut dyn SourceFs,
     import_path: &[String],
     importer: &SrcUnit,
     im: &ImportDecl,
-) -> Result<(String, String, String), LoadError> {
+) -> Result<Resolved, LoadError> {
     let span = im.span;
     let src = &im.source;
     let (rel, comps) = split_import_path(span, src)?;
@@ -287,28 +307,41 @@ fn resolve_import(
                 normalize_display(&format!("{}/{prefix}{file}", dirname(&importer.display)));
             if fs.exists(&path) {
                 let id = fs.realpath(&path).map_err(Stop::Input)?;
-                let d = faithful_display(fs, &id, &path, display);
-                Ok((path, d, id))
+                let dir = reached_dir(fs, &path)?;
+                let display = faithful_display(fs, &id, &path, display);
+                Ok(Resolved {
+                    path,
+                    display,
+                    id,
+                    dir,
+                })
             } else {
                 import_error(span, format!("import 先が見つかりません: {src}({display})"))
             }
         }
         None => {
-            let mut found: Vec<(String, String, String)> = Vec::new();
+            let mut found: Vec<Resolved> = Vec::new();
             for d in import_path {
                 let path = concat(d, &file);
                 if fs.exists(&path) {
                     let id = fs.realpath(&path).map_err(Stop::Input)?;
+                    let dir = reached_dir(fs, &path)?;
                     let base = if d.is_empty() { "." } else { d.as_str() };
-                    let disp = normalize_display(&format!("{base}/{file}"));
-                    let disp = faithful_display(fs, &id, &path, disp);
-                    found.push((path, disp, id));
+                    let display = normalize_display(&format!("{base}/{file}"));
+                    let display = faithful_display(fs, &id, &path, display);
+                    found.push(Resolved {
+                        path,
+                        display,
+                        id,
+                        dir,
+                    });
                 }
             }
-            // 複数の検索パスで見つけた同じファイルは、1 つと数える。
-            let mut distinct: Vec<(String, String, String)> = Vec::new();
+            // 複数の検索パスで、同じファイルを同じ到達のディレクトリで見つけたときは、1 つと数える。
+            // 同じファイルでも到達のディレクトリが違う候補(ファイルへのシンボリックリンクと、その指す先)は、別々に数える。
+            let mut distinct: Vec<Resolved> = Vec::new();
             for c in found {
-                if !distinct.iter().any(|x| x.2 == c.2) {
+                if !distinct.iter().any(|x| x.id == c.id && x.dir == c.dir) {
                     distinct.push(c);
                 }
             }
@@ -321,7 +354,7 @@ fn resolve_import(
                         "import 先が検索パスに複数あります: {src}({})",
                         distinct
                             .iter()
-                            .map(|c| c.1.as_str())
+                            .map(|c| c.display.as_str())
                             .collect::<Vec<_>>()
                             .join("、")
                     ),
@@ -382,6 +415,7 @@ pub fn load_units(
         import_path,
         root_ids: &root_ids,
         finished: HashSet::new(),
+        reached: HashMap::new(),
         order: Vec::new(),
     };
     for r in &mut rs {
@@ -400,6 +434,9 @@ struct LoadState<'a> {
     import_path: &'a [String],
     root_ids: &'a [String],
     finished: HashSet<String>,
+    /// import で読んだファイルを区別するパスから、最初の (到達のディレクトリ, 表示用のパス) を引く表である。
+    /// 起点のファイルは、import すると必ず循環か連結したファイルの検査でエラーになるので、登録しない。
+    reached: HashMap<String, (String, String)>,
     order: Vec<SrcUnit>,
 }
 
@@ -435,7 +472,12 @@ impl LoadState<'_> {
             }
             *next += 1;
             let im = &u.imports[k];
-            let (path, display, id) = resolve_import(self.fs, self.import_path, u, im)?;
+            let Resolved {
+                path,
+                display,
+                id,
+                dir,
+            } = resolve_import(self.fs, self.import_path, u, im)?;
             let span = im.span;
             let source = im.source.clone();
             u.targets.push((k, id.clone()));
@@ -458,7 +500,20 @@ impl LoadState<'_> {
                     format!("コマンド行で連結したファイルは import できません: {source}"),
                 );
             }
+            // 読み込み済みのファイルに、最初と違う到達のディレクトリのパスで到達したときは、エラーにする。
+            // どちらを先に読むかで、そのファイルの相対パスの import の行き先が変わるからである。
+            if let Some((dir0, display0)) = self.reached.get(&id)
+                && *dir0 != dir
+            {
+                return import_error(
+                    span,
+                    format!(
+                        "{source} は、別のディレクトリのパスで読み込み済みのファイルです({display0} と {display}。相対パスの import の起点が 1 つに決まりません。LangSpec §15.4)"
+                    ),
+                );
+            }
             if !self.finished.contains(&id) {
+                self.reached.insert(id.clone(), (dir, display.clone()));
                 let dep = read_unit(self.cx, self.files, self.fs, &path, &display, id.clone())?;
                 on_path.insert(id.clone());
                 path_stack.push((id, display));

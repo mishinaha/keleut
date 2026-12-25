@@ -27,7 +27,9 @@ impl SourceFs for MemFs {
     }
     fn realpath(&mut self, p: &str) -> Result<String, String> {
         let k = normalize_display(p);
-        if self.0.contains_key(&k) {
+        // 登録したファイルのパスのほかに、そのファイルを含むディレクトリのパスも受ける。
+        let is_dir = k.is_empty() || self.0.keys().any(|f| f.starts_with(&format!("{k}/")));
+        if self.0.contains_key(&k) || is_dir {
             Ok(format!("/mem/{k}"))
         } else {
             Err(format!("{p}: No such file or directory"))
@@ -1011,5 +1013,120 @@ fn レコードの行とヴァリアントの行は別のカインドである()
         "newtype N[R: RecordRow] = N({a: Int32 extends R})\nnewtype V[R: VariantRow] = V(#Z | R)\nlet f(x: N[{}], y: V[{}]): Int32 = 1\n",
         "f : (N[{}], V[{}]) => Int32\n",
         0,
+    );
+}
+
+/// [`MemFs`] に、ファイルへのシンボリックリンクを足した `SourceFs` の実装である。
+/// `links` は、リンクのパスから、リンクの指す先のファイルのパスを引く表である。
+struct LinkFs {
+    files: MemFs,
+    links: HashMap<String, String>,
+}
+
+impl LinkFs {
+    /// パスがリンクなら、リンクの指す先のパスを返す。
+    fn target(&self, p: &str) -> String {
+        let k = normalize_display(p);
+        self.links.get(&k).cloned().unwrap_or(k)
+    }
+}
+
+impl SourceFs for LinkFs {
+    fn read(&mut self, p: &str) -> Result<Vec<u8>, String> {
+        let t = self.target(p);
+        self.files.read(&t)
+    }
+    fn exists(&mut self, p: &str) -> bool {
+        let t = self.target(p);
+        self.files.exists(&t)
+    }
+    fn realpath(&mut self, p: &str) -> Result<String, String> {
+        let t = self.target(p);
+        self.files.realpath(&t)
+    }
+}
+
+#[test]
+fn ファイルへのリンクと到達のディレクトリ() {
+    // B/impl.kel は A/impl.kel へのリンクで、A と B のそれぞれに dep.kel がある。
+    let run = |main: &str, ipath: &[&str]| -> (String, u8) {
+        let mut map: HashMap<String, Vec<u8>> = HashMap::new();
+        for (n, s) in [
+            (
+                "A/impl.kel",
+                "from \"./dep\" import name\npub let result: String = name\n",
+            ),
+            ("A/dep.kel", "pub let name: String = \"A\"\n"),
+            ("B/dep.kel", "pub let name: String = \"B\"\n"),
+            ("m.kel", main),
+        ] {
+            map.insert(n.to_string(), s.as_bytes().to_vec());
+        }
+        let mut fs = LinkFs {
+            files: MemFs(map),
+            links: HashMap::from([("B/impl.kel".to_string(), "A/impl.kel".to_string())]),
+        };
+        let opts = CheckOptions {
+            no_prelude: true,
+            prelude: None,
+            files: vec!["m.kel".to_string()],
+            import_path: ipath.iter().map(|s| s.to_string()).collect(),
+            max_nest: keleut_front::DEFAULT_MAX_NEST,
+        };
+        let limits = check_limits(keleut_front::DEFAULT_MAX_NEST, None).unwrap();
+        on_check_stack(limits, move || match check_files(&opts, &mut fs) {
+            Ok(out) => match &out.error {
+                Some(e) => (e.render(), e.exit),
+                None => (String::new(), 0),
+            },
+            Err(e) => (format!("{e:?}"), 3),
+        })
+        .unwrap()
+    };
+    // リンクと、その指す先の両方を import すると、順序によらずエラーになる。
+    assert_eq!(
+        run(
+            "from \"./A/impl\" import result\nfrom \"./B/impl\" import result\n",
+            &[]
+        ),
+        (
+            "! m.kel:2:1: import エラー: ./B/impl は、別のディレクトリのパスで読み込み済みのファイルです(A/impl.kel と B/impl.kel。相対パスの import の起点が 1 つに決まりません。LangSpec §15.4)".to_string(),
+            1
+        )
+    );
+    assert_eq!(
+        run(
+            "from \"./B/impl\" import result\nfrom \"./A/impl\" import result\n",
+            &[]
+        ),
+        (
+            "! m.kel:2:1: import エラー: ./A/impl は、別のディレクトリのパスで読み込み済みのファイルです(B/impl.kel と A/impl.kel。相対パスの import の起点が 1 つに決まりません。LangSpec §15.4)".to_string(),
+            1
+        )
+    );
+    // 検索パスでは、到達のディレクトリが違う候補を別々に数える。
+    assert_eq!(
+        run("from \"impl\" import result\n", &["B", "A"]),
+        (
+            "! m.kel:1:1: import エラー: import 先が検索パスに複数あります: impl(B/impl.kel、A/impl.kel)".to_string(),
+            1
+        )
+    );
+    // 同じディレクトリを別の表記で書いた検索パスは、1 つと数える。
+    assert_eq!(
+        run("from \"impl\" import result\n", &["A", "./A"]),
+        (String::new(), 0)
+    );
+    // リンクに 1 つのパスだけで到達するときは、リンクのあるディレクトリが起点になる。
+    assert_eq!(
+        run(
+            "from \"./B/impl\" import result\nfrom \"./B/dep\" import name\n",
+            &[]
+        ),
+        (String::new(), 0)
+    );
+    assert_eq!(
+        run("from \"impl\" import result\n", &["B"]),
+        (String::new(), 0)
     );
 }
