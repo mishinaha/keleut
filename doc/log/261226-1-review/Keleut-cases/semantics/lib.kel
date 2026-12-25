@@ -1,0 +1,1 @@
+pub module A { pub newtype T = X }

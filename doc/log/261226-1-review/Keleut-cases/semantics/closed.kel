@@ -1,0 +1,4 @@
+let r: {go: () => Int32} = {go = fn() => 1}
+let noisy(): Int32 @ Console = { echo("noise"); 2 }
+let choice(b) = if b then r.go else noisy
+echoln(show(choice(true)()))

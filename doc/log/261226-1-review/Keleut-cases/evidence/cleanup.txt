@@ -1,0 +1,72 @@
+tail [] -1 0 b'closed\n50000\n' 
+tail [] 0 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail [] 1 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail [] 2 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail [] 3 0 b'closed\n50000\n' 
+tail [] 4 0 b'closed\n50000\n' 
+tail ['--gc-stress'] -1 0 b'closed\n50000\n' 
+tail ['--gc-stress'] 0 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail ['--gc-stress'] 1 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail ['--gc-stress'] 2 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail ['--gc-stress'] 3 0 b'closed\n50000\n' 
+tail ['--gc-stress'] 4 0 b'closed\n50000\n' 
+tail ['--no-yield-prune'] -1 0 b'closed\n50000\n' 
+tail ['--no-yield-prune'] 0 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail ['--no-yield-prune'] 1 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail ['--no-yield-prune'] 2 3 b'' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+tail ['--no-yield-prune'] 3 0 b'closed\n50000\n' 
+tail ['--no-yield-prune'] 4 0 b'closed\n50000\n' 
+ordinary [] -1 0 b'closed\n50000\n' 
+ordinary [] 0 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary [] 1 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary [] 2 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary [] 3 0 b'closed\n50000\n' 
+ordinary [] 4 0 b'closed\n50000\n' 
+ordinary ['--gc-stress'] -1 0 b'closed\n50000\n' 
+ordinary ['--gc-stress'] 0 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary ['--gc-stress'] 1 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary ['--gc-stress'] 2 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary ['--gc-stress'] 3 0 b'closed\n50000\n' 
+ordinary ['--gc-stress'] 4 0 b'closed\n50000\n' 
+ordinary ['--no-yield-prune'] -1 0 b'closed\n50000\n' 
+ordinary ['--no-yield-prune'] 0 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary ['--no-yield-prune'] 1 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary ['--no-yield-prune'] 2 3 b'closed\ncancel\n' keleut: テスト: resume の確保を失敗させました/実行時エラー: メモリ不足です/
+ordinary ['--no-yield-prune'] 3 0 b'closed\n50000\n' 
+ordinary ['--no-yield-prune'] 4 0 b'closed\n50000\n' 
+only-tail [] -1 0 b'closed\n50000\n' 
+only-tail [] 0 0 b'closed\n50000\n' 
+only-tail [] 1 0 b'closed\n50000\n' 
+only-tail [] 2 0 b'closed\n50000\n' 
+only-tail [] 3 0 b'closed\n50000\n' 
+only-tail [] 4 0 b'closed\n50000\n' 
+only-tail ['--gc-stress'] -1 0 b'closed\n50000\n' 
+only-tail ['--gc-stress'] 0 0 b'closed\n50000\n' 
+only-tail ['--gc-stress'] 1 0 b'closed\n50000\n' 
+only-tail ['--gc-stress'] 2 0 b'closed\n50000\n' 
+only-tail ['--gc-stress'] 3 0 b'closed\n50000\n' 
+only-tail ['--gc-stress'] 4 0 b'closed\n50000\n' 
+only-tail ['--no-yield-prune'] -1 0 b'closed\n50000\n' 
+only-tail ['--no-yield-prune'] 0 0 b'closed\n50000\n' 
+only-tail ['--no-yield-prune'] 1 0 b'closed\n50000\n' 
+only-tail ['--no-yield-prune'] 2 0 b'closed\n50000\n' 
+only-tail ['--no-yield-prune'] 3 0 b'closed\n50000\n' 
+only-tail ['--no-yield-prune'] 4 0 b'closed\n50000\n' 
+error [] -1 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error [] 0 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error [] 1 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error [] 2 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error [] 3 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error [] 4 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--gc-stress'] -1 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--gc-stress'] 0 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--gc-stress'] 1 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--gc-stress'] 2 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--gc-stress'] 3 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--gc-stress'] 4 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--no-yield-prune'] -1 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--no-yield-prune'] 0 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--no-yield-prune'] 1 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--no-yield-prune'] 2 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--no-yield-prune'] 3 3 b'closed\ncancel\n' 実行時エラー: panic: failed/
+error ['--no-yield-prune'] 4 3 b'closed\ncancel\n' 実行時エラー: panic: failed/

@@ -1,0 +1,10 @@
+effect Ask = { ask: () => Int32 }
+let rec descend(n: Int32): Int32 =
+  if n == 0 then finally_(fn() => echoln("closed"), fn() => perform ask())
+  else 1 + descend(n - 1)
+let prep() = run h { let a = MutableArray.new(200000, 0); MutableArray.length(a) > 0 }
+let result = descend(50000) handle {
+  case ask() => if prep() then 0 + resume(0) else 1 + resume(0)
+  case cancel => echoln("cancel")
+}
+echoln(show(result))

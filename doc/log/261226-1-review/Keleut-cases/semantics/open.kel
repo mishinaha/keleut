@@ -1,0 +1,6 @@
+let relay[A](x:A):A=x
+let f=relay(fn()=>())
+let silent():Unit @ {}=f()
+let logged():Unit @ Console={ echoln("called"); f() }
+silent()
+logged()

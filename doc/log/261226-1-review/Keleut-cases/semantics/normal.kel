@@ -1,0 +1,5 @@
+type class C[A] { val c: (A) => String }
+newtype B(Int32)
+let g(x) = c(x)
+type instance C[B] { let c(x) = "ok" }
+echoln(g(B(1)))

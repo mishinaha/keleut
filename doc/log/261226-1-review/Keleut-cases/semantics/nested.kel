@@ -1,0 +1,8 @@
+let count(): Int32 = run h {
+  let a = Ref.new(10)
+  run k {
+    let b = Ref.new(32)
+    Ref.get(a) + Ref.get(b)
+  }
+}
+echoln(show(count()))

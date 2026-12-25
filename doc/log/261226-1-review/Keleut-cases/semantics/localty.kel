@@ -1,0 +1,5 @@
+from "./lib" import A.T
+module A {pub newtype T = Y}
+let v = X
+let w = Y
+let z = (v, w)

@@ -1,0 +1,2 @@
+let closed(): Int32 @ {} = run h { let xs = MutableArray.new(0,42); MutableArray.get(xs,0) }
+echoln(show(closed()))

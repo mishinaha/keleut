@@ -1,0 +1,11 @@
+effect ReadOuter = { read: () => Int32 }
+let count(): Int32 @ {} = run h {
+  let a = Ref.new(10)
+  (run k {
+    let b = Ref.new(32)
+    perform ReadOuter.read() + Ref.get(b)
+  }) handle {
+    case ReadOuter.read() => resume(Ref.get(a))
+  }
+}
+echoln(show(count()))

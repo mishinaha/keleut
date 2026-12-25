@@ -1,0 +1,5 @@
+effect Escape = { quit: () => Never }
+let quiet(): Int32 @ {} =
+  finally_(fn() => __panic("cleanup"), fn() => perform Escape.quit())
+    handle { case quit() => 42 }
+echoln(show(quiet()))

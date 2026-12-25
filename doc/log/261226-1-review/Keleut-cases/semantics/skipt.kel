@@ -1,0 +1,2 @@
+let skip: (() => {}) => {} = fn(f) => ()
+skip(fn() => echoln("hidden"))
