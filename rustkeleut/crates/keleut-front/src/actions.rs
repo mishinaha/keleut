@@ -793,13 +793,27 @@ fn with_splice(
             body: Box::new(k_body),
         }),
     );
-    match call.kind {
-        ExpKind::Apply(f, args) => append_last_arg(cx, sloc, call.meta, *f, *args, k),
-        _ => syntax_error(
-            call.meta.span.start,
-            "with の右辺は関数呼び出しでなければなりません",
-        ),
+    // 右辺が、呼び出しを囲んだフィールドが 0 個の拡張であれば、中の呼び出しに継続を差し込み、
+    // 拡張の節は外側に残す(この拡張の構文の上の扱いは、中の式に従う)。
+    let mut wraps: Vec<Meta> = Vec::new();
+    let mut call = call;
+    while let ExpKind::RecordExtend0(inner) = call.kind {
+        wraps.push(call.meta);
+        call = *inner;
     }
+    let mut e = match call.kind {
+        ExpKind::Apply(f, args) => append_last_arg(cx, sloc, call.meta, *f, *args, k)?,
+        _ => {
+            return syntax_error(
+                call.meta.span.start,
+                "with の右辺は関数呼び出しでなければなりません",
+            );
+        }
+    };
+    while let Some(m) = wraps.pop() {
+        e = cx.reuse_exp(m, ExpKind::RecordExtend0(Box::new(e)));
+    }
+    Ok(e)
 }
 
 fn trailing_record<T>(pos: Pos) -> Result<T, ActErr> {

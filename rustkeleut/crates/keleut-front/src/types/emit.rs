@@ -1273,9 +1273,29 @@ impl<'t> W<'t> {
                 [] => kir::Exp::RecEmpty,
                 [x] => return self.exp(env, x),
                 _ => {
-                    let mut v = Vec::with_capacity(es.len());
-                    for (i, x) in es.iter().enumerate() {
-                        if i + 1 == es.len() {
+                    // 最後の式が、ブロックを囲んだフィールドが 0 個の拡張であれば、そのブロックの式をこの列に並べる。
+                    // 構文解析は、最後の式がブロックであるブロックを 1 つの `Seq` にまとめるが、
+                    // 間に `RecordExtend0` があるとまとめない。
+                    // `RecordExtend0` は KIR のノードを作らないので、囲まずに書いた形と同じ `seq` にする。
+                    let mut items: Vec<&Exp> = es.iter().collect();
+                    while let Some(last) = items.last().copied()
+                        && let ExpKind::RecordExtend0(_) = &last.kind
+                    {
+                        let mut inner = last;
+                        while let ExpKind::RecordExtend0(r) = &inner.kind {
+                            inner = r;
+                        }
+                        match &inner.kind {
+                            ExpKind::Seq(es2) if es2.len() >= 2 => {
+                                items.pop();
+                                items.extend(es2.iter());
+                            }
+                            _ => break,
+                        }
+                    }
+                    let mut v = Vec::with_capacity(items.len());
+                    for (i, x) in items.iter().enumerate() {
+                        if i + 1 == items.len() {
                             v.push(self.exp(env, x)?);
                         } else {
                             v.push(self.exp(&env.nt(), x)?);
