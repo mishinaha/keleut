@@ -1,0 +1,1 @@
+let rec f = {extends fn(x) => f(x)}

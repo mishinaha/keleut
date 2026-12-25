@@ -1,0 +1,3 @@
+let id = {extends {f = fn(x) => x}}
+echoln(show(id.f(1)))
+echoln(id.f("s"))

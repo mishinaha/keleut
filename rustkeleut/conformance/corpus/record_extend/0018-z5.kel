@@ -1,0 +1,2 @@
+newtype N = MkN({x: Int32})
+let n = {extends MkN({x = 1})}

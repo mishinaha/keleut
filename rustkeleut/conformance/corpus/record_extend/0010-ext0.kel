@@ -1,0 +1,15 @@
+let r = {x = 1}
+let s = {extends r}
+let t: {x: Int32} = {extends r}
+let u = {extends {extends r}}
+let k = {extends ()}
+let w = {extends (1, 2)}
+let mk() = {extends {x = 2}}
+let v = {extends mk()}
+let h[R](p: {extends R}): {extends R} = {extends p}
+let f(p) = {extends p}
+let j(p) = { let q = {extends p}; q }
+let g(p) = {extends p}.x
+echoln(show(s.x + t.x + u.x + v.x))
+echoln(show(w._0 + w._1 + h(r).x + f(w)._1 + j(r).x + g(r)))
+echoln(show(k == ()))

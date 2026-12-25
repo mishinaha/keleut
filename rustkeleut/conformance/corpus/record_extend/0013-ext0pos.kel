@@ -1,0 +1,10 @@
+effect Ask = { ask: () => {n: Int32} }
+let rec count(n, acc) = if n == 0 then acc else {extends count(n - 1, {c = acc.c + 1})}
+let q() = {n = (perform ask()).n + 1}
+let a = q() handle { case ask() => {extends resume({n = 41})} }
+let b = {
+  let rec down(n) = if n == 0 then {d = 0} else {extends down(n - 1)}
+  down(3)
+}
+echoln(show(count(1000, {c = 0}).c))
+echoln(show(a.n + b.d))
