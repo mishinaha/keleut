@@ -600,6 +600,68 @@ mod tests {
     }
 
     #[test]
+    fn 先の塊まで進んだ後に手前の塊の位置へ写しをつなぐと写しがその次の塊になる() {
+        let mut s = ValueStack::new();
+        let ps = descend(&mut s, 3);
+        let fw = (CHUNK_WORDS / 2 + 1) as u64;
+        // 使用中のチャンクはチャンク 2 のままである(継続のフレームを途中まで配置した後の状態に相当する)。
+        assert_eq!(s.cur, 2);
+        // 現在のフレームの終わりはチャンク 0 の中にある。
+        let at = s.link_copy(ps[0] + fw, (0..100).collect()).unwrap();
+        check_win(&s);
+        // コピーチャンクはチャンク 0 の次につながり、使用中のチャンクになる。
+        assert_eq!(at, CHUNK_WORDS as u64);
+        assert_eq!(s.cur, 1);
+        assert_eq!(s.chunks[1].mem.len(), 100);
+        // つなぐ前のチャンク 1 はコピーチャンクの次に移り、チャンク 2 は解放される。
+        assert_eq!(s.chunk_count(), 3);
+        assert_eq!(s.chunks[2].base, at + 100);
+        assert_eq!(s.chunks[2].mem.len(), CHUNK_WORDS);
+        // SAFETY: コピーチャンクの中を指す。
+        assert_eq!(unsafe { *s.ptr_at(at + 99) }, 99);
+        // コピーチャンクに入らないフレームは、移した次のチャンクに置く。
+        assert_eq!(s.place(at + 90, 11), Ok(at + 100));
+        check_win(&s);
+        assert_eq!(s.chunk_count(), 3);
+        // 戻るとチャンク 0 の位置を読める。
+        // SAFETY: チャンク 0 の中を指す。
+        unsafe { *s.ptr_at(ps[0]) = 5 };
+        check_win(&s);
+    }
+
+    #[test]
+    fn 現在のフレームが塊の終わりでちょうど終わるときは写しを次の塊の後ろにつなぐ() {
+        let mut s = ValueStack::new();
+        let fw = CHUNK_WORDS / 2 + 1;
+        // チャンク 0 をちょうど埋めるフレームを置き、その後にチャンクを 2 つ追加する。
+        assert_eq!(s.place(0, CHUNK_WORDS), Ok(0));
+        let c = CHUNK_WORDS as u64;
+        assert_eq!(s.place(c, fw), Ok(c));
+        assert_eq!(s.place(c + fw as u64, fw), Ok(2 * c));
+        check_win(&s);
+        assert_eq!(s.cur, 2);
+        // 現在のフレームの終わりは、チャンク 1 の先頭の位置と等しい。
+        let at = s.link_copy(c, (0..100).collect()).unwrap();
+        check_win(&s);
+        // 使用中のチャンクはチャンク 1 まで戻り、コピーチャンクはその次につながる。
+        assert_eq!(at, 2 * c);
+        assert_eq!(s.cur, 2);
+        assert_eq!(s.chunks[2].mem.len(), 100);
+        // つなぐ前のチャンク 2 はコピーチャンクの次に移る。
+        assert_eq!(s.chunk_count(), 4);
+        assert_eq!(s.chunks[3].base, at + 100);
+        // SAFETY: コピーチャンクの中を指す。
+        assert_eq!(unsafe { *s.ptr_at(at + 99) }, 99);
+        assert_eq!(s.place(at + 90, 11), Ok(at + 100));
+        check_win(&s);
+        // 戻るとチャンク 0 の最後のワードを読める。
+        // SAFETY: チャンク 0 の中を指す。
+        unsafe { *s.ptr_at(c - 1) = 5 };
+        check_win(&s);
+        assert_eq!(s.cur, 0);
+    }
+
+    #[test]
     fn 注入を繰り返しても境目を越えるフレームは既定の大きさの塊を使い直す() {
         let mut s = ValueStack::new();
         assert_eq!(s.place(0, CHUNK_WORDS - 5), Ok(0));

@@ -599,6 +599,11 @@ fn repl_で形の表を広げられない入力だけがメモリの不足にな
 /// 節のフレーム(55 ワード)は、コピーチャンク(継続が持つフレームのコピーの領域を、そのままつないだチャンク)の上端の空きに収まらず、次のチャンクに置かれる。
 /// 上端の空きは 8 ワードで、`inner` の本体のフレームの分である。
 fn inj(depth: u32) -> String {
+    inj_clause(depth, "1 + resume(0 * len(build(1000000, Nil), 0))")
+}
+
+/// [`inj`] のプログラムの、`mid` の操作節の本体を `clause` にしたプログラムを返す。
+fn inj_clause(depth: u32, clause: &str) -> String {
     let lets: Vec<String> = (1..=48).map(|i| format!("let x{i} = k({i})")).collect();
     let sum: Vec<String> = (1..=48).map(|i| format!("x{i}")).collect();
     format!(
@@ -609,7 +614,7 @@ let rec len(l: List[Int32], k: Int32): Int32 = l match {{ case Nil => k case Con
 let k(i: Int32): Int32 = i * 1
 let inner(): Int32 = run h {{ perform op() }} handle {{ case use() => resume(()) case cancel => {{ {}; echoln("inner cancel"); echoln(show({})) }} }}
 let rec deep(n: Int32): Int32 = if n == 0 then inner() else 1 + deep(n - 1)
-let mid(): Int32 = deep({depth}) handle {{ case op() => 1 + resume(0 * len(build(1000000, Nil), 0)) case cancel => echoln("own cancel") }}
+let mid(): Int32 = deep({depth}) handle {{ case op() => {clause} case cancel => echoln("own cancel") }}
 let outer(): Int32 = run h {{ mid() }} handle {{ case use() => resume(()) case cancel => echoln("outer cancel") }}
 echoln("before")
 echoln(show(outer()))
@@ -651,6 +656,229 @@ fn 継続を置き直す塊を取れなくても注入で継続の中の_cancel_
 #[test]
 fn 継続を置き直す塊を取れなくても注入で継続の中の_cancel_節が走る_gc_stress() {
     expect_inj_resume("inj-g", &["--backend", "interp", "--gc-stress"]);
+}
+
+/// [`inj`] の `mid` の操作節を、末尾位置の `resume` と末尾位置にない `resume` を 1 つずつ持つ節にしたプログラムを返す。
+///
+/// 節は `if len(build(1000000, Nil), 0) > T then resume(0) else 1 + resume(0)` で、分類は G である。
+/// `tail` が真なら `T` を 0 にして、実行時に末尾位置の `resume` の枝を通す。
+/// 偽なら `T` を 2,000,000 にして、末尾位置にない `resume` の枝を通す。
+/// どちらの枝でも、条件の式がリストを作って GC を起こしてから再開する。
+fn inj_branch(tail: bool) -> String {
+    let t = if tail { 0 } else { 2_000_000 };
+    inj_clause(
+        300_000,
+        &format!("if len(build(1000000, Nil), 0) > {t} then resume(0) else 1 + resume(0)"),
+    )
+}
+
+/// [`inj_branch`] のプログラムで、`resume` が継続を配置し直すチャンクを確保できなければ、
+/// 通る枝が末尾位置でも末尾位置になくても、継続の中の `cancel` 節から順に 3 つの `cancel` 節がすべて実行されることを確かめる。
+///
+/// 末尾位置の枝では、節を呼んだハンドラのフレームは、再開の前に自分を置き換えてもうない。
+/// 配置に失敗した `resume` 自身が継続にメモリ不足を注入しなければ、`inner cancel` と `own cancel` の行が出力されない。
+fn expect_branch(tag: &str, tail: bool, specs: &[&str], backend: &[&str]) {
+    let src = inj_branch(tail);
+    for spec in specs {
+        expect_out(tag, &src, spec, "resume", backend, INJ_CANCELLED);
+    }
+}
+
+/// 1 つ目のチャンクを確保できない場合と、チャンクを 1 つか 2 つ追加した後で確保できない場合。
+const BRANCH_HARD: &[&str] = &[
+    "exec:resume:hard:0",
+    "exec:resume:hard:1",
+    "exec:resume:hard:2",
+];
+/// [`BRANCH_HARD`] の両端。
+const BRANCH_HARD_ENDS: &[&str] = &["exec:resume:hard:0", "exec:resume:hard:2"];
+/// 1 回だけ失敗させる場合。グローバルアロケータが予備領域を解放してやり直す経路を通る。
+const BRANCH_SOFT: &[&str] = &["exec:resume:soft:0", "exec:resume:soft:1"];
+
+#[test]
+fn 末尾の_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_interp() {
+    expect_branch("br-t-i", true, BRANCH_HARD, INTERP);
+}
+
+#[test]
+fn 末尾でない_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_interp() {
+    expect_branch("br-n-i", false, BRANCH_HARD, INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾の_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_jit() {
+    expect_branch("br-t-j", true, BRANCH_HARD_ENDS, JIT_ONLY);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾でない_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_jit() {
+    expect_branch("br-n-j", false, BRANCH_HARD_ENDS, JIT_ONLY);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾の_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_threshold() {
+    expect_branch("br-t-t", true, BRANCH_HARD_ENDS, &["--tier", "threshold=1"]);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾でない_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_threshold() {
+    expect_branch(
+        "br-n-t",
+        false,
+        BRANCH_HARD_ENDS,
+        &["--tier", "threshold=1"],
+    );
+}
+
+#[test]
+fn 末尾の_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_gc_stress() {
+    expect_branch(
+        "br-t-g",
+        true,
+        BRANCH_HARD_ENDS,
+        &["--backend", "interp", "--gc-stress"],
+    );
+}
+
+#[test]
+fn 末尾でない_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_gc_stress() {
+    expect_branch(
+        "br-n-g",
+        false,
+        BRANCH_HARD_ENDS,
+        &["--backend", "interp", "--gc-stress"],
+    );
+}
+
+#[test]
+fn 末尾の_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_no_yield_prune() {
+    expect_branch(
+        "br-t-p",
+        true,
+        BRANCH_HARD_ENDS,
+        &["--backend", "interp", "--no-yield-prune"],
+    );
+}
+
+#[test]
+fn 末尾でない_resume_が継続を置き直せなくても継続の中の_cancel_節が走る_no_yield_prune() {
+    expect_branch(
+        "br-n-p",
+        false,
+        BRANCH_HARD_ENDS,
+        &["--backend", "interp", "--no-yield-prune"],
+    );
+}
+
+#[test]
+fn 末尾の_resume_が一度だけ塊を取れなくても継続の中の_cancel_節が走る_interp() {
+    expect_branch("br-t-si", true, BRANCH_SOFT, INTERP);
+}
+
+#[test]
+fn 末尾でない_resume_が一度だけ塊を取れなくても継続の中の_cancel_節が走る_interp() {
+    expect_branch("br-n-si", false, BRANCH_SOFT, INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾の_resume_が一度だけ塊を取れなくても継続の中の_cancel_節が走る_jit() {
+    expect_branch("br-t-sj", true, BRANCH_SOFT, JIT_ONLY);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾でない_resume_が一度だけ塊を取れなくても継続の中の_cancel_節が走る_jit() {
+    expect_branch("br-n-sj", false, BRANCH_SOFT, JIT_ONLY);
+}
+
+/// [`inj_branch`] のプログラムで、`exec:resume:hard:SKIP` が確保を失敗させる最大の `SKIP` を探し、
+/// その `SKIP` でも 3 つの `cancel` 節がすべて実行されることを確かめる。
+///
+/// 最大の `SKIP` では、継続を配置し直すチャンクのうち最後の 1 つだけを確保できない。
+/// 再開が確保するチャンクの数は GC の時期で変わるので、`SKIP` を定数にせずに探す。
+/// `hard` は `SKIP` 回目より後の確保をすべて失敗させるので、確保が失敗するかどうかは `SKIP` に対して単調であり、2 分探索で探せる。
+/// 探す範囲は 0 から 64 までで、64 でも失敗するならテストを失敗させる。
+fn expect_branch_last(tag: &str, tail: bool, backend: &[&str]) {
+    let src = inj_branch(tail);
+    let line = test_line("resume");
+    let at = |skip: u32| run(tag, &src, &format!("exec:resume:hard:{skip}"), backend, &[]);
+    let fails = |r: &Output| r.stderr.starts_with(line.as_bytes());
+    let mut last = at(0);
+    assert!(fails(&last), "SKIP 0: {}", describe(&last));
+    let top = at(64);
+    assert!(!fails(&top), "SKIP 64: {}", describe(&top));
+    let (mut lo, mut hi) = (0, 64);
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2;
+        let r = at(mid);
+        if fails(&r) {
+            lo = mid;
+            last = r;
+        } else {
+            hi = mid;
+        }
+    }
+    let want_err = format!("{line}実行時エラー: メモリ不足です\n");
+    assert!(
+        last.status.code() == Some(3)
+            && last.stdout == INJ_CANCELLED.as_bytes()
+            && last.stderr == want_err.as_bytes(),
+        "SKIP {lo} {backend:?}: {}",
+        describe(&last)
+    );
+}
+
+#[test]
+fn 末尾の_resume_が最後の塊だけ取れなくても継続の中の_cancel_節が走る_interp() {
+    expect_branch_last("br-t-li", true, INTERP);
+}
+
+#[test]
+fn 末尾でない_resume_が最後の塊だけ取れなくても継続の中の_cancel_節が走る_interp() {
+    expect_branch_last("br-n-li", false, INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾の_resume_が最後の塊だけ取れなくても継続の中の_cancel_節が走る_jit() {
+    expect_branch_last("br-t-lj", true, JIT_ONLY);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 末尾でない_resume_が最後の塊だけ取れなくても継続の中の_cancel_節が走る_jit() {
+    expect_branch_last("br-n-lj", false, JIT_ONLY);
+}
+
+/// `resume` がどれも末尾位置にある節(分類 T)は継続を作らないので、確保箇所 `resume` の確保は起きない。
+/// `exec:resume:hard:0` を指定しても、確保を失敗させた行は出力されず、プログラムは正常に終わる。
+fn expect_all_tail(tag: &str, backend: &[&str]) {
+    let src = inj_clause(
+        300_000,
+        "if len(build(1000000, Nil), 0) > 0 then resume(0) else resume(1)",
+    );
+    let r = run(tag, &src, "exec:resume:hard:0", backend, &[]);
+    assert!(
+        r.status.code() == Some(0) && r.stdout == b"before\n300000\n" && r.stderr.is_empty(),
+        "{backend:?}: {}",
+        describe(&r)
+    );
+}
+
+#[test]
+fn resume_がどれも末尾にある節は継続を置き直す確保をしない_interp() {
+    expect_all_tail("br-all-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn resume_がどれも末尾にある節は継続を置き直す確保をしない_jit() {
+    expect_all_tail("br-all-j", JIT_ONLY);
 }
 
 /// `cont_make` が継続のコピーを確保できなければ、キャプチャする区間の最上段から、メモリ不足で巻き戻す。
