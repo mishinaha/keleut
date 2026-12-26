@@ -296,7 +296,7 @@ fn 値のスタックの塊がすべて失敗しても予備の塊で_cancel_節
     );
 }
 
-/// 退避した状態ワードの表を拡張する確保がすべて失敗しても、メモリ不足の状態ワードは空けておいた項目に退避され、`cancel` 節が実行される。
+/// 退避した状態ワードの表を拡張する確保がすべて失敗しても、メモリ不足の状態ワードの退避は表を拡張しないので、`cancel` 節が実行される。
 #[test]
 fn 退避した状態語の表を広げられなくても_cancel_節が走る_interp() {
     expect_cancelled("pending-i", PEND, "exec:pending:hard:0", "pending", INTERP);
@@ -996,24 +996,28 @@ const PEND_CLAUSE_CANCELLED: &str = "closed\ncancel\nouter cancel\n";
 /// 節は 3 通りである。末尾 `resume`(`tail_resume` の目印の退避)、`resume` せずに値を返す(注入する `DISCARD` の退避)、`resume` の前に実行時エラーで脱出する(`ERROR` の退避)。
 /// 3 つ目では、最後の実行時エラーが、節のエラーでなくメモリ不足になる。
 ///
-/// `soft` で、表を拡張する確保を 1 回だけ失敗させる。
-/// 置き換えた状態ワードは表に空けておいた項目を使う。
-/// `hard` では空きを確保し直す確保も失敗し続けるので、巻き戻しの先のハンドラのフレームがメモリ不足の状態ワードを退避できず、その `cancel` 節は実行されない。
+/// 表を拡張する確保を 1 回だけ失敗させる場合(`soft`)と、すべて失敗させる場合(`hard`)の両方で確かめる。
+/// メモリ不足の状態ワードの退避は表を拡張しないので、`hard` でも、巻き戻しの先のハンドラのフレームはどれもメモリ不足の状態ワードを退避でき、`cancel` 節を実行する。
 fn expect_pend_clause(tag: &str, backend: &[&str]) {
     for (i, clause) in ["resume(0)", "7", r#"__panic("boom")"#]
         .into_iter()
         .enumerate()
     {
-        expect_out(
-            &format!("{tag}-{i}"),
-            &pend_clause(clause),
-            "exec:pending:soft:0",
-            "pending",
-            backend,
-            PEND_CLAUSE_CANCELLED,
-        );
+        for (j, spec) in PEND_SPECS.into_iter().enumerate() {
+            expect_out(
+                &format!("{tag}-{i}-{j}"),
+                &pend_clause(clause),
+                spec,
+                "pending",
+                backend,
+                PEND_CLAUSE_CANCELLED,
+            );
+        }
     }
 }
+
+/// 退避した状態ワードの表を拡張する確保を、1 回だけ失敗させる指定と、すべて失敗させる指定。
+const PEND_SPECS: [&str; 2] = ["exec:pending:soft:0", "exec:pending:hard:0"];
 
 #[test]
 fn 節を呼んだハンドラが状態語を退避できなくても継続の中の_cancel_節が走る_interp() {
@@ -1042,15 +1046,56 @@ echoln(show(main()))
 
 /// ハンドラのフレームが、`cancel` 節の前に、ほかのハンドラ宛ての状態ワードを退避できなくても、メモリ不足の状態ワードに置き換えて、自分の `cancel` 節(`39` を書く)を実行する。
 /// 外側のハンドラの `cancel` 節(`cancel` を書く)は、その後に実行される。
+/// 表を拡張する確保を 1 回だけ失敗させる場合(`soft`)と、すべて失敗させる場合(`hard`)の両方で確かめる。
 fn expect_pend_own_cancel(tag: &str, backend: &[&str]) {
-    expect_out(
-        tag,
-        PEND_OWN_CANCEL,
-        "exec:pending:soft:0",
-        "pending",
-        backend,
-        "before\n40\n39\ncancel\n",
-    );
+    for (j, spec) in PEND_SPECS.into_iter().enumerate() {
+        expect_out(
+            &format!("{tag}-{j}"),
+            PEND_OWN_CANCEL,
+            spec,
+            "pending",
+            backend,
+            "before\n40\n39\ncancel\n",
+        );
+    }
+}
+
+/// `PEND_OWN_CANCEL` の外側に、`cancel` 節(`cancel2` を書く)を持つハンドラをもう 1 段足したプログラムを返す。
+fn pend_own_cancel2() -> String {
+    let s = PEND_OWN_CANCEL
+        .replace("let main(): Int32 = run h {", "let main0(): Int32 = run h {")
+        .replace(
+            "echoln(\"before\")",
+            "let main(): Int32 = run h2 { main0() } handle { case use() => resume(()) case cancel => echoln(\"cancel2\") }\necholn(\"before\")",
+        );
+    assert!(s.contains("main0()") && s.contains("cancel2"));
+    s
+}
+
+/// 表を拡張する確保がすべて失敗していても、メモリ不足を巻き戻す途中の `cancel` 節は、内側から順にすべて実行される。
+/// 置き換えたメモリ不足の状態ワードを、自分の `cancel` 節を実行するハンドラのフレームと、その外側の 2 つのハンドラのフレームが、順に退避する。
+fn expect_pend_own_cancel2(tag: &str, backend: &[&str]) {
+    for (j, spec) in PEND_SPECS.into_iter().enumerate() {
+        expect_out(
+            &format!("{tag}-{j}"),
+            &pend_own_cancel2(),
+            spec,
+            "pending",
+            backend,
+            "before\n40\n39\ncancel\ncancel2\n",
+        );
+    }
+}
+
+#[test]
+fn 表を広げられないままでも外側の_cancel_節が二つとも走る_interp() {
+    expect_pend_own_cancel2("pend-own2-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 表を広げられないままでも外側の_cancel_節が二つとも走る_jit() {
+    expect_pend_own_cancel2("pend-own2-j", JIT_ONLY);
 }
 
 #[test]
@@ -1081,10 +1126,7 @@ echoln(show(main()))
 /// 置き換えると、退避した値がそのハンドラ式の値として返り、プログラムはメモリ不足にならずに続く。
 /// 表を拡張する確保を 1 回だけ失敗させる場合(`soft`)と、すべて失敗させる場合(`hard`)の両方で確かめる。
 fn expect_pend_own_value(tag: &str, backend: &[&str]) {
-    for (i, spec) in ["exec:pending:soft:0", "exec:pending:hard:0"]
-        .into_iter()
-        .enumerate()
-    {
+    for (i, spec) in PEND_SPECS.into_iter().enumerate() {
         expect_out(
             &format!("{tag}-{i}"),
             PEND_OWN_VALUE,
