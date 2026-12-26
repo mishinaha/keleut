@@ -961,3 +961,137 @@ fn 深い再帰の後の回収で塊を返し仮想メモリの上限に収ま�
         describe(&r)
     );
 }
+
+/// `cancel` 節のないハンドラで再開しない操作を 3 回処理してから、G の節を 1 回実行するプログラムを返す。
+///
+/// 3 回の処理が状態ワードを 1 回ずつ退避するので、G の節を呼んだハンドラのフレームの退避は 4 回目になり、退避した状態ワードの表の拡張が要る。
+/// `clause` は、`flag()`(偽)の `else` の側に書く式である。
+/// `then` の側に末尾位置にない `resume` があるので、節は G に分類される。
+/// 継続の中には `finally_` があり、節を持つハンドラと外側のハンドラは `cancel` 節を持つ。
+fn pend_clause(clause: &str) -> String {
+    format!(
+        r#"effect Ask = {{ ask: () => Int32 }}
+effect Fail = {{ fail: (Int32) => Never }}
+let pre(x: Int32): Int32 = {{ perform fail(x) }} handle {{ case fail(v) => v }}
+let flag(): Boolean = pre(0) + pre(0) + pre(0) > 100
+let rec descend(n: Int32): Int32 =
+  if n == 0 then finally_(fn() => echoln("closed"), fn() => perform ask())
+  else 1 + descend(n - 1)
+let mid(): Int32 = descend(10) handle {{
+  case ask() => if flag() then 1 + resume(0) else {clause}
+  case cancel => echoln("cancel")
+}}
+let result = mid() handle {{ case fail(v) => v case cancel => echoln("outer cancel") }}
+echoln(show(result))
+"#
+    )
+}
+
+/// `pend_clause` のプログラムで、4 回目の退避が失敗した後の標準出力。
+/// 継続の中の `finally_`、節を持つハンドラの `cancel` 節、外側のハンドラの `cancel` 節の順である。
+const PEND_CLAUSE_CANCELLED: &str = "closed\ncancel\nouter cancel\n";
+
+/// G の節を呼んだハンドラのフレームが状態ワードを退避できなくても、メモリ不足の状態ワードに置き換えて、継続の中の `cancel` 節とそのハンドラの `cancel` 節を実行する。
+///
+/// 節は 3 通りである。末尾 `resume`(`tail_resume` の目印の退避)、`resume` せずに値を返す(注入する `DISCARD` の退避)、`resume` の前に実行時エラーで脱出する(`ERROR` の退避)。
+/// 3 つ目では、最後の実行時エラーが、節のエラーでなくメモリ不足になる。
+fn expect_pend_clause(tag: &str, backend: &[&str]) {
+    for (i, clause) in ["resume(0)", "7", r#"__panic("boom")"#]
+        .into_iter()
+        .enumerate()
+    {
+        expect_out(
+            &format!("{tag}-{i}"),
+            &pend_clause(clause),
+            "exec:pending:hard:0",
+            "pending",
+            backend,
+            PEND_CLAUSE_CANCELLED,
+        );
+    }
+}
+
+#[test]
+fn 節を呼んだハンドラが状態語を退避できなくても継続の中の_cancel_節が走る_interp() {
+    expect_pend_clause("pend-clause-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 節を呼んだハンドラが状態語を退避できなくても継続の中の_cancel_節が走る_jit() {
+    expect_pend_clause("pend-clause-j", JIT_ONLY);
+}
+
+/// `cancel` 節を持つ内側のハンドラを、再開しない操作で 40 回抜けるプログラム。
+/// 内側の `cancel` 節は、周の番号を書く。
+/// 始めに `cancel` 節のないハンドラで 1 回退避するので、表の拡張が要る 4 回目の退避は、2 周目の内側のハンドラのフレームが `cancel` 節の前に行う退避になる。
+const PEND_OWN_CANCEL: &str = r#"effect Res = { use: () => Unit }
+effect Fail = { fail: (Int32) => Never }
+let inner(x: Int32): Int32 @ {Fail, Console} = run g { perform fail(x) } handle { case use() => resume(()) case cancel => echoln(show(x)) }
+let attempt(x: Int32): Int32 = inner(x) handle { case fail(v) => v }
+let pre(x: Int32): Int32 = { perform fail(x) } handle { case fail(v) => v }
+let rec rounds(k: Int32, a: Int32): Int32 = if k == 0 then a else rounds(k - 1, (a + attempt(k)) % 1000003)
+let main(): Int32 = run h { rounds(40, pre(0)) } handle { case use() => resume(()) case cancel => echoln("cancel") }
+echoln("before")
+echoln(show(main()))
+"#;
+
+/// ハンドラのフレームが、`cancel` 節の前に、ほかのハンドラ宛ての状態ワードを退避できなくても、メモリ不足の状態ワードに置き換えて、自分の `cancel` 節(`39` を書く)を実行する。
+fn expect_pend_own_cancel(tag: &str, backend: &[&str]) {
+    expect_out(
+        tag,
+        PEND_OWN_CANCEL,
+        "exec:pending:hard:0",
+        "pending",
+        backend,
+        "before\n40\n39\ncancel\n",
+    );
+}
+
+#[test]
+fn cancel_節の前に状態語を退避できなくても自分の_cancel_節が走る_interp() {
+    expect_pend_own_cancel("pend-own-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn cancel_節の前に状態語を退避できなくても自分の_cancel_節が走る_jit() {
+    expect_pend_own_cancel("pend-own-j", JIT_ONLY);
+}
+
+/// `cancel` 節のないハンドラで再開しない操作を 3 回処理した後、節が `resume` せずに値を返す分類 T でないハンドラ(節は値 `7` を返す)を 1 回実行するプログラム。
+///
+/// 4 回目の退避は、ハンドラのフレームが自分宛ての `DISCARD` を受け取ったときの退避である。
+/// このハンドラは、内側に `cancel` 節を持たず、自分の `cancel` 節も実行しない場合である。
+const PEND_OWN_VALUE: &str = r#"effect Res = { use: () => Unit }
+effect Fail = { fail: (Int32) => Never }
+effect Ask = { ask: () => Int32 }
+let pre(x: Int32): Int32 = { perform fail(x) } handle { case fail(v) => v }
+let t(x: Int32): Int32 = run g { 1 + perform ask() } handle { case ask() => 7 }
+let main(): Int32 = run h { pre(1) + pre(2) + pre(3) + t(0) } handle { case use() => resume(()) case cancel => echoln("outer cancel") }
+echoln(show(main()))
+"#;
+
+/// 自分宛ての `DISCARD` を退避できないときは、メモリ不足の状態ワードに置き換えずに失敗する。
+/// 置き換えると、退避した値がそのハンドラ式の値として返り、プログラムはメモリ不足にならずに続く。
+fn expect_pend_own_value(tag: &str, backend: &[&str]) {
+    expect_out(
+        tag,
+        PEND_OWN_VALUE,
+        "exec:pending:hard:0",
+        "pending",
+        backend,
+        "outer cancel\n",
+    );
+}
+
+#[test]
+fn 自分宛ての_discard_を退避できなければ置き換えずに失敗する_interp() {
+    expect_pend_own_value("pend-ownval-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 自分宛ての_discard_を退避できなければ置き換えずに失敗する_jit() {
+    expect_pend_own_value("pend-ownval-j", JIT_ONLY);
+}
