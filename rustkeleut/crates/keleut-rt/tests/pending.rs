@@ -63,8 +63,12 @@ fn ほかの状態語の退避は常設の項目を使わない() {
             rt.pending_unbox(w),
             Ok(Pending::Error(Stop::DepthLimit(_)))
         ));
+        // 取り出した項目は空になる。常設の項目と同じ添字なら、ここで偽になる。
+        assert!(rt.pending_is_error(a).unwrap());
         rt.collect().unwrap();
     }
+    // 表の項目を読んで確かめる(取り出す側は、常設の値では表を読まない)。
+    assert!(rt.pending_is_error(a).unwrap());
     assert!(matches!(
         rt.pending_unbox(a),
         Ok(Pending::Error(Stop::OutOfMemory))
