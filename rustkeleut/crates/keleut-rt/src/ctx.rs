@@ -924,6 +924,23 @@ impl<'p> Rt<'p> {
             .map_err(|_| Stop::OutOfMemory)
     }
 
+    /// 状態ワード `p` を退避できなかったときの代わりに、メモリ不足の状態ワード(`ERROR(OutOfMemory)`)を退避し、それを指す値を作る。
+    ///
+    /// 空けておいた項目に置くので、表を拡張しない([`Rt::pending_box`])。
+    /// ハンドラのフレームは、退避できなかった状態ワードの代わりにこの値を使い、後始末(継続への注入と `cancel` 節の実行)を続ける。
+    /// 空けておいた項目が使われていて表を拡張できないときと、項目を指すオブジェクトを確保できないときは、メモリ不足のエラーを返す。
+    pub fn pending_box_oom(&mut self) -> Result<Word, Stop> {
+        self.pending_box(Pending::Error(Stop::OutOfMemory))
+    }
+
+    /// 退避した値 `w` が指す状態ワードが `ERROR` なら真を返す。表の項目は変えない。退避した状態ワードでなければ内部エラーを返す。
+    pub fn pending_is_error(&self, w: Word) -> Result<bool, Stop> {
+        if !self.is_kind(w, Kind::Pending) {
+            return Err(Stop::Internal("退避した状態ワードでない値".into()));
+        }
+        Ok(matches!(self.saved[Self::index_of(w)], Pending::Error(_)))
+    }
+
     /// 退避した値 `w` から状態ワードを取り出し、表の項目を空にする。退避した状態ワードでなければ内部エラーを返す。
     pub fn pending_unbox(&mut self, w: Word) -> Result<Pending, Stop> {
         if !self.is_kind(w, Kind::Pending) {

@@ -1430,19 +1430,45 @@ impl<'p> Interp<'p> {
             }
             FxOp::PendingTake => {
                 let p = std::mem::take(&mut self.rt.pending);
-                out = Some(self.rt.pending_box(p)?.0);
+                // この命令を実行するのは $rt_handle のフレームだけで、any の領域の 0 番のスロットがそのハンドラ記録である。
+                // 自分宛ての DISCARD では、継続は巻き戻し済みで、このハンドラの cancel 節も実行しない。退避できなければ、そのまま失敗させる。
+                let hr = st.w(0);
+                let own = matches!(
+                    &p,
+                    Pending::DiscardValue { hr: t, .. } | Pending::DiscardNever { hr: t, .. }
+                        if *t == hr
+                );
+                out = Some(match self.rt.pending_box(p) {
+                    // それ以外の状態ワードを退避できずに失敗すると、継続の中の cancel 節か、このハンドラの cancel 節が実行されない。
+                    // 状態ワードをメモリ不足の ERROR に置き換えて退避し、後始末を続ける。
+                    Err(Stop::OutOfMemory) if !own => self.rt.pending_box_oom()?.0,
+                    r => r?.0,
+                });
             }
             FxOp::PendingRestore => self.rt.pending = self.rt.pending_unbox(arg(0))?,
-            FxOp::PendingValue => match self.rt.pending_unbox(arg(0))? {
-                Pending::DiscardValue { v, .. } | Pending::TailResume(v) => out = Some(v.0),
-                _ => return Err(bug("値を持たない状態ワード")),
-            },
+            FxOp::PendingValue => {
+                let p = arg(0);
+                if self.rt.pending_is_error(p)? {
+                    // pending_take が置き換えたメモリ不足の ERROR である。項目を取り出さずに、退避した値そのものを返す。
+                    // 続く cont_resume が、この値を継続に注入する。
+                    out = Some(p.0);
+                } else {
+                    match self.rt.pending_unbox(p)? {
+                        Pending::DiscardValue { v, .. } | Pending::TailResume(v) => out = Some(v.0),
+                        _ => return Err(bug("値を持たない状態ワード")),
+                    }
+                }
+            }
             FxOp::PendingDiscard => {
                 let p = Pending::DiscardValue {
                     hr: arg(0),
                     v: arg(1),
                 };
-                out = Some(self.rt.pending_box(p)?.0);
+                // 退避できなければ、DISCARD の代わりに、メモリ不足の ERROR を継続に注入する値にする。
+                out = Some(match self.rt.pending_box(p) {
+                    Err(Stop::OutOfMemory) => self.rt.pending_box_oom()?.0,
+                    r => r?.0,
+                });
             }
             FxOp::PendingSuppress => {
                 let p = std::mem::take(&mut self.rt.pending);
