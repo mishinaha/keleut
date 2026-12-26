@@ -221,7 +221,10 @@ pub(crate) enum NativeFx {
     /// 結果を書き込み先のスロットに書いた。書き込み先のない命令では、何も書いていない。
     Next,
     /// このフレームの上で、関数を環境と引数で呼ぶ。番兵を受け取る呼び出しか `perform` である。
-    Enter(FuncId, Word, Vec<Word>),
+    ///
+    /// 最後の要素が `Some(dst)` なら、命令は `call_clause` か `call_cancel` である。
+    /// 呼び出し先のフレームを値スタックに置けないときは、失敗させずに、状態ワードにメモリ不足の `ERROR` を設定して、スロット `dst` に番兵を書く([`Interp::enter_or_sentinel`] と同じ)。
+    Enter(FuncId, Word, Vec<Word>, Option<u32>),
     /// 継続の再開によって、呼び出しの結果(値か番兵)が決まった。
     Value(Word),
     /// `cont_make` が継続を作れなかった。区間の最上段から巻き戻した結果を、ヘッダの再開点の呼び出し(本体の呼び出し)の結果として返す。
@@ -605,10 +608,55 @@ impl<'p> Interp<'p> {
         env: Word,
         args: Args,
     ) -> Result<Option<Word>, Stop> {
+        self.enter_with(st, func, env, args, None)
+    }
+
+    /// [`Interp::enter`] と同じように呼び出し先のフレームを積むが、フレームを値スタックに置けないときは失敗しない。
+    ///
+    /// 置けないときは、呼ばずに、状態ワードにメモリ不足の `ERROR` を設定し、現在のフレームのスロット `dst` に番兵を書いて、`ctx.depth` を現在のフレームの深さに戻す。
+    /// 実行は、現在のフレームの次の命令から続く。
+    /// `call_clause` と `call_cancel` が使う。
+    /// この 2 つの命令を実行するハンドラのフレームは、自分の命令のエラーを受け取らないので、失敗させると、破棄する継続の中の `cancel` 節と自分の `cancel` 節を実行する者がいなくなる。
+    /// 呼び出し先を実行している間のエラーは、[`Interp::enter`] と同じに扱う。
+    fn enter_or_sentinel(
+        &mut self,
+        st: &mut St,
+        func: FuncId,
+        env: Word,
+        args: Args,
+        dst: u32,
+    ) -> Result<Option<Word>, Stop> {
+        self.enter_with(st, func, env, args, Some(dst))
+    }
+
+    /// [`Interp::enter`] と [`Interp::enter_or_sentinel`] の本体である。
+    ///
+    /// `unplaced` が `Some(dst)` なら、フレームを置けないときに、失敗する代わりにスロット `dst` に番兵を書く。
+    // 呼び出し元ごとに `unplaced` を定数にして展開させ、[`Interp::enter`] のコードを変えない。
+    #[inline(always)]
+    fn enter_with(
+        &mut self,
+        st: &mut St,
+        func: FuncId,
+        env: Word,
+        args: Args,
+        unplaced: Option<u32>,
+    ) -> Result<Option<Word>, Stop> {
         let top = st.fpos + st.code().frame_words as u64;
         let native = self.native_target(func)?;
         let (fw, any, raw) = self.frame_shape(func)?;
-        let npos = self.rt.stack.place(top, fw)?;
+        let npos = match self.rt.stack.place(top, fw) {
+            Ok(npos) => npos,
+            Err(e) => {
+                let Some(dst) = unplaced else {
+                    return Err(e.into());
+                };
+                self.rt.pending = Pending::Error(Stop::OutOfMemory);
+                self.rt.depth = st.depth();
+                st.set(dst, Word::SENTINEL.0);
+                return Ok(None);
+            }
+        };
         let nfp = self.rt.stack.ptr_at(npos);
         // SAFETY: nfp から始まるフレームのワード数の範囲はチャンクの中にあり、呼び出し元のフレーム(st.fp)とは重ならない。
         unsafe {
@@ -1312,13 +1360,26 @@ impl<'p> Interp<'p> {
                 FxCall::Done => Ok(None),
                 FxCall::Enter(func, env, args) => {
                     st.set_resume(rp);
-                    let r = self.enter(st, func, env, Args::Words(args.as_ptr(), args.len()));
+                    let a = Args::Words(args.as_ptr(), args.len());
+                    // `call_clause` は、節のフレームを置けなくても失敗させない。`perform` は失敗させる。
+                    let r = if matches!(op, FxOp::CallClause) {
+                        self.enter_or_sentinel(st, func, env, a, dst)
+                    } else {
+                        self.enter(st, func, env, a)
+                    };
                     self.give_args(args);
                     r
                 }
                 FxCall::Value(f, args) => {
-                    let r =
-                        self.call_value(st, rp, f, Args::Words(args.as_ptr(), args.len()), false);
+                    let a = Args::Words(args.as_ptr(), args.len());
+                    // `call_cancel` は、`cancel` 節のフレームを置けなくても失敗させない。`call_body` は失敗させる。
+                    let r = match (op, self.rt.callee_view(f)) {
+                        (FxOp::CallCancel, CalleeView::Closure(func)) => {
+                            st.set_resume(rp);
+                            self.enter_or_sentinel(st, func, f, a, dst)
+                        }
+                        _ => self.call_value(st, rp, f, a, false),
+                    };
                     self.give_args(args);
                     r
                 }
@@ -2035,11 +2096,14 @@ impl<'p> Interp<'p> {
             };
         }
         let rp = st.code().words[pc + 1];
+        // `call_clause` と `call_cancel` は、呼び出し先のフレームを置けなくても失敗させない。`perform` と `call_body` は失敗させる。
+        let unplaced = matches!(code.fx[idx as usize], FxOp::CallClause | FxOp::CallCancel)
+            .then(|| code.words[pc + 2]);
         match self.fx_call(&mut st, pc, idx)? {
             FxCall::Done => Ok(NativeFx::Next),
-            FxCall::Enter(func, env, args) => Ok(NativeFx::Enter(func, env, args)),
+            FxCall::Enter(func, env, args) => Ok(NativeFx::Enter(func, env, args, unplaced)),
             FxCall::Value(f, args) => match self.rt.callee_view(f) {
-                CalleeView::Closure(func) => Ok(NativeFx::Enter(func, f, args)),
+                CalleeView::Closure(func) => Ok(NativeFx::Enter(func, f, args, unplaced)),
                 _ => Err(Stop::Internal(format!(
                     "エフェクトの呼び出し先がクロージャでありません: {}",
                     String::from_utf8_lossy(&self.rt.show(f))

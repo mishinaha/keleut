@@ -1867,8 +1867,9 @@ impl Gen<'_> {
             fx::CALL,
             fx::VALUE
         ));
-        // NEXT: `call_clause` で深さが上限を超えたので、ランタイム関数は呼び出しを行わず、結果のスロットに番兵を書いた。
-        // 深さは変えない。
+        // NEXT: ランタイム関数は呼び出しを行わず、結果のスロットに番兵を書いた。
+        // `call_clause` で深さが上限を超えたときと、`call_clause` か `call_cancel` が呼び出し先のフレームを値スタックに置けなかったときである。
+        // 深さは、このフレームの深さのままである。
         self.start_block(&lnext);
         let p = self.frame_word(HEADER_WORDS as u64 + u64::from(self.slot[d.index()]));
         let v = self.t();

@@ -1795,10 +1795,24 @@ pub unsafe extern "C" fn krt_fx(
         }
         match it.native_fx(fpos, fp, idx as u32) {
             Ok(NativeFx::Next) => fx::NEXT,
-            Ok(NativeFx::Enter(func, env, args)) => {
+            Ok(NativeFx::Enter(func, env, args, unplaced)) => {
                 let placed = place_with_args(it, ctx, fpos, fp, func, env, &args, false);
                 it.give_args(args);
-                if placed { fx::CALL } else { fx::ERR }
+                match (placed, unplaced) {
+                    (true, _) => fx::CALL,
+                    (false, Some(dst)) => {
+                        // `call_clause` か `call_cancel` が、呼び出し先のフレームを置けなかった。
+                        // 状態ワードは `place_with_args` がメモリ不足の `ERROR` に設定してある。
+                        // 呼ばずに、番兵を結果のスロットに書き、深さをこのフレームの深さに戻して、次の命令へ進ませる。
+                        // SAFETY: fp は現在のフレームのヘッダを指し、dst はそのフレームのスロットの番号である。
+                        unsafe {
+                            *fp.add(HEADER_WORDS + dst as usize) = Word::SENTINEL.0;
+                            it.rt.depth = *fp.add(1);
+                        }
+                        fx::NEXT
+                    }
+                    (false, None) => fx::ERR,
+                }
             }
             Ok(NativeFx::Value(v)) => {
                 // SAFETY: ctx は有効なコンテキストである。
