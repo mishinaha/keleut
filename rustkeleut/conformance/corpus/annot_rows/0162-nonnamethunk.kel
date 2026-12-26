@@ -1,0 +1,5 @@
+newtype Box(() => Unit @ Console)
+let mk(): (() => Unit @ {}) @ Console = { echoln("build"); fn() => () }
+let b = Box(fn() => mk()())
+echoln("use")
+b match { case Box(f) => { f(); f() } }

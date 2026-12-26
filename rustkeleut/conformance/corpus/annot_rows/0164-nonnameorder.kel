@@ -1,0 +1,5 @@
+let a(): Int32 @ Console = { echoln("a"); 1 }
+let mk(): (() => Unit @ {}) @ Console = { echoln("build"); fn() => () }
+let loud(): Unit @ Console = echoln("loud")
+let p = { let g = mk(); (a(), if true then g else loud) }
+echoln("use")

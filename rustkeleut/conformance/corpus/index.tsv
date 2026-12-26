@@ -157,6 +157,19 @@ annot_rows/0155-opheadparen.kel	annot_rows.t:1815
 annot_rows/0156-opheadtwo.kel	annot_rows.t:1819	
 annot_rows/0157-opheadrun.kel	annot_rows.t:1827	
 annot_rows/0158-opheadok.kel	annot_rows.t:1888	
+annot_rows/0159-nonnamector.kel	annot_rows.t:1929	
+annot_rows/0160-nonnamebind.kel	annot_rows.t:1943	
+annot_rows/0161-nonnameparam.kel	annot_rows.t:1953	
+annot_rows/0162-nonnamethunk.kel	annot_rows.t:1968	
+annot_rows/0163-nonnamerowparam.kel	annot_rows.t:1983	
+annot_rows/0164-nonnameorder.kel	annot_rows.t:2002	
+annot_rows/0165-nonnameorder2.kel	annot_rows.t:2013	
+annot_rows/0166-nonnamebindeff.kel	annot_rows.t:2029	
+annot_rows/0167-nonnamethunkeff.kel	annot_rows.t:2040	
+annot_rows/0168-nonnamerev.kel	annot_rows.t:2052	
+annot_rows/0169-nonnamerev2.kel	annot_rows.t:2060	
+annot_rows/0170-nonnamerev3.kel	annot_rows.t:2069	
+annot_rows/0171-nonnamerowparam2.kel	annot_rows.t:2081	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	
@@ -521,6 +534,9 @@ dictionary_passing/0038-dwild.kel	dictionary_passing.t:513
 dictionary_passing/0039-dwildval.kel	dictionary_passing.t:520	
 dictionary_passing/0040-dblockexp.kel	dictionary_passing.t:531	
 dictionary_passing/0041-dblockexp2.kel	dictionary_passing.t:537	
+dictionary_passing/0042-dweakbind.kel	dictionary_passing.t:548	
+dictionary_passing/0043-dweakexp.kel	dictionary_passing.t:567	
+dictionary_passing/0044-dgenbind.kel	dictionary_passing.t:589	
 dup_binding/0001-dup1.kel	dup_binding.t:8	
 dup_binding/0002-dup2.kel	dup_binding.t:19	
 dup_binding/0003-dup3.kel	dup_binding.t:30	
@@ -1774,6 +1790,7 @@ region/0035-kinst.kel	region.t:601
 region/0036-kinstshow.kel	region.t:608	
 region/0037-capt.kel	region.t:619	
 region/0038-captread.kel	region.t:635	
+repl/0001-expgen.kel	repl.t:486	
 reserved_label/0001-rl_exp.kel	reserved_label.t:9	
 reserved_label/0002-rl_dual.kel	reserved_label.t:25	
 reserved_label/0003-rl_extends.kel	reserved_label.t:35	

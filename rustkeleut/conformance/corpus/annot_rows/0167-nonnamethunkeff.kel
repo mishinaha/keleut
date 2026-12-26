@@ -1,0 +1,4 @@
+effect Foo = { foo: () => Unit }
+newtype Box(() => Unit @ Foo)
+let mk(): (() => Unit @ {}) @ Console = { echoln("build"); fn() => () }
+let b = Box(fn() => mk()())

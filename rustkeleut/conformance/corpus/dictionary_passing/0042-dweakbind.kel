@@ -1,0 +1,6 @@
+let id2 = fn(x) => x
+let w = id2(show)
+echoln("before")
+let p = (w, ???)
+echoln("after")
+echoln(w(1))

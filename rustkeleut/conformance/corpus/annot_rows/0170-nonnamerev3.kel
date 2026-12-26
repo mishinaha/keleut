@@ -1,0 +1,3 @@
+newtype Box(() => Unit @ {})
+let mk(): (() => Unit @ Console) @ Console = { echoln("build"); fn() => echoln("x") }
+let b = Box(fn() => mk()())

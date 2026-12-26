@@ -1,0 +1,6 @@
+effect Foo = { foo: () => Unit }
+newtype Box(() => Unit @ Foo)
+let mk(): (() => Unit @ {}) @ Console = { echoln("build"); fn() => () }
+let b = { let g = mk(); Box(g) }
+echoln("use")
+(b match { case Box(f) => { f(); f() } }) handle { case foo() => resume(()) }

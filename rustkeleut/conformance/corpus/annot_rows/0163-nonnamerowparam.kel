@@ -1,0 +1,5 @@
+newtype Box[E: EffectRow](() => Unit @ E)
+let mk(): (() => Unit @ {}) @ Console = { echoln("build"); fn() => () }
+let b = Box(mk())
+echoln("use")
+b match { case Box(f) => { f(); f() } }
