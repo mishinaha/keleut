@@ -57,6 +57,9 @@ pub struct Rt<'p> {
     pub chain: Word,
     /// 状態ワード `ctx.pending`。
     pub pending: Pending,
+    /// メモリ不足の状態ワード(`ERROR(OutOfMemory)`)を退避した値([`Rt::pending_box_oom`])。
+    /// コンテキストを作るときに 1 個だけ作り、GC ルートにする。
+    pub(crate) oom_pending: Word,
     /// 次に作るハンドラ記録に振る、ハンドラの起動(activation)の番号。
     pub next_handler: u64,
     /// グローバルの値。
@@ -168,6 +171,7 @@ impl<'p> Rt<'p> {
             saved: Vec::new(),
             chain: Word::UNIT,
             pending: Pending::None,
+            oom_pending: Word::UNIT,
             next_handler: 1,
             globals: vec![Word::UNIT; prog.globals.len()],
             global_init: vec![false; prog.globals.len()],
@@ -183,7 +187,14 @@ impl<'p> Rt<'p> {
             gc: GcState::new(prog.funcs.len()),
         };
         rt.gc.stress = stress;
-        rt.keep_pending_spare()?;
+        rt.oom_pending = rt.table_push(
+            |r| &mut r.saved,
+            Table::Pending,
+            Kind::Pending,
+            Pending::default,
+            Pending::Error(Stop::OutOfMemory),
+            false,
+        )?;
         for s in &prog.strings {
             let w = rt.new_str(s)?;
             rt.strings.push(w);
@@ -758,9 +769,7 @@ impl<'p> Rt<'p> {
     /// GC で空いた添字があれば再利用する。
     /// オブジェクトの確保(安全点)の間は、項目を指すオブジェクトがまだないので、GC はこの項目を直接ルートとして扱う([`crate::gc`])。
     /// 表を拡張できないときも、プロセスを異常終了させずに、メモリ不足のエラーを返す。
-    /// `ahead` は、新しい項目の後に空けておく項目の個数である([`TableGc::keep_spare`](crate::gc::TableGc::keep_spare))。
-    /// `urgent` が真なら、オブジェクトの確保の前に、実行スレッドのフラグを調べずに下ろす([`Rt::pending_box`])。
-    #[allow(clippy::too_many_arguments)]
+    /// `site` が真なら、表を拡張する確保を確保箇所 `pending`([`Site::Pending`])で行う。
     fn table_push<T>(
         &mut self,
         table: fn(&mut Self) -> &mut Vec<T>,
@@ -768,17 +777,15 @@ impl<'p> Rt<'p> {
         kind: Kind,
         dead: fn() -> T,
         x: T,
-        ahead: usize,
-        urgent: bool,
+        site: bool,
     ) -> Result<Word, Stop> {
         let len = table(self).len();
         let i = {
-            let _site = (which == Table::Pending).then(|| alloc::site(Site::Pending));
+            let _site = site.then(|| alloc::site(Site::Pending));
             if self.gc.tables[which as usize].state_len() == len {
-                alloc::handled(|| table(self).try_reserve(1 + ahead))
-                    .map_err(|_| Stop::OutOfMemory)?;
+                alloc::handled(|| table(self).try_reserve(1)).map_err(|_| Stop::OutOfMemory)?;
             }
-            self.gc.tables[which as usize].next_index(len, ahead)?
+            self.gc.tables[which as usize].next_index(len)?
         };
         if i == len {
             table(self).push(x);
@@ -786,19 +793,7 @@ impl<'p> Rt<'p> {
             table(self)[i] = x;
         }
         self.gc.unboxed = Some((which, i));
-        let r = if urgent {
-            let _ = alloc::take_flag(alloc::Role::Exec);
-            self.alloc_after_flag(2).map(|p| {
-                // SAFETY: p は 2 ワードの新しい領域である。
-                unsafe {
-                    *p = header(kind, 0);
-                    *p.add(1) = i as u64;
-                }
-                Word::from_ptr(p)
-            })
-        } else {
-            self.index_box(kind, i)
-        };
+        let r = self.index_box(kind, i);
         self.gc.unboxed = None;
         match r {
             Ok(w) => Ok(w),
@@ -819,7 +814,6 @@ impl<'p> Rt<'p> {
             Kind::Handler,
             HandlerRec::dead,
             rec,
-            0,
             false,
         )?;
         self.next_handler += 1;
@@ -874,7 +868,6 @@ impl<'p> Rt<'p> {
             Kind::Cont,
             Cont::default,
             c,
-            0,
             false,
         )
     }
@@ -890,47 +883,36 @@ impl<'p> Rt<'p> {
 
     /// 状態ワード `p` を表に退避し、それを指す値を作る。
     ///
-    /// 表には、項目 1 個分の空きを確保しておく(`Rt::new` で確保し、退避のたびに確保し直す)。
-    /// メモリ不足の状態ワード(`ERROR(OutOfMemory)`)は、空けておいた項目に置くので、表を拡張しない。
-    /// このときは、オブジェクトを確保する前に、実行スレッドのフラグを調べずに下ろす。
-    /// フラグは現在巻き戻しているメモリ不足と同じメモリ不足を表していて、ここで失敗すると状態ワードが失われ、`cancel` 節が実行されなくなるからである。
-    /// 状態ワードを置いた後で空きを確保し直せなくても、エラーにせず、退避した値を返す。
-    /// それ以外の状態ワードでは、状態ワードを置く項目に加えて、その後に残す空きの項目 1 個分も先に確保し、確保できなければメモリ不足のエラーを返す。
-    /// 表を拡張する確保と空きを確保し直す確保は、確保箇所 `pending`([`Site::Pending`])で行う。
-    /// `Rt::new` が行う最初の空きの確保は、この確保箇所に含まない。
+    /// メモリ不足の状態ワード(`ERROR(OutOfMemory)`)は、表に置かずに、常設の値を返す([`Rt::pending_box_oom`])。
+    /// それ以外の状態ワードは、表の項目に置く。表を拡張できないときと、項目を指すオブジェクトを確保できないときは、メモリ不足のエラーを返す。
+    /// 表を拡張する確保は、確保箇所 `pending`([`Site::Pending`])で行う。
     pub fn pending_box(&mut self, p: Pending) -> Result<Word, Stop> {
-        let urgent = matches!(p, Pending::Error(Stop::OutOfMemory));
-        let w = self.table_push(
+        if matches!(p, Pending::Error(Stop::OutOfMemory)) {
+            return Ok(self.pending_box_oom());
+        }
+        self.table_push(
             |r| &mut r.saved,
             Table::Pending,
             Kind::Pending,
             Pending::default,
             p,
-            usize::from(!urgent),
-            urgent,
-        )?;
-        if urgent {
-            let _site = alloc::site(Site::Pending);
-            let _ = self.keep_pending_spare();
-        }
-        Ok(w)
+            true,
+        )
     }
 
-    /// 退避した状態ワードの表に、項目 1 個分の空きを自己処理の範囲(`crate::alloc::handled`)で確保する。
-    fn keep_pending_spare(&mut self) -> Result<(), Stop> {
-        alloc::handled(|| self.saved.try_reserve(1)).map_err(|_| Stop::OutOfMemory)?;
-        self.gc.tables[Table::Pending as usize]
-            .keep_spare(1)
-            .map_err(|_| Stop::OutOfMemory)
-    }
-
-    /// 状態ワード `p` を退避できなかったときの代わりに、メモリ不足の状態ワード(`ERROR(OutOfMemory)`)を退避し、それを指す値を作る。
+    /// メモリ不足の状態ワード(`ERROR(OutOfMemory)`)を退避した値を返す。
     ///
-    /// 空けておいた項目に置くので、表を拡張しない([`Rt::pending_box`])。
-    /// ハンドラのフレームは、退避できなかった状態ワードの代わりにこの値を使い、後始末(継続への注入と `cancel` 節の実行)を続ける。
-    /// 空けておいた項目が使われていて表を拡張できないときと、項目を指すオブジェクトを確保できないときは、メモリ不足のエラーを返す。
-    pub fn pending_box_oom(&mut self) -> Result<Word, Stop> {
-        self.pending_box(Pending::Error(Stop::OutOfMemory))
+    /// この値は、コンテキストを作るとき([`Rt::new_with`])に 1 個だけ作る常設の値である。
+    /// 表の項目とそれを指すオブジェクトを GC ルートにするので、GC は項目も添字も回収しない。
+    /// 項目は変えないので([`Rt::pending_unbox`])、複数のフレームや継続が同時にこの値を持ってよい。
+    /// 確保をしないので、メモリ不足を巻き戻す途中でも失敗しない。
+    /// ハンドラのフレームは、退避できなかった状態ワードの代わりにもこの値を使い、後始末(継続への注入と `cancel` 節の実行)を続ける。
+    ///
+    /// 実行スレッドのフラグ(`crate::alloc`)が立っていれば、調べずに下ろす。
+    /// フラグは現在巻き戻しているメモリ不足と同じメモリ不足を表していて、残すと、続く `cancel` 節の最初の確保が失敗するからである。
+    pub fn pending_box_oom(&mut self) -> Word {
+        let _ = alloc::take_flag(alloc::Role::Exec);
+        self.oom_pending
     }
 
     /// 退避した値 `w` が指す状態ワードが `ERROR` なら真を返す。表の項目は変えない。退避した状態ワードでなければ内部エラーを返す。
@@ -942,9 +924,14 @@ impl<'p> Rt<'p> {
     }
 
     /// 退避した値 `w` から状態ワードを取り出し、表の項目を空にする。退避した状態ワードでなければ内部エラーを返す。
+    ///
+    /// メモリ不足の状態ワードの常設の値([`Rt::pending_box_oom`])では、項目を空にせずに、メモリ不足の状態ワードを返す。
     pub fn pending_unbox(&mut self, w: Word) -> Result<Pending, Stop> {
         if !self.is_kind(w, Kind::Pending) {
             return Err(Stop::Internal("退避した状態ワードでない値".into()));
+        }
+        if w == self.oom_pending {
+            return Ok(Pending::Error(Stop::OutOfMemory));
         }
         Ok(std::mem::take(&mut self.saved[Self::index_of(w)]))
     }

@@ -1502,7 +1502,7 @@ impl<'p> Interp<'p> {
                 out = Some(match self.rt.pending_box(p) {
                     // それ以外の状態ワードを退避できずに失敗すると、継続の中の cancel 節か、このハンドラの cancel 節が実行されない。
                     // 状態ワードをメモリ不足の ERROR に置き換えて退避し、後始末を続ける。
-                    Err(Stop::OutOfMemory) if !own => self.rt.pending_box_oom()?.0,
+                    Err(Stop::OutOfMemory) if !own => self.rt.pending_box_oom().0,
                     r => r?.0,
                 });
             }
@@ -1527,7 +1527,7 @@ impl<'p> Interp<'p> {
                 };
                 // 退避できなければ、DISCARD の代わりに、メモリ不足の ERROR を継続に注入する値にする。
                 out = Some(match self.rt.pending_box(p) {
-                    Err(Stop::OutOfMemory) => self.rt.pending_box_oom()?.0,
+                    Err(Stop::OutOfMemory) => self.rt.pending_box_oom().0,
                     r => r?.0,
                 });
             }

@@ -162,28 +162,22 @@ pub struct TableGc {
 impl TableGc {
     /// 次に使う添字を決める。再利用できる添字があればそれを返し、なければ `len`(新しい項目の添字)を返す。
     /// 新しい項目の状態を記録する領域を先に確保し、確保できなければ [`Stop::OutOfMemory`] を返す。
-    ///
-    /// `ahead` は、新しい項目の後にさらに空けておく項目の数である([`TableGc::keep_spare`])。
-    pub fn next_index(&mut self, len: usize, ahead: usize) -> Result<usize, Stop> {
+    pub fn next_index(&mut self, len: usize) -> Result<usize, Stop> {
         if let Some(i) = self.free.pop() {
             self.state[i] = LIVE;
             return Ok(i);
         }
         debug_assert_eq!(self.state.len(), len);
-        self.keep_spare(1 + ahead).map_err(|_| Stop::OutOfMemory)?;
+        self.reserve_one().map_err(|_| Stop::OutOfMemory)?;
         self.state.push(LIVE);
         Ok(len)
     }
 
-    /// 項目を `n` 個追加しても状態を記録する領域を確保し直さずに済むように、容量を先に確保する。
+    /// 項目を 1 個追加しても状態を記録する領域を確保し直さずに済むように、容量を先に確保する。
     /// 確保は、確保の失敗を呼び出し元が処理する範囲([`crate::alloc::handled`])で行う。
-    ///
-    /// 退避した状態ワードの表は、常に 1 個分を空けておく。
-    /// メモリ不足を巻き戻す途中の退避が、表を拡張せずに済むようにするためである(`Rt::pending_box`)。
-    pub fn keep_spare(&mut self, n: usize) -> Result<(), std::collections::TryReserveError> {
-        let len = self.state.len();
-        handled(|| self.state.try_reserve(n))?;
-        let want = len + n;
+    fn reserve_one(&mut self) -> Result<(), std::collections::TryReserveError> {
+        let want = self.state.len() + 1;
+        handled(|| self.state.try_reserve(1))?;
         if self.free.capacity() < want {
             handled(|| self.free.try_reserve(want - self.free.len()))?;
         }
@@ -796,9 +790,6 @@ impl Rt<'_> {
 
     /// [`Rt::alloc`] から、先頭の検査を除いた部分。
     /// 先頭の検査は、実行スレッドの確保がグローバルアロケータの予備領域を使ったことを表すフラグ(`crate::alloc`)を調べる。
-    ///
-    /// メモリ不足を巻き戻す途中の退避(`Rt::pending_box`)は、このフラグを調べずにこの関数を呼ぶ。
-    /// そのフラグは、いま報告しているメモリ不足と同じメモリ不足を表すからである。
     #[inline(always)]
     pub(crate) fn alloc_after_flag(&mut self, words: usize) -> Result<*mut u64, Stop> {
         let mut collected = false;
@@ -892,6 +883,7 @@ impl Rt<'_> {
             saved,
             chain,
             pending,
+            oom_pending,
             globals,
             inst_values,
             strings,
@@ -941,6 +933,8 @@ impl Rt<'_> {
             m.word(w.0);
         }
         m.word(chain.0);
+        // メモリ不足の状態ワードの常設の値。オブジェクトをマークすると、表の項目もマーク済みになる。
+        m.word(oom_pending.0);
         mark_pending(&mut m, pending);
         if let Some((t, i)) = *unboxed {
             tabs.entry(&mut m, &mut fr, t, i);
@@ -1080,12 +1074,12 @@ mod tests {
     #[test]
     fn 表の添字を使い回す() {
         let mut t = TableGc::default();
-        assert_eq!(t.next_index(0, 0), Ok(0));
-        assert_eq!(t.next_index(1, 0), Ok(1));
+        assert_eq!(t.next_index(0), Ok(0));
+        assert_eq!(t.next_index(1), Ok(1));
         t.release(0);
         assert_eq!(t.live(), 1);
-        assert_eq!(t.next_index(2, 0), Ok(0));
-        assert_eq!(t.next_index(2, 0), Ok(2));
+        assert_eq!(t.next_index(2), Ok(0));
+        assert_eq!(t.next_index(2), Ok(2));
         assert!(t.free.capacity() >= 3);
     }
 }

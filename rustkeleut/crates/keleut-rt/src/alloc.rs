@@ -155,7 +155,7 @@ pub enum Site {
     Kir = 9,
     /// コンパイルスレッドが Rust の側で行う確保(LLVM IR を生成する前後)。
     Jit = 10,
-    /// 退避した状態ワードの表を拡張する確保と、空きの項目を確保し直す確保(`Rt::pending_box`)。
+    /// 退避した状態ワードの表を拡張する確保(`Rt::pending_box`)。
     Pending = 11,
 }
 
