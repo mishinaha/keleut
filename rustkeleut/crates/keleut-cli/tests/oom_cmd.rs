@@ -1106,3 +1106,229 @@ fn 自分宛ての_discard_を退避できなければ置き換えずに失敗�
 fn 自分宛ての_discard_を退避できなければ置き換えずに失敗する_jit() {
     expect_pend_own_value("pend-ownval-j", JIT_ONLY);
 }
+
+/// ローカル変数 `x1` 〜 `x200` の宣言の並びと、その和の式を返す。
+/// これを本体に書いた関数のフレームは、211 ワードになる。
+fn locals200() -> (String, String) {
+    let lets: String = (1..=200).map(|i| format!("let x{i} = k({i}); ")).collect();
+    let sum = (1..=200)
+        .map(|i| format!("x{i}"))
+        .collect::<Vec<_>>()
+        .join(" + ");
+    (lets, sum)
+}
+
+/// 深さ `pad` の非末尾の再帰の底で、本体が `body` を書いてから `__panic` を起こすハンドラを実行するプログラムを返す。
+///
+/// 内側のハンドラの `cancel` 節は、ローカル変数を 200 個持ち(フレームは 211 ワード)、それらを計算した後に `c` を書く。
+/// 外側のハンドラの `cancel` 節は `outer cancel` を書く。
+fn cancel_frame(pad: u32) -> String {
+    let (lets, sum) = locals200();
+    format!(
+        r#"effect Res = {{ use: () => Unit }}
+let k(i: Int32): Int32 = i * 1
+let h(): Int32 @ {{Console}} = {{ echoln("body"); __panic("boom") }} handle {{ case use() => resume(()) case cancel => {{ {lets}echoln("c"); let z = 0 * ({sum}); () }} }}
+let rec pad(n: Int32): Int32 @ {{Console}} = if n == 0 then h() else 1 + pad(n - 1)
+let outer(): Int32 = pad({pad}) handle {{ case use() => resume(()) case cancel => echoln("outer cancel") }}
+echoln(show(outer()))
+"#
+    )
+}
+
+/// `cancel_frame(pad)` を、2 つ目のチャンクの確保が失敗する指定で実行する。
+fn run_cancel_frame(tag: &str, pad: u32, backend: &[&str]) -> Output {
+    run(tag, &cancel_frame(pad), "exec:chunk:hard:2", backend, &[])
+}
+
+/// `cancel` 節のフレームを値スタックに置けないとき、その失敗は、`cancel` 節の中のエラーと同じように抑制されて記録され、元のエラー(`panic: boom`)は置き換わらない。
+///
+/// 再帰の深さを、チャンクの確保が初めて失敗する値(2 分探索で求める)から 40 個動かす。
+/// 深さが増えるにつれて、失敗する配置は、`cancel` 節の中の呼び出しのフレーム、`cancel` 節のフレーム、本体より前のフレームの順に移る。
+/// 本体が `body` を書いた実行は、どれも、抑制の記録を書き、`panic: boom` で終わらなければならない。
+/// `body` を書かなかった実行は、内側のハンドラ式を評価する前の失敗で、メモリ不足で終わる。
+/// `cancel` 節のフレームを置けない深さを含むことは、抑制の記録を書いた実行が 2 個以上あることで確かめる(`cancel` 節の中の呼び出しのフレームを置けない深さは、1 個だけである)。
+fn expect_cancel_frame(tag: &str, backend: &[&str]) {
+    let failed = |r: &Output| String::from_utf8_lossy(&r.stderr).starts_with(&test_line("chunk"));
+    let (mut lo, mut hi) = (10_000u32, 12_000u32);
+    let r = run_cancel_frame(tag, lo, backend);
+    assert!(!failed(&r), "深さ {lo} {backend:?}: {}", describe(&r));
+    let r = run_cancel_frame(tag, hi, backend);
+    assert!(failed(&r), "深さ {hi} {backend:?}: {}", describe(&r));
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if failed(&run_cancel_frame(tag, mid, backend)) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    let suppressed = format!(
+        "{}cancel 節で例外が抑制されました: メモリ不足です\n実行時エラー: panic: boom\n",
+        test_line("chunk")
+    );
+    let before_body = format!("{}実行時エラー: メモリ不足です\n", test_line("chunk"));
+    let mut count = 0;
+    for pad in hi..hi + 40 {
+        let r = run_cancel_frame(tag, pad, backend);
+        let want_err = match r.stdout.as_slice() {
+            b"body\nouter cancel\n" => {
+                count += 1;
+                &suppressed
+            }
+            b"outer cancel\n" => &before_body,
+            _ => panic!("深さ {pad} {backend:?}: {}", describe(&r)),
+        };
+        assert!(
+            r.status.code() == Some(3) && r.stderr == want_err.as_bytes(),
+            "深さ {pad} {backend:?}: {}",
+            describe(&r)
+        );
+    }
+    assert!(
+        count >= 2,
+        "{backend:?}: 抑制の記録を書いた実行が {count} 個しかない(深さ {hi} から)"
+    );
+}
+
+#[test]
+fn cancel_節のフレームを置けなければ抑制を記録して元のエラーで終わる_interp() {
+    expect_cancel_frame("cancel-frame-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn cancel_節のフレームを置けなければ抑制を記録して元のエラーで終わる_jit() {
+    expect_cancel_frame("cancel-frame-j", JIT_ONLY);
+}
+
+/// ハンドラ式を 2,000 段入れ子にするプログラムを返す。その前に、深さ `pad` の非末尾の再帰を置く。
+///
+/// 段の番号は外側ほど大きい。
+/// 各段の本体は、ローカル変数を 200 個持ち(フレームは 211 ワード)、始めに段の番号を書く。
+/// `cancel` 節は、`c` と段の番号を書く。
+/// `chain` が真なら、操作節は段の番号で再開し、`cancel` 節は続けて `h` と `perform Res.use()` の結果を書いて、全体を、`99999` で再開するハンドラで包む。
+fn nested_bodies(pad: u32, chain: bool) -> String {
+    let (lets, sum) = locals200();
+    let (ty, row, clause, cancel, top) = if chain {
+        (
+            "Int32",
+            "{Console, Res}",
+            "resume(n)",
+            r#"{ echoln("c"); echoln(show(n)); echoln("h"); echoln(show(perform Res.use())) }"#,
+            format!("echoln(show(pad({pad}, 2000) handle {{ case use() => resume(99999) }}))"),
+        )
+    } else {
+        (
+            "Unit",
+            "{Console}",
+            "resume(())",
+            r#"{ echoln("c"); echoln(show(n)) }"#,
+            format!("echoln(show(pad({pad}, 2000)))"),
+        )
+    };
+    format!(
+        r#"effect Res = {{ use: () => {ty} }}
+let k(i: Int32): Int32 = i * 1
+let rec pad(n: Int32, m: Int32): Int32 @ {row} = if n == 0 then deep(m) else 1 + pad(n - 1, m)
+and deep(n: Int32): Int32 @ {row} = if n == 0 then 0 else {{ echoln(show(n)); {lets}let r = deep(n - 1); r + 0 * ({sum}) }} handle {{ case use() => {clause} case cancel => {cancel} }}
+{top}
+"#
+    )
+}
+
+/// `nested_bodies(pad, chain)` を、2 つ目のチャンクの確保が失敗する指定で実行し、標準出力の行を返す。
+/// メモリ不足の実行時エラーとして終了コード 3 で終了することを確かめる。
+fn run_nested_bodies(tag: &str, pad: u32, chain: bool, backend: &[&str]) -> Vec<String> {
+    let r = run(
+        tag,
+        &nested_bodies(pad, chain),
+        "exec:chunk:hard:2",
+        backend,
+        &[],
+    );
+    let want_err = format!("{}実行時エラー: メモリ不足です\n", test_line("chunk"));
+    assert!(
+        r.status.code() == Some(3) && r.stderr == want_err.as_bytes(),
+        "深さ {pad} {backend:?}: {}",
+        describe(&r)
+    );
+    String::from_utf8(r.stdout)
+        .unwrap()
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+/// 本体のフレームを値スタックに置けなかったハンドラの `cancel` 節は、実行されない(本体を始める前のエラーである)。
+///
+/// 前に置く再帰の深さを 8 通りに変え、どれでも、最初に実行される `cancel` 節の番号が、最後に始まった本体の番号と等しいことを確かめる。
+/// 本体を始められなかった段の `cancel` 節が実行されると、最初の `cancel` 節の番号は 1 小さくなる。
+fn expect_body_frame(tag: &str, backend: &[&str]) {
+    for i in 0..8 {
+        let pad = 7 * i;
+        let out = run_nested_bodies(tag, pad, false, backend);
+        let c = out.iter().position(|l| l == "c");
+        let c = c.unwrap_or_else(|| panic!("深さ {pad} {backend:?}: cancel 節が実行されていない"));
+        assert!(
+            c >= 1 && out[c - 1] == out[c + 1],
+            "深さ {pad} {backend:?}: 最後に始まった本体は {}、最初の cancel 節は {}",
+            out[c - 1],
+            out[c + 1]
+        );
+    }
+}
+
+#[test]
+fn 本体のフレームを置けなかったハンドラの_cancel_節は走らない_interp() {
+    expect_body_frame("body-frame-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 本体のフレームを置けなかったハンドラの_cancel_節は走らない_jit() {
+    expect_body_frame("body-frame-j", JIT_ONLY);
+}
+
+/// 本体のフレームを値スタックに置けなかったハンドラは、連鎖に入ったまま巻き戻るが、外側の段のハンドラが連鎖から外れるときに、いっしょに外れる。
+///
+/// `cancel` 節の `perform` は、その段のハンドラを連鎖から外した後に実行されるので、1 つ外側の段のハンドラに届く。
+/// 実行された `cancel` 節のどれでも、`perform` の結果は、その節の段の番号に 1 を足した値(いちばん外の段 2000 では `99999`)でなければならない。
+/// 本体を始められなかった段のハンドラが連鎖に残っていれば、最初の `cancel` 節の `perform` の結果は、その節の番号より 1 小さい値になる。
+fn expect_body_frame_chain(tag: &str, backend: &[&str]) {
+    let out = run_nested_bodies(tag, 0, true, backend);
+    let c = out.iter().position(|l| l == "c");
+    let c = c.unwrap_or_else(|| panic!("{backend:?}: cancel 節が実行されていない"));
+    assert!(
+        c >= 1 && out[c - 1] == out[c + 1],
+        "{backend:?}: 最後に始まった本体は {}、最初の cancel 節は {}",
+        out[c - 1],
+        out[c + 1]
+    );
+    let first: u32 = out[c + 1].parse().unwrap();
+    let rest = &out[c..];
+    assert_eq!(rest.len() as u32, 4 * (2000 - first + 1), "{backend:?}");
+    for (n, g) in (first..=2000).zip(rest.chunks(4)) {
+        let want = if n == 2000 { 99999 } else { n + 1 };
+        assert_eq!(
+            g,
+            [
+                "c".to_string(),
+                n.to_string(),
+                "h".to_string(),
+                want.to_string()
+            ],
+            "{backend:?}: 段 {n} の cancel 節"
+        );
+    }
+}
+
+#[test]
+fn 本体のフレームを置けなかったハンドラは連鎖に残らない_interp() {
+    expect_body_frame_chain("body-chain-i", INTERP);
+}
+
+#[cfg(feature = "llvm")]
+#[test]
+fn 本体のフレームを置けなかったハンドラは連鎖に残らない_jit() {
+    expect_body_frame_chain("body-chain-j", JIT_ONLY);
+}
