@@ -267,8 +267,12 @@ impl ValueStack {
     /// 移したチャンクより後ろにあったチャンクは解放する。
     ///
     /// 確保が必要になることがあるのは、チャンクの並びを拡張するときだけである。
-    /// コピーチャンクをつなぐための拡張ができなければ、`mem` を返し、チャンクの並びを変えない。
-    /// 次のチャンクを移すための拡張ができなければ、そのチャンクを解放する。
+    /// [`ValueStack::place`] がチャンクの並びに 1 個分の空きを残しているので、コピーチャンクはふつう確保をせずにつなげる。
+    /// つないだ後に、次の注入のための空きを確保し直す。
+    /// 確保し直せなくても、この呼び出しは成功する。
+    /// その後の呼び出しで空きがなく、コピーチャンクをつなぐための拡張もできなければ、`mem` を返し、チャンクの並びを変えない。
+    /// つなぐ前に次のチャンクだったチャンクを移すのは、移した後も 1 個分の空きが残るときだけである。
+    /// そのための拡張ができなければ、そのチャンクを解放する。
     pub fn link_copy(&mut self, top: u64, mem: Vec<u64>) -> Result<u64, (OutOfMemory, Vec<u64>)> {
         assert!(
             !self.chunks.is_empty() && !mem.is_empty(),
@@ -294,8 +298,11 @@ impl ValueStack {
         self.chunks.truncate(i);
         let end = base + mem.len() as u64;
         self.chunks.push(Chunk { mem, base });
+        // 次の注入のための空きを確保し直す。次のチャンクを移すときは、移した後に空きが残るだけの容量を求める。
+        let room = 1 + usize::from(next.is_some());
+        let reserved = crate::alloc::handled(|| self.chunks.try_reserve(room)).is_ok();
         if let Some(mut n) = next
-            && crate::alloc::handled(|| self.chunks.try_reserve(1)).is_ok()
+            && reserved
         {
             n.base = end;
             self.chunks.push(n);
@@ -303,6 +310,19 @@ impl ValueStack {
         self.cur = i;
         self.sync_win();
         Ok(base)
+    }
+
+    /// チャンクの並びの容量を、チャンクが `len` 個になった後も 1 個分の空きが残る大きさにする。
+    ///
+    /// 容量が足りていれば何もしない。
+    /// 拡張は、確保の失敗を呼び出し元が処理する範囲の中で行い、拡張できなければ [`OutOfMemory`] を返す。
+    /// このとき、チャンクの並びは変わらない。
+    fn reserve_slot(&mut self, len: usize) -> Result<(), OutOfMemory> {
+        if self.chunks.capacity() > len {
+            return Ok(());
+        }
+        let more = (len + 1).saturating_sub(self.chunks.len());
+        crate::alloc::handled(|| self.chunks.try_reserve(more)).map_err(|_| OutOfMemory)
     }
 
     /// つないだチャンクの数を返す。
@@ -368,7 +388,10 @@ impl ValueStack {
     /// 次のチャンクに置くときは、既存のチャンクを使う場合も新しく確保する場合も、フレームを置いたチャンクより後ろにあったチャンクを解放する。
     /// 使用中のチャンクに置くときは解放しない。
     ///
-    /// 新しいチャンクを確保できなければ [`OutOfMemory`] を返す。
+    /// チャンクを足すときは、足した後もチャンクの並びに 1 個分の空きが残るように、先に並びを拡張する([`ValueStack::reserve_slot`])。
+    /// この空きは、メモリ不足を注入するときに [`ValueStack::link_copy`] がコピーチャンクをつなぐために使う。
+    ///
+    /// 並びを拡張できないか、新しいチャンクを確保できなければ [`OutOfMemory`] を返す。
     /// このとき、置いてあるフレームは変わらない。
     /// ただし、使っていないコピーチャンクを解放していることと、予備チャンクが次に使うチャンクになっていることがある。
     pub fn place(&mut self, top: u64, words: usize) -> Result<u64, OutOfMemory> {
@@ -382,6 +405,7 @@ impl ValueStack {
                 }
                 self.spare = Some(sp?);
             }
+            self.reserve_slot(1)?;
             let mem = self.take_mem(words)?;
             self.chunks.push(Chunk {
                 mem: mem.into_vec(),
@@ -417,6 +441,7 @@ impl ValueStack {
             self.chunks[i].base = next_base;
             self.chunks.truncate(i + 1);
         } else {
+            self.reserve_slot(i + 1)?;
             let mem = self.take_mem(words)?;
             self.chunks.truncate(i);
             self.chunks.push(Chunk {
