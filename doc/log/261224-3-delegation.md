@@ -188,7 +188,7 @@ V423 の原因に関わる 1192 行(「パターンが 1 つだけの位置で�
 | 19 | `annot_rows.t`(使用時に行を開く規則の段。呼び出し、名前の参照、関数型を要求する位置、再帰群、クラスのメソッド)、`builtin_rows.t`(標準環境の関数、演算子 `+` と前置の `-`)、`classes.t`(メソッドの呼び出しの段)、`typecheck_m6.t` | 変換(`fresh` 153、`perm` 137。`annot_rows`)、変換(`fresh` 9、`perm` 7。`builtin_rows`) | 変換(`alias` 130、`base` 122。`annot_rows`) |
 | 20 | `visibility.t`(visrow22〜visrow29。エイリアスが同じモジュールにある形、トップレベルにある形、同じ名前のモジュールにある形を並べる) | 対象外。型パラメータの名前を変えると、エイリアスと同じ名前という前提がなくなる | 足していない。`visibility.t` のこの段は `printf` でプログラムを作るので、コーパスに入らず、変換が掛からない |
 | 21 | `ctor_qual.t`(式の側の段とパターンの側の段)、`visibility.t`、`import.t` | 変換(`fresh` 24、`perm` 10。`ctor_qual`) | 変換(`alias` 1、`base` 18。`ctor_qual`) |
-| 22 | `rustkeleut/crates/keleut-cli/tests/oom_cmd.rs`(継続を置き直す確保を `KELEUT_TEST_ALLOC_FAIL` の `exec:resume` で失敗させ、同じ節の末尾位置の `resume` と、末尾位置にない `resume` で、実行する `cancel` 節と順が同じことを比べる試験)。確保を失敗させる手段は `keleut` にしかないので、`diktor/test` に試験はない | 対象外。§18 の保証は、評価に必要なメモリが処理系の上限を超えるときには及ばない(§18 の冒頭) | 対象外。同左 |
+| 22 | `rustkeleut/crates/keleut-cli/tests/oom_cmd.rs` の、名前が `末尾の_resume_が` と `末尾でない_resume_が` で始まる 18 個の試験(継続を置き直す確保を `KELEUT_TEST_ALLOC_FAIL` の `exec:resume` で失敗させ、同じ節の末尾位置の `resume` の枝と、末尾位置にない `resume` の枝のどちらでも、標準出力が同じ 1 つの期待(3 つの `cancel` 節の行と順)になることを確かめる)。確保を失敗させる手段は `keleut` にしかないので、`diktor/test` に試験はない | 対象外。§18 の保証は、評価に必要なメモリが処理系の上限を超えるときには及ばない(§18 の冒頭) | 対象外。同左 |
 
 ### 5.2 ラベルの順と、文の順
 
@@ -343,8 +343,12 @@ V423 の原因に関わる 1192 行(「パターンが 1 つだけの位置で�
 
 - 規則そのもの: `rustkeleut/crates/keleut-cli/tests/oom_cmd.rs`。
   継続を置き直す確保を `KELEUT_TEST_ALLOC_FAIL` の `exec:resume` で失敗させる。
-  同じ節の中の枝を、末尾位置の `resume` と、末尾位置にない `resume` に分け、実行する `cancel` 節(継続の中のハンドラ、そのハンドラ自身、外側のハンドラ)と順が同じことを比べる。
-  この試験は、同じ計画の M222 が足す。
+  同じ節の中の枝を、末尾位置の `resume` と、末尾位置にない `resume` に分け(`inj_branch`)、どちらの枝を通っても、標準出力が同じ 1 つの期待(`INJ_CANCELLED`)になることを確かめる(`expect_branch`、`expect_branch_last`)。
+  期待は、継続の中のハンドラ、そのハンドラ自身、外側のハンドラの `cancel` 節が、この順に 1 回ずつ実行されたときの出力である。
+  試験は、名前が `末尾の_resume_が` で始まる 9 個と、`末尾でない_resume_が` で始まる 9 個である。
+  失敗させる確保は、`exec:resume:hard:0`〜`2`、`exec:resume:soft:0` と `soft:1`、`hard` が確保を失敗させる最大の `SKIP` である。
+  実行は、インタプリタ、`--tier jit-only`、`--tier threshold=1`、`--gc-stress`、`--no-yield-prune` で行う(LLVM バックエンドを使う試験は、既定のビルドだけにある)。
+  これらの試験は、同じ計画の M222 が足した。
 - 確保を失敗させる手段(`KELEUT_TEST_ALLOC_FAIL`)は `keleut` にしかないので、`diktor/test` に試験はない。
   `rustkeleut/conformance/` にもない。
 - 改名(§18.1)、型エイリアス(§18.4)、ラベルの順(§18.3)、文の順(§18.2): 対象外。
