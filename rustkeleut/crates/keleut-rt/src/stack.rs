@@ -723,6 +723,79 @@ mod tests {
     }
 
     #[test]
+    fn 塊を足した後は塊の並びに空きが残る() {
+        let mut s = ValueStack::new();
+        let fw = CHUNK_WORDS / 2 + 1;
+        let mut top = 0;
+        for n in 1..=40 {
+            let p = s.place(top, fw).unwrap();
+            top = p + fw as u64;
+            assert_eq!(s.chunk_count(), n);
+            assert!(s.chunks.capacity() > s.chunks.len());
+        }
+        // 途中のチャンクに戻って、既存の次のチャンクに入らないフレームを置いても、空きが残る。
+        s.ptr_at(0);
+        s.place(fw as u64, CHUNK_WORDS * 2).unwrap();
+        check_win(&s);
+        assert_eq!(s.chunk_count(), 2);
+        assert!(s.chunks.capacity() > s.chunks.len());
+    }
+
+    #[test]
+    fn 写しは塊の並びの空きにつなぎつないだ後に空きを取り直す() {
+        let fw = (CHUNK_WORDS / 2 + 1) as u64;
+        // 最後のチャンクにつなぐ。空きを使い切るチャンクの数でも、空きを取り直す。
+        for n in 1..=9 {
+            let mut s = ValueStack::new();
+            let ps = descend(&mut s, n);
+            assert!(s.chunks.capacity() > s.chunks.len());
+            let at = s.link_copy(ps[n - 1] + fw, (0..100).collect()).unwrap();
+            check_win(&s);
+            assert_eq!(at, (n * CHUNK_WORDS) as u64);
+            assert_eq!(s.chunk_count(), n + 1);
+            assert!(s.chunks.capacity() > s.chunks.len());
+            // 続けてつないでも、同じ関係が成り立つ。
+            let at2 = s.link_copy(at + 100, (0..50).collect()).unwrap();
+            check_win(&s);
+            assert_eq!(at2, at + 100);
+            assert_eq!(s.chunk_count(), n + 2);
+            assert!(s.chunks.capacity() > s.chunks.len());
+        }
+        // 途中のチャンクにつなぐ。次のチャンクを移した後にも空きが残る。
+        for n in 2..=9 {
+            let mut s = ValueStack::new();
+            let ps = descend(&mut s, n);
+            s.ptr_at(ps[0]);
+            s.link_copy(ps[0] + fw, (0..100).collect()).unwrap();
+            check_win(&s);
+            assert_eq!(s.chunk_count(), 3);
+            assert!(s.chunks.capacity() > s.chunks.len());
+        }
+    }
+
+    #[test]
+    fn 空きが足りていれば写しをつないでも塊の並びを確保し直さない() {
+        let mut s = ValueStack::new();
+        let ps = descend(&mut s, 5);
+        let fw = (CHUNK_WORDS / 2 + 1) as u64;
+        // チャンクを 5 個足した後の容量は、つないだ後の 3 個より 2 以上大きい。
+        let (cap, ptr) = (s.chunks.capacity(), s.chunks.as_ptr());
+        assert!(cap >= 6);
+        s.ptr_at(ps[0]);
+        s.link_copy(ps[0] + fw, (0..100).collect()).unwrap();
+        check_win(&s);
+        assert_eq!(s.chunk_count(), 3);
+        assert_eq!((s.chunks.capacity(), s.chunks.as_ptr()), (cap, ptr));
+        // 最後のチャンクにつなぐときも、空きが 2 個以上あれば確保し直さない。
+        let at = s.chunks[2].base;
+        s.ptr_at(at);
+        s.link_copy(at + fw, (0..100).collect()).unwrap();
+        check_win(&s);
+        assert_eq!(s.chunk_count(), 4);
+        assert_eq!((s.chunks.capacity(), s.chunks.as_ptr()), (cap, ptr));
+    }
+
+    #[test]
     fn 範囲は次の塊の使い直しと戻った後の失敗でも使っている塊と一致する() {
         let mut s = ValueStack::new();
         assert_eq!(s.place(0, 10), Ok(0));
