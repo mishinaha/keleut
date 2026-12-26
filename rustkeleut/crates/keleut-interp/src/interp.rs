@@ -1780,6 +1780,7 @@ impl<'p> Interp<'p> {
     /// `cont_resume k v`。現在のフレームの上に継続のフレームを復元し、最上段の `perform` の結果を `v` にして実行を続ける。
     ///
     /// `v` が退避した状態ワードなら、フレームを配置し直さずに、[`Interp::cont_inject`] で注入して巻き戻す。
+    /// フレームを配置し直せなかったときは、継続の `alive` フラグが立っていればメモリ不足を返し、下りていれば、その場でメモリ不足を継続に注入する([`Interp::resume_unplaced`])。
     fn cont_resume(
         &mut self,
         st: &mut St,
@@ -1789,25 +1790,30 @@ impl<'p> Interp<'p> {
     ) -> Result<Option<Word>, Stop> {
         let ki = self.rt.cont_index(k)?;
         if self.rt.is_kind(v, Kind::Pending) {
-            return self.cont_inject(st, rp, ki, v);
+            return self.cont_inject(st, rp, ki, Some(v));
         }
         let base = st.depth();
         let mut below = st.fpos;
         let mut top = st.fpos + st.code().frame_words as u64;
-        // フレームをすべて配置できるまで、継続を変えない。配置できなければ、継続をそのまま残してメモリ不足を返す。
-        // 継続はまだ使われていないので、その後は注入の経路(継続の中の cancel 節を実行する)で処理される。
+        // フレームをすべて配置できるまで、継続を変えない。配置できなければ、継続をそのまま残す。
+        // 継続の alive フラグが立っていれば(末尾位置にない resume)、メモリ不足を返す。節を呼んだ $rt_handle のフレームが、注入の経路で継続の中の cancel 節を実行する。
+        // フラグが下りていれば(G の節の末尾 resume)、節を呼んだフレームは置き換えられてもうないので、ここでメモリ不足を継続に注入する。
         let mut placed = std::mem::take(&mut self.placed);
         placed.clear();
-        alloc::handled(|| placed.try_reserve_exact(self.rt.conts[ki].sizes.len()))
-            .map_err(|_| Stop::OutOfMemory)?;
-        {
+        // 失敗として受けるのは、配置した位置を控える領域の確保と、フレームの配置だけである。
+        let fit = 'fit: {
+            if alloc::handled(|| placed.try_reserve_exact(self.rt.conts[ki].sizes.len())).is_err() {
+                break 'fit false;
+            }
             let _site = alloc::site(Site::Resume);
             let rt = &mut self.rt;
             let c = &rt.conts[ki];
             let mut off = 0usize;
             for &sz in &c.sizes {
                 let sz = sz as usize;
-                let pos = rt.stack.place(top, sz)?;
+                let Ok(pos) = rt.stack.place(top, sz) else {
+                    break 'fit false;
+                };
                 let p = rt.stack.ptr_at(pos);
                 // SAFETY: p から始まる sz ワードは、チャンクの中にある。
                 unsafe {
@@ -1820,6 +1826,12 @@ impl<'p> Interp<'p> {
                 below = pos;
                 top = pos + sz as u64;
             }
+            true
+        };
+        if !fit {
+            // 確保箇所の番人は、上のブロックの終わりで外れている。注入の中の確保は、この確保箇所に数えない。
+            self.placed = placed;
+            return self.resume_unplaced(st, rp, ki);
         }
         let c = &mut self.rt.conts[ki];
         c.used = true;
@@ -1862,7 +1874,25 @@ impl<'p> Interp<'p> {
         Ok(None)
     }
 
-    /// 継続 `ki` に、退避した状態ワード `v` を注入する(`cont_resume` の `v` が状態ワードのとき)。
+    /// `cont_resume` が継続 `ki` のフレームを配置し直せなかったときの処理である。
+    ///
+    /// 継続の `alive` フラグが立っていれば(末尾位置にない `resume`)、メモリ不足を返す。
+    /// 節を呼んだ `$rt_handle` のフレームが、注入の経路で継続の中の `cancel` 節を実行する。
+    /// フラグが下りていれば(G の節の末尾 `resume`)、節を呼んだフレームは自分を置き換えてもうないので、ここでメモリ不足を継続に注入する。
+    /// 途中まで配置したフレームは、現在のフレームからたどれない位置にあり、使わない。
+    /// それを置いたチャンクは、[`keleut_rt::stack::ValueStack::link_copy`] が、残すものを除いて解放する。
+    #[cold]
+    #[inline(never)]
+    fn resume_unplaced(&mut self, st: &mut St, rp: u32, ki: usize) -> Result<Option<Word>, Stop> {
+        if self.rt.conts[ki].alive {
+            return Err(Stop::OutOfMemory);
+        }
+        self.cont_inject(st, rp, ki, None)
+    }
+
+    /// 継続 `ki` に、状態ワードを注入する。
+    /// `v` が `Some` なら、退避した状態ワードを注入する(`cont_resume` の `v` が状態ワードのとき)。
+    /// `None` なら、メモリ不足の `ERROR` を、退避の表もオブジェクトも確保せずに注入する(末尾の `resume` が継続を配置し直せなかったとき)。
     ///
     /// 注入は、継続が持つフレームのコピーをチャンクのまま値スタックにつなぎ、最上段の `perform` のフレームから、退避した状態ワード(`DISCARD` か `ERROR`)を伝播する操作である。
     /// 使われていない継続にメモリ不足を注入するときに、継続のフレームを [`keleut_rt::stack::ValueStack::place`] で配置し直すと、チャンクの確保が必要になる。
@@ -1875,7 +1905,7 @@ impl<'p> Interp<'p> {
         st: &mut St,
         rp: u32,
         ki: usize,
-        v: Word,
+        v: Option<Word>,
     ) -> Result<Option<Word>, Stop> {
         let base = st.depth();
         let top = st.fpos + st.code().frame_words as u64;
@@ -1920,7 +1950,10 @@ impl<'p> Interp<'p> {
         self.rt.chain = cut;
         st.set_resume(rp);
         self.move_to(st, below)?;
-        self.rt.pending = self.rt.pending_unbox(v)?;
+        self.rt.pending = match v {
+            Some(w) => self.rt.pending_unbox(w)?,
+            None => Pending::Error(Stop::OutOfMemory),
+        };
         Err(Stop::Pending)
     }
 
