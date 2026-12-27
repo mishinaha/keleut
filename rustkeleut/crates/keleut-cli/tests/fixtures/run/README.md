@@ -10,11 +10,13 @@
 `effect` はハンドラを使う。
 M87 の記録は keleut の結果(`before` の後に未実装で 4)だったが、M89 でエフェクトを入れたので、ほかと同じく Diktor の結果に書き直した。
 
-`num`、`order`、`order2`、`div0`、`lit`、`inst`、`fwd`、`inst2`、`hole`、`matchfail` は `doc/log/261024-1-spike/probe/fid/` の同名のファイルを写したものである。
+`num`、`order`、`order2`、`div0`、`lit`、`inst`、`fwd`、`inst2`、`hole`、`matchfail` は、初期の試作から同名のファイルを写した。
+当時の入力は親リポジトリの直下で `git ls-tree --name-only 20bb7deb:doc/log/261024-1-spike/probe/fid` として一覧できる。
+たとえば `git show 20bb7deb:doc/log/261024-1-spike/probe/fid/num.kel` で `num` の元のソースを読める。
 
 `noyield.kirt` は、生成器(G の節の末尾でない resume)の `noyield.kel` を `diktor --no-prelude --emit-ir-text` でテキストにし、ハンドラ式の本体の `gen` の呼び出しの印を手で `noyield` に書き換えたものである。
 印が誤っているので、yield の刈り込み(パス 11)を行う既定の `keleut run` は 70 で終わり、`--no-yield-prune` では 0 で終わる。
 
-レコードを含む `<値>` を書く見本はここに置かず、`conformance/recshow/` に置く(計画 261104-1 の 5.2 節)。
+レコードを含む `<値>` を書く見本は [conformance/recshow/](../../../../../conformance/recshow/) に置く。
 ここの見本は、`tests/run_cmd.rs`、`tests/jit_cmd.rs`、`tests/gc_stress.rs`、`tests/wasm_cmd.rs` が keleut の出力とバイト列で比べる。
 IRSpec 付録 B はレコードのラベルの違うフィールドどうしの順を読み手に任せ、Diktor と keleut ではその順が違いうるので、keleut の出力が、Diktor の出力を写した見本とバイト列で一致しないことがある。
