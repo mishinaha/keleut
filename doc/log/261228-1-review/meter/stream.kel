@@ -1,0 +1,91 @@
+from "./reading" import { BadReading, sum }
+
+// 1 回で 1〜4096 バイト、EOF、入力エラーのいずれかを受け取る。
+newtype Piece = Data(String) | Eof | Fault(String)
+effect Input = { next: () => Piece }
+effect BadAt = { at: (Int64, String) => Int32 }
+newtype Result = Total(Int64) | Invalid(Int64) | Failed(String)
+
+// 部分文字列内の位置に、それまでに読んだバイト数を加えてから方針側に渡す。
+let rec scan(offset: Int64, acc: Int64): Result @ {Input, BadAt} =
+  (perform Input.next()) match {
+    case Eof => Total(acc)
+    case Fault(reason) => Failed(reason)
+    case Data(s) => {
+      let n = __string_length(s)
+      if n == 0 || n > 4096 then Failed("bad size")
+      else {
+        let part = sum(s) handle {
+          case BadReading.invalid(i, b) => resume(perform at(offset + __i32_to_i64(i), b))
+        }
+        scan(offset + __i32_to_i64(n), acc + __i32_to_i64(part))
+      }
+    }
+  }
+
+let strict(): Result @ Input =
+  scan(0i64, 0i64) handle { case at(i, _) => Invalid(i) }
+
+let lenient(): Result @ Input =
+  scan(0i64, 0i64) handle { case at(_, _) => resume(0) }
+
+// 入力元をリストで代用し、どこまで要求されたかを数える。
+let feed_in[A, h: Region, E](
+  xs: List[Piece],
+  body: () => A @ {Input, Heap[h] extends E},
+): {value: A, reads: Int32} @ {Heap[h] extends E} = {
+  let rest = Ref.new(xs)
+  let reads = Ref.new(0)
+  let value = body() handle {
+    case Input.next() => {
+      Ref.set(reads, Ref.get(reads) + 1)
+      Ref.get(rest) match {
+        case Nil => resume(Eof)
+        case Cons(x, tail) => { Ref.set(rest, tail); resume(x) }
+      }
+    }
+  }
+  {value, reads = Ref.get(reads)}
+}
+
+// この関数に渡せる本体の行は閉じている。呼び出し時に Heap[h] を加えられる。
+let feed[A](xs: List[Piece], body: () => A @ Input): {value: A, reads: Int32} @ {} =
+  run h { feed_in(xs, body) }
+
+let report(r: {value: Result, reads: Int32}): String = {
+  let status = r.value match {
+    case Total(n) => "sum " + show(n)
+    case Invalid(i) => "invalid at byte " + show(i)
+    case Failed(reason) => "error " + reason
+  }
+  status + " [reads=" + show(r.reads) + "]"
+}
+
+let test(xs: List[Piece]): Unit @ Console =
+  echoln(report(feed(xs, strict)) + " | " + report(feed(xs, lenient)))
+
+test(Nil)
+test(Cons(Data("15"), Cons(Data("02"), Nil)))
+test(Cons(Data("15"), Cons(Data("?x"), Cons(Data("2"), Nil))))
+test(Cons(Data("15?x2"), Nil))
+test(Cons(Data("1"), Cons(Fault("io"), Cons(Data("3"), Nil))))
+test(Cons(Data(""), Nil))
+
+// Console を使う本体には、呼び出し側で run を導入して feed_in を使う。
+let noisy(): Result @ {Input, Console} = { echoln("start"); lenient() }
+let demo = run h { feed_in(Cons(Data("25"), Nil), noisy) }
+echoln(report(demo))
+
+// 長さの境界、終端の後ろ、NUL、途中で分けた UTF-8、細かい入力を調べる。
+let rec copies(n: Int32, s: String): String =
+  if n == 0 then s else copies(n - 1, s + s)
+let block = copies(12, "1")
+test(Cons(Data(block), Nil))
+test(Cons(Data(block + "1"), Nil))
+test(Cons(Data("4"), Cons(Eof, Cons(Fault("late"), Nil))))
+test(Cons(Data("1\u0000"), Cons(Data("2"), Nil)))
+test(Cons(Data(__string_sub("1あ2", 0, 2)), Cons(Data(__string_sub("1あ2", 2, 3)), Nil)))
+
+let rec pieces(n: Int32, xs: List[Piece]): List[Piece] =
+  if n == 0 then xs else pieces(n - 1, Cons(Data("1"), xs))
+test(pieces(10000, Nil))

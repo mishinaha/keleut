@@ -1,0 +1,16 @@
+from "./policy" import { strict, lenient }
+
+// ASCII の数字を足す。位置とエラーの個数は、どちらもバイト単位で数える。
+let report(s: String): Unit @ Console = {
+  let first = strict(s) match {
+    case #Ok(n) => "sum " + show(n)
+    case #Invalid(i) => "invalid at byte " + show(i)
+  }
+  let {total, errors} = lenient(s)
+  echoln(first + " | sum " + show(total) + ", invalid " + show(errors))
+}
+
+report("1502")
+report("15?x2")
+report("1あ2")
+report("")

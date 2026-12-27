@@ -1,0 +1,26 @@
+pub effect BadReading = { invalid: (Int32, String) => Int32 }
+
+let digit(s: String, i: Int32): Int32 @ BadReading = s match {
+  case "0" => 0
+  case "1" => 1
+  case "2" => 2
+  case "3" => 3
+  case "4" => 4
+  case "5" => 5
+  case "6" => 6
+  case "7" => 7
+  case "8" => 8
+  case "9" => 9
+  case _ => perform BadReading.invalid(i, s)
+}
+
+pub let sum(s: String): Int32 @ BadReading = run h {
+  let total = Ref.new(0)
+  let rec loop(i: Int32): Unit = if i < __string_length(s) then {
+    let d = digit(__string_sub(s, i, 1), i)
+    Ref.set(total, Ref.get(total) + d)
+    loop(i + 1)
+  } else ()
+  loop(0)
+  Ref.get(total)
+}

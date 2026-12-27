@@ -1,0 +1,27 @@
+pub module List {
+  pub let rec fold_left[A, B, E](xs: List[A], init: B, step: (B, A) => B @ E): B @ E =
+    xs match {
+      case Nil => init
+      case Cons(x, tail) => fold_left(tail, step(init, x), step)
+    }
+
+  pub let reverse[A](xs: List[A]): List[A] @ {} =
+    fold_left(xs, Nil, fn(rest, x) => Cons(x, rest))
+}
+
+pub module Option {
+  pub let map[A, B, E](x: Option[A], f: (A) => B @ E): Option[B] @ E = x match {
+    case None => None
+    case Some(v) => Some(f(v))
+  }
+}
+
+pub module Array {
+  pub let fold_left[A, B, E](xs: Array[A], init: B, step: (B, A) => B @ E): B @ E = {
+    let n = Array.length(xs)
+    let rec loop(i: Int32, acc: B): B @ E =
+      if i == n then acc
+      else loop(i + 1, step(acc, Array.get(xs, i)))
+    loop(0, init)
+  }
+}

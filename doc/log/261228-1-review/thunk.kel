@@ -1,0 +1,8 @@
+type class Default[A] { val make: () => A }
+type instance Default[Int32] { let make() = 42 }
+newtype Lazy[A](() => A @ {})
+type instance[A] Show[Lazy[_]] { let show(t) = t match { case Lazy(f) => { f(); "ok" } } }
+let x = Lazy(make)
+let n: Lazy[Int32] = x
+echoln(Show.show(n))
+1

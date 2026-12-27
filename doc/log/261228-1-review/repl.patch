@@ -1,0 +1,225 @@
+diff --git a/rustkeleut/crates/keleut-cli/src/repl_cmd.rs b/rustkeleut/crates/keleut-cli/src/repl_cmd.rs
+--- a/rustkeleut/crates/keleut-cli/src/repl_cmd.rs
++++ b/rustkeleut/crates/keleut-cli/src/repl_cmd.rs
+@@ -993,9 +993,10 @@
+
+ /// 束縛の値を、表示するバイト列にする(Diktor の `show_value` に相当する)。
+ ///
+-/// 辞書を受け取る値は、辞書の代わりに Unit を渡して評価してから表示する。
+-/// 初期化式は構文上の値なので、辞書を使わず、停止し、エフェクトを起こさない。
+-/// 評価がエラーで止まったときは `<unevaluated>` と表示する。
++/// 辞書を受け取る値は、未解決の辞書を渡して評価してから表示する。
++/// 表示のために呼ぶ `Show.show` が、値に含まれる関数を呼ぶことがある。
++/// このとき未解決の辞書からメソッドを選ぼうとすれば、表示が実行時エラーになる。
++/// 構文上の値である初期化式自体が穴などで失敗したときは `<unevaluated>` と表示する。
+ /// ただし、巻き戻さずに終了するエラー(`Stop::is_fatal`)と出力エラーは、そのまま返す。
+ /// 型の先頭の型構成子が宣言表 `datas` にあり(`newtype` で宣言した型と、組み込みのデータ型)、その型が `Show` を満たす値は、フロントエンドがその値のために作った内部用のグローバル `$show` の関数を呼んで文字列にする。
+ /// その関数がエラーで止まったら、入力を受理しない。
+@@ -1011,7 +1012,7 @@
+     let forced = match &lp.globals[g].kind {
+         keleut_lir::GlobalKind::Dictabs(f) => {
+             let n = dict_count(kp, g);
+-            match call(it, *f, v, &vec![Word::UNIT; n]) {
++            match call(it, *f, v, &vec![Word::DICT_PENDING; n]) {
+                 Ok(w) => Some(w),
+                 Err(e) if e.is_fatal() || matches!(e, Stop::Io(_)) => return Err(e),
+                 Err(_) => None,
+@@ -1048,7 +1049,7 @@
+         }
+         keleut_lir::GlobalKind::Dictabs(func) => {
+             let n = dict_count(kp, sg);
+-            let c = call(it, *func, f, &vec![Word::UNIT; n])?;
++            let c = call(it, *func, f, &vec![Word::DICT_PENDING; n])?;
+             let v = Word(it.rt.roots.get(mark));
+             let cf = it.rt.closure_func(c);
+             call(it, cf, c, &[v])?
+@@ -1244,7 +1245,9 @@
+                     let (t, c) = w.payload_pair();
+                     out.put(ctor_name(t, c).as_bytes())
+                 }
+-                ImmKind::DictBuiltin | ImmKind::DictInst0 => out.put(b"<dict>"),
++                ImmKind::DictBuiltin | ImmKind::DictInst0 | ImmKind::DictPending => {
++                    out.put(b"<dict>")
++                }
+             };
+         }
+         if !w.is_ptr() {
+diff --git a/rustkeleut/crates/keleut-cli/tests/repl_cmd.rs b/rustkeleut/crates/keleut-cli/tests/repl_cmd.rs
+--- a/rustkeleut/crates/keleut-cli/tests/repl_cmd.rs
++++ b/rustkeleut/crates/keleut-cli/tests/repl_cmd.rs
+@@ -133,6 +133,57 @@
+         "_ : Pt = <1,2>\n_ : Q = Q(3)\np : [A: Show] ((A) => String, Int32) = (<fn>, 1)\n\
+          q : [A: Show] ((A) => String, B) = <unevaluated>\n\
+          r : {z: Int32, x: Int32, y: Int32} = {z = 4, x = 1, y = 2}\n",
++    );
++}
++
++#[test]
++fn 表示の関数が値に含まれる関数を通して未解決の辞書を使うと入力が戻る() {
++    check(
++        "type class Default[A] { val make: () => A }\n\
++         type instance Default[Int32] { let make() = 42 }\n\
++         newtype Lazy[A](() => A @ {})\n\
++         type instance[A] Show[Lazy[_]] { let show(t) = t match { case Lazy(f) => { f(); \"ok\" } } }\n\
++         let concrete: Lazy[Int32] = Lazy(make)\n\
++         let x = 13\n\
++         let x = Lazy(make)\n\
++         x\n\
++         1\n",
++        "concrete : Lazy[Int32] = ok\n\
++         x : Int32 = 13\n\
++         実行時エラー: 型の決まっていない制約の辞書を使いました\n\
++         _ : Int32 = 13\n\
++         _ : Int32 = 1\n",
++    );
++}
++
++#[test]
++fn 表示の関数が自分の前提の未解決の辞書を使うと入力が戻る() {
++    check(
++        "type class Default[A] { val make: () => A }\n\
++         type instance Default[Int32] { let make() = 42 }\n\
++         newtype Marker[A] = Token\n\
++         type instance[A: Default] Show[Marker[_]] { let show(x) = { let y: A = make(); \"ok\" } }\n\
++         let idf[A](x: A): A = x\n\
++         let v = idf(Token)\n\
++         let fixed: Marker[Int32] = Token\n\
++         v\n\
++         42\n",
++        "idf : (A) => A = <fn>\n\
++         実行時エラー: 型の決まっていない制約の辞書を使いました\n\
++         fixed : Marker[Int32] = ok\n\
++         ! <stdin>:8:1: 型エラー: 未束縛の変数: v\n\
++         _ : Int32 = 42\n",
++    );
++}
++
++#[test]
++fn 未解決の辞書を使わなければ値を表示できる() {
++    check(
++        "type class Default[A] { val make: () => A }\n\
++         newtype Lazy[A](() => A @ {})\n\
++         type instance[A] Show[Lazy[_]] { let show(t) = \"lazy\" }\n\
++         let v = Lazy(make)\n",
++        "v : [A: Default] Lazy[A] = lazy\n",
+     );
+ }
+
+diff --git a/rustkeleut/crates/keleut-interp/src/interp.rs b/rustkeleut/crates/keleut-interp/src/interp.rs
+--- a/rustkeleut/crates/keleut-interp/src/interp.rs
++++ b/rustkeleut/crates/keleut-interp/src/interp.rs
+@@ -1086,6 +1086,7 @@
+                 st.pc = e.pc_after as usize;
+                 Ok(None)
+             }
++            DictView::Unresolved => Err(keleut_rt::error::unresolved_dictionary()),
+             DictView::Other => Err(Stop::Internal(format!(
+                 "辞書でない値からメソッドを選びました: {}",
+                 String::from_utf8_lossy(&self.rt.show(d))
+@@ -1195,6 +1196,7 @@
+             DictView::Record(_) | DictView::Variant(_) => Ok(Word::bool(
+                 self.eq_struct(class, d, args[0], args[1], base)?,
+             )),
++            DictView::Unresolved => Err(keleut_rt::error::unresolved_dictionary()),
+             DictView::Other => Err(Stop::Internal(
+                 "辞書でない値からメソッドを選びました".into(),
+             )),
+diff --git a/rustkeleut/crates/keleut-interp/src/native.rs b/rustkeleut/crates/keleut-interp/src/native.rs
+--- a/rustkeleut/crates/keleut-interp/src/native.rs
++++ b/rustkeleut/crates/keleut-interp/src/native.rs
+@@ -1184,6 +1184,7 @@
+                     Err(s) => self.err(s),
+                 }
+             }
++            DictView::Unresolved => self.err(keleut_rt::error::unresolved_dictionary()),
+             DictView::Other => {
+                 let s = Stop::Internal(format!(
+                     "辞書でない値からメソッドを選びました: {}",
+diff --git a/rustkeleut/crates/keleut-rt/src/ctx.rs b/rustkeleut/crates/keleut-rt/src/ctx.rs
+--- a/rustkeleut/crates/keleut-rt/src/ctx.rs
++++ b/rustkeleut/crates/keleut-rt/src/ctx.rs
+@@ -624,9 +624,11 @@
+             Some(ImmKind::DictInst0) => {
+                 return DictView::Inst(InstanceId(d.payload() as u32), Vec::new());
+             }
++            Some(ImmKind::DictPending) => return DictView::Unresolved,
++            _ if !d.is_ptr() => return DictView::Other,
+             _ => {}
+         }
+-        // SAFETY: 事前条件により d は辞書のオブジェクトである。
++        // SAFETY: 即値は上で扱った。事前条件により d は生きているオブジェクトを指す。
+         unsafe {
+             let n = value::count_of(d) as usize;
+             match value::kind_of(d) {
+@@ -1048,7 +1050,9 @@
+                     let (t, c) = w.payload_pair();
+                     out.put(self.ctor_name(t, c).as_bytes())
+                 }
+-                ImmKind::DictBuiltin | ImmKind::DictInst0 => out.put(b"<dict>"),
++                ImmKind::DictBuiltin | ImmKind::DictInst0 | ImmKind::DictPending => {
++                    out.put(b"<dict>")
++                }
+             };
+         }
+         if !w.is_ptr() {
+@@ -1178,6 +1182,8 @@
+     Record(Vec<(LabelId, Word)>),
+     /// ヴァリアントに対する構造的な `Eq` の辞書(ラベルと辞書の組の並び)。
+     Variant(Vec<(LabelId, Word)>),
++    /// 対話的な実行で、表示するときに型が決まっていない制約の辞書。
++    Unresolved,
+     /// 辞書でない値。呼び出し元が事前条件を満たしていない。
+     Other,
+ }
+diff --git a/rustkeleut/crates/keleut-rt/src/error.rs b/rustkeleut/crates/keleut-rt/src/error.rs
+--- a/rustkeleut/crates/keleut-rt/src/error.rs
++++ b/rustkeleut/crates/keleut-rt/src/error.rs
+@@ -107,6 +107,11 @@
+     }
+ }
+
++/// 対話的な実行で、表示のために渡した未解決の辞書からメソッドを選んだ。
++pub fn unresolved_dictionary() -> Stop {
++    Stop::runtime("型の決まっていない制約の辞書を使いました")
++}
++
+ /// IRSpec 付録 B の 6 番(初期化の前のインスタンスからメソッドを選んだ)の実行時エラーを作る。
+ ///
+ /// `display` は、メッセージの先頭に書くインスタンスの表示(`<C>[<T>]`)である。
+diff --git a/rustkeleut/crates/keleut-rt/src/value.rs b/rustkeleut/crates/keleut-rt/src/value.rs
+--- a/rustkeleut/crates/keleut-rt/src/value.rs
++++ b/rustkeleut/crates/keleut-rt/src/value.rs
+@@ -45,6 +45,8 @@
+     DictBuiltin = 3,
+     /// 前提を持たないユーザ定義のインスタンスの辞書。ペイロードはインスタンスの番号。
+     DictInst0 = 4,
++    /// 対話的な実行で、表示するときに型が決まっていない制約の辞書。
++    DictPending = 5,
+ }
+
+ const IMM_TAG: u64 = 0x40;
+@@ -54,6 +56,8 @@
+ impl Word {
+     /// Unit の即値。
+     pub const UNIT: Word = Word::imm(ImmKind::Unit, 0);
++    /// 表示時に未解決の辞書。メソッドを選ぶときに初めて実行時エラーにする。
++    pub const DICT_PENDING: Word = Word::imm(ImmKind::DictPending, 0);
+     /// 偽の即値。
+     pub const FALSE: Word = Word::imm(ImmKind::Bool, 0);
+     /// 真の即値。
+@@ -145,6 +149,7 @@
+             2 => ImmKind::Ctor0,
+             3 => ImmKind::DictBuiltin,
+             4 => ImmKind::DictInst0,
++            5 => ImmKind::DictPending,
+             _ => return None,
+         })
+     }
+@@ -332,6 +337,7 @@
+             (Word::ctor0(3, 7), ImmKind::Ctor0),
+             (Word::dict_builtin(1, 2), ImmKind::DictBuiltin),
+             (Word::dict_inst0(9), ImmKind::DictInst0),
++            (Word::DICT_PENDING, ImmKind::DictPending),
+         ] {
+             assert!(!w.is_i32(), "{w:?}");
+             assert!(!w.is_ptr());

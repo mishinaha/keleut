@@ -1,0 +1,44 @@
+module Parser {
+  pub newtype Parser[A, E: EffectRow] = Parser((String) => Option[{value: A, rest: String}] @ E)
+
+  pub let bind[A, B, E](p: Parser[A, E], f: (A) => Parser[B, E] @ E): Parser[B, E] @ {} =
+    Parser(fn(s) => p match {
+      case Parser(first) => first(s) match {
+        case None => None
+        case Some({value, rest}) => f(value) match {
+          case Parser(next) => next(rest)
+        }
+      }
+    })
+
+  pub let pure[A, E](x: A): Parser[A, E] = Parser(fn(s) => Some({value = x, rest = s}))
+
+  pub let token[E](t: String): Parser[String, E] = Parser(fn(s) => {
+    let n = __string_length(t)
+    let m = __string_length(s)
+    if n <= m && __string_sub(s, 0, n) == t then
+      Some({value = t, rest = __string_sub(s, n, m - n)})
+    else None
+  })
+
+  pub let parse[A, E](p: Parser[A, E], s: String): Option[{value: A, rest: String}] @ E =
+    p match { case Parser(run_parser) => run_parser(s) }
+}
+
+let parens(): Parser.Parser[(String, String), {Console}] @ {} = {
+  with x = Parser.bind(Parser.token("("))
+  echoln("first")
+  with y = Parser.bind(Parser.token(")"))
+  Parser.pure((x, y))
+}
+
+let parser = parens()
+echoln("ready")
+let test(s: String): Unit @ Console = Parser.parse(parser, s) match {
+  case Some({value = (x, y), rest}) => echoln(x + y + " | " + rest)
+  case None => echoln("no match")
+}
+test("()abc")
+test("(abc)")
+test("(")
+test("")

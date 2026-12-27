@@ -1,0 +1,18 @@
+let rec make(k: Int32, s: String): String =
+  if k == 0 then s else make(k - 1, s + s)
+
+let rec suffix(s: String, acc: Int32): Int32 @ {} = {
+  let n = __string_length(s)
+  if n == 0 then acc
+  else if __string_sub(s, 0, 1) == "." then suffix(__string_sub(s, 1, n - 1), acc + 1)
+  else acc
+}
+
+let rec offset(s: String, i: Int32): Int32 @ {} =
+  if i == __string_length(s) then i
+  else if __string_sub(s, i, 1) == "." then offset(s, i + 1)
+  else i
+
+let s = make(14, ".")
+echoln(show(suffix(s, 0)))
+echoln(show(offset(s, 0)))
