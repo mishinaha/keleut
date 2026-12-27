@@ -1,3 +1,0 @@
-let _ = (later, fn(n: Int32) => show(n))
-let later: Int32 = 2
-echoln("end")

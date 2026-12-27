@@ -1,5 +1,0 @@
-let f[T](c: #A(T) | #B, x: T) = {
-  let r = #A(x) == c
-  r
-}
-echoln(show(f(#B, 1)))

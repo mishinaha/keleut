@@ -1,3 +1,0 @@
-module M {
-  pub let g: (Int32) => Int32 = 3
-}

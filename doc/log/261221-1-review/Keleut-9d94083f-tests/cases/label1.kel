@@ -1,3 +1,0 @@
-newtype Tag[E] = Tag
-type Test[E] = {a: Tag[{Console}], b: () => Tag[E] @ E}
-echoln("ok")

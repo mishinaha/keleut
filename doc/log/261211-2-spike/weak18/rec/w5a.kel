@@ -1,3 +1,0 @@
-let rec g(x) = x match { case _ => "any" case 1 => "one" }
-and f(n: Int32): String @ {} = g(true)
-echoln("x")

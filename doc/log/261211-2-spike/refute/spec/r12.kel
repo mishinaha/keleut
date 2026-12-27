@@ -1,3 +1,0 @@
-let rec f(n: Int32): Int32 @ {} = { let a = h(n); let b = h("s"); a }
-and h(x) = x
-echoln(show(f(1)))

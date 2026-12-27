@@ -1,2 +1,0 @@
-runtest 0
-runtest-via-ir 0

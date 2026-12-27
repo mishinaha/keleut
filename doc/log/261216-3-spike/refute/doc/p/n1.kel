@@ -1,2 +1,0 @@
-let f(x: Float64): String = x match { case 0x10f64 => "a" case _ => "b" }
-echoln("x")

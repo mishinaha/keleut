@@ -1,3 +1,0 @@
-type alias Finally = Int32
-let x: Finally = 1
-echoln(show(x))

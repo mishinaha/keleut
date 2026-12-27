@@ -1,3 +1,0 @@
-type Left[E: EffectRow]: EffectRow = {Console extends E}
-type Right[E: EffectRow]: EffectRow = {Print extends E}
-let f[E: EffectRow](): Unit @ {Left[E], Right[E]} = ()

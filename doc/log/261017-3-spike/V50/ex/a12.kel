@@ -1,3 +1,0 @@
-type W: EffectRow = {Print}
-type V[W]: EffectRow = {W}
-let f(x: Int32): Int32 @ V[{Console}] = x

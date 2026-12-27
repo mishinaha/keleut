@@ -1,1 +1,0 @@
-newtype Bx[R] = Bx(() => Unit @ R, () => Unit @ Heap[R])

@@ -1,2 +1,0 @@
-from "./bad_m" import x
-echoln("a")

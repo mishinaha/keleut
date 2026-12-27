@@ -1,4 +1,0 @@
-effect Log = { log: (String) => Unit }
-let f(x: Int32): Int32 @ Q = x
-type P: EffectRow = {Log}
-type Q = P

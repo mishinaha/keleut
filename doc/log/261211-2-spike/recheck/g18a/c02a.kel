@@ -1,3 +1,0 @@
-let m = {f = "rec"}
-module m { pub let f = "mod" }
-echoln(m.f)

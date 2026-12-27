@@ -1,2 +1,0 @@
-let rec f[A](x: A): A @ Print = { println("f"); g(x) }
-and g(y) = y

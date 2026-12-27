@@ -1,5 +1,0 @@
-let f() = {
-  let Some(x) = (None: Option[Int32])
-  x
-}
-println(show(f()))

@@ -1,2 +1,0 @@
-pub module M { pub type Num = Int32 }
-pub type class C[A] { val c: (A) => String }

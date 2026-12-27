@@ -1,2 +1,0 @@
-let f[Int32](x: Int32): Int32 = x
-echoln(f("a"))

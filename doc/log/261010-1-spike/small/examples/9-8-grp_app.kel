@@ -1,2 +1,0 @@
-type F[A] = List[A]
-let x: ((Int32) => Int32)[Int32] = ???

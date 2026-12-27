@@ -1,2 +1,0 @@
-let rec f: (Int32) => Int32 @ Console = fn(x) => g(x)
-and g: (Int32) => Int32 @ Console = fn(x) => f(x)

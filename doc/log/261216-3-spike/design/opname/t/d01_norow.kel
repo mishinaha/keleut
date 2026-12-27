@@ -1,3 +1,0 @@
-effect A1 = { op1: (String) => Unit }
-effect A2 = { op1: (String) => Unit }
-let f() = perform op1("x")

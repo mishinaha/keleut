@@ -1,3 +1,0 @@
-from "./lib" import M.Print
-effect P2 = { print: (String) => Unit }
-let h(f: () => Unit @ P2): Unit = f() handle { case print(s) => { echoln(s); resume() } }

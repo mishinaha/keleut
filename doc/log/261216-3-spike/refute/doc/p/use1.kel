@@ -1,4 +1,0 @@
-from "./lib1" import M
-module M { pub type Num = Int32 }
-let a: M.Num = 2147483647
-echoln(show(a + 1))

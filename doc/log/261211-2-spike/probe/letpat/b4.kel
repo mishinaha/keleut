@@ -1,4 +1,0 @@
-module M {
-  pub let Some(x) = (None: Option[Int32])
-}
-println(show(M.x))

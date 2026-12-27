@@ -1,3 +1,0 @@
-type O: EffectRow = {Console}
-let f(x: Int32): Int32 @ {Print extends O} = x
-echoln("ok")

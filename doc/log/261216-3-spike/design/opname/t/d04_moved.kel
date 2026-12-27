@@ -1,3 +1,0 @@
-effect Mine = { finally_mark: () => Unit }
-let f(): Unit @ Mine = perform finally_mark()
-let r = f() handle { case finally_mark() => resume() }

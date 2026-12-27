@@ -1,3 +1,0 @@
-let a = M.A
-let b = M.B(1)
-let c = x match { case M.A => 1 case N.B(y) => 2 }

@@ -1,4 +1,0 @@
-from "./pa" import use1
-from "./pb" import use2
-echoln(use1(1))
-echoln(use2(1))

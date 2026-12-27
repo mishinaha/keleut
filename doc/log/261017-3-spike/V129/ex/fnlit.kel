@@ -1,2 +1,0 @@
-let h = fn(x) => x match {}
-echoln("ok")

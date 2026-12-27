@@ -1,2 +1,0 @@
-let f[A: Integral](x: A): A = x
-echoln("ok")

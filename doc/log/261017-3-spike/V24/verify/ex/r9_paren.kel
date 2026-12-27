@@ -1,1 +1,0 @@
-pub newtype T(Int32, ((Int32) => Int32))

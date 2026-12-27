@@ -1,2 +1,0 @@
-effect File = { write: (String) => Unit }
-perform Console.write("x\n")

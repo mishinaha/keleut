@@ -1,3 +1,0 @@
-newtype List[A] = Nil | Cons(Int32)
-newtype Option = Some | None(Int32)
-type Unit = Int32

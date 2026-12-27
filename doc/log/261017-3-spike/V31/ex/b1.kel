@@ -1,1 +1,0 @@
-type R: EffectRow = Int32

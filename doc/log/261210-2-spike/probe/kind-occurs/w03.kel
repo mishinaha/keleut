@@ -1,5 +1,0 @@
-newtype L[A] = MkL(A)
-type class C[T] {
-  val m: (T) => Int32
-}
-type instance[X] C[L[X[X]]] { let m(x) = 0 }

@@ -1,2 +1,0 @@
-pub let k: (Int32) => Int32 = fn(x) => x + 1
-echoln(show(k(1)))

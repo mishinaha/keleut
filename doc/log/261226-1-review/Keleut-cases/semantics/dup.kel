@@ -1,3 +1,0 @@
-let p = {x = 1 extends {x = "str"}}
-echoln(show(p.x))
-echoln((p \ x).x)

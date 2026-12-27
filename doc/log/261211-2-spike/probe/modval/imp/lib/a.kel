@@ -1,3 +1,0 @@
-pub let helper(): Int32 = 1
-pub type class Pc[A] { val pc: (A) => String }
-type instance Pc[Int32] { let pc(x) = "method" }

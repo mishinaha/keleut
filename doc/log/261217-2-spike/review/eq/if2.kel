@@ -1,2 +1,0 @@
-let f(c: #Red | #Blue): String = if c == #Red then "r" else "b"
-echoln(f(#Red))

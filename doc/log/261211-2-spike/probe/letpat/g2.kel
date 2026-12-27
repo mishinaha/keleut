@@ -1,1 +1,0 @@
-let f[true](x: Int32): Int32 = x

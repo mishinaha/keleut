@@ -1,3 +1,0 @@
-module M {
-  let g: (Int32) => Int32 = fn(x, y) => x
-}

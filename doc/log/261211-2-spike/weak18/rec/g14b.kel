@@ -1,4 +1,0 @@
-let rec f2(n: Int32): String @ {} = g(1)
-and g(x) = show(x)
-and f1(n: Int32): String @ {} = g(0xffffffff)
-echoln(f1(0) + " " + f2(0))

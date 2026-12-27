@@ -1,3 +1,0 @@
-let b = 1
-let r = {b,}
-echoln(show(r.a))

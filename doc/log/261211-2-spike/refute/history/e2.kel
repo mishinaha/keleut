@@ -1,2 +1,0 @@
-let v: Int32 = 0xFFFFFFFF
-echoln("ok")

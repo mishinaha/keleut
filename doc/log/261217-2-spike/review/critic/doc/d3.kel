@@ -1,2 +1,0 @@
-let s = (1,2)
-let t = {s with _0 = 9}

@@ -1,2 +1,0 @@
-pub let (1) = 1
-echoln("ok")

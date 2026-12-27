@@ -1,3 +1,0 @@
-from "./priv" import M.Secret
-let f(x: Secret): Int32 = 1
-echoln("ok")

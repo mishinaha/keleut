@@ -1,2 +1,0 @@
-let y = - 1
-echoln(show(y))

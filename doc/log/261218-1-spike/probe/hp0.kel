@@ -1,3 +1,0 @@
-type H[h]: EffectRow = {Heap[h]}
-let f[a, b](r: Ref[a, Int32], s: Ref[b, Int32]): Int32 @ {H[a], Heap[b]} = Ref.get(r)
-echoln("k")

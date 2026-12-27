@@ -1,3 +1,0 @@
-pub type class PM[A] { val x: (A) => String }
-type instance PM[Int32] { let x(n) = "user" }
-pub let go(): String = PM.x(1)

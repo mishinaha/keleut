@@ -1,4 +1,0 @@
-let a = 1
-let zq0_ = 2
-module M { pub let zq0_: Int32 = 3 }
-echoln(show(a) + show(zq0_) + show(M.zq0_))

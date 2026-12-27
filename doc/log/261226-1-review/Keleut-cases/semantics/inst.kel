@@ -1,3 +1,0 @@
-let a = {v = 1}
-let b = {a with v = "answer"}
-echoln(show(a.v) + b.v)

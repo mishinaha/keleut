@@ -1,5 +1,0 @@
-module M {
-  pub let t(): Int32 = h
-  pub let rec h: Int32 = 2
-}
-echoln(show(M.t()))

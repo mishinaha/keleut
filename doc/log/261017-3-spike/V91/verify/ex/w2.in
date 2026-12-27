@@ -1,3 +1,0 @@
-let ident[T](x: T): T = x
-let g = ident(fn(y) => y % y)
-let k = g(1.5)

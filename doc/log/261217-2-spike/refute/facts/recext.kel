@@ -1,3 +1,0 @@
-type O: EffectRow = {Print}
-type T = {x: Int32 extends O}
-let f(x: T): Int32 = x.x

@@ -1,2 +1,0 @@
-type P: EffectRow = {Print}
-let f(x: #T(P) | #U(Int32)): Int32 = 0

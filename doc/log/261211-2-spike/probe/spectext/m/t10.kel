@@ -1,3 +1,0 @@
-from "./lv_zz" import zz
-let zz(x: Int32): String = "uval"
-echoln(zz(1))

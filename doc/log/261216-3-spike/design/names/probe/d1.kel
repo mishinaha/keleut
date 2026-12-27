@@ -1,3 +1,0 @@
-from "./b3lib" import M
-type class M[A] { val mk: (A) => String }
-echoln("x")

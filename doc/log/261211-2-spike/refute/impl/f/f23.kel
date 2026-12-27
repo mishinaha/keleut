@@ -1,3 +1,0 @@
-let x = 0x1F_f64
-echoln("before")
-echoln(show(x))

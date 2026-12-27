@@ -1,2 +1,0 @@
-from "./lib" import { f }
-echoln(show(f("a", 7i32)))

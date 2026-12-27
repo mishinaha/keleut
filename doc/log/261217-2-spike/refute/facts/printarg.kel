@@ -1,2 +1,0 @@
-let f(): Unit @ Print[Int32] = print("a")
-let g(): Unit @ {Print[Int32], Console} = print("a")

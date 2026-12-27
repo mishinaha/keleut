@@ -1,4 +1,0 @@
-let id[T](x: T): T = x
-let g = id(fn(x, y) => x == y)
-let h = g
-let r = g(#A, #A)

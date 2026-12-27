@@ -1,4 +1,0 @@
-effect Ghost = {ghost: () => Unit}
-let f[R](x: #A | #Ghost | R, k: () => Unit @ {Ghost extends R}): Unit @ R =
-  k() handle { case ghost() => { echoln("h"); resume() } }
-f(#A, fn() => perform ghost())

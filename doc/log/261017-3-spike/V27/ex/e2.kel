@@ -1,2 +1,0 @@
-effect Reg[F] = { reg: (Callback[F[Int32]]) => Unit }
-newtype Callback[E] = Callback(() => Unit @ E)

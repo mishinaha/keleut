@@ -1,1 +1,0 @@
-module M { pub type R = {a: R} }

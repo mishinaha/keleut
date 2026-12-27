@@ -1,3 +1,0 @@
-let g(k) = finally_(fn() => {}, k)
-let v = g(fn() => 2)
-echoln(show(v))

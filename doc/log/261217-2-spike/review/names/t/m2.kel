@@ -1,6 +1,0 @@
-effect File = { write: (String) => Unit }
-module M {
-  type Console = Int32
-  pub let f(): Unit @ Console = perform Console.write("a\n")
-}
-M.f()

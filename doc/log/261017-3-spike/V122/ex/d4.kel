@@ -1,2 +1,0 @@
-let f(): Int32 @ Heap[Int32] = 0
-let g(): Int32 = run h { let k: () => Int32 @ Heap[h] = f; k() }

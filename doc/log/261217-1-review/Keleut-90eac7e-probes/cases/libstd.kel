@@ -1,2 +1,0 @@
-type Answer[R] = #No | R
-pub let answer: Answer[{Console}] = #Console

@@ -1,2 +1,0 @@
-let g() = echoln("x")
-let f(): Unit @ {} = g()

@@ -1,2 +1,0 @@
-let g(): Int32 = run h { let r = Ref.new(0); let s: Ref[h, Int32] = r; Ref.get(s) }
-echoln(show(g()))

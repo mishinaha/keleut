@@ -1,2 +1,0 @@
-let f() = { let k = 4294967295; k }
-echoln("ok")

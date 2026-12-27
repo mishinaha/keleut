@@ -1,3 +1,0 @@
-effect Log = { log: (String) => Unit }
-type P: EffectRow = {Log}
-type Q = (P, Int32)

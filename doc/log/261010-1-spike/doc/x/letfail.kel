@@ -1,3 +1,0 @@
-echoln("before")
-let Some(b) = None
-echoln("after")

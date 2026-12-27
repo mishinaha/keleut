@@ -1,3 +1,0 @@
-let close(): Unit @ {} = {}
-let work(): Int32 @ Console = { echoln("work"); 3 }
-echoln(show(finally_(close, work)))

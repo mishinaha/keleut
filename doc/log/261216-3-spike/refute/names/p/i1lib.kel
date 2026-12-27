@@ -1,4 +1,0 @@
-pub module M { pub newtype T = Mk(Int32)
- pub newtype M = MM(Int32) }
-pub module N { pub type Row: EffectRow = {Console}
- pub type F[A] = List[A] }

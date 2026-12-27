@@ -1,2 +1,0 @@
-let z=1
-pub type S = M.Secret

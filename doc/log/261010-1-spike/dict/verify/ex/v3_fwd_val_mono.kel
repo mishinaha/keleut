@@ -1,3 +1,0 @@
-let f3 = g3
-let g3[A](x: A): A = x
-echoln("ok")

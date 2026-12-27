@@ -1,2 +1,0 @@
-effect A = { op: () => Int32 }
-let f() = perform opp()

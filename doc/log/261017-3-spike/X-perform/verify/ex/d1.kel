@@ -1,3 +1,0 @@
-type Unit = {}
-effect Out = { out: (String) => Unit }
-let x: Unit = perform out("x")

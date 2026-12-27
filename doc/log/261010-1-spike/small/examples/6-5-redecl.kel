@@ -1,2 +1,0 @@
-let add(x: Int32): Int32 = x
-echoln(show(add(1)))

@@ -1,2 +1,0 @@
-let t = (1, 2)
-let u = t match { case {_0 = a} => a }

@@ -1,2 +1,0 @@
-let f(c: #Red | #Blue) = (fn(x) => #Red == x)(c)
-echoln(show(f(#Red)))

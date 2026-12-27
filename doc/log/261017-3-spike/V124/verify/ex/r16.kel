@@ -1,2 +1,0 @@
-type C = A[{}]
-type A[F] = F[Int32]

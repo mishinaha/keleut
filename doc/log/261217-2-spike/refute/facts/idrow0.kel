@@ -1,3 +1,0 @@
-type Open[R] = #A | R
-let f(x: Open[{Print}]): Int32 = 1
-let g(x: Open[{}]): Int32 = 1

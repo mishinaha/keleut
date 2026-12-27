@@ -1,8 +1,0 @@
-let need[A: Eq](x: A, k: (A) => Int32): Int32 = k(x)
-let f(p, q) = {
-  need(p,
-    fn({
-      a,
-      b
-    }) => 1)
-}

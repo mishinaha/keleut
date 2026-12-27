@@ -1,4 +1,0 @@
-newtype E
-let rec g(x) = x match {}
-and f(e: E): String @ {} = g(e)
-echoln("x")

@@ -1,6 +1,0 @@
-let go() = {
-  let rec show(x) = "mine"
-  and f(n) = show(n)
-  f(1)
-}
-echoln(go())

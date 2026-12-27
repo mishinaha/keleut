@@ -1,2 +1,0 @@
-module M { pub newtype N = N(() => Unit @ {Log}) }
-effect Log = { log: (String) => Unit }

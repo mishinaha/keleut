@@ -1,4 +1,0 @@
-effect Log = {
-  log: (String) => Unit,
-  flush: () => Unit @ {Nope}
-}

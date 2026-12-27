@@ -1,2 +1,0 @@
-let f(y: Int32): Int32 = y
-echoln(show(f(1)))

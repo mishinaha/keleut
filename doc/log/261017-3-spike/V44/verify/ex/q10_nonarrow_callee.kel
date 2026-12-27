@@ -1,3 +1,0 @@
-module M {
-  pub let f(r: {a: Int32}): Int32 = r()
-}

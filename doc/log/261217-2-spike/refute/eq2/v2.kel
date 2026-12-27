@@ -1,4 +1,0 @@
-let f(c: #A | #B) = {
-  let b(x) = x == #A
-  b(c)
-}

@@ -1,3 +1,0 @@
-newtype Cb = Cb(go: () => Unit @ Console)
-let a(): Unit @ {} = ()
-let mk(): Cb = Cb(a)

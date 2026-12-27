@@ -1,3 +1,0 @@
-let f(): Int32 = ???
-echoln("ok")
-let x = f()

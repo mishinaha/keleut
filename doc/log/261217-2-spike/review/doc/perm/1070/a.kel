@@ -1,2 +1,0 @@
-let rec f(n: Int32): Int32 = g({b = 1i32, a = ???})
-and g[B](r: {a: Int32, b: B}): Int32 = 0

@@ -1,3 +1,0 @@
-pub type UInt16 = Int32
-pub let h(x: UInt16): UInt16 = x
-echoln(show(h(3)))

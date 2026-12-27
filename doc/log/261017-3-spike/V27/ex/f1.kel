@@ -1,3 +1,0 @@
-type W[E]: EffectRow = {Print extends E}
-let f[E](x: Int32): Int32 @ W[E] = x
-let g(x: Int32): Int32 @ W[{}] = x

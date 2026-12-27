@@ -1,1 +1,0 @@
-let f(b: Boolean) = if b then "one" else b

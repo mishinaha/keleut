@@ -1,4 +1,0 @@
-type class Zero[A] {
-  val zero: A
-}
-echoln("ok")

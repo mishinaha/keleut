@@ -1,4 +1,0 @@
-let counter() = run h {
-  let cell = Ref.new(0)
-  fn() => Ref.set(cell, Ref.get(cell) + 1)
-}

@@ -1,4 +1,0 @@
-let f[Int32](x: Int32): Int32 = x
-echoln(f("a"))
-let g[Never](h: () => Never): Never = h()
-echoln(g(fn() => "n"))

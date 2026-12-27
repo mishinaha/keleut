@@ -1,2 +1,0 @@
-let f(): Int32 = { let add = 3; add }
-echoln(show(f()))

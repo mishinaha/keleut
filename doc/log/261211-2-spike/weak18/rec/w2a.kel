@@ -1,3 +1,0 @@
-let rec h(n: Int32) = n
-and f(n: Int32): String @ {} = h(n) match {}
-echoln("x")

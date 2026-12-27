@@ -1,3 +1,0 @@
-let ignore_work[E](f: () => Unit @ E): Unit = ()
-ignore_work(fn() => echoln("unused"))
-echoln("ok")

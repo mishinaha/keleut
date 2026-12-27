@@ -1,2 +1,0 @@
-effect Log = { log: (String) => Unit }
-type Q = {Log}

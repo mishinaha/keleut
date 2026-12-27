@@ -1,3 +1,0 @@
-#!/bin/sh
-echo "$@" >> "$SHIM_LOG"
-exec "$(cd "$(dirname "$0")/../../../../../../.." && pwd)/diktor/_build/default/bin/main.exe" "$@"

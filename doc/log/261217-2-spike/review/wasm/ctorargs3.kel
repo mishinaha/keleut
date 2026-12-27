@@ -1,3 +1,0 @@
-newtype T = K(Int32, Int32, Int32)
-let t = K(1, 1, 1)
-t match { case K(a, _, _) => echoln(show(a)) }

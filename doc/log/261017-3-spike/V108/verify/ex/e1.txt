@@ -1,4 +1,0 @@
-{ println("hi"); (show, 1) }
-if true then (show, 1) else (show, 2)
-((x) => x)(show)
-let a = { println("a"); (show, 2) }

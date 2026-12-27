@@ -1,2 +1,0 @@
-from "./cls" import M
-from "./mod" import M.test

@@ -1,4 +1,0 @@
-let f[R](c: #A | R) = {
-  let r = #A == c
-  r
-}

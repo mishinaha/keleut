@@ -1,2 +1,0 @@
-let f(x) = { let a = x match {}; let b = 3 match { case 1 => 1 }; x + 1 }
-echoln("ok")

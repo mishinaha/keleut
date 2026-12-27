@@ -1,1 +1,0 @@
-class Show2[A] { val s: (A) => String }

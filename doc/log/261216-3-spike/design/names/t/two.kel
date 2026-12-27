@@ -1,2 +1,0 @@
-pub module M { pub let a: Int32 = 1; pub let a: Int32 = 2 }
-pub module M { pub let a: Int32 = 3 }

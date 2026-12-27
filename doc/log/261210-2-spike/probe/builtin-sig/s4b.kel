@@ -1,3 +1,0 @@
-let a: String = "x"
-let g(s: String): Int32 = s match { case S(n) => n }
-let h = g("lit")

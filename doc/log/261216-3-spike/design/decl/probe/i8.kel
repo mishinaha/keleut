@@ -1,3 +1,0 @@
-type instance [E: Show] Show[W[_]] { let show(x) = "w" }
-newtype W[E] = W(() => Int32 @ E)
-echoln("ok")

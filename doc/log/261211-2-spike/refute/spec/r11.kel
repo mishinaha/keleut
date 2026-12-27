@@ -1,3 +1,0 @@
-let rec f[A](x: A): A @ {} = x
-and h(n) = { let a = f(n); let b = f("s"); a }
-echoln(show(h(1)))

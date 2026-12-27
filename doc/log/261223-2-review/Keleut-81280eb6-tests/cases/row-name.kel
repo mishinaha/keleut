@@ -1,2 +1,0 @@
-newtype R1 = End
-let keep[T](r: {x: R1 extends T}): {x: R1 extends T} = r

@@ -1,3 +1,0 @@
-newtype Int9 = Int9(Int32)
-let f(x: Int9): Int9 = x
-echoln("ok")

@@ -1,3 +1,0 @@
-type F = (Int32) => Int32
-pub let k: (Int32) => Int32 = fn(x) => x
-echoln(show(k(1)))

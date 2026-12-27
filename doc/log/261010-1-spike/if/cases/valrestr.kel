@@ -1,3 +1,0 @@
-let id = if true then fn(x) => x else fn(x) => x
-let a = id(1)
-let b = id("s")

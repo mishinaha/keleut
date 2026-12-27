@@ -1,2 +1,0 @@
-let a = -0x80000000
-echoln(show(a))

@@ -1,2 +1,0 @@
-let p = {a = 1, b = 2}
-let {a, then} = p

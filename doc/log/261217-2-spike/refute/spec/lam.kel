@@ -1,2 +1,0 @@
-let f(c) = { (fn(x) => { x == #Red })(c); let d: #Red | #Blue = c; "ok" }
-echoln(f(#Blue))

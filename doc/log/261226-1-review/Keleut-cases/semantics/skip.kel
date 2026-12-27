@@ -1,2 +1,0 @@
-let skip[E](f: () => Unit @ E): Unit = ()
-skip(fn() => echoln("hidden"))

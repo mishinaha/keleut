@@ -1,3 +1,0 @@
-let f[A](x: A) = { let g = f; x }
-let main(): Unit @ {Console} = echoln(show(f(4)))
-main()

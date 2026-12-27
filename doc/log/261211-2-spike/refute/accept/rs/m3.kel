@@ -1,3 +1,0 @@
-let rec g() = f(Nil)
-and f[A: Show](x: List[A]): String @ {} = "k"
-echoln(g())

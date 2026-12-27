@@ -1,3 +1,0 @@
-module M {
-  pub newtype N[X] = MkN(X[X])
-}

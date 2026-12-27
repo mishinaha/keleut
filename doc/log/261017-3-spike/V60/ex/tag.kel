@@ -1,2 +1,0 @@
-let k = 1
-let a = #Tag { k }

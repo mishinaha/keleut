@@ -1,3 +1,0 @@
-echoln("before")
-let x = 4294967295
-echoln("after")

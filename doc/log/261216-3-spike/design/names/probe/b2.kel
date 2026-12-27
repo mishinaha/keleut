@@ -1,2 +1,0 @@
-from "./b1lib" import M.b
-echoln(show(b))

@@ -1,2 +1,0 @@
-newtype H = MkH(P[{Print}])
-type P[A] = (A, Int32)

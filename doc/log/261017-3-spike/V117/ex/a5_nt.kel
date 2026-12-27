@@ -1,2 +1,0 @@
-type F = (Int32) => Int32
-pub newtype Box = Box(F)

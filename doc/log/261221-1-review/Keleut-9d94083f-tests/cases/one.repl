@@ -1,1 +1,0 @@
-module M { pub type M = Int32 }; type M = String

@@ -1,4 +1,0 @@
-type class C[h] { val c: () => Int32 @ {Heap[h]} }
-let f[h: C](r: Ref[h, Int32]): Int32 @ Heap[h] = c()
-let g[h: Show](r: Ref[h, Int32]): Int32 @ Heap[h] = Ref.get(r)
-echoln("ok")

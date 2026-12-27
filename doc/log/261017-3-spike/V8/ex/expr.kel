@@ -1,2 +1,0 @@
-let x: Int32 = 4294967295
-echoln(show(x))

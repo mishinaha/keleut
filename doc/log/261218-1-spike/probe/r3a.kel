@@ -1,4 +1,0 @@
-module MutableArray {
-  pub let set(i: Int32): Int32 = i
-}
-echoln("k")

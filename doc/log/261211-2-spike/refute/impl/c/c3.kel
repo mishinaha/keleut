@@ -1,5 +1,0 @@
-module M { pub newtype T = A(Int32) }
-module N { pub newtype U = A(String) }
-let x = M.A(1)
-let y = N.A("s")
-echoln("ok")

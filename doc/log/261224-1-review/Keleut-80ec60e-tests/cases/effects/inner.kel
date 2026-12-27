@@ -1,4 +1,0 @@
-let n = run h {
-  let r = Ref.new(40)
-  run j { Ref.get(r) }
-}

@@ -1,4 +1,0 @@
-let same[A: Eq](p: {x: A, y: #A}): Boolean = p.x == p.x
-let dup[T](v: T): {x: T, y: T} = {x = v, y = v}
-let a: #A = #A
-echoln(show(same(dup(a))))

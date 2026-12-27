@@ -1,3 +1,0 @@
-type T = () => Unit @ {Log}
-newtype N = N(T)
-effect Log = { log: (String) => Unit }

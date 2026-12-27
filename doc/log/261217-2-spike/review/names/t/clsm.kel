@@ -1,1 +1,0 @@
-module M { type class K[A] { val kk: (A) => Boolean } }

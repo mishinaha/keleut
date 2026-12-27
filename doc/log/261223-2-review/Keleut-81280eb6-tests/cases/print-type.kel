@@ -1,6 +1,0 @@
-newtype A(Int32)
-let fixed(x) = A(0)
-let id(x) = x
-let a: (A) => A = fixed
-let b: (A) => A = id
-let test = b(true)

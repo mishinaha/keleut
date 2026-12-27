@@ -1,3 +1,0 @@
-let x = 0o17f64
-echoln("before")
-echoln(show(x))

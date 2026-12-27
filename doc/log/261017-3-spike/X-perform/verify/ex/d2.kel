@@ -1,3 +1,0 @@
-type Unit = {}
-effect Out = { out: (String) => Unit }
-perform out("x")

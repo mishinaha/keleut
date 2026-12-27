@@ -1,4 +1,0 @@
-let id(x) = x
-let f = id(fn(x) => x)
-let a = f(4294967295)
-echoln(show(a))

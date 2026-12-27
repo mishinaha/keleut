@@ -1,3 +1,0 @@
-let rec g[T](x: T): T = x
-and f1(w) = { let k = fn(z) => g(z) + 2147483647; g(w); show(k(1)) }
-echoln(f1(1i64))

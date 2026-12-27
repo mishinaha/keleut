@@ -1,4 +1,0 @@
-let rec any(n: Int32): Boolean @ {} = n == 0 || any(n - 1)
-let rec all(n: Int32): Boolean @ {} = n != 0 && all(n - 1)
-echoln(show(any(20000)))
-echoln(show(all(20000)))

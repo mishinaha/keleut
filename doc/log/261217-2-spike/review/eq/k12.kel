@@ -1,4 +1,0 @@
-newtype A[R] = MkA({a: B[{Print}], b: Int32})
-newtype B[S] = MkB({c: C[S], d: Int32})
-newtype C[T] = MkC({e: D[T]})
-newtype D[U] = MkD(() => Unit @ U)

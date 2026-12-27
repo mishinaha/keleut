@@ -1,3 +1,0 @@
-let x = 5
-let a = x match { case -2147483648 => 1 case _ => 0 }
-echoln(show(a))

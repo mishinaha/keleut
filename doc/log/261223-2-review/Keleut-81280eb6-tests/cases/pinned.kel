@@ -1,2 +1,0 @@
-extern "C" let file_read(h: Int32): String @ Blocking
-let read0(): String @ {} = pinned(fn() => file_read(0))

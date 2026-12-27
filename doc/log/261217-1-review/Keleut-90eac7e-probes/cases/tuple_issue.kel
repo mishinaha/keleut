@@ -1,3 +1,0 @@
-let r = {_0=23, _item=45}
-echoln(show(r._0))
-echoln(r match {case {_0=x} => show(x)})

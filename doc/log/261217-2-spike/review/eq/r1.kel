@@ -1,3 +1,0 @@
-let g = fn(r) => { let t = r.a + 1i32
- r == {a = 1i32} }
-echoln(show(g({a = 1i32})))

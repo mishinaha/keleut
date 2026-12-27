@@ -1,2 +1,0 @@
-from "./s3lib" import Show
-echoln(Show.show(1) + show(2))

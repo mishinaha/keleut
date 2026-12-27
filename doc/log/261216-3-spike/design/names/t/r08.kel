@@ -1,2 +1,0 @@
-from "./r08mid" import M
-echoln(M.z())

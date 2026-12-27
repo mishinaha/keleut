@@ -1,3 +1,0 @@
-let f(v: #Odd | #Even): Int32 = v match {
-  case #Even | #Odd => 1
-}

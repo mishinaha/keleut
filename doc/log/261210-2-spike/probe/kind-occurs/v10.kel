@@ -1,2 +1,0 @@
-newtype C[X] = MkC(B[X, X])
-newtype B[F, G] = MkB(F[G])

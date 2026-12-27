@@ -1,3 +1,0 @@
-pub type class Describe[A] { val desc: (A) => String }
-type instance Describe[String] { let desc(n) = "R" }
-pub let right[A: Describe](x: A): String = desc(x)

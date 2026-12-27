@@ -1,3 +1,0 @@
-let before(): String @ {} = echoln(1)
-let echoln(x: Int32): String @ {} = "uval"
-echo(before()); echo(echoln(1)); echo("\n")

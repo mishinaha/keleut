@@ -1,2 +1,0 @@
-from "./a" import mk
-let g = mk

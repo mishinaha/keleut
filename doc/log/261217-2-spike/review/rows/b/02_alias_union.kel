@@ -1,3 +1,0 @@
-type O: EffectRow = {Print}
-let g(x: #A | O): Int32 = 1
-echoln(show(g(#Print)))

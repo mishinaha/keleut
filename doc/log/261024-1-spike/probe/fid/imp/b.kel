@@ -1,2 +1,0 @@
-from "./c" import vc
-pub let vb: Int32 = { echoln("init b"); vc + 1 }

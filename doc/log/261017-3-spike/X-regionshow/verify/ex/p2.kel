@@ -1,2 +1,0 @@
-import lib.a
-let g = a.mk

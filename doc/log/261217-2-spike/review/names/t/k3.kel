@@ -1,2 +1,0 @@
-newtype N[A, A] = MkN(A, A)
-let n: N[String, Int32] = MkN(1, 2)

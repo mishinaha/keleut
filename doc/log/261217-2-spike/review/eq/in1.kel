@@ -1,5 +1,0 @@
-let g(v: #A | #B) = { let x = fn() => v
- let y = x()
- let e = (#A == v)
- e }
-echoln(show(g(#A)))

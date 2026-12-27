@@ -1,4 +1,0 @@
-let r = Ref.new(None)
-let p() = r.get() match {}
-r.set(Some(3))
-echoln("ok")

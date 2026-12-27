@@ -1,2 +1,0 @@
-effect Fail = { throw: (String) => Never }
-let r = { perform Fail.throw("x"); 1 } handle { case Fail.throw(e) => resume(???) }

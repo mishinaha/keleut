@@ -1,3 +1,0 @@
-effect A = { op: () => Int32 }
-let f() = { let g = fn() => perform op(); g() + perform op() }
-echoln(show(f() handle { case op() => resume(3) }))

@@ -1,3 +1,0 @@
-echoln("before")
-let u: Unit = __panic("boom")
-echoln("after")

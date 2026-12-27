@@ -1,3 +1,0 @@
-effect Log = { log: (String) => Unit }
-type Cb[E] = (() => Unit @ E, () => Unit @ {Log})
-newtype N = MkN(Cb[{}])

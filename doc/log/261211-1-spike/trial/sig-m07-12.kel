@@ -1,3 +1,0 @@
-let rec g(ys) = f(Nil) + f(ys)
-and f[A: Show](xs: List[A]): String @ {} = show(xs)
-echoln(g(Cons(1i32, Nil)))

@@ -1,4 +1,0 @@
-a : (Int32) => Int32
-b : (Int64) => Int32
-c : (Int64) => Int32
-d : (Int32) => Int32

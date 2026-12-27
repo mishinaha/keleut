@@ -1,3 +1,0 @@
-effect Log[A] = {
-  log: (A) => Unit
-}

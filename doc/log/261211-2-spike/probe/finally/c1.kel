@@ -1,2 +1,0 @@
-effect Dummy = { dummy: () => Unit }
-echoln("x")

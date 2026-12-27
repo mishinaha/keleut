@@ -1,3 +1,0 @@
-let x = 1e999
-echoln("before")
-echoln(show(x))

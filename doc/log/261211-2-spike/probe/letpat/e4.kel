@@ -1,1 +1,0 @@
-type instance Show[Int32] { let (1) = 1 }

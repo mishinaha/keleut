@@ -1,5 +1,0 @@
-let f(a, b) = a
-let y = f(
-  1
-  2
-)

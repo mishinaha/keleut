@@ -1,3 +1,0 @@
-newtype N = N(() => Unit @ {Log})
-effect Log = { log: (N) => Unit }
-let f(n: N): Unit @ {Log} = log(n)

@@ -1,3 +1,0 @@
-effect Console = { write: (String) => {} }
-let x = perform write("hi\n")
-let f() = (perform write("x")) handle { case write(s) => resume({}) case return(v) => v }

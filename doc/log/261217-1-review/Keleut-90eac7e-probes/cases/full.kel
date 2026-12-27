@@ -1,2 +1,0 @@
-from "./collision" import M.Console
-perform Console.write("hi\n")

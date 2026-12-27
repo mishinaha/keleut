@@ -1,2 +1,0 @@
-module M { pub let show(b: Boolean): String = "b"  pub let t(): String = show(1) }
-echoln(M.t())

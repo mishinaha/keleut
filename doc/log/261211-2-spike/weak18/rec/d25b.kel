@@ -1,4 +1,0 @@
-
-let f(): Int32 @ {} = 1
-let p = {a = ???, b = fn(x) => x + x}
-echoln(show(f()))

@@ -1,5 +1,0 @@
-let f(): String = {
-  let p = (???, 1)
-  "x"
-}
-echoln(f())

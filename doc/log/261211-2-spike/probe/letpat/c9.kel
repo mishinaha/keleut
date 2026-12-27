@@ -1,3 +1,0 @@
-let g(v) = { let (#Ok(x)) = v
- x }
-echoln(show(g(#Ok(2))))

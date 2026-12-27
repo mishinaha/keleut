@@ -1,2 +1,0 @@
-! c04_handleamb.kel:2:11: 型エラー: handle の対象エフェクトが曖昧です(A, B)。A.op のように修飾してください
-exit: 1

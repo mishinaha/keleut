@@ -1,2 +1,0 @@
-let rec f[h](r: Ref[h, Int32], n: Int32): Int32 @ {Heap[h], Print} = { println("a"); g(n) }
-and g[k](n: Int32): Int32 @ {} = n

@@ -1,3 +1,0 @@
-let id(x) = x
-let r = { let k = id(4294967295); let y: Int64 = k; y }
-echoln(show(r))

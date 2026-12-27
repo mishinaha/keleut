@@ -1,2 +1,0 @@
-newtype U(Int32)
-type instance Show[U] { let shew(x) = "u" }

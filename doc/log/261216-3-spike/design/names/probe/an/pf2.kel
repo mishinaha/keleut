@@ -1,2 +1,0 @@
-from "./foolib2" import Foo
-echoln(show(Foo.bar(1)))

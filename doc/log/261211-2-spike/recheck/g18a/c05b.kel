@@ -1,4 +1,0 @@
-module Foo { pub let x: String = "m" }
-newtype K = Foo(Int32)
-let v = Foo(1)
-echoln(Foo.x)

@@ -1,3 +1,0 @@
-effect Log = { log: (String) => Unit }
-type Id[A] = A
-type Q = Id[{Log}]

@@ -1,2 +1,0 @@
-let rec f[A](x: A): A = g(x)
-and g[B](y: B): B = f(y)

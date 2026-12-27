@@ -1,3 +1,0 @@
-newtype Color = Red | Green
-type class Describe[A] { val describe: (A) => String }
-type instance Describe[Color] { let describe(c) = c match { case Red => "r" } }

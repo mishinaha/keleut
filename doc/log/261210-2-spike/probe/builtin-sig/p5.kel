@@ -1,2 +1,0 @@
-newtype Never2 = MkN(Int32)
-effect Console = { write: (String) => Never }

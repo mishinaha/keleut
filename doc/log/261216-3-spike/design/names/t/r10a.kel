@@ -1,2 +1,0 @@
-from "./blk" import M
-let f(x: M.T): Int32 = 1

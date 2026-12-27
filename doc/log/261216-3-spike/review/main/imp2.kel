@@ -1,3 +1,0 @@
-from "./mod" import M
-from "./class" import M
-echoln(M.test(42))

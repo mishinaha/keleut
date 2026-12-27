@@ -1,3 +1,0 @@
-type class Pp[F[_]] {
-  val pp[A, B: Show]: (F[A]) => String
-}

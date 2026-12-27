@@ -1,2 +1,0 @@
-let Some(z) = None
-echoln("after")

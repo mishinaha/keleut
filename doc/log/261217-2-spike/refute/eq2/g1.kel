@@ -1,5 +1,0 @@
-let id[T](x: T): T = x
-let c: #A | #B = #B
-let g = id(fn(x, y) => x == y)
-let r = g(#A, c)
-echoln(show(r))

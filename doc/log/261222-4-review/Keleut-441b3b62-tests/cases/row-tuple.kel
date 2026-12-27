@@ -1,4 +1,0 @@
-let trans[R](r: {extends R}): #OK | R = #OK
-let u = trans((1, 2))
-let y = u match { case #OK => 42 }
-echoln(show(y))

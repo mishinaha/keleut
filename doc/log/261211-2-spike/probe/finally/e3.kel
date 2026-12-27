@@ -1,3 +1,0 @@
-let u = finally_(fn() => echoln("unit body"), fn() => echoln("c"))
-let v: Unit = finally_(fn() => {}, fn() => {})
-let w = finally_(fn() => 1, fn() => { echoln("c"); 5 })

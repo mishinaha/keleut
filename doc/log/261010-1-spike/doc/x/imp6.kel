@@ -1,3 +1,0 @@
-from "./m2" import x
-echoln("root")
-let bad: Int32 = "s"

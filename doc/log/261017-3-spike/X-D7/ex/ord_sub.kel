@@ -1,1 +1,0 @@
-type class Ord[A] { val lt: (A, A) => Boolean }

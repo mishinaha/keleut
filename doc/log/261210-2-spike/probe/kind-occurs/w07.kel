@@ -1,3 +1,0 @@
-let y = 1
-newtype N[X] = MkN(X[X])
-let z = 2

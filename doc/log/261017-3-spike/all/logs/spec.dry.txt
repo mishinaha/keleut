@@ -1,2 +1,0 @@
-checking file lib/prelude.kel
-checking file test/annot_rows.t

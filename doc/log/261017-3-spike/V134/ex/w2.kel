@@ -1,4 +1,0 @@
-let id(x) = x
-let p = id(fn(y) => y)
-{ let g = fn(v) => p(v) match {}; 0 }
-echoln(show(p(3)))

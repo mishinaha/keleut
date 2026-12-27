@@ -1,4 +1,0 @@
-let f[E](g: () => Int32 @ E): Int32 @ E = {
-  let k = fn(h: () => Int32 @ {}) => h()
-  k(g)
-}

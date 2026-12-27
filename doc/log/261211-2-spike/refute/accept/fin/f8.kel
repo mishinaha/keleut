@@ -1,2 +1,0 @@
-let finally_(x: Int32): Int32 = x
-echoln(show(finally_(1)))

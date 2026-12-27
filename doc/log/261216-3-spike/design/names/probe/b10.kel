@@ -1,2 +1,0 @@
-from "./b3lib" import M
-echoln(show(M.un(M.Hx(1))))

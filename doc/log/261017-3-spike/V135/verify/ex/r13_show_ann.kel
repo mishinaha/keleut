@@ -1,2 +1,0 @@
-effect Fail = { throw: (String) => Never }
-let f(): String @ Fail = { let v: Never = perform throw("x"); show(v) }

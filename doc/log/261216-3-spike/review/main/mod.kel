@@ -1,3 +1,0 @@
-pub module M {
-  pub let test(x: Int32): String = "module"
-}

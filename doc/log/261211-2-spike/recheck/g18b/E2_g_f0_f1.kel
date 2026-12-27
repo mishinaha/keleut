@@ -1,4 +1,0 @@
-let rec g[T](x: T): T @ {} = x
-and f0(w) = g(w)
-and f1(a, b) = { g(a); g(b) }
-echoln(show(f1(1i64, 2147483647) + 1))

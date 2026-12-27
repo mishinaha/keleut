@@ -1,4 +1,0 @@
-module M {
-  type Blocking: EffectRow = {}
-  extern "C" let sqrt(x: Float64): Float64 @ Blocking
-}

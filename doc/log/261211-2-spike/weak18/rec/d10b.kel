@@ -1,4 +1,0 @@
-
-let s = show(1)
-let show(x: Int32): String @ {} = "mine"
-echoln(s)

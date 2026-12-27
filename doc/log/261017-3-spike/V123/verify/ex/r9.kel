@@ -1,4 +1,0 @@
-module M {
-  pub let s: String = "a\\b\u00e9 /* x"
-}
-echoln(M.s)

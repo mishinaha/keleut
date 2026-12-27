@@ -1,5 +1,0 @@
-let id[T](x: T): T = x
-let o = id(Nil)
-let c: List[Int32] = o
-let e = o == o
-echoln(show(e))

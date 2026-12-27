@@ -1,5 +1,0 @@
-let id[T](x: T): T = x
-let o = id(#A)
-let c: #A = o
-let e = o == o
-echoln(show(e))

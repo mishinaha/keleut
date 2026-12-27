@@ -1,2 +1,0 @@
-from "./brokenlib" import x
-echoln("x")

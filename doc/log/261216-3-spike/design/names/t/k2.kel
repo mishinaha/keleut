@@ -1,1 +1,0 @@
-module Array { pub let length(x: Int32): Int32 = x }

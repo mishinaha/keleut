@@ -1,3 +1,0 @@
-effect Exc = { throw: (String) => Never }
-let fail(m: String): Never @ Exc = perform throw(m)
-fail("x") match {} handle { case throw(m) => echoln(m) }

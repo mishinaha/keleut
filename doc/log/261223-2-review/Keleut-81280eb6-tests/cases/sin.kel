@@ -1,4 +1,0 @@
-extern "C" let sin(x: Float64): Float64 @ {}
-let x = sin(18.0)
-echoln(show(x))
-echoln(show(x == -0.750987246771676))

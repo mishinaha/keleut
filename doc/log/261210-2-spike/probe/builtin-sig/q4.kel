@@ -1,1 +1,0 @@
-extern "prim" let __panic(message: Int32): Int32

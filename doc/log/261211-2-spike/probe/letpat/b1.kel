@@ -1,2 +1,0 @@
-let Some(x) = Some(3)
-println(show(x))

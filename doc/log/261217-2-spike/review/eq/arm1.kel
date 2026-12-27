@@ -1,4 +1,0 @@
-let a: #A | #B = #A
-let k = fn(c) => c match { case #A => true
- case _ => #A == c }
-echoln(show(k(a)))

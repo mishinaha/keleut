@@ -1,2 +1,0 @@
-newtype R = R({f: () => Int32, g: Int32})
-let x = R({f = fn() => 1})

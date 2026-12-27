@@ -1,3 +1,0 @@
-type class Show2[A] { val write: (A) => Unit }
-let main() = perform write("a")
-main()

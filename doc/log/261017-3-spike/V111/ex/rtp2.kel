@@ -1,3 +1,0 @@
-let rec g[B](y: B): Int32 = 0
-and f[A](x: A): Int32 = g(x)
-echoln(show(f(1)))

@@ -1,3 +1,0 @@
-type Duo[A] = (A,A)
-type Shape = Duo[Duo[Duo[Duo[Duo[Duo[Duo[Duo[Duo[Duo[Duo[Duo[Int32]]]]]]]]]]]]
-let sample(): Unit = { let discard(x: Shape): Unit = (); () }

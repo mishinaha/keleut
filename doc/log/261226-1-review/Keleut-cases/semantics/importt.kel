@@ -1,2 +1,0 @@
-from "./lib" import A.T
-let v: A.T = X

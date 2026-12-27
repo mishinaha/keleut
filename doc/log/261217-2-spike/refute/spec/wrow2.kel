@@ -1,3 +1,0 @@
-type W[E]: EffectRow = E
-let f[R](x: #A | W[R], y: {a: Int32 extends W[R]}): Int32 = 1
-echoln("ok")

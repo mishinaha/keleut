@@ -1,3 +1,0 @@
-type class Pp[A] {
-  val m[E: Show]: (A) => Int32 @ E
-}

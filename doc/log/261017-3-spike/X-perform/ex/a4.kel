@@ -1,3 +1,0 @@
-type Unit = {}
-effect NurP = { spawnp: (() => Unit) => Unit }
-let bad(): Unit @ NurP = perform spawnp(fn() => perform yield9())

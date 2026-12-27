@@ -1,3 +1,0 @@
-let u = ()
-let a: #V(Int32) = #V(u)(42)
-a match { case #V(v) => echoln(show(v)) }

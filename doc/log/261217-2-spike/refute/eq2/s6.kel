@@ -1,4 +1,0 @@
-let f(c: #A(Int32) | #B) = {
-  let r = #A("x") == c
-  r
-}

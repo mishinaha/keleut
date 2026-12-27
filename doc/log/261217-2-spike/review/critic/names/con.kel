@@ -1,3 +1,0 @@
-from "./lc" import M.Console
-let f(): Unit @ Console = perform Print.print("x")
-f() handle { case Print.print(s) => { echoln(s); resume() } }

@@ -1,2 +1,0 @@
-type C = A[{}]
-newtype A[E] = MkA((Int32) => Unit @ E)

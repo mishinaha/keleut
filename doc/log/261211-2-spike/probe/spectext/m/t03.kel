@@ -1,4 +1,0 @@
-type class Pr[A] { val echoln: (A) => String }
-type instance Pr[Int32] { let echoln(x) = "umeth" }
-let t: String = echoln(1)
-echo(t)

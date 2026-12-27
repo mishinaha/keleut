@@ -1,2 +1,0 @@
-let rec f(x: Int32): Int32 = 1
-and f(x: Int32): Int32 = 2

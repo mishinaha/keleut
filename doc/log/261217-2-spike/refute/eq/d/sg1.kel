@@ -1,1 +1,0 @@
-let f[A: Eq](o: #V(A) | #N, x: A): Boolean = { let q = { #V(x) == o; #V(x) == #V(x) }; q }

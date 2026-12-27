@@ -1,3 +1,0 @@
-let f(g: () => Unit): Unit = g()
-f { }
-echoln("ok")

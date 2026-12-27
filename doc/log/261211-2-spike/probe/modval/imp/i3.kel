@@ -1,4 +1,0 @@
-from "./lib/a" import helper
-from "./lib/c" import M
-echoln(show(M.t()))
-echoln(show(helper()))

@@ -1,4 +1,0 @@
-from "./b1lib" import { M, M.a, r }
-echoln(show(M.a)); 
-echoln(show(a))
-echoln(show(r()))

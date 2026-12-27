@@ -1,2 +1,0 @@
-newtype A[X] = MkA(B[X])
-newtype B[Y] = MkB(Y[Y])

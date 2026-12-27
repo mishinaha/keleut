@@ -1,1 +1,0 @@
-newtype H[G] = MkH(() => Unit @ G[Int32])

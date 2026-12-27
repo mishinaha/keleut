@@ -1,2 +1,0 @@
-let f[A, A](x: A): A = x
-echoln("ok")

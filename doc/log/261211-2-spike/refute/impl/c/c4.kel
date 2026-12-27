@@ -1,3 +1,0 @@
-module M { pub newtype T = A(Int32) }
-newtype U = A(String)
-echoln("ok")

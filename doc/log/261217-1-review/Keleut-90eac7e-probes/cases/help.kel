@@ -1,3 +1,0 @@
-from "./collision" import M.Console
-effect File = {write: (String) => Unit}
-perform write("hi\n")

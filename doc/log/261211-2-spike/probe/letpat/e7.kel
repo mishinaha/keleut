@@ -1,3 +1,0 @@
-let (1.5) = 1.5
-let (1): Int64 = 1
-echoln("ok")

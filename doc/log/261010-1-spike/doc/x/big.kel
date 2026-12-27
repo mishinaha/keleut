@@ -1,3 +1,0 @@
-echoln("before")
-let x = 3000000000
-echoln(show(x))

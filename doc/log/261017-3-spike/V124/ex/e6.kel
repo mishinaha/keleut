@@ -1,3 +1,0 @@
-type C = A[{}, {}]
-type A[E, X] = ((Int32) => X @ E)
-let f(c: C): Int32 = 0

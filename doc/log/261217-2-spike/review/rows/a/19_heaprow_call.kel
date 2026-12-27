@@ -1,4 +1,0 @@
-type R: EffectRow = {Print}
-let a(): Unit @ Heap[R] = ()
-let b(): Unit @ Heap[R] = a()
-let c() = a()

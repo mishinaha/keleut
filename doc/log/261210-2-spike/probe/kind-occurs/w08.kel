@@ -1,3 +1,0 @@
-type class K[F[_]] {
-  val m[X]: (F[X], X[X]) => Int32
-}

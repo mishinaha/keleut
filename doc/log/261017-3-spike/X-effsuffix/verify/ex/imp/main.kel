@@ -1,3 +1,0 @@
-from "./a" import { p, q }
-let r = p
-let r2(x: Int32): Int32 @ {} = p(x)

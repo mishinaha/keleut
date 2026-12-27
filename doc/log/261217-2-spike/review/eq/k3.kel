@@ -1,1 +1,0 @@
-let f[T[_], R](p: {c: () => Unit @ R, b: T[R], a: T[{Print}]}): Unit = ()

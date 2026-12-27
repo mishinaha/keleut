@@ -1,1 +1,0 @@
-extern "C" let sqrt(x: Float64): Float64 @ {}

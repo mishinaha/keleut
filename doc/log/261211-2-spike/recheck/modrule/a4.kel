@@ -1,5 +1,0 @@
-module M {
-  pub let t(): String = M.show(1)
-  pub let show(n: Int32): String = "mine"
-}
-echoln(M.t())

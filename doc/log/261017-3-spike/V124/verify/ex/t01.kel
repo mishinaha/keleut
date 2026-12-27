@@ -1,5 +1,0 @@
-effect Log = { log: (String) => Unit }
-newtype A = MkA(B[{}])
-newtype B[E] = MkB((() => Unit @ E, () => Unit @ Log))
-let f(a: A): Int32 = 0
-echoln("ok")

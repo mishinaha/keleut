@@ -1,3 +1,0 @@
-type W: EffectRow = {Log}
-newtype N = N(() => Unit @ W)
-effect Log = { log: (String) => Unit }

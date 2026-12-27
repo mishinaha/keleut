@@ -1,3 +1,0 @@
-type class M[A] { val x: (A) => String }
-module M { pub let x(n: Int32): String = "y" }
-echoln(M.x(1))

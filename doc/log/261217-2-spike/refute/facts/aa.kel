@@ -1,2 +1,0 @@
-let g() = #A == #A
-echoln(show(g()))

@@ -1,3 +1,0 @@
-type Unit = {}
-newtype B[E] = MkB(() => Unit @ {Log})
-effect Log = { log: (String) => Unit }

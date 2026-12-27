@@ -1,4 +1,0 @@
-let x = 3
-let r = {qq = x, rr = x}
-x + 1
-{qq = 5, rr = 6}

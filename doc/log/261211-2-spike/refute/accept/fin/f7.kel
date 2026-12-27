@@ -1,2 +1,0 @@
-module Finally { pub let a(): Int32 = 1 }
-echoln(show(Finally.a()))

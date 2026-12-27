@@ -1,3 +1,0 @@
-let #A = #A
-let #B(y) = #B(1)
-echoln(show(y))

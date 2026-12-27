@@ -1,1 +1,0 @@
-pub module M { pub type Console = Int32 }

@@ -1,1 +1,0 @@
-pub let echoln(x: Int32): String = "ival"

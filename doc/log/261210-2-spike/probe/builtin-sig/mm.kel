@@ -1,5 +1,0 @@
-module M {
-  pub newtype Float64 = F(Int32)
-  pub extern "C" let sin(x: Float64): Float64
-}
-let x = M.sin(M.F(1))

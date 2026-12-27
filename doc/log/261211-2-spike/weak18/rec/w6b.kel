@@ -1,4 +1,0 @@
-newtype E
-let rec f(e: E): String @ {} = g(e)
-and g(x) = x match { case _ => "any" case _ => "two" }
-echoln("x")

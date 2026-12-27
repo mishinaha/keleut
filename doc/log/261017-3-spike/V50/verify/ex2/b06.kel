@@ -1,3 +1,0 @@
-type W: EffectRow = {Print}
-let f[W](u: Unit): Unit @ {Print} = { let g: () => Unit @ {W} = fn() => println("v"); g() }
-with_stdout(fn() => f(()))

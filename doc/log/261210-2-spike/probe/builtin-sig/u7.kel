@@ -1,2 +1,0 @@
-let x = perform write("a")
-let y = perform write(x)

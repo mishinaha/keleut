@@ -1,2 +1,0 @@
-let g: (Int32) => Int32 = { let n = 1; fn(x) => x + n }
-let h: (Int32) => Int32 = fn(x) => x + 1

@@ -1,2 +1,0 @@
-type F = (F) => Int32
-pub let h(f: F): Int32 = 0

@@ -1,3 +1,0 @@
-type class C[A] {
-  val c: (A) => Unit @ E
-}

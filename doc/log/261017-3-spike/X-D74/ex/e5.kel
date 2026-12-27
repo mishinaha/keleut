@@ -1,4 +1,0 @@
-let g(): Int32 = run h {
-  let a = MutableArray.new(3, 0)
-  run k { MutableArray.length(a) }
-}

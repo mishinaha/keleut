@@ -1,1 +1,0 @@
-let v: Int32 = run h { let r: Ref[h, String] = Ref.new(0); 0 }

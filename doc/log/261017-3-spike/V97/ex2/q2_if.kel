@@ -1,3 +1,0 @@
-newtype N = N(Int32)
-type instance Show[N] { let show: (N) => String = if true then fn(v) => "a" else fn(v) => "b" }
-echoln(show(N(0)))

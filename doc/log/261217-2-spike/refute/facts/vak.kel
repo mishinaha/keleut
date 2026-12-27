@@ -1,3 +1,0 @@
-newtype Va[R] = Va(#A | R)
-effect B = {b: () => Unit}
-let f(x: Va[{B}]): Int32 = 1

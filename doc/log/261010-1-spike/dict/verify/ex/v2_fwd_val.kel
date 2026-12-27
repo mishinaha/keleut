@@ -1,3 +1,0 @@
-let f2 = g
-let g[A: Show](x: A): String = show(x)
-echoln(f2(1))

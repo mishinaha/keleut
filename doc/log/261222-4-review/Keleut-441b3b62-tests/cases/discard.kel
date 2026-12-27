@@ -1,3 +1,0 @@
-let _ = (later, show)
-let later: Int32 = 2
-echoln("end")

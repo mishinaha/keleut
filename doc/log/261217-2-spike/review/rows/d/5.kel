@@ -1,2 +1,0 @@
-let a[R](x: () => Unit @ Heap[R], y: #A | R): Unit = ()
-let b[R](x: () => Unit @ {Heap[R] extends R}): Unit = ()

@@ -1,4 +1,0 @@
-let z: Int32 = 3
-let f(i: Int32): String = i match { case MkI(s) => s }
-let u = f(z)
-let q = f(4)

@@ -1,2 +1,0 @@
-let _pass(f) = f()
-echoln(show(_pass { 42 }))

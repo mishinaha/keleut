@@ -1,3 +1,0 @@
-let g(x: Int32): (() => Int32) => Int32 = fn(f) => f()
-let k = 1
-let a = (g(1)) { k }

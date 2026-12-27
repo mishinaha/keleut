@@ -1,2 +1,0 @@
-let h1[h, E](r: Ref[h, Int32]): Int32 @ {Heap[h] extends E} = Ref.get(r)
-let k[h](r: Ref[h, Int32]): Int32 = h1(r)

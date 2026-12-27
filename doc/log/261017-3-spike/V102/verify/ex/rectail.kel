@@ -1,3 +1,0 @@
-newtype R = R({f: () => Int32, g: Int32})
-let b(): Int32 @ Console = { echo("b"); 2 }
-let x = R({f = b, g = 1})

@@ -1,4 +1,0 @@
-from "./cls" import M
-newtype M = M(Int32)
-let v = M(3)
-echoln(M.test(1))

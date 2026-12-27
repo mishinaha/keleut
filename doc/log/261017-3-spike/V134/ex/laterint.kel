@@ -1,3 +1,0 @@
-let g(n: Int32): Int32 = n
-let f(x) = { let a = x match {}; g(x) }
-echoln("ok")

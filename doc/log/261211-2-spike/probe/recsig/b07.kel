@@ -1,3 +1,0 @@
-type class K[A] { val km: (A) => String @ {} }
-type instance K[Int32] { let km(x) = "i" }
-type instance K[Option[A]] given K[A] { let km(x) = "o" }

@@ -1,4 +1,0 @@
-let a = Option.Some(1)
-let b = List.Cons(1, List.Nil)
-let c = a match { case Option.Some(n) => n case Option.None => 0 }
-echoln(show(c))

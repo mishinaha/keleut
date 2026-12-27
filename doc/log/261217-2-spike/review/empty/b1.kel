@@ -1,2 +1,0 @@
-newtype Box[A] = MkBox(A)
-let f(x: Box[Never]): Int32 = x match { case MkBox(y) => 0 }

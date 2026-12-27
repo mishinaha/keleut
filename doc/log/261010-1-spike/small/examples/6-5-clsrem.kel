@@ -1,1 +1,0 @@
-type class Foo[A] { val rem: (A, A) => A }

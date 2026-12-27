@@ -1,2 +1,0 @@
-type O: EffectRow = {Print}
-let g(x: O): Int32 = 1

@@ -1,3 +1,0 @@
-from "./two" import M
-from "./two" import { M, M.a }
-echoln(show(M.a) + " " + show(a))

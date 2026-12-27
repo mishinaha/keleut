@@ -1,2 +1,0 @@
-from "./lib4" import { Id }
-let x: Id[Int32] = 4

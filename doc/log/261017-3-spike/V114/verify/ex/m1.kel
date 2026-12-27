@@ -1,2 +1,0 @@
-let ok = 1 + 2
-let bad = (1) handle { case cancel(e) => () }

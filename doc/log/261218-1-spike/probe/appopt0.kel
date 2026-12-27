@@ -1,3 +1,0 @@
-type App[F[_], A] = F[A]
-let x: Option[Int32] = Some(1)
-echoln(show(x))

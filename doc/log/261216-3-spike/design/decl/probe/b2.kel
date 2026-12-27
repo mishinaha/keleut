@@ -1,3 +1,0 @@
-let f[R: Show](x: {a: Int32 extends R}): Int32 = { let h() = show({b = 1 extends x})
- 1 }
-echoln("ok")

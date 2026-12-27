@@ -1,8 +1,0 @@
-let id[T](x: T): T = x
-module M {
-  let o = id(#A)
-  let e = o == o
-  let d: #A = o
-  pub let g(): Boolean = e
-}
-echoln(show(M.g()))

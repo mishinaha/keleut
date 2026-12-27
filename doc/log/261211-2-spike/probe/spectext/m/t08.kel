@@ -1,3 +1,0 @@
-from "./lc_show" import Ps
-echoln(show(1))
-echoln(Ps.show(1))

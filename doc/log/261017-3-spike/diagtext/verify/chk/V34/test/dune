@@ -1,4 +1,0 @@
-(cram
- (deps
-  %{bin:diktor}
-  (glob_files sample/*.kel)))

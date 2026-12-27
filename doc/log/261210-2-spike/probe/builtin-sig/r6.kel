@@ -1,1 +1,0 @@
-effect Heap = { alloc: () => Int32 }

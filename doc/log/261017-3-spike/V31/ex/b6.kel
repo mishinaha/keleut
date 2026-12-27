@@ -1,3 +1,0 @@
-effect Log = { log: (String) => Unit }
-module M { pub type P: EffectRow = {Log} }
-type Q = M.P

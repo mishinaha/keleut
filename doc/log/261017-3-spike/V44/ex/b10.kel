@@ -1,3 +1,0 @@
-module M {
-  pub let rec g: (Int32) => Int32 = fn(x) => { echoln("a"); x }
-}

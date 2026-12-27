@@ -1,2 +1,0 @@
-from "./part" import x
-echoln(show(x))

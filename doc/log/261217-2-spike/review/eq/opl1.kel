@@ -1,2 +1,0 @@
-let a: List[#A | #B] = Cons(#A, Nil)
-echoln(show(Cons(#A, Nil) == a))

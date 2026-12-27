@@ -1,3 +1,0 @@
-from "./liba" import Abc
-from "./libz" import Zed
-let f() = perform op()

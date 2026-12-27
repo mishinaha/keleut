@@ -1,1 +1,0 @@
-extern "prim" let __int32_neg(x: Int32, y: Int32): Int32

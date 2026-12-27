@@ -1,2 +1,0 @@
-let z=1
-let f(): Int32 @ M.Row = 1

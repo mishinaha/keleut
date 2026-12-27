@@ -1,3 +1,0 @@
-newtype Box = Box(Int32)
-type class Sizer[T] { val size: (T) => Int32 }
-type instance Sizer[Box] { let size: (Box) => Int32 = fn(b) => { println("x"); 1 } }

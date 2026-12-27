@@ -1,3 +1,0 @@
-let rec a(n: Int32): Int32 @ Console = b(n)
-and b[F](n: Int32): Int32 @ {Console extends F} = { echo("b"); n }
-echoln(show(a(1)))

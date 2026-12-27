@@ -1,2 +1,0 @@
-module Array { let hid: Int32 = 1 }
-echoln(show(Array.hid))

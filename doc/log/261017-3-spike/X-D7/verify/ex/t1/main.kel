@@ -1,2 +1,0 @@
-from "./lib/mid" import m
-echoln(show(m))

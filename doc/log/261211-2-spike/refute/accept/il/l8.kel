@@ -1,2 +1,0 @@
-let x = 4294967295 + 1i64
-echoln(show(x))

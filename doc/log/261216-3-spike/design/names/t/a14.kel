@@ -1,3 +1,0 @@
-from "./cls" import M
-from "./modo" import M.other
-echoln(M.test(1) + " " + other(1))

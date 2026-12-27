@@ -1,2 +1,0 @@
-let a = if false then 2147483648 else 0
-echoln(show(a))

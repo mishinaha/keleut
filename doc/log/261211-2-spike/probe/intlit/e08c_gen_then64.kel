@@ -1,2 +1,0 @@
-let g() = { let k = 4294967295; let y: Int64 = k; y }
-echoln("ok")

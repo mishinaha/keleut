@@ -1,1 +1,0 @@
-pub extern "C" let cb(f: (Int32) => Int32): Int32

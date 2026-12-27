@@ -1,2 +1,0 @@
-from "./inlib" import { Q, S2 }
-echoln(Q.q(1))

@@ -1,3 +1,0 @@
-pub type class Array[A] { val peek: (A) => String }
-pub newtype P = P(Int32)
-type instance Array[P] { let peek(x) = "peek" }

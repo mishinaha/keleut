@@ -1,2 +1,0 @@
-pub module PM { pub let x(n: Int32): String = "user" 
- pub let y: Int32 = 1 }

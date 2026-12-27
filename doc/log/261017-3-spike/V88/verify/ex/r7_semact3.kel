@@ -1,2 +1,0 @@
-let r = {a = 1}
-let s = {r.a with a = 2}

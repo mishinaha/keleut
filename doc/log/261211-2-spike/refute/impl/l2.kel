@@ -1,4 +1,0 @@
-let r = Ref.new(3000000000)
-echoln("a")
-r.set(1i64)
-echoln(show(r.get()))

@@ -1,2 +1,0 @@
-from "./priv" import M
-pub type S = M.Secret

@@ -1,9 +1,0 @@
-effect Soft = { soft: () => Int32 }
-effect Hard = { hard: () => Never }
-let a(): Int32 @ {Console, Soft} =
-  finally_(fn() => echoln("soft cleanup"), fn() => perform soft())
-let b(): Int32 @ {Console, Hard} =
-  finally_(fn() => echoln("hard cleanup"), fn() => perform hard())
-let r = a() handle { case soft() => { echoln("soft handler"); 0 } }
-let s = b() handle { case hard() => { echoln("hard handler"); 0 } }
-echoln(show(r + s))

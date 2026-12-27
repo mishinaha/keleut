@@ -1,1 +1,0 @@
-effect Console = { write: (Int32) => {} }

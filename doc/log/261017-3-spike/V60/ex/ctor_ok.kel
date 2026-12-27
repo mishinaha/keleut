@@ -1,3 +1,0 @@
-newtype T = Foo(() => Int32)
-let a = Foo(fn() => 1)
-echoln("ok")

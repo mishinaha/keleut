@@ -1,3 +1,0 @@
-effect Print = {print: (String) => Unit}
-let f() = perform print("a")
-echoln("x")

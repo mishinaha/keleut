@@ -1,2 +1,0 @@
-from "./bad_lib" import { z }
-echoln(show(z))

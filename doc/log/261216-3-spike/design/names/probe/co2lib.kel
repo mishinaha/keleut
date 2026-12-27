@@ -1,2 +1,0 @@
-pub type class C[A] { val tag: (A) => String }
-type instance C[Int32] { let tag(x) = "tag" }

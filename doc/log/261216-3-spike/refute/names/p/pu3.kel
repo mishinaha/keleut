@@ -1,2 +1,0 @@
-module PM { pub let x(n: Int32): String = "user" }
-echoln(PM.x(1))

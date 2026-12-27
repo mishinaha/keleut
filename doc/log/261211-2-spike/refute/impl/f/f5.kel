@@ -1,3 +1,0 @@
-let x: Float64 = 1_000
-echoln("before")
-echoln(show(x))

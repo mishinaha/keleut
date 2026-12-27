@@ -1,3 +1,0 @@
-module M {
-  pub let 1 = 1
-}

@@ -1,4 +1,0 @@
-let a = 0
-let k = (fn(x) => x match {
-  case n if n % n == x => 1
-  case _ => 2 })(1.5)

@@ -1,3 +1,0 @@
-newtype N = MkN(A[{}])
-newtype A[E] = MkA(() => Unit @ {Nope, Log}, () => Unit @ E)
-effect Log = { log: (String) => Unit }

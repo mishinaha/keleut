@@ -1,2 +1,0 @@
-from "./a06mid" import s
-echoln(s())

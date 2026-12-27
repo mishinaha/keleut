@@ -1,3 +1,0 @@
-let same[A: Show, F[_]](p: {x: A, y: Option[Int32]}): String = show(p.x)
-let mk[F[_], B](f: F[B]): {x: F[B], y: F[B]} = {x = f, y = f}
-echoln("z")

@@ -1,3 +1,0 @@
-from "./lib1" import M.Show
-let f(x: Show): Int32 = x
-echoln(show(f(3)))

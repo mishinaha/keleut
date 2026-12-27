@@ -1,2 +1,0 @@
-let f(x: Int32, y: Int32): Int32 = x - y
-echoln(show(f(y = 1, x = 5)))

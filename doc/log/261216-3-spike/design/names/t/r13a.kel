@@ -1,1 +1,0 @@
-type class Ref[A] { val get: (A) => String }

@@ -1,1 +1,0 @@
-let leak() = run h { let x = Ref.new(42); fn() => Ref.get(x) }

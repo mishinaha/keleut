@@ -1,2 +1,0 @@
-let v: Int64 = 0xFFFFFFFFFFFFFFFFi64
-echoln("ok")

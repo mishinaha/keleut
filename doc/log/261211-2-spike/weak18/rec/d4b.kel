@@ -1,4 +1,0 @@
-effect A = { op: () => String }
-let go(): String @ {A} = perform op()
-effect B = { op: () => String }
-echoln(go() handle { case A.op() => resume("A") })

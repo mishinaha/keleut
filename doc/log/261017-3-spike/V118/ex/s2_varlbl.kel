@@ -1,4 +1,0 @@
-let x = #Foo(a = 1, b = 2)
-
-
-let b = 2

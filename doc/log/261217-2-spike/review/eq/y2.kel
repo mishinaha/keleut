@@ -1,2 +1,0 @@
-newtype H[X] = MkH({c: () => Unit @ X, b: G[X], a: G[{}]})
-newtype G[X] = MkG(H[X])

@@ -1,2 +1,0 @@
-type class Finally[A] { val fin: (A) => String }
-echoln("x")

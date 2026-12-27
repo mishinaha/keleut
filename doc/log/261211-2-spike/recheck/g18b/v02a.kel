@@ -1,3 +1,0 @@
-let rec g[T] = fn(x: T) => x
-and f = fn(w, v) => { g(w); g(v) }
-echoln(show(f(1i64, 2147483647) + 1))

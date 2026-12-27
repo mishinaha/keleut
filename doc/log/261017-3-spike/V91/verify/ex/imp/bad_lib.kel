@@ -1,2 +1,0 @@
-pub let z: Int32 = 1
-let bad = 1.5 % 2.0

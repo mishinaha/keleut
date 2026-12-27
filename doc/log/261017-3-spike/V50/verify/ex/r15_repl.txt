@@ -1,3 +1,0 @@
-type W: EffectRow = {Print}
-let f[W](u: Unit): Unit @ {W} = println("repl")
-with_stdout(fn() => f(()))

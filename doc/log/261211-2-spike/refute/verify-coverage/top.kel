@@ -1,3 +1,0 @@
-let show(b: Boolean): String = "b"
-let t(): String = show(1)
-echoln(t())

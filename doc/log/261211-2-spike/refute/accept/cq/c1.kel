@@ -1,6 +1,0 @@
-from "./lib/a" import A
-from "./lib/b" import B
-let x = A.Mk(1)
-let y = B.Mk("s")
-echoln(show(A.get(x)))
-echoln(B.get(y))

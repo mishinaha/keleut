@@ -1,3 +1,0 @@
-type Unit = {}
-effect P = { put: (Int32) => Unit }
-let bad(): Unit @ P = perform put(1, 2)

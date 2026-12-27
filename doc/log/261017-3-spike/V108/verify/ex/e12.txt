@@ -1,3 +1,0 @@
-import mm
-mm.pair
-(mm.pair, 1)

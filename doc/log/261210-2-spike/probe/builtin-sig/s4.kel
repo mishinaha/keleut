@@ -1,3 +1,0 @@
-let a = "x" + "y"
-let b: String = S(1)
-let c = b + b

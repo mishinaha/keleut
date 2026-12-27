@@ -1,3 +1,0 @@
-type Finally = { done: Boolean }
-let x: Finally = { done = true }
-echoln(show(x.done))

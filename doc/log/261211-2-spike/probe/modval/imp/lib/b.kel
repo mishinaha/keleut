@@ -1,3 +1,0 @@
-module M { pub let helper(): Int32 = 2
- pub let t(): Int32 = helper() }
-pub let helper(): Int32 = 1

@@ -1,3 +1,0 @@
-type Int8 = Int32
-let f(x: Int8): Int8 = x + 1
-echoln(show(f(41)))

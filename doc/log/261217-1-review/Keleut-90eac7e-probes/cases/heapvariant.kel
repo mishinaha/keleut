@@ -1,4 +1,0 @@
-type R: EffectRow = {Print}
-let a(x: () => Unit @ Heap[R]): Unit = ()
-a(fn() => ())
-echoln("x")

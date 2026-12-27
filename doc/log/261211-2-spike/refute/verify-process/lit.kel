@@ -1,3 +1,0 @@
-let f() = 2147483648
-echoln("before")
-let x = f()

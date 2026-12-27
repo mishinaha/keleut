@@ -1,3 +1,0 @@
-type C = A[{}]
-type A[E] = (() => Unit @ E, Log)
-effect Log = { log: (String) => Unit }

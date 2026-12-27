@@ -1,4 +1,0 @@
-let a: #A | #B = #A
-let t = fn() => { let x = #A
- x == a }
-echoln(show(t()))

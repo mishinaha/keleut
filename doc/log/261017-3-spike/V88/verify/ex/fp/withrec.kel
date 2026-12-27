@@ -1,2 +1,0 @@
-let x = 1
-let z = x with { a = 1 }

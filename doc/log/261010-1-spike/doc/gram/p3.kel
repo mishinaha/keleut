@@ -1,2 +1,0 @@
-let b = true || false match { case true => "t" case false => "f" }
-echoln(b)

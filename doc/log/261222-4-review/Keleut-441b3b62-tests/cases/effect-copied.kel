@@ -1,4 +1,0 @@
-let ignore_work[E](f: () => Unit @ E): Unit = ()
-let copy: (() => {}) => {} = ignore_work
-copy(fn() => echoln("unused"))
-echoln("ok")

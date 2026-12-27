@@ -1,3 +1,0 @@
-type class Fu[F[_]] { val mp[A, B]: (F[A], (A) => B) => F[B] }
-let g[A: Fu](x: A): Int32 = 1
-echoln("ok")

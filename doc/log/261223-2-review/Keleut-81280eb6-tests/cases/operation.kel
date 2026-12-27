@@ -1,4 +1,0 @@
-effect Ask = { ask: () => String @ Console }
-let f(): String @ Ask = perform Ask.ask()
-let g(): String @ {} = f() handle { case Ask.ask() => resume("yes") }
-echoln(g())

@@ -1,3 +1,0 @@
-from "./priv" import M
-let x = M.mk()
-echoln("ok")

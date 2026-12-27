@@ -1,3 +1,0 @@
-from "./priv" import M
-type class Z[A] { val z: (A) => Int32 }
-type instance Z[M.Secret] { let z(x) = 1 }

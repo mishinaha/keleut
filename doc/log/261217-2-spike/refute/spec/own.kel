@@ -1,3 +1,0 @@
-type class C[A] { val m: (A) => String }
-let m = 1
-echoln(show(m))

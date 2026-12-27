@@ -1,3 +1,0 @@
-from "./b" import vb
-from "./c" import vc
-echoln("a " + show(vb + vc))

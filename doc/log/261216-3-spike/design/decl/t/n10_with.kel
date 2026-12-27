@@ -1,3 +1,0 @@
-let call[A, E](a: Int32, k: (Int32) => A @ E): A @ E = k(a)
-with x = call(_item = 1)
-echoln(show(x))

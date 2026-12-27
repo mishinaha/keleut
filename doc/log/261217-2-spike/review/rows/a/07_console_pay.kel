@@ -1,2 +1,0 @@
-let f[R](x: #A | R): Unit @ R = ()
-f(#Console(42))

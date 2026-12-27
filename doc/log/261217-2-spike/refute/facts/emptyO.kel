@@ -1,2 +1,0 @@
-type O: EffectRow = {}
-type T = #A | O

@@ -1,3 +1,0 @@
-type A[E] = (Int32) => Unit @ E
-type C = A[{}]
-let f(x: C): Int32 = 0

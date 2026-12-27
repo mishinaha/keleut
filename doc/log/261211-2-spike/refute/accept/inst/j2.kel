@@ -1,3 +1,0 @@
-type class Cur[A] { val add2: (A) => (A) => A }
-type instance Cur[Int32] { let add2(a) = fn(b) => a + b }
-echoln(show(add2(3)(1)))

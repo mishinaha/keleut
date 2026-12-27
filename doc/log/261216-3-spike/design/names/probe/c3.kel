@@ -1,2 +1,0 @@
-from "./c3lib" import Ref
-echoln(Ref.get(1))

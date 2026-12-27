@@ -1,4 +1,0 @@
-pub module M { pub newtype Blocking = B(Int32)
-pub type Show = Int32
-pub let show(x: Int32): String = "mine" }
-pub type class K[A] { val k: (A) => Int32 }

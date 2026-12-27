@@ -1,3 +1,0 @@
-from "./lc_echoln" import Pe
-let t: String = echoln(1)
-echo(t)

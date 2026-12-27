@@ -1,3 +1,0 @@
-from "./blk" import { M, r }
-let t: M.U = M.mk()
-echoln(show(M.un(t)) + " " + show(M.a) + " " + show(r()))

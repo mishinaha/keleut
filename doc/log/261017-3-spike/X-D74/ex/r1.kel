@@ -1,4 +1,0 @@
-let main(): Unit = println(run h {
-  let r = Ref.new(0)
-  run k { Ref.get(r) }
-})

@@ -1,4 +1,0 @@
-effect Exc = { throw: (String) => Never }
-let fail[A: Show](m: String): A @ Exc = perform throw(m)
-let g(m: String): Int32 @ Exc = { let u: Unit = fail(m) match {}; 1 }
-echoln(show(g("a") handle { case throw(m) => 7 }))

@@ -1,1 +1,0 @@
-type H[T[_], R] = {c: () => Unit @ R, b: T[R], a: T[{Print}]}

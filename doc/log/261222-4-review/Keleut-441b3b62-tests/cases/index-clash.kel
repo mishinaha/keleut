@@ -1,4 +1,0 @@
-let v = {_0 = "named", _item = 42}
-let {_0 = name} = v
-echoln(show(v._0))
-echoln(name)

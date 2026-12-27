@@ -1,4 +1,0 @@
-let f[R](x: #A | R): Unit @ R = ()
-let g() = { f(#Heap(42)); let r = Ref.new(1); r }
-echoln("x")
-let r = g()

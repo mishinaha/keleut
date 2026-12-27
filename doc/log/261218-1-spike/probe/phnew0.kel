@@ -1,3 +1,0 @@
-type Ph[A] = Int32
-pub let f(x: Int32): Int32 = x
-echoln(show(f(1)))

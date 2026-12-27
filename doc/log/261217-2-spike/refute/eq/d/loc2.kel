@@ -1,9 +1,0 @@
-let f(r) = {
-  r == r
-  r match {
-    case {
-      a = #A,
-      b
-    } => 1
-  }
-}

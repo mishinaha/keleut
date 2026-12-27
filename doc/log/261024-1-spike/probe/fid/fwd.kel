@@ -1,4 +1,0 @@
-let f(): Int32 @ {} = g()
-echoln("a")
-let x = f()
-let g(): Int32 @ {} = 1

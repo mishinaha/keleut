@@ -1,2 +1,0 @@
-effect Console = {write: (String) => Unit}
-echoln("x")

@@ -1,3 +1,0 @@
-let mkp(): () => Int32 = fn() => 1
-let b(): Int32 @ Console = { echo("b"); 2 }
-let xs = Cons(mkp(), Cons(b, Nil))

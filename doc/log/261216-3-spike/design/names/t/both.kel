@@ -1,3 +1,0 @@
-pub type class M[A] { val test: (A) => String }
-type instance M[Int32] { let test(x) = "class" }
-pub module M { pub let other(x: Int32): String = "other" }

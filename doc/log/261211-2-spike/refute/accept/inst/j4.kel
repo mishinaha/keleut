@@ -1,3 +1,0 @@
-type class Mk[F] { val wrap: [B] (B) => F[B] }
-type instance Mk[List] { let wrap(b) = Cons(b, Nil) }
-echoln("ok")

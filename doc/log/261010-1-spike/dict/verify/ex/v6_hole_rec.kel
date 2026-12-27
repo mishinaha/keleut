@@ -1,3 +1,0 @@
-let r = {f = show, g = ???}
-echoln("after")
-echoln(r.f(1))

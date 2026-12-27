@@ -1,2 +1,0 @@
-newtype Callback[E] = Callback(() => Unit @ E)
-type W[F, E]: EffectRow = {Print extends F[E]}

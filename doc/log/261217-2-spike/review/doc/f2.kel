@@ -1,4 +1,0 @@
-let t = (1, 2)
-let u = {t with _item = 9}
-let r = u._0
-let v = {t with _0 = 9}

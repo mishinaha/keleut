@@ -1,4 +1,0 @@
-effect E = {
-  a: ((Int32) => Int32),
-  b: (Int32)
-}

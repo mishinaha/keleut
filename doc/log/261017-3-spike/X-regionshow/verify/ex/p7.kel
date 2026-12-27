@@ -1,3 +1,0 @@
-newtype Wrap[F[_, _], A] = W(F[A, Int32])
-let unw[F[_, _], A](w: Wrap[F, A]): F[A, Int32] = match w { W(x) => x }
-let bad: Int32 = fn(x) => unw(W(x))

@@ -1,2 +1,0 @@
-from "./cls" import M
-module M { extern "C" let test(x: Float64): Float64 @ Blocking }

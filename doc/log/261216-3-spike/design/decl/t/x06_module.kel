@@ -1,2 +1,0 @@
-module X { pub extern "C" let sqrt(4.0: Float64): Float64 }
-echoln(show(X.sqrt(9.0)))

@@ -1,3 +1,0 @@
-newtype Callback[E] = Callback(() => Unit @ E)
-let f[F](c: Callback[F]): Int32 = 0
-let g(c: Callback[{Print}]): Int32 = f(c)

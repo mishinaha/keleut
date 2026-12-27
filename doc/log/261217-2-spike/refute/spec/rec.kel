@@ -1,3 +1,0 @@
-let rec f(c) = c == #Red
-and g(x: #Red | #Blue): Boolean = f(x)
-echoln(show(g(#Red)))

@@ -1,3 +1,0 @@
-from "./comp" import T.T
-module A { pub type T = Int32 }
-let f(x: U): Int32 = 1

@@ -1,3 +1,0 @@
-from "./comp" import T
-let a: T = MkT(1)
-let b: T.T = a

@@ -1,3 +1,0 @@
-type class M[A] { val m[E: Show]: (A, W[E]) => Int32 }
-newtype W[E] = W(() => Int32 @ E)
-echoln("ok")

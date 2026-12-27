@@ -1,2 +1,0 @@
-type Unit = Int32
-effect Console = { write: (String) => Unit }

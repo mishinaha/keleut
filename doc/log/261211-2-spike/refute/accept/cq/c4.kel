@@ -1,3 +1,0 @@
-from "./lib/a" import A
-from "./lib/b" import B
-echoln("ok")
