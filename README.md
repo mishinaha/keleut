@@ -1,44 +1,42 @@
 # Keleut
 
 Keleut は、静的型付けの関数型プログラミング言語です。
+関数の型に、戻り値に加えて、呼び出し側に処理を求める操作を書けます。
+たとえば、合計の計算に使う可変状態を関数内に閉じ、無効な入力を見つけたときに処理を続けるかどうかは呼び出し側で決められます。
+
 型推論、行多相のレコードと構造的ヴァリアント、型クラス、代数的エフェクトとハンドラ、リージョンで範囲を区切った可変状態を備えています。
-関数が起こしうるエフェクトは型に現れ、処理系が検査します。
+主実装は Rust で書いた [RustKeleut](rustkeleut/) です。
+[参照実装 Diktor](diktor/) は OCaml で書いたインタプリタで、Git のサブモジュールです。
 
-このリポジトリには、言語仕様と 2 つの処理系があります。
+[言語仕様](doc/LangSpec.md) · [コマンド](doc/CLI.md) · [開発手順](doc/Development.md) · [初期開発と引き継ぎ](doc/log/261228-1-early.md)
 
-- Diktor(`diktor/`、git のサブモジュール): OCaml で書いた参照インタプリタです。
-- RustKeleut(`rustkeleut/`): Rust で書いた主な実装です。インタプリタ、LLVM の JIT、WasmGC の 3 つのバックエンドを持ちます。
+## 最初のプログラムを動かす
 
-## ビルド
-
-Diktor のビルドには、OCaml 5.2 以降の opam スイッチを使います。
-
-```sh
-git submodule update --init --recursive
-cd diktor
-opam install dune menhir sedlex
-dune build
-```
-
-続けて、RustKeleut をビルドします。Rust 1.98 以降と LLVM 22 を使います。
-ビルドできるのは、x86_64 のターゲットだけです。
-ランタイムの C のコードをコンパイルするので、`clang`、`llvm-ar`、`wasm-ld` も要ります。
-コマンドの名前は、環境変数 `KELEUT_CLANG`、`KELEUT_AR`、`KELEUT_WASM_LD` で替えられます。
-LLVM 22 の共有ライブラリと `llvm-config` がないときは `--no-default-features` を付けると、JIT を除いてビルドします。
-このときも、上の 3 つのコマンドは要ります。
-WasmGC バックエンドの実行には、Node 26.9.0 以降が要ります。
+以下のコマンドはリポジトリの直下で実行します。
+RustKeleut のビルドには x86_64 環境、Rust 1.98 以上、`clang`、`llvm-ar`、`wasm-ld` が必要です。
+既定の構成では、JIT 用に LLVM 22 の共有ライブラリと `llvm-config` も使います。
 
 ```sh
-cd ../rustkeleut
-cargo build --release
+(cd rustkeleut && cargo build --locked --release)
+rustkeleut/target/release/keleut --version
+rustkeleut/target/release/keleut run rustkeleut/bench/programs/hello.kel
 ```
 
-## 例
+最後のコマンドで `hello` と表示されます。
+対話的に試すには `rustkeleut/target/release/keleut repl` を実行します。
+
+LLVM 22 がない場合は `cargo build` に `--no-default-features` を加えます。
+この構成ではインタプリタと WasmGC を使えます。
+ランタイムをビルドする 3 つのコマンドは引き続き必要です。
+WasmGC の実行には Node 26.9.0 以上を使います。
+ツールの名前や場所を指定する方法は[開発環境](doc/Development.md#開発環境)を参照してください。
+
+## 可変状態を閉じ、処理を再開する例
 
 次のプログラムは、リストの正の数だけを足します。
-関数 `sum_positive` は、`run` の中の可変状態に合計を置き、正でない数を見つけるとエフェクト `Skip` の操作で呼び出し元に知らせます。
-可変状態は `run` の外に出ないので、関数の型に現れるエフェクトは `Skip` だけです。
-呼び出し元のハンドラは、数を表示してから、中断した計算を `resume` で再開します。
+`sum_positive` は `run h` の中で合計を更新します。
+正でない数があると、`perform Skip.skipped(x)` で呼び出し側に知らせます。
+合計の読み書きは `run h` の中で完結するので、関数の型に現れるエフェクトは `Skip` だけです。
 
 ```keleut
 effect Skip = { skipped: (Int32) => Unit }
@@ -70,31 +68,61 @@ let total = sum_positive(numbers) handle {
 echoln("total " + show(total))
 ```
 
-このプログラムを `skip.kel` に保存し、リポジトリの直下で次のどちらかを実行します。
+この例を `skip.kel` に保存して実行します。
 
 ```sh
+rustkeleut/target/release/keleut check skip.kel
 rustkeleut/target/release/keleut run skip.kel
-diktor/_build/install/default/bin/diktor skip.kel
 ```
 
-どちらも次の 2 行を出力します。
+`run` の出力は次の 2 行です。
 
 ```text
 skipped -1
 total 7
 ```
 
-## 仕様と文書
+`handle` の中で負の数を表示し、`resume()` で中断したところから計算を続けたので、最後の 4 も合計に入ります。
+`resume()` の行を `0` に変えると、そこで 0 を返して計算を打ち切り、2 行目は `total 0` になります。
 
-- `doc/LangSpec.md`: 言語仕様です。処理系が実装している構文、型規則、評価規則、標準環境を定めます。
-- `doc/sample.kel`: 言語設計の原典です。注釈付きのプログラムで設計を示し、まだ実装していない機能も含みます。
-- `doc/IRSpec.md`: 2 つの処理系が共有する中間言語 KIR の仕様です。
-- `doc/log/`: 設計の判断と作業の記録です。
-- `AGENTS.md`: 開発の手引きです。ビルド、試験、コミットの決まりをまとめています。
+## Diktor と比べる
 
-`doc/sample.kel` は、まだ実装していない `Instant` などの型を使うので、単独では型検査がエラーで止まります。
-足りない宣言を補うスタブと一緒に渡すと、型検査に通ります。
+OCaml 5.2 以上の opam スイッチを使います。
+最初の 2 行はサブモジュールと依存関係の準備です。
 
 ```sh
+git submodule update --init --recursive
+(cd diktor && opam install dune menhir sedlex)
+(cd diktor && dune build)
+diktor/_build/install/default/bin/diktor skip.kel
+```
+
+元の例なら Diktor も `skipped -1` と `total 7` を出力します。
+同じプログラムから作った中間言語 KIR を両処理系で実行する手順は [CLI の手引き](doc/CLI.md#kir-を保存して比較する) にあります。
+
+## 仕様と文書
+
+| 知りたいこと | 読む場所 |
+| --- | --- |
+| 現在の構文、型規則、評価、標準環境 | [言語仕様](doc/LangSpec.md) |
+| 言語設計の原典と未実装の構想 | [注釈付きプログラム](doc/sample.kel) |
+| 両処理系が交換する KIR と実行時の約束 | [KIR 仕様](doc/IRSpec.md)、[記述例](doc/ir/examples/) |
+| RustKeleut の各実行方式が共有する命令 | [LIR の仕様](rustkeleut/doc/lir.md) |
+| 変更する箇所と検証方法 | [開発指針](AGENTS.md)、[開発手順](doc/Development.md)、[差分試験](rustkeleut/conformance/README.md)、[ベンチマーク](rustkeleut/bench/README.md) |
+
+`doc/sample.kel` は未実装の `Instant` などの型を使います。
+Diktor のサブモジュールにあるスタブを先に渡すと、両処理系で型検査できます。
+原典には `???` で実装を省いた箇所があります。
+
+```sh
+rustkeleut/target/release/keleut check diktor/test/sample/stubs.kel doc/sample.kel
 diktor/_build/install/default/bin/diktor --type-check diktor/test/sample/stubs.kel doc/sample.kel
 ```
+
+## 開発の経緯
+
+**これまでの裁定はすべて暫定です。**
+採用した案も見送った案も、目的や検証結果に応じて見直せます。
+[初期開発と引き継ぎ](doc/log/261228-1-early.md) に、これまでの経緯、2026 年 12 月 28 日の調査結果、未解決の問題、今後の提案をまとめました。
+詳しい経緯は Git の履歴をたどってください。
+整理前の資料は `git ls-tree --name-only 20bb7deb:doc/log` で一覧できます。
