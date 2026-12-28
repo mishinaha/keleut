@@ -30,21 +30,22 @@ KIR 1.0 を書き出す Diktor で同じ入力から書き出し直すと、単�
 Diktor `583c6da` で `1.1/` から `diktor --no-prelude --emit-ir std.kir std.kel` と
 `diktor --no-prelude --emit-ir-text std.kirt std.kel` を実行して作った。
 `extern std` があるので、必須機能ビット 0 が立っている。
-`1.1/fixtures.t` は読み書きの一致と、実行結果、ビットと宣言の不一致の拒否を調べる。
+`1.1/fixtures.t` は読み書きの一致と実行結果を調べ、1.0 の `extern prim` に同名の宣言があっても未実装のままであることを確かめる。
 
 ## 確かめ方
 
-`1.0/fixtures.t` は、次のことを確かめる。
+`1.0/fixtures.t` と `1.1/fixtures.t` で各版の標本を確かめる。
 
 - 各フィクスチャが `keleut kir verify` に通る。
 - `.kir` と `.kirt` を、`keleut kir dis` と `keleut kir asm` で相互に変換できる。
 - 各 `.kir` を実行した結果が期待出力と一致する。
-- マイナーバージョンを 1 にしてスキップできるセクションを追加したファイルを、1.0 のリーダが実行できる。
+- `1.0/fixtures.t` では、マイナーバージョンを 1 にしてスキップできるセクションを追加したファイルを実行できる。
+- `1.1/fixtures.t` では、`extern std` と必須機能ビットが一致しないファイルと、未知の `std` の実装名を拒否する。
 
 `kconform --suite all` は、ペア `dk`、`dk-ir`、`kf`、`x-ir` で `keleut run FILE.kir` を `diktor --run-ir` に渡すので、Diktor のリーダも同じフィクスチャを読む。
 `kconform kir-roundtrip` は、コーパスを確かめた後に、このディレクトリの下のすべての `.kir` を `diktor --run-ir` と `keleut run` で実行して出力を比較し、すべての `.kir` と `.kirt` を `keleut kir verify` で検証する。
 
 ```sh
-target/release/kconform expect conformance/kir-fixtures/1.0/fixtures.t
+target/release/kconform expect conformance/kir-fixtures/*/fixtures.t
 target/release/kconform kir-roundtrip
 ```

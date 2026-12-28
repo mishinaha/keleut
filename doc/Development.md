@@ -109,7 +109,8 @@ cmp diktor/lib/prelude.kel rustkeleut/crates/keleut-front/src/types/prelude.kel
 | 組み込みの型 | `decls.ml` の `prim_known_signatures`、`types/decls.rs` の `PRIM_KNOWN_SIGNATURES`、`keleut-lir` の `numeric::sig` を揃える。`kir::builtins::PRIMS` と同梱プレリュードも照合する | `builtin_sig.t`、`annot_rows.t`、`unhandled_op.t`、`cargo test -p keleut-front` |
 | 網羅性と到達可能性 | `exhaust.ml` と `types/exhaust.rs` の、値を持たない型の探索上限、メモ化の上限、作業量の数え方を揃える | `op_total.t`、`exhaust_cost.t`、`exhaust_oracle.t`、`gen_single.t` |
 
-既知の `extern "prim"` 48 個の引数と返り値は実装が前提にする型に合わせる。
+既知の `extern "prim"` 52 個の引数と返り値は実装が前提にする型に合わせる。
+`__array_empty` の要素型が制約のない型パラメータであることと、`__stdin_read_byte` の行がプレリュードの `@ Console` であることも確かめる。
 ユーザーの `--no-prelude` と `--prelude` でも検査する。
 `Console.write` と `Print.print` の型、予約した基本型名、操作の先頭の矢印に付く `@` の拒否も確かめる。
 Diktor の既知名の表はプレリュードの検査だけでは欠落を検出できない。
@@ -119,11 +120,23 @@ Diktor の既知名の表はプレリュードの検査だけでは欠落を検�
 Rust 側の定数名は対応する大文字である。
 変更時は警告と反例が一致することに加えて、深い入力が通る最小の `OCAMLRUNPARAM=l=…` と `--native-stack` を測る。
 
+### 標準ライブラリ
+
+[標準ライブラリ](StandardLibrary.md)は親の [lib/std/](../lib/std/) で両処理系に同じソースを提供する。
+ファイル間では相対 import を使い、利用側のプログラムにはリポジトリの直下から `--import-path lib` を渡す。
+関数、引数、変数の名前は Scala に対応する名前があれば `snake_case` に直す。
+
+[利用側の試験](../tests/stdlib/)と[入力の集計例](../examples/line_stats.kel)は `rustkeleut/` で `cargo test --locked -p keleut-cli --test stdlib_cmd` を実行すると試せる。
+`KELEUT_DIKTOR` を指定すると、Diktor の直接実行と KIR 経由の結果、両ライタが作る KIR も照合する。
+標準入力を変更したときは `diktor/test/stdin.t`、配布した WasmGC の起動スクリプト、対話中の先読みと出力の順序も確認する。
+
 ### KIR、LIR、実行系
 
-- [IRSpec](IRSpec.md) §14 に従い、両ライタは 1.0 を出す。
+- [IRSpec](IRSpec.md) §14 に従い、両ライタは 1.1 を出す。
   両リーダはメジャー 1 の全マイナー版を受け付け、草稿の 0 系を含むほかのメジャーを拒否する。
-  1.0 が定義する必須機能はないため、必須機能ビットが一つでも立っていれば拒否する。
+  必須機能ビット 0 は 1.1 以降で `extern std` があるときだけ立て、それ以外のビットは拒否する。
+  旧 ABI の `extern prim` の `__string_sub` は文字境界を検査しない。
+  [IRSpec 付録 A.5](IRSpec.md#a5-プリミティブと-c-の関数)に挙げた 5 個の名前は、両ライタで `extern std` に変換する。
   マイナー版で追加できるのは読み飛ばせるセクションと機能ビットで保護した命令である。
   既存の意味や符号化を変えるときはメジャーを上げる。
 - [仕様書の KIR の例](ir/examples/)を照合するときは、そのディレクトリで `closure.kel` などをファイル名だけで渡し、`--no-prelude` を付ける。
@@ -215,7 +228,7 @@ cargo test --locked --no-default-features --no-fail-fast -- --test-threads=8
 
 ```sh
 target/release/kconform extract-corpus --check
-target/release/kconform expect conformance/kir-bad/*.t conformance/kir-fixtures/1.0/*.t conformance/frontend-depth/*.t
+target/release/kconform expect conformance/kir-bad/*.t conformance/kir-fixtures/*/*.t conformance/frontend-depth/*.t
 target/release/kconform kir-roundtrip
 target/release/kconform --pairs dk,dk-ir,kf,ki,x-ir,kr-ki --jobs 6 ../diktor/test/readme.t
 ```

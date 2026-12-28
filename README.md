@@ -31,6 +31,19 @@ LLVM 22 がない場合は `cargo build` に `--no-default-features` を加え�
 WasmGC の実行には Node 26.9.0 以上を使います。
 ツールの名前や場所を指定する方法は[開発環境](doc/Development.md#開発環境)を参照してください。
 
+## 標準入力から行数と文字数を数える
+
+[行の集計例](examples/line_stats.kel)は `Source.fold_lines` で標準入力を読み、各行の文字数とバイト数を集計します。
+[標準ライブラリ](doc/StandardLibrary.md)のモジュールを使うときは `--import-path lib` を指定します。
+
+```sh
+printf '雪\n青い空💡\n' | rustkeleut/target/release/keleut run --import-path lib examples/line_stats.kel
+```
+
+出力は `2 行 5 文字 16 バイト` です。
+文字列は UTF-8 で保持し、`String.length` は Unicode スカラー値、`String.byte_length` はバイトを数えます。
+この例は行末の LF と CRLF を集計から除きます。
+
 ## 可変状態を閉じ、処理を再開する例
 
 次のプログラムは、リストの正の数だけを足します。
@@ -124,6 +137,7 @@ diktor/_build/install/default/bin/diktor skip.kel
 
 | 知りたいこと | 読む場所 |
 | --- | --- |
+| 文字列、配列、リスト、入力の使い方 | [標準ライブラリ](doc/StandardLibrary.md) |
 | 現在の構文、型規則、評価、標準環境 | [言語仕様](doc/LangSpec.md) |
 | 言語設計の原典と未実装の構想 | [注釈付きプログラム](doc/sample.kel) |
 | 両処理系が交換する KIR と実行時の約束 | [KIR 仕様](doc/IRSpec.md)、[記述例](doc/ir/examples/) |

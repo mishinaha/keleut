@@ -12,8 +12,8 @@
 | `corpus/` | `kconform extract-corpus` が `diktor/test/*.t` のヒアドキュメントから抽出した `.kel` と、その一覧 `index.tsv` |
 | `transform.py` | `corpus/` に LangSpec §18 の変換を施し、前と後の結果を比べる台本(「意味を変えない変換」の節) |
 | `kir-bad/` | 不正な KIR。`keleut kir` がどれも終了コード 65 で拒否することを確かめる |
-| `kir-fixtures/` | KIR の各バージョンのフィクスチャ(IRSpec 14 節)。マイナーバージョンごとのディレクトリ(現在は `1.0/`)に、Diktor と RustKeleut の両方のリーダが読む正しい `.kir` と `.kirt` を置く。`--suite all` のペア `dk`、`dk-ir`、`kf`、`x-ir` では `keleut run FILE.kir` が `diktor --run-ir` になるので、Diktor のリーダも同じフィクスチャを読む。`kconform kir-roundtrip` もフィクスチャを両方のリーダで読む |
-| `init/`、`prim/`、`bytes/` | `keleut run` のテスト(初期化、プリミティブ、標準出力への出力の規則)。期待出力は `keleut run` の結果である |
+| `kir-fixtures/` | KIR の各バージョンのフィクスチャ(IRSpec 14 節)。マイナーバージョンごとのディレクトリ(現在は `1.0/` と `1.1/`)に、Diktor と RustKeleut の両方のリーダが読む正しい `.kir` と `.kirt` を置く。`--suite all` のペア `dk`、`dk-ir`、`kf`、`x-ir` では `keleut run FILE.kir` が `diktor --run-ir` になるので、Diktor のリーダも同じフィクスチャを読む。`kconform kir-roundtrip` もフィクスチャを両方のリーダで読む |
+| `init/`、`prim/`、`bytes/` | `keleut run` のテスト(初期化、プリミティブ、UTF-8 の文字境界、標準出力への出力の規則)。期待出力は `keleut run` の結果である |
 | `float/` | `Float64` のリテラルの読み取りと、境界値の表示のテスト。絶対値が小さすぎて 0 に丸まるリテラル、最小の非正規化数と最大の有限値の前後の丸め、丸めた結果が無限大になるリテラルの拒否(LangSpec §4.2)、無限大のリテラルを持つ KIR の読み取り、接尾辞 `f64` と桁区切り、構文エラーになる表記(1 件につき 1 ファイル)を確かめる。`a * b + c` を引数の値で計算しても定数の式で計算しても丸めが変わらないことも確かめる。期待出力は `keleut run` の結果で、Diktor の構文木の評価器(構文木を直接たどって評価する。`--run-ir` も `--via-ir` も付けない実行)とも一致する |
 | `depth/` | 論理的な深さのテスト(IRSpec 11 節)。`keleut run --max-depth N` で実行し、`--suite depth` でペア `dk-ir` と RustKeleut のペアを比較する |
 | `oom/` | メモリ不足のときに `cancel` 節を実行して終了コード 3 で終了することのテスト。`oom.t` は 1 回の確保の上限 `N_alloc_max` を超える確保を、`shape.t` はシェイプ表を拡張できない場合を確かめる。期待出力は `keleut run` の結果である。実行の方法と既知の差分は、表の後の `oom/` の説明に書く |

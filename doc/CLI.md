@@ -53,6 +53,21 @@ Diktor の構文木評価と KIR 評価を比べるには次のようにする�
 KELEUT_DIKTOR="$d" "$k" run --frontend diktor --backend interp "$src"
 ```
 
+## 標準入力を読む
+
+[標準ライブラリ](StandardLibrary.md)を使うプログラムには `--import-path lib` を指定する。
+[行の集計例](../examples/line_stats.kel)を両処理系で試すと、どちらも `2 行 5 文字 16 バイト` と表示する。
+
+```sh
+printf '雪\n青い空💡\n' | "$k" run --import-path lib examples/line_stats.kel
+printf '雪\n青い空💡\n' | "$d" --import-path lib examples/line_stats.kel
+```
+
+プログラムが標準入力を読む前に、処理系はそれまでの標準出力を書き出す。
+書き出しに失敗したら出力エラーで終了する（74）。
+標準入力の読み取り失敗と UTF-8 の誤りは `Source` や `StdIn` が値で返す。
+この例は `__panic` で行番号を報告して終了する（3）。
+
 ## 型推論の詳細表示
 
 通常の `check` では、次の `fresh` と `f` の型はどちらも `() => {}` になる。
@@ -161,6 +176,9 @@ cmp "$out/hello.kir" "$out/again.kir"
 `run` と `build` に KIR を渡すときは、バイナリの `.kir` を一つ指定する。
 `kir tables` と `diktor --dump-ir-tables` は組み込みの表を出力する。
 
+両ライタは KIR 1.1 を書く。
+同梱のプレリュードを使うと `extern std` が含まれ、1.0 のリーダは必須機能ビットを見て拒否する（65）。
+1.0 のファイルは現行のリーダで引き続き実行できる。
 [IRSpec](IRSpec.md) §1、§13、§14 が検証範囲と版の扱いを定める。
 KIR にソースの型情報は残らず、`verify` に通ることだけでは型や実行時の表現が正しいと判断できない。
 
@@ -229,9 +247,10 @@ node "$out/hello/main.mjs"
 リンクを使う場合はディレクトリに張る。
 `run` だけにリンクを張ると `main.mjs` が見つからないことがある。
 
-`run` は Node を起動する前に標準出力が閉じているか調べる。
-閉じていれば、書き込みで 74、出力がなければ 0、出力前に実行時エラーが起きれば 3 となる。
-`node main.mjs` を直接起動した場合は Node が閉じた標準出力を `/dev/null` で開き直すので、この違いを検出できない。
+`run` は Node を起動する前に標準入力と標準出力が閉じているか調べる。
+標準入力が閉じていれば、`StdIn.read_line()` は `#IoError` を返す。
+標準出力が閉じていれば、書き込みで 74、出力がなければ 0、出力前に実行時エラーが起きれば 3 となる。
+`node main.mjs` を直接起動した場合は Node が閉じた記述子を `/dev/null` で開き直すので、この違いを検出できない。
 
 ## 対話実行
 
@@ -244,6 +263,8 @@ RustKeleut の REPL は開始時と `:reset` 時にプレリュードを実行�
 受理した入力ごとに KIR を検証して LIR に追加し、同じヒープでその入力のトップレベルだけを実行する。
 受理しなかった入力の宣言は取り消す。
 実行時エラーが起きた入力についても名前やグローバル値は取り消すが、追加したコードは残る。
+REPL と実行中の式は標準入力を共有する。
+式が読み取ったバイトは、その式が実行時エラーで止まっても戻らない。
 `KELEUT_REPL_STATS=1` で入力ごとに追加した関数の数を確認できる。
 
 - [`--type-details`](#型推論の詳細表示)、`--prelude`、`--no-prelude`、`--max-nest`、`--native-stack`、`--max-depth`、`--gc-stress`、`--no-yield-prune` を使える。
