@@ -29,3 +29,14 @@ KIR 1.1 の必須機能ビット 0 は extern std を表す。両方のリーダ
   [65]
   $ grep -o 'extern std の実装名が不正です' err
   extern std の実装名が不正です
+
+1.0 では同じ実装名でも extern prim は未知の名前として読める。呼び出すと従来どおり未実装になる。
+
+  $ sed '1s/1 1 1/1 0 0/;s/extern std/extern prim/g' std.kirt > legacy.kirt
+  $ keleut kir asm legacy.kirt -o legacy.kir
+  $ keleut run legacy.kir
+  実行時エラー: 未実装のプリミティブ: __string_from_code_point
+  [3]
+  $ diktor --run-ir legacy.kir
+  実行時エラー: 未実装のプリミティブ: __string_from_code_point
+  [3]
