@@ -137,6 +137,64 @@ fn 値の表示() {
 }
 
 #[test]
+fn 値の中の関数が未解決の辞書を使うと再束縛を取り消す() {
+    check(
+        "type class Default[A] { val make: () => A }\n\
+         type instance Default[Int32] { let make() = 42 }\n\
+         newtype Lazy[A](() => A @ {})\n\
+         type instance[A] Show[Lazy[_]] { let show(t) = t match { case Lazy(f) => { f(); \"ok\" } } }\n\
+         let concrete: Lazy[Int32] = Lazy(make)\n\
+         let x = 13\n\
+         let x = Lazy(make)\n\
+         x\n\
+         1\n",
+        "concrete : Lazy[Int32] = ok\n\
+         x : Int32 = 13\n\
+         実行時エラー: 型の決まっていない制約の辞書を使いました\n\
+         _ : Int32 = 13\n\
+         _ : Int32 = 1\n",
+    );
+}
+
+#[test]
+fn show_自身が未解決の辞書を使うと入力を取り消す() {
+    // idf(Token) は一般化しない。Token 自体には辞書が要らず、Show の前提だけが未解決になる。
+    check(
+        "type class Default[A] { val make: () => A }\n\
+         type instance Default[Int32] { let make() = 42 }\n\
+         newtype Marker[A] = Token\n\
+         type instance[A: Default] Show[Marker[_]] { let show(x) = { let y: A = make(); \"ok\" } }\n\
+         let idf[A](x: A): A = x\n\
+         let v = idf(Token)\n\
+         let fixed: Marker[Int32] = Token\n\
+         v\n\
+         42\n",
+        "idf : (A) => A = <fn>\n\
+         実行時エラー: 型の決まっていない制約の辞書を使いました\n\
+         fixed : Marker[Int32] = ok\n\
+         ! <stdin>:8:1: 型エラー: 未束縛の変数: v\n\
+         _ : Int32 = 42\n",
+    );
+}
+
+#[test]
+fn 表示時に未解決の辞書を使わなければ後で型を決めて呼べる() {
+    // 値と Show の両方が辞書を受け取る。表示中はどちらの辞書からもメソッドを選ばない。
+    check(
+        "type class Default[A] { val make: () => A }\n\
+         type instance Default[Int32] { let make() = 42 }\n\
+         newtype Lazy[A](() => A @ {})\n\
+         type instance[A: Default] Show[Lazy[_]] { let show(t) = \"lazy\" }\n\
+         let v = Lazy(make)\n\
+         let n: Lazy[Int32] = v\n\
+         n match { case Lazy(f) => f() }\n",
+        "v : [A: Default] Lazy[A] = lazy\n\
+         n : Lazy[Int32] = lazy\n\
+         _ : Int32 = 42\n",
+    );
+}
+
+#[test]
 fn プレリュードなしと使い方の誤り() {
     let (out, code) = repl(
         &["--no-prelude"],

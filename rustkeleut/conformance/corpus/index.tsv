@@ -1791,6 +1791,7 @@ region/0036-kinstshow.kel	region.t:608
 region/0037-capt.kel	region.t:619	
 region/0038-captread.kel	region.t:635	
 repl/0001-expgen.kel	repl.t:486	
+repl/0002-lazy.kel	repl.t:498	
 reserved_label/0001-rl_exp.kel	reserved_label.t:9	
 reserved_label/0002-rl_dual.kel	reserved_label.t:25	
 reserved_label/0003-rl_extends.kel	reserved_label.t:35	
