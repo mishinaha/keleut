@@ -377,6 +377,25 @@ fn repl_err(args: &[&str], input: &str) -> (String, String, Option<i32>) {
     )
 }
 
+#[test]
+fn 詳細表示はプレリュードで束縛した時点の型を覚えている() {
+    let path = temp_file(
+        "repl_prelude_shared.kel",
+        "let relay[A](x: A): A = x\nlet f = relay(fn(x) => x)\n",
+    );
+    let (out, err, code) = repl_err(
+        &["--prelude", &path, "--type-details"],
+        "let silent(): {} @ {} = f(())\n:type f\n:reset\n:type f\n",
+    );
+    assert_eq!(code, Some(0), "{err}");
+    assert!(err.is_empty());
+    assert!(out.starts_with("silent : () => {} @ {} = <fn>\n"));
+    assert_eq!(out.matches("束縛時 f : (_A) => _A @ _R1").count(), 2);
+    assert_eq!(out.matches("現在の束縛 f : ({}) => {} @ {}").count(), 1);
+    assert!(out.contains(&format!("{path}:2:5 で束縛した f の行変数 _R1")));
+    assert!(out.contains("参照時 f : (_A) => _A @ _R1  [未確定"));
+}
+
 /// プレリュードの初期化はセッションの開始時に実行する。
 /// 初期化が実行時エラーになれば、診断を標準エラーに書いて終了コード 3 で終了する。
 /// プレリュードが型エラーなら、終了コード 1 で終了する。
