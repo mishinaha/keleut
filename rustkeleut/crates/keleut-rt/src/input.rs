@@ -43,9 +43,18 @@ pub(crate) fn read_byte() -> i32 {
         return -2;
     }
     let mut byte = [0];
-    match std::io::stdin().lock().read_exact(&mut byte) {
-        Ok(()) => i32::from(byte[0]),
-        Err(e) if e.kind() == ErrorKind::UnexpectedEof => -1,
-        Err(_) => -2,
+    let mut waits = 0u64;
+    let mut stdin = std::io::stdin().lock();
+    loop {
+        match stdin.read_exact(&mut byte) {
+            Ok(()) => return i32::from(byte[0]),
+            Err(e) if e.kind() == ErrorKind::UnexpectedEof => return -1,
+            Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                // 空の非ブロッキングパイプでは、出力と同じく少し待って再試行する。
+                waits = (waits + 1).min(50);
+                std::thread::sleep(std::time::Duration::from_millis(waits));
+            }
+            Err(_) => return -2,
+        }
     }
 }
