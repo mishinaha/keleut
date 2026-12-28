@@ -34,6 +34,7 @@ pub mod fx;
 pub mod load;
 pub mod pmap;
 pub mod session;
+mod shared_rows;
 mod show;
 mod unbound;
 mod unify;
@@ -336,6 +337,8 @@ pub(crate) enum Emit {
 pub enum OutLine {
     Binding(String),
     Warning(String),
+    /// 共有行を初めて制約した箇所(詳細表示のみ)。
+    Constraint(String),
 }
 
 /// 型検査のコンテキストである。Diktor がグローバルに持つ状態を、すべてここに持つ。
@@ -417,7 +420,9 @@ pub struct Tc {
     // ---- 精緻化(elab.ml) ----
     /// 型を出力するときに行変数を省略せず、変数の区別とカインドを示す。
     pub(crate) type_details: bool,
-    pub(crate) top_types: HashMap<GRef, Ty>,
+    shared: shared_rows::SharedRows,
+    /// 宣言ごとの型と、同じ REPL 入力の途中で型が決まっても束縛時の型を表示するための文字列。
+    top_types: HashMap<GRef, TopType>,
     /// まだ処理していない値の宣言と、処理中の宣言の名前。未束縛の変数の診断だけに使う。
     pub(crate) later: unbound::LaterDecls,
     pub(crate) warnings: Vec<String>,
@@ -432,10 +437,23 @@ pub struct Tc {
     pub(crate) ex: Box<exhaust::State>,
 }
 
+#[derive(Clone)]
+struct TopType {
+    ty: Ty,
+    initial: Option<Rc<str>>,
+}
+
+impl TopType {
+    fn new(ty: Ty) -> Self {
+        Self { ty, initial: None }
+    }
+}
+
 /// 精緻化の環境である(Diktor の `Elab.env`)。
 #[derive(Clone)]
 pub struct Env {
     pub(crate) values: PMap<Rc<str>, Ty>,
+    shared: PMap<Rc<str>, shared_rows::Sharing>,
     pub(crate) types: PMap<Rc<str>, Ty>,
     /// 束縛子にカインドの注釈を書けない型パラメータ(クラスパラメータとインスタンスの型パラメータ)の型と、
     /// そのカインドの決まり方を述べる文の並びである(Diktor の `kind_fixed`)。新しいものが先頭にある。
@@ -515,6 +533,7 @@ impl Tc {
             hole_seq: 0,
             last_rigid_clash: None,
             type_details: false,
+            shared: shared_rows::SharedRows::default(),
             top_types: HashMap::default(),
             later: unbound::LaterDecls::default(),
             warnings: Vec::new(),

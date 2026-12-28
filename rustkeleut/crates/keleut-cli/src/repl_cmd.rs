@@ -861,7 +861,7 @@ fn process(
     ds: Vec<keleut_front::ast::Decl>,
     out: &mut Output,
 ) -> Result<(), u8> {
-    let (program, shown, layouts) = match sess.check(ds) {
+    let (program, shown, layouts, constraints) = match sess.check(ds) {
         Outcome::Rejected(lines) => {
             for l in lines {
                 out.line(&l);
@@ -870,6 +870,7 @@ fn process(
         }
         Outcome::Run {
             lines,
+            constraints,
             program,
             shown,
             layouts,
@@ -877,7 +878,7 @@ fn process(
             for l in lines {
                 out.line(&l);
             }
-            (program, shown, layouts)
+            (program, shown, layouts, constraints)
         }
     };
     if let Err(c) = out.flush() {
@@ -896,6 +897,11 @@ fn process(
         }
     };
     sess.finish(program, finish);
+    if finish == Finish::Accepted {
+        for line in constraints {
+            out.line(&line);
+        }
+    }
     match end {
         Some(c) => Err(c),
         None => Ok(()),

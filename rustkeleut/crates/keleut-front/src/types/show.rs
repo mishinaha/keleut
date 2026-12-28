@@ -17,7 +17,8 @@ enum Role {
     Fixed,
 }
 
-type Variables = Vec<(Role, String, Kind)>;
+type Variables = Vec<(Role, String, Kind, Oid)>;
+pub(super) type FreeVars = Vec<(String, Kind, Oid)>;
 
 struct St<'a> {
     /// 詳細表示のときだけ、名前を初めて割り当てた順に変数を記録する。
@@ -185,7 +186,7 @@ impl Tc {
                     } else {
                         Role::Unresolved
                     };
-                    vars.push((role, base.clone(), i.vkind));
+                    vars.push((role, base.clone(), i.vkind, i.vid));
                 }
                 base
             }
@@ -201,7 +202,7 @@ impl Tc {
                 let n = format!("ς{}", st.rigid_count);
                 st.names.insert(i.vid, n.clone());
                 if let Some(vars) = &mut st.variables {
-                    vars.push((Role::Fixed, n.clone(), i.vkind));
+                    vars.push((Role::Fixed, n.clone(), i.vkind, i.vid));
                 }
                 n
             }
@@ -474,8 +475,13 @@ impl Tc {
     /// 束縛と式の型を表示する。束縛に残った単一化変数は以後の使用箇所で共有する。
     /// 式だけを調べるときは、後で使うとは限らないので「未確定」と表示する。
     pub(crate) fn show_type(&mut self, t: Ty, binding: bool) -> R<String> {
+        self.describe_type(t, binding).map(|(text, _)| text)
+    }
+
+    /// 表示した型と、そこに残った単一化変数を表示名とともに返す。
+    pub(super) fn describe_type(&mut self, t: Ty, binding: bool) -> R<(String, FreeVars)> {
         if !self.type_details {
-            return self.show(t);
+            return Ok((self.show(t)?, Vec::new()));
         }
         let mut vars = Vec::new();
         let (strs, ctx) = self
@@ -488,7 +494,7 @@ impl Tc {
             (Role::Fixed, "固定"),
         ] {
             let mut names = Vec::new();
-            for (r, n, k) in &vars {
+            for (r, n, k, _) in &vars {
                 if *r == role {
                     names.push(format!("{n} ({})", self.show_kind(*k)?));
                 }
@@ -497,7 +503,11 @@ impl Tc {
                 result.push_str(&format!("  [{label} {}]", names.join(", ")));
             }
         }
-        Ok(result)
+        let free = vars
+            .into_iter()
+            .filter_map(|(r, n, k, id)| (r == Role::Unresolved).then_some((n, k, id)))
+            .collect();
+        Ok((result, free))
     }
 
     /// 2 つの型を `A と B` の形の 1 つの文字列にする(Diktor の `Show.show2`)。

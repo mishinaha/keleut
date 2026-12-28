@@ -456,6 +456,7 @@ pub fn check_program_with_details(
     // 型検査(Diktor の `type_check_units`)。
     tc.current_out.clear();
     tc.start_program();
+    tc.shared.files = std::rc::Rc::new(files.clone());
     let mut units: Vec<Vec<Decl>> = Vec::new();
     let r = check_units(&mut tc, &prelude_flat, &loaded, inputs, &mut units);
     let lines = std::mem::take(&mut tc.current_out);
@@ -543,7 +544,7 @@ fn check_units(
 /// 出力の行を文字列にする(Diktor の `render_line`)。
 pub fn render_line(l: &OutLine) -> String {
     match l {
-        OutLine::Binding(s) => s.clone(),
+        OutLine::Binding(s) | OutLine::Constraint(s) => s.clone(),
         OutLine::Warning(s) => format!("⚠ {s}"),
     }
 }

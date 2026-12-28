@@ -524,6 +524,7 @@ impl Tc {
                     };
                     self.add_class(via, t, *c)?;
                 }
+                self.link_shared(i.vid, t);
                 self.set_tv(v, TVar::Link(t));
                 Ok(())
             }
@@ -610,6 +611,7 @@ impl Tc {
                         for c in &i.vcls {
                             self.add_class(None, ext, *c)?;
                         }
+                        self.link_shared(i.vid, ext);
                         self.set_tv(v, TVar::Link(ext));
                         break (f2, rest2);
                     }

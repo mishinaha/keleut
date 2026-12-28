@@ -1095,16 +1095,31 @@ impl Tc {
         Ok(())
     }
 
-    fn show_binding_line(&mut self, env: &Env, b: &LetBinding, emit: Emit) -> R<()> {
-        if let Some(x) = binding_name(b)
-            && let Some(t) = env.values.get(x.as_str()).copied()
-        {
+    fn show_binding_line(&mut self, env: &mut Env, b: &LetBinding, emit: Emit) -> R<()> {
+        let names = if self.type_details {
+            super::elab::pat_bindings(&b.name)
+        } else if let PatKind::Var(x) = &b.name.kind {
+            vec![(x.as_str(), b.name.meta.span)]
+        } else {
+            return Ok(());
+        };
+        for (x, bound) in names {
+            let Some(t) = env.values.get(x).copied() else {
+                continue;
+            };
             // 起点でない単位でも、Diktor と同じく型を文字列にする。
             // 型の表示が上限を超えたときの診断を、Diktor と同じにするためである。
-            let s = self.show_type(t, true)?;
+            let (s, free) = self.describe_type(t, true)?;
+            if !free.is_empty() {
+                let text: Rc<str> = Rc::from(s.as_str());
+                if let Some(top) = self.top_types.get_mut(&GRef::Decl(b.meta.id, x.to_owned())) {
+                    top.initial = Some(text.clone());
+                }
+                self.remember_binding(env, x, bound.start, text, free);
+            }
             if emit == Emit::All {
                 self.current_out
-                    .push(OutLine::Binding(format!("{} : {s}", display(&x))));
+                    .push(OutLine::Binding(format!("{} : {s}", display(x))));
             }
         }
         Ok(())
@@ -1317,6 +1332,11 @@ impl Tc {
             Ok(env2)
         });
         let env2 = self.at_from(mark, node.meta.span, r)?;
+        let constraints = self.drain_shared();
+        if emit == Emit::All {
+            self.current_out
+                .extend(constraints.into_iter().map(OutLine::Constraint));
+        }
         match emit {
             Emit::None => {}
             Emit::All => {
@@ -1369,7 +1389,7 @@ impl Tc {
                 for x in pat_var_names(&b.name) {
                     let g = GRef::Decl(b.meta.id, x.clone());
                     if let Some(t) = env3.values.get(x.as_str()).copied() {
-                        self.top_types.insert(g.clone(), t);
+                        self.top_types.insert(g.clone(), super::TopType::new(t));
                     }
                     env3.tops = env3.tops.add(Rc::from(x.as_str()), g);
                 }
@@ -1379,12 +1399,12 @@ impl Tc {
                 self.check_ambiguity(true, 0, &[bt])?;
                 self.default_numerics()?;
                 if emit != Emit::None {
-                    self.show_binding_line(&env3, b, emit)?;
+                    self.show_binding_line(&mut env3, b, emit)?;
                 }
                 Ok(env3)
             }
             DeclKind::LetRec(bs) => {
-                let env2 = self.elab_rec_bindings(true, &|_, _| Ok(None), env, 0, eff0, bs)?;
+                let mut env2 = self.elab_rec_bindings(true, &|_, _| Ok(None), env, 0, eff0, bs)?;
                 let mut tys = Vec::new();
                 for b in bs {
                     tys.push(self.get_ty(b.meta.id)?);
@@ -1394,7 +1414,7 @@ impl Tc {
                 self.default_numerics()?;
                 if emit != Emit::None {
                     for b in bs {
-                        self.show_binding_line(&env2, b, emit)?;
+                        self.show_binding_line(&mut env2, b, emit)?;
                     }
                 }
                 Ok(env2)

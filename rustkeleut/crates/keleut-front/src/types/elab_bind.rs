@@ -80,8 +80,11 @@ impl Tc {
     ) -> R<Env> {
         guard()?;
         let mark = self.deferred_mark();
+        let previous = self.shared.enter_binding(b);
         let r = self.elab_binding_inner(expected_params, env, level, eff, b);
-        self.at_from(mark, b.meta.span, r)
+        self.shared.leave_binding(previous);
+        let env = self.at_from(mark, b.meta.span, r)?;
+        Ok(self.watch_binding(env, b))
     }
 
     fn elab_binding_inner(
@@ -519,6 +522,7 @@ impl Tc {
                 let (sig_eff, sig_vty) = sigs[i];
                 let rigids = &tps[i];
                 let amark = self.deferred_mark();
+                let previous = self.shared.enter_binding(b);
                 let r = (|| -> R<()> {
                     self.group_stack[gidx].g_cur = Some(b.meta.id);
                     let pv = pre_vars
@@ -653,6 +657,7 @@ impl Tc {
                     group_rigids = shared;
                     Ok(())
                 })();
+                self.shared.leave_binding(previous);
                 let r = self.at_from(amark, b.meta.span, r);
                 match r {
                     Err(Fail::TypeAt(loc, msg)) if clash(&msg) => {
@@ -705,7 +710,11 @@ impl Tc {
             }
         }
         self.finish_group_dicts(bs, &names, &tps, &g, &member_marks)?;
-        Ok(bind_names(self, env, &names))
+        let mut result = bind_names(self, env, &names);
+        for b in bs {
+            result = self.watch_binding(result, b);
+        }
+        Ok(result)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -899,6 +908,7 @@ impl Tc {
         }
         Env {
             values,
+            shared: super::pmap::PMap::new(),
             types: super::pmap::PMap::new(),
             kind_fixed: Rc::from(Vec::new()),
             param_kinds: super::pmap::PMap::new(),

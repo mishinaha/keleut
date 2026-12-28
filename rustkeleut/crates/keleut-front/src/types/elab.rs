@@ -163,22 +163,40 @@ pub(crate) fn irrefutable_pat(p: &Pat) -> bool {
     }
 }
 
+/// 分解して束縛するときも、共有する行の診断は個々の名前の位置を指す。
+fn pat_vars<'a, T>(p: &'a Pat, f: impl Fn(&'a str, Span) -> T) -> Vec<T> {
+    fn walk<'a, T>(p: &'a Pat, f: &impl Fn(&'a str, Span) -> T, out: &mut Vec<T>) {
+        match &p.kind {
+            PatKind::Var(x) => out.push(f(x, p.meta.span)),
+            PatKind::Annot(q, _) | PatKind::Variant(_, q) => walk(q, f, out),
+            PatKind::Record(fs, tail) => {
+                for (_, q) in fs {
+                    walk(q, f, out);
+                }
+                if let Some(t) = tail {
+                    walk(t, f, out);
+                }
+            }
+            PatKind::Ctor(_, args) => {
+                for a in args {
+                    walk(&a.pat, f, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    walk(p, &f, &mut out);
+    out
+}
+
 /// パターンが束縛する名前を返す(Diktor の `pat_var_names` に対応する)。
 pub(crate) fn pat_var_names(p: &Pat) -> Vec<String> {
-    match &p.kind {
-        PatKind::Var(x) => vec![x.clone()],
-        PatKind::Annot(q, _) => pat_var_names(q),
-        PatKind::Record(fs, tail) => {
-            let mut v: Vec<String> = fs.iter().flat_map(|(_, q)| pat_var_names(q)).collect();
-            if let Some(t) = tail {
-                v.extend(pat_var_names(t));
-            }
-            v
-        }
-        PatKind::Ctor(_, args) => args.iter().flat_map(|a| pat_var_names(&a.pat)).collect(),
-        PatKind::Variant(_, q) => pat_var_names(q),
-        _ => Vec::new(),
-    }
+    pat_vars(p, |x, _| x.to_string())
+}
+
+pub(super) fn pat_bindings(p: &Pat) -> Vec<(&str, Span)> {
+    pat_vars(p, |x, loc| (x, loc))
 }
 
 /// 式が構文上の値なら真を返す(Diktor の `is_value` に対応する)。
@@ -237,6 +255,7 @@ impl Env {
     pub(crate) fn add_local(&self, x: &str, t: Ty) -> Env {
         let mut e = self.clone();
         e.values = e.values.add(Rc::from(x), t);
+        e.shared = e.shared.remove(x);
         e.tops = e.tops.remove(x);
         e
     }
@@ -253,9 +272,10 @@ impl Env {
 impl Tc {
     /// グローバルの束縛を追加した環境を返す(Diktor の `add_top` に対応する)。
     pub(crate) fn add_top(&mut self, env: &Env, x: &str, t: Ty, g: GRef) -> Env {
-        self.top_types.insert(g.clone(), t);
+        self.top_types.insert(g.clone(), super::TopType::new(t));
         let mut e = env.clone();
         e.values = e.values.add(Rc::from(x), t);
+        e.shared = e.shared.remove(x);
         e.tops = e.tops.add(Rc::from(x), g);
         e
     }
@@ -2361,7 +2381,9 @@ impl Tc {
     pub(crate) fn elab_exp(&mut self, env: &Env, level: i32, eff: Ty, node: &Exp) -> R<Ty> {
         guard()?;
         let mark = self.deferred_mark();
+        let previous = self.shared.position.replace(node.meta.span.start);
         let r = self.elab_exp_inner(env, level, eff, node);
+        self.shared.position = previous;
         let t = self.at_from(mark, node.meta.span, r)?;
         let t = match node.kind {
             ExpKind::Ident(_) => self.open_closed_arrow(level, t)?,
@@ -2401,6 +2423,30 @@ impl Tc {
         Ok(t)
     }
 
+    pub(super) fn ident_name(&mut self, env: &Env, li: &LongId) -> String {
+        let name = self.resolve_value(env, &show_long_id(li));
+        // module の中で修飾せずに書いた名前は、局所の束縛、module が前に束縛した値、
+        // module の外に書いたときに指すものの順に探す(Diktor の `T.Ident` の分岐)。
+        // 局所の束縛は `tops` にない。
+        let own = match (li.0.len(), self.d.current_module.clone()) {
+            (1, Some(m)) => {
+                let o = self.intern(&name);
+                self.d.module_val_synonyms.get(&(m, o)).copied()
+            }
+            _ => None,
+        };
+        match own.map(|q| self.name_of(q)) {
+            Some(q)
+                if env.values.contains(&*q)
+                    && (env.tops.contains(name.as_str())
+                        || !env.values.contains(name.as_str())) =>
+            {
+                q.to_string()
+            }
+            _ => name,
+        }
+    }
+
     fn elab_exp_inner(&mut self, env: &Env, level: i32, eff: Ty, node: &Exp) -> R<Ty> {
         match &node.kind {
             ExpKind::Bool(_) => Ok(self.t_boolean),
@@ -2412,27 +2458,7 @@ impl Tc {
                 Ok(t)
             }
             ExpKind::Ident(li) => {
-                let name = self.resolve_value(env, &show_long_id(li));
-                // module の中で修飾せずに書いた名前は、局所の束縛、module が前に束縛した値、
-                // module の外に書いたときに指すものの順に探す(Diktor の `T.Ident` の分岐)。
-                // 局所の束縛は `tops` にない。
-                let own = match (li.0.len(), self.d.current_module.clone()) {
-                    (1, Some(m)) => {
-                        let o = self.intern(&name);
-                        self.d.module_val_synonyms.get(&(m, o)).copied()
-                    }
-                    _ => None,
-                };
-                let name = match own.map(|q| self.name_of(q)) {
-                    Some(q)
-                        if env.values.contains(&*q)
-                            && (env.tops.contains(name.as_str())
-                                || !env.values.contains(name.as_str())) =>
-                    {
-                        q.to_string()
-                    }
-                    _ => name,
-                };
+                let name = self.ident_name(env, li);
                 match env.values.get(name.as_str()).copied() {
                     Some(sch) => {
                         if let Some(g) = env.tops.get(name.as_str()) {
@@ -2478,14 +2504,23 @@ impl Tc {
                 let pvar = self.new_var(level);
                 let want = self.arrow(pvar, tr, eff);
                 self.unify_with(None, tf, want, |tc, rows, msg| {
-                    Ok(match rows {
+                    let history = rows.and_then(|_| tc.shared_note(env, f));
+                    let msg = match rows {
                         Some(_) if tc.is_pub_pure_row(eff) => format!(
                             "pub な宣言はエフェクトを起こせません(@ を明示するか pub を外してください。元の報告: {msg})"
                         ),
+                        Some((actual, expected)) if history.is_some() || tc.type_details => {
+                            let (actual, expected) = tc.show_pair(actual, expected)?;
+                            format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。LangSpec §13.2)")
+                        }
                         Some(_) if tc.repr_is_empty(eff) => format!(
                             "{msg}(この位置の行は空 = 純粋です — 注釈の @ {{}} か、高階の引数の行が @ {{}} だからです(入れ子の矢印の @ 省略も @ {{}} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
                         ),
                         _ => msg,
+                    };
+                    Ok(match history {
+                        Some(note) => format!("{msg}\n{note}"),
+                        None => msg,
                     })
                 })?;
                 self.check_call_arity("呼び出す関数は", arg, pvar)?;
@@ -2832,7 +2867,9 @@ impl Tc {
     ) -> R<()> {
         guard()?;
         let mark = self.deferred_mark();
+        let previous = self.shared.position.replace(node.meta.span.start);
         let r = self.elab_check_inner(row_note, env, level, eff, node, expected);
+        self.shared.position = previous;
         self.at_from(mark, node.meta.span, r)
     }
 

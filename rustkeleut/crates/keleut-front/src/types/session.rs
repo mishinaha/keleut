@@ -139,6 +139,8 @@ pub enum Outcome {
     Run {
         /// 警告の行。
         lines: Vec<String>,
+        /// この入力で初めて決まった行の説明。実行に成功して入力を受理した後に出力する。
+        constraints: Vec<String>,
         /// セッションのプログラム。最後の単位がこの入力である。
         /// 実行した後、[`Session::finish`] に渡してセッションに返す。
         program: Box<kir::Program>,
@@ -248,12 +250,13 @@ impl Session {
             .flatten_modules(&[], STD_UNIT, decls)
             .map_err(|f| check_err(&files, f))?;
         tc.start_program();
+        let stdin = files.add("<stdin>");
+        tc.shared.files = std::rc::Rc::new(files.clone());
         let env = tc
             .check_prelude(&prelude)
             .map_err(|f| check_err(&files, f))?;
         let print = tc.intern("Print");
         let print_owned = tc.prelude_owned("effect", print);
-        let stdin = files.add("<stdin>");
         let prelude_paths: Vec<Vec<u8>> = if opts.no_prelude {
             Vec::new()
         } else {
@@ -350,11 +353,15 @@ impl Session {
             }
         };
         let r = self.tc.check_input(&self.env, &flat);
-        let mut lines: Vec<String> = std::mem::take(&mut self.tc.current_out)
-            .iter()
-            .filter(|l| matches!(l, OutLine::Warning(_)))
-            .map(render_line)
-            .collect();
+        let mut lines = Vec::new();
+        let mut constraints = Vec::new();
+        for line in std::mem::take(&mut self.tc.current_out) {
+            match line {
+                OutLine::Warning(_) => lines.push(render_line(&line)),
+                OutLine::Constraint(s) => constraints.push(s),
+                OutLine::Binding(_) => {}
+            }
+        }
         let env = match r {
             Ok(env) => env,
             Err(f) => {
@@ -383,6 +390,7 @@ impl Session {
                 });
                 Outcome::Run {
                     lines,
+                    constraints,
                     program: self.program.take().expect("プログラム"),
                     shown,
                     layouts,
@@ -407,17 +415,23 @@ impl Session {
     /// エラーを返すときは、ライタが途中まで追加した項目を取り除き、ライタの表を元に戻してある。
     fn prepare(&mut self, flat: &[Decl], program: &mut kir::Program) -> R<(Vec<Shown>, Layouts)> {
         // 束縛ごとの (表示名, 型, グローバルを引くキー, 式文なら真)。
-        let mut items: Vec<(String, Ty, (crate::ast::NodeId, String), bool)> = Vec::new();
+        type Item = (String, super::TopType, (crate::ast::NodeId, String), bool);
+        let mut items: Vec<Item> = Vec::new();
         for d in flat {
             match &d.kind {
                 DeclKind::Exp(e) => {
                     let t = self.tc.get_ty(e.meta.id)?;
-                    items.push(("_".to_string(), t, (d.meta.id, "$it".to_string()), true));
+                    items.push((
+                        "_".to_string(),
+                        super::TopType::new(t),
+                        (d.meta.id, "$it".to_string()),
+                        true,
+                    ));
                 }
                 DeclKind::Let(b) => {
                     for x in pat_var_names(&b.name) {
                         let g = GRef::Decl(b.meta.id, x.clone());
-                        if let Some(t) = self.tc.top_types.get(&g).copied() {
+                        if let Some(t) = self.tc.top_types.get(&g).cloned() {
                             items.push((x.clone(), t, (b.meta.id, x), false));
                         }
                     }
@@ -426,7 +440,7 @@ impl Session {
                     for b in bs {
                         if let PatKind::Var(x) = &b.name.kind {
                             let g = GRef::Decl(b.meta.id, x.clone());
-                            if let Some(t) = self.tc.top_types.get(&g).copied() {
+                            if let Some(t) = self.tc.top_types.get(&g).cloned() {
                                 items.push((x.clone(), t, (b.meta.id, x.clone()), false));
                             }
                         }
@@ -449,12 +463,13 @@ impl Session {
             nodes: vec![Layout::Any],
         };
         let mut memo: HashMap<String, usize> = HashMap::default();
-        for (x, t, key, is_exp) in items {
-            let label = format!(
-                "{} : {}",
-                super::display(&x),
-                self.tc.show_type(t, !is_exp)?
-            );
+        for (x, top, key, is_exp) in items {
+            let t = top.ty;
+            let text = match top.initial {
+                Some(s) => s.to_string(),
+                None => self.tc.show_type(t, !is_exp)?,
+            };
+            let label = format!("{} : {text}", super::display(&x));
             let unit_exp = is_exp && {
                 let r = self.tc.repr(t);
                 match self.tc.node(r) {
@@ -725,7 +740,7 @@ impl Session {
         }
     }
 
-    /// `:type` に書いた式の型を表示する 1 行を返す(Diktor の `repl` の `type_of_expr`)。
+    /// `:type` に書いた式の型の表示を返す。詳細表示で名前を調べた場合、束縛の型も含む。
     ///
     /// 型検査が行った書き換えは、成功しても失敗しても元に戻す。
     pub fn type_of(&mut self, src: &[u8], line: u32, col0: u32) -> String {
@@ -745,7 +760,7 @@ impl Session {
         let r = self
             .tc
             .type_of_expr(&env, e)
-            .and_then(|t| self.tc.show_type(t, false));
+            .and_then(|t| self.tc.show_query(&env, e, t));
         let line = match r {
             Ok(s) => s,
             Err(f) => render_fail(&self.files, f),

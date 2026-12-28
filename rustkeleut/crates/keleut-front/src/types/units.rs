@@ -322,7 +322,7 @@ impl Tc {
                             let e = self
                                 .top_types
                                 .get(&g)
-                                .map(|t| PubEntry::Value(*t, g.clone()));
+                                .map(|t| PubEntry::Value(t.ty, g.clone()));
                             out.push((b.is_pub, x.clone(), e));
                         }
                     }
@@ -332,7 +332,7 @@ impl Tc {
                     let e = self
                         .top_types
                         .get(&g)
-                        .map(|t| PubEntry::Value(*t, g.clone()));
+                        .map(|t| PubEntry::Value(t.ty, g.clone()));
                     out.push((*p, name.clone(), e));
                 }
                 SkelKind::Newtype(p, name, ctors) => {
