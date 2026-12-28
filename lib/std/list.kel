@@ -100,7 +100,9 @@ pub module List {
   pub let range(start: Int32, end: Int32): List[Int32] @ {} = {
     let rec loop(i: Int32, acc: List[Int32]): List[Int32] @ {} =
       if i <= start then acc else loop(i - 1, Cons(i - 1, acc))
-    loop(end, Nil)
+    // end > start なら、差が負に折り返すのは length で個数を表せないときだけである。
+    if end > start && end - start < 0 then __panic("List.range: リストが長すぎます")
+    else loop(end, Nil)
   }
 
   // elem は Scala の名前渡しの引数に対応する。空なら呼ばない。

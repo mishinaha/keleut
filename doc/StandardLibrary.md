@@ -125,6 +125,7 @@ echoln(show(List.fold_left(values, 0, fn(z, x) => z + x))) // 24
 | 表示や変換 | `mk_string(xs, sep)` は各要素を `show` で文字列にして連結する。`List.to_array` と `Array.to_list` で相互に変換できる |
 
 `range(start, end)` は `start` 以上 `end` 未満の整数を 1 ずつ増やす。
+`end` が `start` 以下なら空になり、要素数が `Int32` の最大値を超える場合は生成前に実行時エラーになる。
 `tabulate` は 0 から `n - 1` までを `f` に渡す。
 `fill` は値を作る関数を要素ごとに 1 回呼ぶ。
 どちらも `n` が 0 以下なら関数を呼ばない。
