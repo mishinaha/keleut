@@ -167,10 +167,41 @@ RustKeleut の REPL は開始時と `:reset` 時にプレリュードを実行�
 - 値の構造から組み立てる表示は、32,768 バイト以内のトークン境界で切り、`…(以下省略)` を添える。
   `Show` の結果は切らない。
 
-**対話中にセッションを失う既知の問題がある。**
-型クラスの制約が付いた多相な値を表示するとき、利用者が定義した `Show` が、まだ型の決まっていないメソッドを呼ぶと、RustKeleut の REPL が異常終了することがある。
-[引き継ぎ時の例](log/261228-1-early.md#最優先は-repl-で表示中にセッションを失う問題)では、`let x: Lazy[Int32] = Lazy(make)` のように束縛時に型を決めると表示できる。
-この方法では `x` の型を固定するので、複数の型で使いたい場合はファイルに書き、使う箇所で型を決めて `run` で実行する。
+### 値の表示中に型が必要になるとき
+
+REPL は多相な値もその場で表示する。
+次の例では、`Lazy(make)` を表示するために `Show.show` が `make()` を呼ぶ。
+`make` の実装を選ぶには、返り値の型が必要になる。
+
+```sh
+"$k" repl <<'KEL'
+type class Default[A] { val make: () => A }
+type instance Default[Int32] { let make() = 42 }
+newtype Lazy[A](() => A @ {})
+type instance[A] Show[Lazy[_]] { let show(t) = t match { case Lazy(f) => { f(); "ok" } } }
+let x = 13
+let x = Lazy(make)
+x
+let x: Lazy[Int32] = Lazy(make)
+KEL
+```
+
+```text
+x : Int32 = 13
+実行時エラー: 型の決まっていない制約の辞書を使いました
+_ : Int32 = 13
+x : Lazy[Int32] = ok
+```
+
+`let x = Lazy(make)` では、`x` の型は `[A: Default] Lazy[A]` になる。
+辞書は `A` に応じて `make` の実装を選ぶための値である。
+`A` が決まる前にその辞書を使うと、REPL は実行時エラーを表示し、その入力だけを取り消す。
+すでに書いた出力は残り、次の入力では前の `x` を参照できる（[LangSpec](LangSpec.md) §6.6、§15.5）。
+最後の行では型注釈によって `Default[Int32]` を選べる。
+
+`show` が `f` を呼ばずに `"lazy"` を返すなら、`x` は多相なまま表示できる。
+ファイルを `run` で実行するときは、束縛ごとの自動表示がない。
+上の `show` のままでも、`let x = Lazy(make)` と書き、`let n: Lazy[Int32] = x` のように使う箇所で型を決められる。
 
 ## 深さ、メモリ、終了コード
 
