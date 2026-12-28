@@ -1096,9 +1096,12 @@ impl Tc {
     }
 
     fn show_binding_line(&mut self, env: &mut Env, b: &LetBinding, emit: Emit) -> R<()> {
+        // プレリュードでは出力を省くが、詳細表示の :type で参照する束縛時の型は残す。
         let names = if self.type_details {
             super::elab::pat_bindings(&b.name)
-        } else if let PatKind::Var(x) = &b.name.kind {
+        } else if emit != Emit::None
+            && let PatKind::Var(x) = &b.name.kind
+        {
             vec![(x.as_str(), b.name.meta.span)]
         } else {
             return Ok(());
@@ -1398,9 +1401,7 @@ impl Tc {
                 self.settle_deferred(Deferral::Never, 0)?;
                 self.check_ambiguity(true, 0, &[bt])?;
                 self.default_numerics()?;
-                if emit != Emit::None {
-                    self.show_binding_line(&mut env3, b, emit)?;
-                }
+                self.show_binding_line(&mut env3, b, emit)?;
                 Ok(env3)
             }
             DeclKind::LetRec(bs) => {
@@ -1412,10 +1413,8 @@ impl Tc {
                 self.settle_deferred(Deferral::Never, 0)?;
                 self.check_ambiguity(true, 0, &tys)?;
                 self.default_numerics()?;
-                if emit != Emit::None {
-                    for b in bs {
-                        self.show_binding_line(&mut env2, b, emit)?;
-                    }
+                for b in bs {
+                    self.show_binding_line(&mut env2, b, emit)?;
                 }
                 Ok(env2)
             }
