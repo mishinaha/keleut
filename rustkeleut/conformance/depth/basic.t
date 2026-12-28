@@ -19,6 +19,31 @@ diktor/test/ir_depth.t の前半のブロックを、keleut run --max-depth で�
   実行時エラー: 論理的な深さが限度 100 を超えました
   [3]
 
+&& と || の式全体が末尾位置にあるとき、右辺の呼び出しは深さを増やさない。
+左辺の呼び出しや、! の引数に置いた || の右辺の呼び出しは深さを増やす
+(LangSpec §5.7、IRSpec §5.3)。
+
+  $ cat > booleans.kel <<'EOF'
+  > let rec any(n: Int32): Boolean = n == 0 || any(n - 1)
+  > let rec all(n: Int32): Boolean = n != 0 && all(n - 1)
+  > let rec left(n: Int32): Boolean = if n == 0 then true else left(n - 1) && n > 0
+  > echoln(show(any(20000)))
+  > echoln(show(all(20000)))
+  > echoln(show(left(20000)))
+  > EOF
+  $ keleut run --max-depth 32 booleans.kel
+  true
+  false
+  実行時エラー: 論理的な深さが限度 32 を超えました
+  [3]
+  $ cat > negate.kel <<'EOF'
+  > let rec flip(n: Int32): Boolean = !(n == 0 || flip(n - 1))
+  > echoln(show(flip(20000)))
+  > EOF
+  $ keleut run --max-depth 32 negate.kel
+  実行時エラー: 論理的な深さが限度 32 を超えました
+  [3]
+
 Array.each と pinned は、非末尾呼び出しで呼ぶと呼び出し元より 1 段深い位置で実行され、ユーザの関数をさらに 1 段深い位置で呼ぶ(IRSpec 11.2 節、付録 A.4)。
 
   $ cat > each.kel <<'EOF'

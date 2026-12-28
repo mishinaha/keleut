@@ -27,7 +27,7 @@
 | 12 | §13.2、§15.2、§16、§17 | `@` の省略を、入れ子の矢印、公開宣言、メソッド、標準環境、`extern` の種類に応じて解釈する | `delegation.t`、`annot_rows.t`、`pub.t`、`builtin_rows.t`、`extern_c_blocking.t` |
 | 13 | §13.3、§13.4、§15.4 | 同じハンドラの修飾した操作節と修飾しない操作節、import した操作と同じファイルの操作を照合する | `delegation.t`、`import.t`、`gen_import.t` |
 | 14 | §4.2、§11.1 | パターンの数値を照合対象の型で検査する。評価しない位置でもリテラルの範囲を検査する | `numeric.t`、`delegation.t` |
-| 15 | §5.5、§5.7、§6.5、§13.5、§14.1 | 末尾ブロックと `with` が作る関数に無名関数の規則を適用する。末尾位置、`resume` と `run` の範囲を調べる | `delegation.t`、`trailing_block.t`、`eval.t`、`tail_calls.t` |
+| 15 | §5.5、§5.7、§6.5、§13.5、§14.1 | 末尾ブロックと `with` が作る関数に無名関数の規則を適用する。末尾位置、`resume` と `run` の範囲を調べる。短絡演算では式全体の末尾位置を右辺だけが引き継ぐ | `delegation.t`、`trailing_block.t`、`eval.t`、`tail_calls.t`、[depth/basic.t](depth/basic.t) |
 | 16 | §5.8、§11.2 | `if` に真偽 2 節の `match` の型、網羅性、末尾位置の規則を適用する | `if.t` |
 | 17 | §3.1、§5.7、§7.1、§7.2、§9、§10.1、§11.1、§13.1 | 括弧、レコードの省略記法、`#Pair(a, b)`、`newtype`、`@ Print` の展開形と比べる。`{extends e}` の右辺にもレコードの制約があり、式全体が末尾なら `e` も末尾 | `type_parens.t`、`delegation.t`、`typecheck_m5.t`、`reserved_label.t`、`trailing_comma.t`、`ast.t`、`dup_field.t`、`kinds.t`、`record_extend.t` |
 | 18 | §12.2、§4.2、§11.2 | インスタンスのメソッドの本体と、仮引数にシグネチャの型を注釈した関数で、数値の型とパターンの検査を比べる | `delegation.t`、`instance_param_types.t`、`literal_default.t`、`numeric.t` |
