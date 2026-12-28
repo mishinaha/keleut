@@ -896,20 +896,17 @@ impl Tc {
                     } else {
                         " の本体がエフェクトを起こしています。元の報告: "
                     };
-                    match self.unify(ie, se) {
-                        Err(Fail::Type(msg)) => {
-                            if bare && row_failure_msg(&msg) {
-                                return terr(format!(
-                                    "型クラスのメソッドの実装は純粋でなければなりません(宣言の最も外側の行にラベルがありません — LangSpec §12.2)。インスタンスメソッド {mname}{culprit}{msg}"
-                                ));
-                            } else {
-                                return terr(format!(
-                                    "インスタンスメソッド {mname} がクラス宣言の型を満たしません({msg})"
-                                ));
-                            }
+                    self.unify_with(Some(KView::EffRow), ie, se, |_, rows, msg| {
+                        if bare && rows.is_some() {
+                            Ok(format!(
+                                "型クラスのメソッドの実装は純粋でなければなりません(宣言の最も外側の行にラベルがありません — LangSpec §12.2)。インスタンスメソッド {mname}{culprit}{msg}"
+                            ))
+                        } else {
+                            Ok(format!(
+                                "インスタンスメソッド {mname} がクラス宣言の型を満たしません({msg})"
+                            ))
                         }
-                        r => r?,
-                    }
+                    })?;
                 }
             }
             _ => {
@@ -1636,13 +1633,6 @@ impl Tc {
         self.d.current_unit = saved;
         r
     }
-}
-
-fn row_failure_msg(msg: &str) -> bool {
-    super::elab::has_sub("行型ではありません", msg)
-        || super::elab::has_sub("スコープ付きの型", msg)
-        || super::elab::has_sub("ラベル ", msg)
-        || super::elab::has_sub("は注釈で固定された行変数", msg)
 }
 
 /// `ClassDecl` の import に未使用の警告が出ないようにするための関数である。どこからも呼ばない。

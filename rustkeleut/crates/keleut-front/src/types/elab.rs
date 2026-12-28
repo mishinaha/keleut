@@ -132,17 +132,6 @@ pub(crate) fn has_sub(sub: &str, s: &str) -> bool {
     s.contains(sub)
 }
 
-fn row_failure(msg: &str) -> bool {
-    has_sub("行型ではありません", msg)
-        || has_sub("スコープ付きの型", msg)
-        || has_sub("ラベル ", msg)
-        || has_sub("は注釈で固定された行変数", msg)
-}
-
-fn escape_failure(msg: &str) -> bool {
-    has_sub("がスコープの外に漏れています", msg)
-}
-
 fn op_row_note(what: &str) -> String {
     format!(
         "({what}が求める関数の行は空 = 純粋です。操作の型の矢印は書いたとおりに読み、@ の省略は @ {{}} と読みます。エフェクトを起こす関数を通すなら、操作の型のその矢印に @ で行を書いてください。LangSpec §13.2)"
@@ -376,45 +365,6 @@ impl Tc {
                 _ => return false,
             }
         }
-    }
-
-    fn closed_row_arg(&mut self, t: Ty) -> bool {
-        let t = self.repr(t);
-        match self.node(t) {
-            TyNode::RowEmpty => true,
-            TyNode::RowExtend(..) => {
-                let (_, tail) = self.row_fields(t);
-                self.is_row_empty(tail)
-            }
-            _ => false,
-        }
-    }
-
-    pub(crate) fn has_closed_arrow(&mut self, ty: Ty) -> R<bool> {
-        guard()?;
-        let ty = self.repr(ty);
-        Ok(match self.node(ty) {
-            TyNode::Arrow(args, ret, eff) => {
-                let (_, tail) = self.row_fields(eff);
-                self.is_row_empty(tail)
-                    || self.has_closed_arrow(args)?
-                    || self.has_closed_arrow(ret)?
-            }
-            TyNode::Con(_, tys) => {
-                for t in tys.iter() {
-                    if self.closed_row_arg(*t) || self.has_closed_arrow(*t)? {
-                        return Ok(true);
-                    }
-                }
-                false
-            }
-            TyNode::App(f, a) => self.has_closed_arrow(f)? || self.has_closed_arrow(a)?,
-            TyNode::Record(r) | TyNode::Variant(r) => self.has_closed_arrow(r)?,
-            TyNode::RowExtend(_, f, rest) => {
-                self.has_closed_arrow(f)? || self.has_closed_arrow(rest)?
-            }
-            TyNode::RowEmpty | TyNode::Var(_) => false,
-        })
     }
 
     fn check_call_arity(&mut self, what: &str, arg: &Exp, params: Ty) -> R<()> {
@@ -2527,25 +2477,17 @@ impl Tc {
                 let tr = self.new_var(level);
                 let pvar = self.new_var(level);
                 let want = self.arrow(pvar, tr, eff);
-                let r = self.unify(tf, want);
-                if let Some(msg) = type_msg(&r) {
-                    let msg = msg.to_string();
-                    let pub_pure = self.is_pub_pure_row(eff);
-                    let rtf = self.repr(tf);
-                    let callee_arrow = matches!(self.node_ref(rtf), TyNode::Arrow(..));
-                    if pub_pure && callee_arrow && row_failure(&msg) && !escape_failure(&msg) {
-                        return terr(format!(
+                self.unify_with(None, tf, want, |tc, rows, msg| {
+                    Ok(match rows {
+                        Some(_) if tc.is_pub_pure_row(eff) => format!(
                             "pub な宣言はエフェクトを起こせません(@ を明示するか pub を外してください。元の報告: {msg})"
-                        ));
-                    } else if callee_arrow && row_failure(&msg) && self.repr_is_empty(eff) {
-                        return terr(format!(
+                        ),
+                        Some(_) if tc.repr_is_empty(eff) => format!(
                             "{msg}(この位置の行は空 = 純粋です — 注釈の @ {{}} か、高階の引数の行が @ {{}} だからです(入れ子の矢印の @ 省略も @ {{}} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
-                        ));
-                    } else {
-                        return terr(msg);
-                    }
-                }
-                r?;
+                        ),
+                        _ => msg,
+                    })
+                })?;
                 self.check_call_arity("呼び出す関数は", arg, pvar)?;
                 self.elab_check(None, env, level, eff, arg, pvar)?;
                 Ok(tr)
@@ -2863,16 +2805,17 @@ impl Tc {
                 None => return bug("elab_construct: 引数つきなのに eff がない"),
             };
             let fty = self.subst_params(level, &subst, f.fi_ty)?;
-            let r = self.unify(ety, fty);
-            if let Some(msg) = type_msg(&r)
-                && row_failure(msg)
-                && self.has_closed_arrow(f.fi_ty)?
-            {
-                return terr(format!(
-                    "{msg}(コンストラクタ {cname} のフィールドの行です。newtype のフィールドの矢印は書いたとおりに読み、@ の省略は @ {{}} — 純粋 — です。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
-                ));
-            }
-            r?;
+            self.unify_with(None, ety, fty, |tc, rows, msg| {
+                let Some((actual, expected)) = rows else { return Ok(msg) };
+                let (actual, expected) = tc.show_pair(actual, expected)?;
+                let field = match f.fi_label {
+                    Some(l) => format!("(フィールド {})", tc.display_of(l)),
+                    None => String::new(),
+                };
+                Ok(format!(
+                    "{msg}(コンストラクタ {cname} の第 {} 引数{field}で、必要なエフェクト行は @ {expected}、実引数の行は @ {actual} です。LangSpec §13.2)", ai + 1
+                ))
+            })?;
         }
         Ok(self.con(dname, subst.iter().map(|(_, t)| *t).collect()))
     }

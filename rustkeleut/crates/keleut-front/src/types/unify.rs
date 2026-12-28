@@ -21,6 +21,32 @@ pub(crate) fn type_msg<T>(r: &R<T>) -> Option<&str> {
     }
 }
 
+/// 単一化を始めたときの行のカインドと左右の型である。
+/// 行の末尾へ進む間は同じ組を使い、フィールドへ入るときは引き継がない。
+type Rows = (KView, Ty, Ty);
+
+/// 行の不一致の原因である。ラベルの綴りから行の種類は決められない。
+enum RowCause {
+    Missing(Oid),
+    FixedLabel(Ty, Oid),
+    NotRow(Ty),
+    FixedEmpty(Ty),
+    FixedPair(Ty, Ty),
+}
+
+enum UnifyError {
+    Row(Option<Rows>, RowCause),
+    Other(Fail),
+}
+
+impl From<Fail> for UnifyError {
+    fn from(e: Fail) -> Self {
+        Self::Other(e)
+    }
+}
+
+type Unification<T> = Result<T, UnifyError>;
+
 /// リージョンの位置にある 2 つの型の分類である(Diktor の `unify_region` の `shape`)。
 /// 単一化に失敗したときに、どのメッセージで報告するかをこの分類で決める。
 enum Shape {
@@ -512,23 +538,55 @@ impl Tc {
         }
     }
 
+    fn row_message(&mut self, why: RowCause) -> R<String> {
+        Ok(match why {
+            RowCause::Missing(l) => format!(
+                "ラベル {} がありません(行は閉じています)",
+                self.display_of(l)
+            ),
+            RowCause::FixedLabel(row, l) => {
+                let s = self.show(row)?;
+                let dl = self.display_of(l);
+                format!(
+                    "行 {s} は注釈で固定された行変数なので、ラベル {dl} を追加できません(注釈側に {dl} を(必要なら引数つきで)書き足してください)"
+                )
+            }
+            RowCause::NotRow(t) => format!("行型ではありません: {}", self.show(t)?),
+            RowCause::FixedEmpty(row) => format!(
+                "行 {} は注釈で固定された行変数なので、空の行と一致させられません",
+                self.show(row)?
+            ),
+            RowCause::FixedPair(a, b) => {
+                format!("スコープ付きの型が一致しません: {}", self.show2(a, b)?)
+            }
+        })
+    }
+
+    fn finish_unification<T>(&mut self, result: Unification<T>) -> R<T> {
+        match result {
+            Ok(t) => Ok(t),
+            Err(UnifyError::Other(e)) => Err(e),
+            Err(UnifyError::Row(_, why)) => terr(self.row_message(why)?),
+        }
+    }
+
     /// 行 `row` から、最も左にあるラベル `label` のフィールドを取り出し、(フィールドの型, 残りの行)を返す(Diktor の `rewrite_row`)。
     ///
     /// ラベルが見つからないまま行の末尾の単一化変数に達したときは、その変数を、`label` のフィールドと新しい行変数からなる行に束縛する。
     /// 新しい変数は、元の行変数と同じレベルで作る。
     /// 行が閉じているときと、末尾がスコーレム定数の行変数のときは、型エラーにする。
     pub(crate) fn rewrite_row(&mut self, row: Ty, label: Oid) -> R<(Ty, Ty)> {
+        let result = self.rewrite_in(None, row, label);
+        self.finish_unification(result)
+    }
+
+    fn rewrite_in(&mut self, rows: Option<Rows>, row: Ty, label: Oid) -> Unification<(Ty, Ty)> {
         let mut prefix: Vec<(Oid, Ty)> = Vec::new();
         let mut cur = row;
         let (f, rest) = loop {
             let r = self.repr(cur);
             match self.node(r) {
-                TyNode::RowEmpty => {
-                    return terr(format!(
-                        "ラベル {} がありません(行は閉じています)",
-                        self.display_of(label)
-                    ));
-                }
+                TyNode::RowEmpty => return Err(UnifyError::Row(rows, RowCause::Missing(label))),
                 TyNode::RowExtend(l, f, rest) if l == label => break (f, rest),
                 TyNode::RowExtend(l, f, rest) => {
                     prefix.push((l, f));
@@ -556,23 +614,11 @@ impl Tc {
                         break (f2, rest2);
                     }
                     TVar::Rigid(i) if self.kind_fits(i.vkind, self.k_any_row)? => {
-                        let tv = self.tvar(v);
-                        let s = self.show(tv)?;
-                        let dl = self.display_of(label);
-                        return terr(format!(
-                            "行 {s} は注釈で固定された行変数なので、ラベル {dl} を追加できません(注釈側に {dl} を(必要なら引数つきで)書き足してください)"
-                        ));
+                        return Err(UnifyError::Row(rows, RowCause::FixedLabel(r, label)));
                     }
-                    _ => {
-                        let tv = self.tvar(v);
-                        let s = self.show(tv)?;
-                        return terr(format!("行型ではありません: {s}"));
-                    }
+                    _ => return Err(UnifyError::Row(rows, RowCause::NotRow(r))),
                 },
-                _ => {
-                    let s = self.show(r)?;
-                    return terr(format!("行型ではありません: {s}"));
-                }
+                _ => return Err(UnifyError::Row(rows, RowCause::NotRow(r))),
             }
         };
         let mut acc = rest;
@@ -602,10 +648,39 @@ impl Tc {
 
     /// 型 `a` と `b` を単一化する(Diktor の `unify`)。
     pub(crate) fn unify(&mut self, a: Ty, b: Ty) -> R<()> {
-        self.unify_in(false, a, b)
+        let result = self.unify_inner(a, b);
+        self.finish_unification(result)
     }
 
-    fn unify_in(&mut self, structural: bool, a: Ty, b: Ty) -> R<()> {
+    /// 型エラーの報告を呼び出し元で補う。エフェクト行の衝突に限り、比較した行の組も渡す。
+    /// 行を直接比べるときは `kind` にそのカインドを指定する。
+    pub(crate) fn unify_with(
+        &mut self,
+        kind: Option<KView>,
+        a: Ty,
+        b: Ty,
+        error: impl FnOnce(&mut Self, Option<(Ty, Ty)>, String) -> R<String>,
+    ) -> R<()> {
+        let (effects, msg) = match self.unify_in(kind.map(|k| (k, a, b)), a, b) {
+            Ok(()) => return Ok(()),
+            Err(UnifyError::Other(Fail::Type(msg))) => (None, msg),
+            Err(UnifyError::Other(e)) => return Err(e),
+            Err(UnifyError::Row(rows, why)) => {
+                let effects = match rows {
+                    Some((KView::EffRow, x, y)) => Some((x, y)),
+                    _ => None,
+                };
+                (effects, self.row_message(why)?)
+            }
+        };
+        terr(error(self, effects, msg)?)
+    }
+
+    fn unify_inner(&mut self, a: Ty, b: Ty) -> Unification<()> {
+        self.unify_in(None, a, b)
+    }
+
+    fn unify_in(&mut self, rows: Option<Rows>, a: Ty, b: Ty) -> Unification<()> {
         guard()?;
         let t1 = self.repr(a);
         let t2 = self.repr(b);
@@ -614,10 +689,10 @@ impl Tc {
             return Ok(());
         }
         if let Some(v) = self.unbound_var(t1) {
-            return self.bind(v, t2);
+            return self.bind(v, t2).map_err(Into::into);
         }
         if let Some(v) = self.unbound_var(t2) {
-            return self.bind(v, t1);
+            return self.bind(v, t1).map_err(Into::into);
         }
         match (self.node(t1), self.node(t2)) {
             (TyNode::Con(n1, as1), TyNode::Con(n2, as2))
@@ -636,7 +711,7 @@ impl Tc {
                     as2[0],
                 )?;
                 for (x, y) in as1[1..].iter().zip(as2[1..].iter()) {
-                    self.unify(*x, *y)?;
+                    self.unify_inner(*x, *y)?;
                 }
                 Ok(())
             }
@@ -645,60 +720,66 @@ impl Tc {
                 // ケース #Heap をエフェクトの Heap として報告しないように、structural を真にする。
                 let mut ks = self.con_param_kinds(n1);
                 for (x, y) in as1.iter().zip(as2.iter()) {
-                    let structural = self.next_param_kind(&mut ks).is_some_and(is_data_row);
-                    self.unify_in(structural, *x, *y)?;
+                    let rows = match self.next_param_kind(&mut ks) {
+                        Some(k @ (KView::EffRow | KView::RecordRow | KView::VariantRow)) => {
+                            Some((k, *x, *y))
+                        }
+                        _ => None,
+                    };
+                    self.unify_in(rows, *x, *y)?;
                 }
                 Ok(())
             }
             (TyNode::App(f1, a1), TyNode::App(f2, a2)) => {
-                self.unify(f1, f2)?;
-                self.unify(a1, a2)
+                self.unify_inner(f1, f2)?;
+                self.unify_inner(a1, a2)
             }
             (TyNode::App(f, x), TyNode::Con(n, args)) if !args.is_empty() => {
                 let init = args[..args.len() - 1].to_vec();
                 let last = args[args.len() - 1];
                 let c = self.con(n, init);
-                self.unify(f, c)?;
-                self.unify(x, last)
+                self.unify_inner(f, c)?;
+                self.unify_inner(x, last)
             }
             (TyNode::Con(n, args), TyNode::App(f, x)) if !args.is_empty() => {
                 let init = args[..args.len() - 1].to_vec();
                 let last = args[args.len() - 1];
                 let c = self.con(n, init);
-                self.unify(c, f)?;
-                self.unify(last, x)
+                self.unify_inner(c, f)?;
+                self.unify_inner(last, x)
             }
             (TyNode::Arrow(p1, r1, e1), TyNode::Arrow(p2, r2, e2)) => {
                 self.check_arity(t1, t2, p1, p2)?;
-                self.unify(p1, p2)?;
-                self.unify(r1, r2)?;
-                self.unify(e1, e2)
+                self.unify_inner(p1, p2)?;
+                self.unify_inner(r1, r2)?;
+                self.unify_in(Some((KView::EffRow, e1, e2)), e1, e2)
             }
-            (TyNode::Record(r1), TyNode::Record(r2)) => self.unify_in(true, r1, r2),
-            (TyNode::Variant(r1), TyNode::Variant(r2)) => self.unify_in(true, r1, r2),
+            (TyNode::Record(r1), TyNode::Record(r2)) => {
+                self.unify_in(Some((KView::RecordRow, r1, r2)), r1, r2)
+            }
+            (TyNode::Variant(r1), TyNode::Variant(r2)) => {
+                self.unify_in(Some((KView::VariantRow, r1, r2)), r1, r2)
+            }
             (TyNode::RowEmpty, TyNode::RowEmpty) => Ok(()),
-            (TyNode::RowExtend(l, f, rest), _) => self.unify_row(structural, l, f, rest, t2),
-            (_, TyNode::RowExtend(l, f, rest)) => self.unify_row(structural, l, f, rest, t1),
+            (TyNode::RowExtend(l, f, rest), _) => self.unify_row(rows, l, f, rest, t2),
+            (_, TyNode::RowExtend(l, f, rest)) => self.unify_row(rows, l, f, rest, t1),
             (TyNode::Var(_), TyNode::RowEmpty) => {
-                let s = self.show(t1)?;
-                terr(format!(
-                    "行 {s} は注釈で固定された行変数なので、空の行と一致させられません"
-                ))
+                Err(UnifyError::Row(rows, RowCause::FixedEmpty(t1)))
             }
             (TyNode::RowEmpty, TyNode::Var(_)) => {
-                let s = self.show(t2)?;
-                terr(format!(
-                    "行 {s} は注釈で固定された行変数なので、空の行と一致させられません"
-                ))
+                Err(UnifyError::Row(rows, RowCause::FixedEmpty(t2)))
             }
             (TyNode::Var(_), _) | (_, TyNode::Var(_)) => {
                 self.last_rigid_clash = Some((t1, t2));
+                if rows.is_some() {
+                    return Err(UnifyError::Row(rows, RowCause::FixedPair(t1, t2)));
+                }
                 let s = self.show2(t1, t2)?;
-                terr(format!("スコープ付きの型が一致しません: {s}"))
+                Err(Fail::Type(format!("スコープ付きの型が一致しません: {s}")).into())
             }
             _ => {
                 let s = self.show2(t1, t2)?;
-                terr(format!("型が一致しません: {s}"))
+                Err(Fail::Type(format!("型が一致しません: {s}")).into())
             }
         }
     }
@@ -718,15 +799,22 @@ impl Tc {
         }
     }
 
-    fn unify_row(&mut self, structural: bool, label: Oid, field: Ty, rest: Ty, row2: Ty) -> R<()> {
+    fn unify_row(
+        &mut self,
+        rows: Option<Rows>,
+        label: Oid,
+        field: Ty,
+        rest: Ty,
+        row2: Ty,
+    ) -> Unification<()> {
         let tail_before = self.row_tail_var(rest);
-        let (field2, rest2) = self.rewrite_row(row2, label)?;
+        let (field2, rest2) = self.rewrite_in(rows, row2, label)?;
         if let Some(tv) = tail_before
             && matches!(self.cell(tv), TVar::Link(_))
         {
-            return terr("再帰的な行型が発生しました");
+            return Err(Fail::Type("再帰的な行型が発生しました".into()).into());
         }
-        if label == self.eff_heap && !structural {
+        if label == self.eff_heap && !rows.is_some_and(|(k, _, _)| is_data_row(k)) {
             self.unify_region(
                 "Heap の引数",
                 &|msg| format!("ほかのリージョンのヒープを使おうとしています({msg})"),
@@ -734,9 +822,9 @@ impl Tc {
                 field2,
             )?;
         } else {
-            self.unify(field, field2)?;
+            self.unify_inner(field, field2)?;
         }
-        self.unify_in(structural, rest, rest2)
+        self.unify_in(rows, rest, rest2)
     }
 
     fn unify_region(&mut self, what: &str, both: &dyn Fn(&str) -> String, r1: Ty, r2: Ty) -> R<()> {
