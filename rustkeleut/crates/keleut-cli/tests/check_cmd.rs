@@ -59,6 +59,35 @@ fn 詳細表示は共有する行の制約元をファイルをまたいで示�
 }
 
 #[test]
+fn 詳細表示で結び付いた行の制約元を各束縛に一度だけ出す() {
+    let d = scratch("joined");
+    let path = d.join("join.kel");
+    std::fs::write(
+        &path,
+        "let relay[A](x: A): A = x\n\
+         let a = relay(fn() => ())\n\
+         let b = relay(fn() => ())\n\
+         let c = relay(fn() => ())\n\
+         let d = relay(fn() => ())\n\
+         let left() = { a(); b() }\n\
+         let right() = { c(); d() }\n\
+         let join() = { right(); left() }\n\
+         let close(): Unit @ {} = join()\n",
+    )
+    .unwrap();
+    let r = keleut(&["check", "--type-details", path.to_str().unwrap()]);
+    assert_eq!(r.status.code(), Some(0), "{r:?}");
+    let out = String::from_utf8(r.stdout).unwrap();
+    // 別々に作った 2 組をつなぐ。途中の変数は新しい制約元にならない。
+    assert_eq!(out.matches("最初の制約").count(), 4);
+    for name in ["a", "b", "c", "d"] {
+        let note = format!("join.kel:9:26(close) で {name} の _R1 に最初の制約「空の行 @ {{}}」");
+        assert!(out.contains(&note), "{out}");
+    }
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
 fn 詳細表示と網羅性の警告を別々に扱う() {
     let d = scratch("details-warning");
     let path = d.join("warn.kel");
