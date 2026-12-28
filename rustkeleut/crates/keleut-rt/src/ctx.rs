@@ -614,19 +614,24 @@ impl<'p> Rt<'p> {
         Ok(Word::from_ptr(p))
     }
 
-    /// 辞書 `d` の種類と内容を読む。
+    /// 辞書 `d` の種類と内容を読む。辞書でない値なら [`DictView::Other`] を返す。
+    ///
+    /// 事前条件: `d` がポインタなら、生きているオブジェクトを指す。
     pub fn dict_view(&self, d: Word) -> DictView {
-        match d.imm_kind() {
-            Some(ImmKind::DictBuiltin) => {
-                let (c, t) = d.payload_pair();
-                return DictView::Builtin(ClassId(c), TypeId(t));
-            }
-            Some(ImmKind::DictInst0) => {
-                return DictView::Inst(InstanceId(d.payload() as u32), Vec::new());
-            }
-            _ => {}
+        if !d.is_ptr() {
+            return match d.imm_kind() {
+                Some(ImmKind::DictBuiltin) => {
+                    let (c, t) = d.payload_pair();
+                    DictView::Builtin(ClassId(c), TypeId(t))
+                }
+                Some(ImmKind::DictInst0) => {
+                    DictView::Inst(InstanceId(d.payload() as u32), Vec::new())
+                }
+                Some(ImmKind::DictPending) => DictView::Pending,
+                _ => DictView::Other,
+            };
         }
-        // SAFETY: 事前条件により d は辞書のオブジェクトである。
+        // SAFETY: d はポインタなので、事前条件により生きているオブジェクトを指す。
         unsafe {
             let n = value::count_of(d) as usize;
             match value::kind_of(d) {
@@ -1048,7 +1053,9 @@ impl<'p> Rt<'p> {
                     let (t, c) = w.payload_pair();
                     out.put(self.ctor_name(t, c).as_bytes())
                 }
-                ImmKind::DictBuiltin | ImmKind::DictInst0 => out.put(b"<dict>"),
+                ImmKind::DictBuiltin | ImmKind::DictInst0 | ImmKind::DictPending => {
+                    out.put(b"<dict>")
+                }
             };
         }
         if !w.is_ptr() {
@@ -1178,7 +1185,9 @@ pub enum DictView {
     Record(Vec<(LabelId, Word)>),
     /// ヴァリアントに対する構造的な `Eq` の辞書(ラベルと辞書の組の並び)。
     Variant(Vec<(LabelId, Word)>),
-    /// 辞書でない値。呼び出し元が事前条件を満たしていない。
+    /// REPL で値を表示するときに、まだ型が決まっていない制約の辞書。
+    Pending,
+    /// 辞書でない値。
     Other,
 }
 
@@ -1198,6 +1207,31 @@ pub enum CalleeView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn 辞書の即値とそれ以外の値を区別する() {
+        let prog = Program::empty();
+        let rt = Rt::new(&prog, DEFAULT_MAX_DEPTH).unwrap();
+        assert_eq!(rt.dict_view(Word::DICT_PENDING), DictView::Pending);
+        assert_eq!(
+            rt.dict_view(Word::dict_builtin(1, 2)),
+            DictView::Builtin(ClassId(1), TypeId(2))
+        );
+        assert_eq!(
+            rt.dict_view(Word::dict_inst0(3)),
+            DictView::Inst(InstanceId(3), Vec::new())
+        );
+        for w in [
+            Word::UNIT,
+            Word::TRUE,
+            Word::i32(1),
+            Word::ctor0(0, 0),
+            Word(0),
+            Word::SENTINEL,
+        ] {
+            assert_eq!(rt.dict_view(w), DictView::Other, "{w:?}");
+        }
+    }
 
     #[test]
     fn 名前の表示() {

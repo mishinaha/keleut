@@ -45,6 +45,8 @@ pub enum ImmKind {
     DictBuiltin = 3,
     /// 前提を持たないユーザ定義のインスタンスの辞書。ペイロードはインスタンスの番号。
     DictInst0 = 4,
+    /// REPL で値を表示するときに、まだ型が決まっていない制約の辞書。
+    DictPending = 5,
 }
 
 const IMM_TAG: u64 = 0x40;
@@ -54,6 +56,8 @@ const FIELD24: u64 = (1u64 << 24) - 1;
 impl Word {
     /// Unit の即値。
     pub const UNIT: Word = Word::imm(ImmKind::Unit, 0);
+    /// 表示時に未解決の辞書。メソッドを選ぶときに初めて実行時エラーにする。
+    pub const DICT_PENDING: Word = Word::imm(ImmKind::DictPending, 0);
     /// 偽の即値。
     pub const FALSE: Word = Word::imm(ImmKind::Bool, 0);
     /// 真の即値。
@@ -145,6 +149,7 @@ impl Word {
             2 => ImmKind::Ctor0,
             3 => ImmKind::DictBuiltin,
             4 => ImmKind::DictInst0,
+            5 => ImmKind::DictPending,
             _ => return None,
         })
     }
@@ -332,6 +337,7 @@ mod tests {
             (Word::ctor0(3, 7), ImmKind::Ctor0),
             (Word::dict_builtin(1, 2), ImmKind::DictBuiltin),
             (Word::dict_inst0(9), ImmKind::DictInst0),
+            (Word::DICT_PENDING, ImmKind::DictPending),
         ] {
             assert!(!w.is_i32(), "{w:?}");
             assert!(!w.is_ptr());

@@ -1184,6 +1184,7 @@ impl Disp<'_, '_> {
                     Err(s) => self.err(s),
                 }
             }
+            DictView::Pending => self.err(keleut_rt::error::unresolved_dictionary()),
             DictView::Other => {
                 let s = Stop::Internal(format!(
                     "辞書でない値からメソッドを選びました: {}",

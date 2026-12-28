@@ -1086,6 +1086,7 @@ impl<'p> Interp<'p> {
                 st.pc = e.pc_after as usize;
                 Ok(None)
             }
+            DictView::Pending => Err(keleut_rt::error::unresolved_dictionary()),
             DictView::Other => Err(Stop::Internal(format!(
                 "辞書でない値からメソッドを選びました: {}",
                 String::from_utf8_lossy(&self.rt.show(d))
@@ -1195,6 +1196,7 @@ impl<'p> Interp<'p> {
             DictView::Record(_) | DictView::Variant(_) => Ok(Word::bool(
                 self.eq_struct(class, d, args[0], args[1], base)?,
             )),
+            DictView::Pending => Err(keleut_rt::error::unresolved_dictionary()),
             DictView::Other => Err(Stop::Internal(
                 "辞書でない値からメソッドを選びました".into(),
             )),

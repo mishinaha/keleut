@@ -56,7 +56,7 @@ use keleut_rt::ctx::display_name;
 use keleut_rt::effect::Pending;
 use keleut_rt::show::{Full, ShowBuf};
 use keleut_rt::value::{self, ImmKind, Kind};
-use keleut_rt::{Rt, Stop, Word};
+use keleut_rt::{CalleeView, Rt, Stop, Word};
 use std::collections::HashMap;
 use std::io::{BufRead, IsTerminal, Write};
 use std::sync::mpsc;
@@ -753,14 +753,7 @@ fn run_job(
     let r = if early_oom || shape_oom {
         Err(Stop::OutOfMemory)
     } else {
-        exec(
-            &mut it,
-            lp,
-            &job.program,
-            &lp.init[init0..],
-            &job.shown,
-            &job.layouts,
-        )
+        exec(&mut it, &lp.init[init0..], &job.shown, &job.layouts)
     };
     if r.is_err() {
         // 止まった入力の実行中に立ったフラグは、この入力の停止とともに下ろす。
@@ -947,8 +940,6 @@ fn reset(it: &mut Interp<'_>) {
 /// 追加した単位の初期化関数 `inits` を順に実行し、束縛の値を表示する。
 fn exec(
     it: &mut Interp<'_>,
-    lp: &keleut_lir::Program,
-    kp: &kir::Program,
     inits: &[keleut_lir::FuncId],
     shown: &[Shown],
     layouts: &Layouts,
@@ -966,7 +957,7 @@ fn exec(
         if s.unit_exp {
             continue;
         }
-        let text = display(it, lp, kp, s, layouts)?;
+        let text = display(it, s, layouts)?;
         let mut line = Vec::with_capacity(s.label.len() + text.len() + 4);
         line.extend_from_slice(s.label.as_bytes());
         line.extend_from_slice(b" = ");
@@ -980,85 +971,50 @@ fn exec(
     Ok(())
 }
 
-/// KIR のグローバル `g` が辞書を受け取る関数なら、受け取る辞書の個数を返す。
-/// それ以外なら 0 を返す。
-fn dict_count(kp: &kir::Program, g: usize) -> usize {
-    match kp.globals.get(g).map(|x| &x.kind) {
-        Some(kir::GlobalKind::Dictabs(f)) => {
-            kp.functions.get(f.index()).map_or(0, |f| f.dicts as usize)
-        }
-        _ => 0,
-    }
+/// 表示する値と表示用の関数 `$show` は、どちらも未解決の辞書を受け取ることがある。
+/// LIR の `dictabs` の引数はすべて辞書である。
+fn force_for_display(it: &mut Interp<'_>, g: usize) -> Result<Word, Stop> {
+    let v = it.rt.globals[g];
+    let keleut_lir::GlobalKind::Dictabs(f) = it.rt.prog.globals[g].kind else {
+        return Ok(v);
+    };
+    let n = it.rt.prog.funcs[f.index()].params.len();
+    call(it, f, v, &vec![Word::DICT_PENDING; n])
 }
 
 /// 束縛の値を、表示するバイト列にする(Diktor の `show_value` に相当する)。
 ///
-/// 辞書を受け取る値は、辞書の代わりに Unit を渡して評価してから表示する。
-/// 初期化式は構文上の値なので、辞書を使わず、停止し、エフェクトを起こさない。
-/// 評価がエラーで止まったときは `<unevaluated>` と表示する。
+/// 初期化式が穴などで失敗したときは `<unevaluated>` と表示する。
 /// ただし、巻き戻さずに終了するエラー(`Stop::is_fatal`)と出力エラーは、そのまま返す。
-/// 型の先頭の型構成子が宣言表 `datas` にあり(`newtype` で宣言した型と、組み込みのデータ型)、その型が `Show` を満たす値は、フロントエンドがその値のために作った内部用のグローバル `$show` の関数を呼んで文字列にする。
-/// その関数がエラーで止まったら、入力を受理しない。
-fn display(
-    it: &mut Interp<'_>,
-    lp: &keleut_lir::Program,
-    kp: &kir::Program,
-    s: &Shown,
-    layouts: &Layouts,
-) -> Result<Vec<u8>, Stop> {
-    let g = s.global.index();
-    let v = it.rt.globals[g];
-    let forced = match &lp.globals[g].kind {
-        keleut_lir::GlobalKind::Dictabs(f) => {
-            let n = dict_count(kp, g);
-            match call(it, *f, v, &vec![Word::UNIT; n]) {
-                Ok(w) => Some(w),
-                Err(e) if e.is_fatal() || matches!(e, Stop::Io(_)) => return Err(e),
-                Err(_) => None,
-            }
-        }
-        _ => Some(v),
-    };
-    let Some(v) = forced else {
-        return Ok(b"<unevaluated>".to_vec());
+///
+/// `newtype` や組み込みのデータ型が `Show` を満たすときは、フロントエンドが作った `$show` を呼ぶ。
+/// `Show.show` は値に含まれる関数も呼べる。そこで未解決の辞書からメソッドを選ぶなど、
+/// 表示中に実行時エラーが起きたときは、その入力を受理しない。
+fn display(it: &mut Interp<'_>, s: &Shown, layouts: &Layouts) -> Result<Vec<u8>, Stop> {
+    let v = match force_for_display(it, s.global.index()) {
+        Ok(v) => v,
+        Err(e) if e.is_fatal() || matches!(e, Stop::Io(_)) => return Err(e),
+        Err(_) => return Ok(b"<unevaluated>".to_vec()),
     };
     let Some(sg) = s.show else {
         return Ok(show_value(&it.rt, v, layouts, s.layout));
     };
+    // `$show` に辞書を渡す間に GC が起きても、表示する値を保持する。
     let mark = it.rt.roots.len();
     it.rt.roots.push(v.0);
-    let r = show_call(it, lp, kp, sg.index(), mark);
+    let r = show_call(it, sg.index(), mark);
     it.rt.roots.truncate(mark);
     r
 }
 
 /// `$show` の関数を、ルートスタックの `mark` 番の値に適用する。
-fn show_call(
-    it: &mut Interp<'_>,
-    lp: &keleut_lir::Program,
-    kp: &kir::Program,
-    sg: usize,
-    mark: usize,
-) -> Result<Vec<u8>, Stop> {
-    let f = it.rt.globals[sg];
-    let s = match &lp.globals[sg].kind {
-        keleut_lir::GlobalKind::Fn(func) => {
-            let v = Word(it.rt.roots.get(mark));
-            call(it, *func, f, &[v])?
-        }
-        keleut_lir::GlobalKind::Dictabs(func) => {
-            let n = dict_count(kp, sg);
-            let c = call(it, *func, f, &vec![Word::UNIT; n])?;
-            let v = Word(it.rt.roots.get(mark));
-            let cf = it.rt.closure_func(c);
-            call(it, cf, c, &[v])?
-        }
-        _ => {
-            return Err(Stop::Internal(
-                "表示の関数のグローバルの種類が違います".into(),
-            ));
-        }
+fn show_call(it: &mut Interp<'_>, sg: usize, mark: usize) -> Result<Vec<u8>, Stop> {
+    let c = force_for_display(it, sg)?;
+    let CalleeView::Closure(f) = it.rt.callee_view(c) else {
+        return Err(Stop::Internal("表示の関数がクロージャでありません".into()));
     };
+    let v = Word(it.rt.roots.get(mark));
+    let s = call(it, f, c, &[v])?;
     Ok(it.rt.str_bytes(s).to_vec())
 }
 
@@ -1244,7 +1200,9 @@ impl ValueShower<'_, '_> {
                     let (t, c) = w.payload_pair();
                     out.put(ctor_name(t, c).as_bytes())
                 }
-                ImmKind::DictBuiltin | ImmKind::DictInst0 => out.put(b"<dict>"),
+                ImmKind::DictBuiltin | ImmKind::DictInst0 | ImmKind::DictPending => {
+                    out.put(b"<dict>")
+                }
             };
         }
         if !w.is_ptr() {
