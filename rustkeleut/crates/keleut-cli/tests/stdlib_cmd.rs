@@ -116,6 +116,14 @@ from "std/array" import Array"#;
             "String.to_int: Int32 に変換できません",
         ),
         ("List.tail(List.range(0, 0))", "List.tail: 空のリストです"),
+        (
+            "List.range(-2147483648, 0)",
+            "List.range: リストが長すぎます",
+        ),
+        (
+            "Array.range(-1, 2147483647)",
+            "Array.range: 配列が長すぎます",
+        ),
         ("List.updated(Nil, 0, 1)", "List.updated: 範囲外です"),
         (
             "Array.updated(Array.empty(), 0, 1)",
@@ -129,6 +137,35 @@ from "std/array" import Array"#;
             check(&cmd, out, 3, "", &expect);
         }
     }
+}
+
+#[test]
+fn 手引きの例をそのまま実行できる() {
+    let dir = Scratch::new("guide");
+    let file = dir.0.join("example.kel");
+    let guide = std::fs::read_to_string(root().join("doc/StandardLibrary.md")).unwrap();
+    let mut examples = guide.split("```keleut\n").skip(1);
+    for (input, output) in [
+        ("", "2\n7\n💡\n128161\n雪\nNone\n2\n"),
+        ("", "1 + 20 + 3\n24\n"),
+        ("", "雪だるま\n雪\n"),
+        ("雪\n", "名前は？ こんにちは、雪さん\n"),
+        ("", "2\n"),
+    ] {
+        let (source, _) = examples.next().unwrap().split_once("\n```").unwrap();
+        std::fs::write(&file, source).unwrap();
+        let mut cmd = Command::new(KELEUT);
+        cmd.current_dir(root())
+            .args(["run", "--backend", "interp"])
+            .args(FRONT)
+            .arg(&file);
+        let out = feed(&mut cmd, input.as_bytes());
+        check(&cmd, out, 0, output, "");
+    }
+    assert!(
+        examples.next().is_none(),
+        "手引きの新しい例の期待値が必要です"
+    );
 }
 
 #[test]

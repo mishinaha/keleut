@@ -90,6 +90,9 @@ expect("List.zip_with_index", List.last_option(List.zip_with_index(xs)), Some((5
 
 expect("Array.range", Array.to_list(Array.range(1, 6)), xs)
 expect("Array.range reversed", Array.is_empty(Array.range(5, 0)), true)
+expect("List.range reversed extremes", List.range(2147483647, -2147483648), nil)
+expect("Array.range reversed extremes", Array.is_empty(Array.range(2147483647, -2147483648)), true)
+expect("List.range min", List.range(-2147483648, -2147483647), Cons(-2147483648, Nil))
 expect("Array.range max", Array.to_list(Array.range(2147483646, 2147483647)), Cons(2147483646, Nil))
 expect("Array.prefix_length", Array.prefix_length(ys, lt_three), 2)
 let (evens, odds) = Array.partition(ys, even)
