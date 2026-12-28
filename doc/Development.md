@@ -70,7 +70,7 @@ Diktor と Rust で挙動が一致しても、両方で同じ前提を置いて�
 | 変更するもの | 更新と検査 |
 | --- | --- |
 | [doc/sample.kel](sample.kel) | [写しの更新手順](../diktor/test/sample/README.md)に従って `diktor/test/sample/sample.kel` にそのまま写す。コピー元のリビジョン、ハッシュ、行番号を参照する試験と注記を揃える |
-| [README のプログラム](../README.md) | [readme.t](../diktor/test/readme.t) のソースと期待値を照合する |
+| [README のプログラム](../README.md) | `Skip` の例は [readme.t](../diktor/test/readme.t)、設計原典の型と出力は [typecheck_sample.t](../diktor/test/typecheck_sample.t) と照合する |
 | [parser.mly](../diktor/lib/parser.mly) | [gen_tables.ml](../rustkeleut/crates/keleut-front/tools/gen_tables.ml) 冒頭の手順で `keleut-front/src/tables.rs` を再生成する。文法のハッシュも入る。意味動作は [actions.rs](../rustkeleut/crates/keleut-front/src/actions.rs) に手で反映する |
 | [diktor/lib/prelude.kel](../diktor/lib/prelude.kel) | [Rust の同梱版](../rustkeleut/crates/keleut-front/src/types/prelude.kel) と同じ内容にする |
 | `diktor/test/*.t` のソース例 | `rustkeleut/` で `target/release/kconform extract-corpus` を実行して `conformance/corpus/` を更新し、差分と `--check` を確認する |
@@ -83,6 +83,15 @@ cmp doc/sample.kel diktor/test/sample/sample.kel
 cmp diktor/lib/prelude.kel rustkeleut/crates/keleut-front/src/types/prelude.kel
 (cd rustkeleut && cargo test --locked -p keleut-front --test secref)
 (cd rustkeleut && target/release/kconform extract-corpus --check)
+```
+
+原典の定義を使う試験では、`sample/stubs.kel` と `sample/sample.kel` の後に使用例を渡す。
+[sample_examples.t](../diktor/test/sample_examples.t) はこの方法でパーサーの結果や後始末の順序を調べる。
+原典に依存する使用例は `diktor/test/sample/` に置くか `printf` で作ると、単独で動くソースとしてコーパスに抽出されずに済む。
+
+```sh
+(cd diktor && dune runtest test/typecheck_sample.t test/sample_examples.t test/ast.t test/tokens.t)
+(cd rustkeleut && target/release/kconform --jobs 6 ../diktor/test/typecheck_sample.t ../diktor/test/sample_examples.t)
 ```
 
 ### フロントエンド
