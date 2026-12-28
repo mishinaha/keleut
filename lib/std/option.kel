@@ -1,0 +1,77 @@
+// None のときだけ default と alternative を評価する。
+pub module Option {
+  pub let empty[A](): Option[A] @ {} = None
+
+  pub let is_empty[A](option: Option[A]): Boolean @ {} = option match {
+    case None => true
+    case Some(_) => false
+  }
+
+  pub let is_defined[A](option: Option[A]): Boolean @ {} = !is_empty(option)
+  pub let non_empty[A](option: Option[A]): Boolean @ {} = is_defined(option)
+
+  pub let get_or_else[A, E](option: Option[A], default: () => A @ E): A @ E =
+    option match {
+      case None => default()
+      case Some(x) => x
+    }
+
+  pub let or_else[A, E](option: Option[A], alternative: () => Option[A] @ E): Option[A] @ E =
+    option match {
+      case None => alternative()
+      case Some(_) => option
+    }
+
+  pub let fold[A, B, E](option: Option[A], if_empty: () => B @ E, f: (A) => B @ E): B @ E =
+    option match {
+      case None => if_empty()
+      case Some(x) => f(x)
+    }
+
+  pub let map[A, B, E](option: Option[A], f: (A) => B @ E): Option[B] @ E =
+    option match {
+      case None => None
+      case Some(x) => Some(f(x))
+    }
+
+  pub let flat_map[A, B, E](option: Option[A], f: (A) => Option[B] @ E): Option[B] @ E =
+    option match {
+      case None => None
+      case Some(x) => f(x)
+    }
+
+  pub let flatten[A](option: Option[Option[A]]): Option[A] @ {} =
+    flat_map(option, fn(x) => x)
+
+  pub let foreach[A, E](option: Option[A], f: (A) => Unit @ E): Unit @ E =
+    option match {
+      case None => ()
+      case Some(x) => f(x)
+    }
+
+  pub let exists[A, E](option: Option[A], p: (A) => Boolean @ E): Boolean @ E =
+    option match {
+      case None => false
+      case Some(x) => p(x)
+    }
+
+  pub let forall[A, E](option: Option[A], p: (A) => Boolean @ E): Boolean @ E =
+    option match {
+      case None => true
+      case Some(x) => p(x)
+    }
+
+  pub let contains[A: Eq](option: Option[A], elem: A): Boolean @ {} =
+    exists(option, fn(x) => x == elem)
+
+  pub let filter[A, E](option: Option[A], p: (A) => Boolean @ E): Option[A] @ E =
+    if exists(option, p) then option else None
+
+  pub let filter_not[A, E](option: Option[A], p: (A) => Boolean @ E): Option[A] @ E =
+    filter(option, fn(x) => !p(x))
+
+  pub let to_list[A](option: Option[A]): List[A] @ {} = option match {
+    case None => Nil
+    case Some(x) => Cons(x, Nil)
+  }
+}

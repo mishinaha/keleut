@@ -1,0 +1,82 @@
+from "./string_builder" import StringBuilder
+
+// 入力元が 1 回に渡すのは 0..255 のバイト、EOF の -1、読み取り失敗の -2 のいずれか。
+// 文字の途中での EOF や、最短形でない符号化、サロゲートを文字列に入れない。
+pub module Utf8 {
+  pub type Reader[E: EffectRow] = () => Int32 @ E
+  pub type Read = #CodePoint(Int32) | #Eof | #InvalidUtf8 | #IoError
+
+  pub let read[E](read_byte: () => Int32 @ E): Read @ E = {
+    let rec more(value: Int32, remaining: Int32, lo: Int32, hi: Int32): Read @ E = {
+      let b = read_byte()
+      if b == -2 then #IoError
+      else if b < lo || b > hi then #InvalidUtf8
+      else {
+        let code_point = value * 64 + (b - 128)
+        if remaining == 1 then #CodePoint(code_point)
+        else more(code_point, remaining - 1, 128, 191)
+      }
+    }
+    let b = read_byte()
+    if b == -1 then #Eof
+    else if b == -2 then #IoError
+    else if b < 0 then #InvalidUtf8
+    else if b < 128 then #CodePoint(b)
+    else if b < 194 then #InvalidUtf8
+    else if b < 224 then more(b - 192, 1, 128, 191)
+    else if b < 240 then
+      more(b - 224, 2, if b == 224 then 160 else 128, if b == 237 then 159 else 191)
+    else if b < 245 then
+      more(b - 240, 3, if b == 240 then 144 else 128, if b == 244 then 143 else 191)
+    else #InvalidUtf8
+  }
+
+  pub type Text = #Text(String) | #Eof | #InvalidUtf8(Int32) | #IoError
+
+  // 文字ごとに検査してからビルダーに加える。LF を区切りとしたときだけ直前の CR も除く。
+  // エラー位置は不正な並びを読み始めた時点のバイト数である。
+  pub let read_text[E: EffectRow](source: Reader[E], stop_at_lf: Boolean): Text @ E = {
+    let rec loop(builder: StringBuilder.StringBuilder, offset: Int32): Text @ E =
+      read(source) match {
+        case #Eof => if offset == 0 then #Eof else #Text(StringBuilder.result(builder))
+        case #IoError => #IoError
+        case #InvalidUtf8 => #InvalidUtf8(offset)
+        case #CodePoint(10) if stop_at_lf => {
+          let line = StringBuilder.result(builder)
+          if __string_byte_at(line, offset - 1) == 13 then #Text(__string_sub(line, 0, offset - 1))
+          else #Text(line)
+        }
+        case #CodePoint(c) => {
+          let s = __string_from_code_point(c)
+          loop(StringBuilder.append(builder, s), offset + __string_length(s))
+        }
+      }
+    loop(StringBuilder.empty(), 0)
+  }
+
+  // 配列の -1 や -2 を EOF や読み取り失敗と区別するため、範囲外の要素は -3 にする。
+  // 空の断片は読み飛ばす。断片の境界は文字の途中でもよい。
+  pub let from_chunks[h: Region](chunks: List[Array[Int32]]): Reader[Heap[h]] @ Heap[h] = {
+    let remaining = Ref.new(chunks)
+    let pos = Ref.new(0)
+    let rec next(): Int32 @ Heap[h] = Ref.get(remaining) match {
+      case Nil => -1
+      case Cons(bytes, tail) => {
+        let i = Ref.get(pos)
+        if i == Array.length(bytes) then {
+          Ref.set(remaining, tail)
+          Ref.set(pos, 0)
+          next()
+        } else {
+          let b = Array.get(bytes, i)
+          Ref.set(pos, i + 1)
+          if b < 0 || b > 255 then -3 else b
+        }
+      }
+    }
+    next
+  }
+
+  pub let from_bytes[h: Region](bytes: Array[Int32]): Reader[Heap[h]] @ Heap[h] =
+    from_chunks(Cons(bytes, Nil))
+}

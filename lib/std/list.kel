@@ -1,0 +1,259 @@
+from "./string_builder" import StringBuilder
+
+// 要素の個数に比例してスタックが増えないよう、末尾再帰で走査する。
+// 述語や変換は左から順に適用する。fold_right だけは右から順に op を呼ぶ。
+pub module List {
+  pub let empty[A](): List[A] @ {} = Nil
+
+  pub let is_empty[A](xs: List[A]): Boolean @ {} = xs match {
+    case Nil => true
+    case Cons(_, _) => false
+  }
+
+  pub let non_empty[A](xs: List[A]): Boolean @ {} = !is_empty(xs)
+
+  pub let head_option[A](xs: List[A]): Option[A] @ {} = xs match {
+    case Nil => None
+    case Cons(x, _) => Some(x)
+  }
+
+  pub let rec last_option[A](xs: List[A]): Option[A] @ {} = xs match {
+    case Nil => None
+    case Cons(x, Nil) => Some(x)
+    case Cons(_, tail) => last_option(tail)
+  }
+
+  pub let rec lift[A](xs: List[A], index: Int32): Option[A] @ {} =
+    if index < 0 then None else xs match {
+      case Nil => None
+      case Cons(x, tail) => if index == 0 then Some(x) else lift(tail, index - 1)
+    }
+
+  pub let apply[A](xs: List[A], index: Int32): A @ {} = lift(xs, index) match {
+    case Some(x) => x
+    case None => __panic("List.apply: 範囲外です")
+  }
+
+  pub let is_defined_at[A](xs: List[A], index: Int32): Boolean @ {} =
+    lift(xs, index) match {
+      case Some(_) => true
+      case None => false
+    }
+
+  pub let head[A](xs: List[A]): A @ {} = xs match {
+    case Cons(x, _) => x
+    case Nil => __panic("List.head: 空のリストです")
+  }
+
+  pub let tail[A](xs: List[A]): List[A] @ {} = xs match {
+    case Cons(_, rest) => rest
+    case Nil => __panic("List.tail: 空のリストです")
+  }
+
+  pub let last[A](xs: List[A]): A @ {} = last_option(xs) match {
+    case Some(x) => x
+    case None => __panic("List.last: 空のリストです")
+  }
+
+  pub let rec fold_left[A, B, E](xs: List[A], z: B, op: (B, A) => B @ E): B @ E =
+    xs match {
+      case Nil => z
+      case Cons(x, tail) => fold_left(tail, op(z, x), op)
+    }
+
+  pub let length[A](xs: List[A]): Int32 @ {} =
+    fold_left(xs, 0, fn(n, _) => n + 1)
+
+  let prepend_reversed[A](xs: List[A], acc: List[A]): List[A] @ {} =
+    fold_left(xs, acc, fn(tail, x) => Cons(x, tail))
+
+  pub let reverse[A](xs: List[A]): List[A] @ {} = prepend_reversed(xs, Nil)
+
+  pub let concat[A](xs: List[A], ys: List[A]): List[A] @ {} =
+    prepend_reversed(reverse(xs), ys)
+
+  // 更新位置までの要素だけを作り直し、その後のリストを共有する。
+  pub let updated[A](xs: List[A], index: Int32, elem: A): List[A] @ {} = {
+    let rec loop(ys: List[A], i: Int32, acc: List[A]): List[A] @ {} = ys match {
+      case Cons(_, rest) if i == 0 => prepend_reversed(acc, Cons(elem, rest))
+      case Cons(x, rest) if i > 0 => loop(rest, i - 1, Cons(x, acc))
+      case _ => __panic("List.updated: 範囲外です")
+    }
+    loop(xs, index, Nil)
+  }
+
+  pub let fold_right[A, B, E](xs: List[A], z: B, op: (A, B) => B @ E): B @ E =
+    fold_left(reverse(xs), z, fn(acc, x) => op(x, acc))
+
+  pub let rec foreach[A, E](xs: List[A], f: (A) => Unit @ E): Unit @ E =
+    xs match {
+      case Nil => ()
+      case Cons(x, tail) => { f(x); foreach(tail, f) }
+    }
+
+  pub let tabulate[A, E](n: Int32, f: (Int32) => A @ E): List[A] @ E = {
+    let rec loop(i: Int32, acc: List[A]): List[A] @ E =
+      if i >= n then reverse(acc) else loop(i + 1, Cons(f(i), acc))
+    loop(0, Nil)
+  }
+
+  pub let range(start: Int32, end: Int32): List[Int32] @ {} = {
+    let rec loop(i: Int32, acc: List[Int32]): List[Int32] @ {} =
+      if i <= start then acc else loop(i - 1, Cons(i - 1, acc))
+    loop(end, Nil)
+  }
+
+  // elem は Scala の名前渡しの引数に対応する。空なら呼ばない。
+  pub let fill[A, E](n: Int32, elem: () => A @ E): List[A] @ E =
+    tabulate(n, fn(_) => elem())
+
+  pub let map[A, B, E](xs: List[A], f: (A) => B @ E): List[B] @ E =
+    reverse(fold_left(xs, Nil, fn(acc, x) => Cons(f(x), acc)))
+
+  pub let flat_map[A, B, E](xs: List[A], f: (A) => List[B] @ E): List[B] @ E =
+    reverse(fold_left(xs, Nil, fn(acc, x) => prepend_reversed(f(x), acc)))
+
+  pub let flatten[A](xss: List[List[A]]): List[A] @ {} =
+    flat_map(xss, fn(xs) => xs)
+
+  pub let filter[A, E](xs: List[A], p: (A) => Boolean @ E): List[A] @ E =
+    reverse(fold_left(xs, Nil, fn(acc, x) => if p(x) then Cons(x, acc) else acc))
+
+  pub let filter_not[A, E](xs: List[A], p: (A) => Boolean @ E): List[A] @ E =
+    filter(xs, fn(x) => !p(x))
+
+  pub let partition[A, E](xs: List[A], p: (A) => Boolean @ E): (List[A], List[A]) @ E = {
+    let rec loop(ys: List[A], yes: List[A], no: List[A]): (List[A], List[A]) @ E =
+      ys match {
+        case Nil => (reverse(yes), reverse(no))
+        case Cons(x, tail) =>
+          if p(x) then loop(tail, Cons(x, yes), no) else loop(tail, yes, Cons(x, no))
+      }
+    loop(xs, Nil, Nil)
+  }
+
+  pub let count[A, E](xs: List[A], p: (A) => Boolean @ E): Int32 @ E =
+    fold_left(xs, 0, fn(n, x) => if p(x) then n + 1 else n)
+
+  pub let rec find[A, E](xs: List[A], p: (A) => Boolean @ E): Option[A] @ E =
+    xs match {
+      case Nil => None
+      case Cons(x, tail) => if p(x) then Some(x) else find(tail, p)
+    }
+
+  pub let exists[A, E](xs: List[A], p: (A) => Boolean @ E): Boolean @ E =
+    find(xs, p) match {
+      case None => false
+      case Some(_) => true
+    }
+
+  pub let forall[A, E](xs: List[A], p: (A) => Boolean @ E): Boolean @ E =
+    !exists(xs, fn(x) => !p(x))
+
+  pub let contains[A: Eq](xs: List[A], elem: A): Boolean @ {} =
+    exists(xs, fn(x) => x == elem)
+
+  pub let index_where[A, E](xs: List[A], p: (A) => Boolean @ E): Int32 @ E = {
+    let rec loop(ys: List[A], i: Int32): Int32 @ E = ys match {
+      case Nil => -1
+      case Cons(x, tail) => if p(x) then i else loop(tail, i + 1)
+    }
+    loop(xs, 0)
+  }
+
+  pub let index_of[A: Eq](xs: List[A], elem: A): Int32 @ {} =
+    index_where(xs, fn(x) => x == elem)
+
+  pub let rec drop[A](xs: List[A], n: Int32): List[A] @ {} =
+    if n <= 0 then xs else xs match {
+      case Nil => Nil
+      case Cons(_, tail) => drop(tail, n - 1)
+    }
+
+  pub let split_at[A](xs: List[A], n: Int32): (List[A], List[A]) @ {} = {
+    let rec loop(ys: List[A], i: Int32, acc: List[A]): (List[A], List[A]) @ {} =
+      if i >= n then (reverse(acc), ys) else ys match {
+        case Nil => (reverse(acc), Nil)
+        case Cons(x, tail) => loop(tail, i + 1, Cons(x, acc))
+      }
+    loop(xs, 0, Nil)
+  }
+
+  pub let take[A](xs: List[A], n: Int32): List[A] @ {} = {
+    let (prefix, _) = split_at(xs, n)
+    prefix
+  }
+
+  pub let take_right[A](xs: List[A], n: Int32): List[A] @ {} =
+    if n <= 0 then Nil else drop(xs, length(xs) - n)
+
+  pub let drop_right[A](xs: List[A], n: Int32): List[A] @ {} =
+    if n <= 0 then xs else take(xs, length(xs) - n)
+
+  pub let init[A](xs: List[A]): List[A] @ {} =
+    if is_empty(xs) then __panic("List.init: 空のリストです") else drop_right(xs, 1)
+
+  pub let slice[A](xs: List[A], start: Int32, until: Int32): List[A] @ {} = {
+    let lo = if start < 0 then 0 else start
+    if until <= lo then Nil else take(drop(xs, lo), until - lo)
+  }
+
+  pub let rec drop_while[A, E](xs: List[A], p: (A) => Boolean @ E): List[A] @ E =
+    xs match {
+      case Nil => Nil
+      case Cons(x, tail) => if p(x) then drop_while(tail, p) else xs
+    }
+
+  pub let span[A, E](xs: List[A], p: (A) => Boolean @ E): (List[A], List[A]) @ E = {
+    let rec loop(ys: List[A], acc: List[A]): (List[A], List[A]) @ E = ys match {
+      case Cons(x, tail) if p(x) => loop(tail, Cons(x, acc))
+      case _ => (reverse(acc), ys)
+    }
+    loop(xs, Nil)
+  }
+
+  pub let take_while[A, E](xs: List[A], p: (A) => Boolean @ E): List[A] @ E = {
+    let (prefix, _) = span(xs, p)
+    prefix
+  }
+
+  pub let zip[A, B](xs: List[A], ys: List[B]): List[(A, B)] @ {} = {
+    let rec loop(left: List[A], right: List[B], acc: List[(A, B)]): List[(A, B)] @ {} =
+      (left, right) match {
+        case (Cons(a, at), Cons(b, bt)) => loop(at, bt, Cons((a, b), acc))
+        case _ => reverse(acc)
+      }
+    loop(xs, ys, Nil)
+  }
+
+  pub let zip_with_index[A](xs: List[A]): List[(A, Int32)] @ {} = {
+    let rec loop(ys: List[A], i: Int32, acc: List[(A, Int32)]): List[(A, Int32)] @ {} =
+      ys match {
+        case Nil => reverse(acc)
+        case Cons(x, tail) => loop(tail, i + 1, Cons((x, i), acc))
+      }
+    loop(xs, 0, Nil)
+  }
+
+  pub let mk_string[A: Show](xs: List[A], sep: String): String @ {} = xs match {
+    case Nil => ""
+    case Cons(x, tail) => {
+      let first = StringBuilder.append(StringBuilder.empty(), show(x))
+      let builder = fold_left(tail, first, fn(b, y) => StringBuilder.append(b, sep + show(y)))
+      StringBuilder.result(builder)
+    }
+  }
+
+  pub let to_array[A](xs: List[A]): Array[A] @ {} = xs match {
+    case Nil => __array_empty()
+    case Cons(head, tail) => run h {
+      let array = MutableArray.new(length(xs), head)
+      let rec loop(ys: List[A], i: Int32): Unit @ Heap[h] = ys match {
+        case Nil => ()
+        case Cons(x, rest) => { MutableArray.set(array, i, x); loop(rest, i + 1) }
+      }
+      loop(tail, 1)
+      MutableArray.freeze(array)
+    }
+  }
+}

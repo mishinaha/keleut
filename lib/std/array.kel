@@ -1,0 +1,202 @@
+from "./list" import List
+from "./string_builder" import StringBuilder
+
+// 不変配列。長さと添字による読み取りは組み込みの Array.length と Array.get を使う。
+pub module Array {
+  pub let empty[A](): Array[A] @ {} = __array_empty()
+  pub let is_empty[A](xs: Array[A]): Boolean @ {} = Array.length(xs) == 0
+  pub let non_empty[A](xs: Array[A]): Boolean @ {} = Array.length(xs) != 0
+  pub let apply[A](xs: Array[A], index: Int32): A @ {} = Array.get(xs, index)
+
+  pub let is_defined_at[A](xs: Array[A], index: Int32): Boolean @ {} =
+    index >= 0 && index < Array.length(xs)
+
+  pub let lift[A](xs: Array[A], index: Int32): Option[A] @ {} =
+    if is_defined_at(xs, index) then Some(Array.get(xs, index)) else None
+
+  pub let head_option[A](xs: Array[A]): Option[A] @ {} = lift(xs, 0)
+  pub let last_option[A](xs: Array[A]): Option[A] @ {} = lift(xs, Array.length(xs) - 1)
+
+  pub let head[A](xs: Array[A]): A @ {} = Array.get(xs, 0)
+  pub let last[A](xs: Array[A]): A @ {} = Array.get(xs, Array.length(xs) - 1)
+
+  pub let foreach[A, E](xs: Array[A], f: (A) => Unit @ E): Unit @ E =
+    Array.each(xs, f)
+
+  pub let fold_left[A, B, E](xs: Array[A], z: B, op: (B, A) => B @ E): B @ E = {
+    let n = Array.length(xs)
+    let rec loop(i: Int32, acc: B): B @ E =
+      if i == n then acc else loop(i + 1, op(acc, Array.get(xs, i)))
+    loop(0, z)
+  }
+
+  pub let fold_right[A, B, E](xs: Array[A], z: B, op: (A, B) => B @ E): B @ E = {
+    let rec loop(i: Int32, acc: B): B @ E =
+      if i < 0 then acc else loop(i - 1, op(Array.get(xs, i), acc))
+    loop(Array.length(xs) - 1, z)
+  }
+
+  pub let to_list[A](xs: Array[A]): List[A] @ {} =
+    fold_right(xs, Nil, fn(x, tail) => Cons(x, tail))
+
+  // run の内側に呼び出し元のエフェクト行 E を持ち込まず、変換を順番に 1 回ずつ行う。
+  // 配列を後ろから埋めれば、一時リストを反転する必要もない。
+  let from_reversed[A](xs: List[A], n: Int32): Array[A] @ {} = xs match {
+    case Nil => empty()
+    case Cons(x, tail) => run h {
+      let array = MutableArray.new(n, x)
+      let rec loop(ys: List[A], i: Int32): Unit @ Heap[h] = ys match {
+        case Nil => ()
+        case Cons(y, rest) => { MutableArray.set(array, i, y); loop(rest, i - 1) }
+      }
+      loop(tail, n - 2)
+      MutableArray.freeze(array)
+    }
+  }
+
+  pub let tabulate[A, E](n: Int32, f: (Int32) => A @ E): Array[A] @ E = {
+    let rec loop(i: Int32, acc: List[A]): Array[A] @ E =
+      if i >= n then from_reversed(acc, i) else loop(i + 1, Cons(f(i), acc))
+    loop(0, Nil)
+  }
+
+  pub let fill[A, E](n: Int32, elem: () => A @ E): Array[A] @ E =
+    tabulate(n, fn(_) => elem())
+
+  pub let map[A, B, E](xs: Array[A], f: (A) => B @ E): Array[B] @ E =
+    tabulate(Array.length(xs), fn(i) => f(Array.get(xs, i)))
+
+  pub let flat_map[A, B, E](xs: Array[A], f: (A) => Array[B] @ E): Array[B] @ E = {
+    let reversed = fold_left(xs, Nil, fn(acc, x) =>
+      fold_left(f(x), acc, fn(ys, y) => Cons(y, ys)))
+    from_reversed(reversed, List.length(reversed))
+  }
+
+  pub let flatten[A](xss: Array[Array[A]]): Array[A] @ {} =
+    flat_map(xss, fn(xs) => xs)
+
+  pub let filter[A, E](xs: Array[A], p: (A) => Boolean @ E): Array[A] @ E = {
+    let reversed = fold_left(xs, Nil, fn(acc, x) => if p(x) then Cons(x, acc) else acc)
+    from_reversed(reversed, List.length(reversed))
+  }
+
+  pub let filter_not[A, E](xs: Array[A], p: (A) => Boolean @ E): Array[A] @ E =
+    filter(xs, fn(x) => !p(x))
+
+  pub let partition[A, E](xs: Array[A], p: (A) => Boolean @ E): (Array[A], Array[A]) @ E = {
+    let (yes, no) = List.partition(to_list(xs), p)
+    (List.to_array(yes), List.to_array(no))
+  }
+
+  pub let count[A, E](xs: Array[A], p: (A) => Boolean @ E): Int32 @ E =
+    fold_left(xs, 0, fn(n, x) => if p(x) then n + 1 else n)
+
+  pub let index_where[A, E](xs: Array[A], p: (A) => Boolean @ E): Int32 @ E = {
+    let n = Array.length(xs)
+    let rec loop(i: Int32): Int32 @ E =
+      if i == n then -1 else if p(Array.get(xs, i)) then i else loop(i + 1)
+    loop(0)
+  }
+
+  pub let index_of[A: Eq](xs: Array[A], elem: A): Int32 @ {} =
+    index_where(xs, fn(x) => x == elem)
+
+  pub let find[A, E](xs: Array[A], p: (A) => Boolean @ E): Option[A] @ E =
+    lift(xs, index_where(xs, p))
+
+  pub let exists[A, E](xs: Array[A], p: (A) => Boolean @ E): Boolean @ E =
+    index_where(xs, p) >= 0
+
+  pub let forall[A, E](xs: Array[A], p: (A) => Boolean @ E): Boolean @ E =
+    !exists(xs, fn(x) => !p(x))
+
+  pub let contains[A: Eq](xs: Array[A], elem: A): Boolean @ {} = index_of(xs, elem) >= 0
+
+  // 純粋な操作は作業用の配列に直接書き込む。初期値に使う 0 番目を再評価しない。
+  let build[A](n: Int32, f: (Int32) => A @ {}): Array[A] @ {} =
+    if n <= 0 then empty() else run h {
+      let array = MutableArray.new(n, f(0))
+      let rec loop(i: Int32): Unit @ Heap[h] =
+        if i >= n then () else {
+          MutableArray.set(array, i, f(i))
+          loop(i + 1)
+        }
+      loop(1)
+      MutableArray.freeze(array)
+    }
+
+  pub let range(start: Int32, end: Int32): Array[Int32] @ {} =
+    if end <= start then empty()
+    else if end - start < 0 then __panic("Array.range: 配列が長すぎます")
+    else build(end - start, fn(i) => start + i)
+
+  pub let reverse[A](xs: Array[A]): Array[A] @ {} = {
+    let n = Array.length(xs)
+    build(n, fn(i) => Array.get(xs, n - 1 - i))
+  }
+
+  pub let updated[A](xs: Array[A], index: Int32, elem: A): Array[A] @ {} =
+    if !is_defined_at(xs, index) then __panic("Array.updated: 範囲外です")
+    else build(Array.length(xs), fn(i) => if i == index then elem else Array.get(xs, i))
+
+  pub let concat[A](xs: Array[A], ys: Array[A]): Array[A] @ {} = {
+    let n = Array.length(xs)
+    let m = Array.length(ys)
+    if n > 2147483647 - m then __panic("Array.concat: 配列が長すぎます")
+    else build(n + m, fn(i) => if i < n then Array.get(xs, i) else Array.get(ys, i - n))
+  }
+
+  pub let slice[A](xs: Array[A], start: Int32, until: Int32): Array[A] @ {} = {
+    let lo = if start < 0 then 0 else start
+    let hi = if until > Array.length(xs) then Array.length(xs) else until
+    if hi <= lo then empty() else build(hi - lo, fn(i) => Array.get(xs, lo + i))
+  }
+
+  pub let take[A](xs: Array[A], n: Int32): Array[A] @ {} = slice(xs, 0, n)
+  pub let drop[A](xs: Array[A], n: Int32): Array[A] @ {} = slice(xs, n, Array.length(xs))
+  pub let take_right[A](xs: Array[A], n: Int32): Array[A] @ {} =
+    if n <= 0 then empty() else drop(xs, Array.length(xs) - n)
+
+  pub let drop_right[A](xs: Array[A], n: Int32): Array[A] @ {} =
+    if n <= 0 then xs else take(xs, Array.length(xs) - n)
+
+  pub let tail[A](xs: Array[A]): Array[A] @ {} =
+    if is_empty(xs) then __panic("Array.tail: 空の配列です") else drop(xs, 1)
+
+  pub let init[A](xs: Array[A]): Array[A] @ {} =
+    if is_empty(xs) then __panic("Array.init: 空の配列です") else drop_right(xs, 1)
+
+  pub let split_at[A](xs: Array[A], n: Int32): (Array[A], Array[A]) @ {} =
+    (take(xs, n), drop(xs, n))
+
+  pub let prefix_length[A, E](xs: Array[A], p: (A) => Boolean @ E): Int32 @ E = {
+    let index = index_where(xs, fn(x) => !p(x))
+    if index < 0 then Array.length(xs) else index
+  }
+
+  pub let take_while[A, E](xs: Array[A], p: (A) => Boolean @ E): Array[A] @ E =
+    take(xs, prefix_length(xs, p))
+
+  pub let drop_while[A, E](xs: Array[A], p: (A) => Boolean @ E): Array[A] @ E =
+    drop(xs, prefix_length(xs, p))
+
+  pub let span[A, E](xs: Array[A], p: (A) => Boolean @ E): (Array[A], Array[A]) @ E =
+    split_at(xs, prefix_length(xs, p))
+
+  pub let zip[A, B](xs: Array[A], ys: Array[B]): Array[(A, B)] @ {} = {
+    let n = Array.length(xs)
+    let m = Array.length(ys)
+    build(if n < m then n else m, fn(i) => (Array.get(xs, i), Array.get(ys, i)))
+  }
+
+  pub let zip_with_index[A](xs: Array[A]): Array[(A, Int32)] @ {} =
+    build(Array.length(xs), fn(i) => (Array.get(xs, i), i))
+
+  pub let mk_string[A: Show](xs: Array[A], sep: String): String @ {} = {
+    let n = Array.length(xs)
+    let rec loop(i: Int32, acc: StringBuilder.StringBuilder): String @ {} =
+      if i == n then StringBuilder.result(acc)
+      else loop(i + 1, StringBuilder.append(acc, sep + show(Array.get(xs, i))))
+    if n == 0 then "" else loop(1, StringBuilder.append(StringBuilder.empty(), show(Array.get(xs, 0))))
+  }
+}

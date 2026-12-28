@@ -1,0 +1,84 @@
+from "./string" import String
+from "./utf8" import Utf8
+
+// Reader は 1 回の呼び出しで 1 バイトを返す。読み取り位置は入力元が保持する。
+// 標準入力には Console、メモリ上の入力には呼び出し元の run h の Heap[h] を使う。
+pub module Source {
+  pub type Reader[E: EffectRow] = Utf8.Reader[E]
+  pub type Line = #Line(String) | #Eof | #InvalidUtf8(Int32) | #IoError
+  pub type Lines[E: EffectRow] = () => Line @ E
+  pub type Result[A] = #Ok(A) | #InvalidUtf8({line: Int32, byte: Int32}) | #IoError(Int32)
+
+  pub let stdin(): Reader[Console] @ {} = __stdin_read_byte
+
+  pub let from_string[h: Region](s: String): Reader[Heap[h]] @ Heap[h] = {
+    let pos = Ref.new(0)
+    fn() => {
+      let i = Ref.get(pos)
+      let b = __string_byte_at(s, i)
+      if b >= 0 then Ref.set(pos, i + 1) else ()
+      b
+    }
+  }
+
+  pub let from_bytes[h: Region](bytes: Array[Int32]): Reader[Heap[h]] @ Heap[h] =
+    Utf8.from_bytes(bytes)
+
+  pub let from_chunks[h: Region](chunks: List[Array[Int32]]): Reader[Heap[h]] @ Heap[h] =
+    Utf8.from_chunks(chunks)
+
+  // 残りの入力を、改行を含めてそのまま読む。位置は読み始めからのバイト数。
+  pub let mk_string[E: EffectRow](source: Reader[E]): #Ok(String) | #InvalidUtf8(Int32) | #IoError @ E =
+    Utf8.read_text(source, false) match {
+      case #Text(s) => #Ok(s)
+      case #Eof => #Ok("")
+      case #InvalidUtf8(i) => #InvalidUtf8(i)
+      case #IoError => #IoError
+    }
+
+  // 改行は LF または CRLF。最後の行は改行がなくても返す。
+  // #InvalidUtf8 の位置はその行の先頭を 0 とした、不正な文字の先頭バイトである。
+  pub let read_line[E: EffectRow](source: Reader[E]): Line @ E =
+    Utf8.read_text(source, true) match {
+      case #Text(s) => #Line(s)
+      case #Eof => #Eof
+      case #InvalidUtf8(i) => #InvalidUtf8(i)
+      case #IoError => #IoError
+    }
+
+  // 読み取りを始めるのは、返した関数を呼んだときである。
+  pub let get_lines[E: EffectRow](source: Reader[E]): Lines[E] @ {} =
+    fn() => read_line(source)
+
+  // 行は 1 から、行内のバイト位置は 0 から数える。最初の失敗で入力を止める。
+  pub let fold_lines[A, E: EffectRow](source: Reader[E], z: A, op: (A, String) => A @ E): Result[A] @ E = {
+    let rec loop(line: Int32, acc: A): Result[A] @ E = read_line(source) match {
+      case #Eof => #Ok(acc)
+      case #IoError => #IoError(line)
+      case #InvalidUtf8(byte) => #InvalidUtf8({line, byte})
+      case #Line(s) => loop(line + 1, op(acc, s))
+    }
+    loop(1, z)
+  }
+}
+
+pub module StdIn {
+  pub let read_line(): Source.Line @ Console = Source.read_line(Source.stdin())
+
+  // 数字の誤り、UTF-8 の誤り、読み取り失敗、EOF を呼び出し元で別々に処理できる。
+  pub type Number[A] = #Value(A) | #Eof | #InvalidNumber(String) | #InvalidUtf8(Int32) | #IoError
+
+  let read_number[A](parse: (String) => Option[A] @ {}): Number[A] @ Console =
+    read_line() match {
+      case #Line(s) => parse(s) match {
+        case Some(n) => #Value(n)
+        case None => #InvalidNumber(s)
+      }
+      case #Eof => #Eof
+      case #InvalidUtf8(i) => #InvalidUtf8(i)
+      case #IoError => #IoError
+    }
+
+  pub let read_int(): Number[Int32] @ Console = read_number(String.to_int_option)
+  pub let read_long(): Number[Int64] @ Console = read_number(String.to_long_option)
+}

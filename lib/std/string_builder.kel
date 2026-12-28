@@ -1,0 +1,30 @@
+// 文字列を追加した結果は新しいビルダーに返す。前の値はそのまま再利用できる。
+// 先頭から順に、まとめた断片の個数が 1, 2, 4, … と大きくなるように保持する。
+pub module StringBuilder {
+  pub newtype StringBuilder = Builder(List[(Int32, String)])
+
+  pub let empty(): StringBuilder @ {} = Builder(Nil)
+
+  // 同じ個数の断片から作った文字列だけを結合する。n 回追加した後のリスト長は高々 log2(n) + 1。
+  pub let append(builder: StringBuilder, s: String): StringBuilder @ {} = {
+    let Builder(parts) = builder
+    let rec push(xs: List[(Int32, String)], n: Int32, chunk: String): StringBuilder @ {} =
+      xs match {
+        case Cons((m, previous), tail) if n == m => push(tail, n + n, previous + chunk)
+        case _ => Builder(Cons((n, chunk), xs))
+      }
+    if __string_length(s) == 0 then builder else push(parts, 1, s)
+  }
+
+  pub let result(builder: StringBuilder): String @ {} = {
+    let Builder(parts) = builder
+    let rec join(xs: List[(Int32, String)], acc: String): String @ {} = xs match {
+      case Nil => acc
+      case Cons((_, s), tail) => join(tail, s + acc)
+    }
+    parts match {
+      case Nil => ""
+      case Cons((_, s), tail) => join(tail, s)
+    }
+  }
+}

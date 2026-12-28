@@ -1,0 +1,22 @@
+// printf '雪\n青い空💡\n' | keleut run --import-path lib examples/line_stats.kel
+from "std/io" import Source
+from "std/string" import String
+
+// 行末の LF、CRLF は数えない。空行を含め、読み取りが終わった行だけを集計する。
+type Stats = {lines: Int64, chars: Int64, bytes: Int64}
+
+let add_line(total: Stats, line: String): Stats @ {} = {
+  lines = total.lines + 1i64,
+  chars = total.chars + __i32_to_i64(String.length(line)),
+  bytes = total.bytes + __i32_to_i64(String.byte_length(line)),
+}
+
+let initial: Stats = {lines = 0i64, chars = 0i64, bytes = 0i64}
+Source.fold_lines(Source.stdin(), initial, add_line) match {
+  case #Ok({lines, chars, bytes}) =>
+    echoln(show(lines) + " 行 " + show(chars) + " 文字 " + show(bytes) + " バイト")
+  case #InvalidUtf8({line, byte}) =>
+    __panic(show(line) + " 行目のバイト位置 " + show(byte) + " で UTF-8 が不正です")
+  case #IoError(line) =>
+    __panic(show(line) + " 行目で標準入力を読めません")
+}
