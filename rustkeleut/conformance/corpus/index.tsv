@@ -207,8 +207,8 @@ builtin_rows/0004-brefget.kel	builtin_rows.t:67
 builtin_rows/0005-bopweak.kel	builtin_rows.t:91	
 builtin_rows/0006-bopdisp.kel	builtin_rows.t:111	
 builtin_rows/0007-stdprim.kel	builtin_rows.t:121	
-builtin_rows/0008-stdop.kel	builtin_rows.t:137	
-builtin_rows/0009-stdinst.kel	builtin_rows.t:152	
+builtin_rows/0008-stdop.kel	builtin_rows.t:138	
+builtin_rows/0009-stdinst.kel	builtin_rows.t:153	
 builtin_sig/0001-bs1.kel	builtin_sig.t:13	--no-prelude
 builtin_sig/0002-bs2.kel	builtin_sig.t:22	--no-prelude
 builtin_sig/0003-bs3.kel	builtin_sig.t:31	--no-prelude
@@ -2062,10 +2062,10 @@ spec_gaps/0001-wrap.kel	spec_gaps.t:38
 spec_gaps/0002-orderfirst.kel	spec_gaps.t:72	
 spec_gaps/0003-orderlist.kel	spec_gaps.t:82	
 spec_gaps/0004-ordervr.kel	spec_gaps.t:99	
-spec_gaps/0005-orderargs1.kel	spec_gaps.t:122	
-spec_gaps/0006-orderargs2.kel	spec_gaps.t:133	
-spec_gaps/0007-effopparam.kel	spec_gaps.t:150	
-spec_gaps/0008-effparam.kel	spec_gaps.t:159	
+spec_gaps/0005-orderargs1.kel	spec_gaps.t:123	
+spec_gaps/0006-orderargs2.kel	spec_gaps.t:134	
+spec_gaps/0007-effopparam.kel	spec_gaps.t:151	
+spec_gaps/0008-effparam.kel	spec_gaps.t:160	
 std_names/0001-s7.kel	std_names.t:38	
 std_names/0002-s8.kel	std_names.t:50	
 string_bytes/0001-utf8esc.kel	string_bytes.t:10	
@@ -2151,6 +2151,10 @@ tuple_index_note/0006-tin6.kel	tuple_index_note.t:62
 tuple_index_note/0007-tin7.kel	tuple_index_note.t:72	
 tuple_index_note/0008-tin8.kel	tuple_index_note.t:82	
 tuple_index_note/0009-tin9.kel	tuple_index_note.t:92	
+type_details/0001-mixed.kel	type_details.t:9	
+type_details/0002-reverse.kel	type_details.t:39	
+type_details/0003-kinds.kel	type_details.t:55	
+type_details/0004-rows.kel	type_details.t:74	
 type_parens/0001-group.kel	type_parens.t:4	
 type_parens/0002-outer.kel	type_parens.t:31	
 typecheck/0001-basics.kel	typecheck.t:6	--no-prelude

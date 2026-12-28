@@ -938,6 +938,30 @@ mod tests {
     }
 
     #[test]
+    fn 詳細表示は型検査と対話実行でだけ受け付ける() {
+        let args = a(&["x.kel", "--type-details", "--type-check", "--no-prelude"]);
+        assert_eq!(
+            kf_check_args(&args),
+            Some((
+                Mode::TypeCheck,
+                a(&["--type-details", "--no-prelude", "x.kel"])
+            ))
+        );
+        let repl = a(&["--type-check", "--type-details", "--repl"]);
+        assert_eq!(diktor_mode(&repl), Some((Mode::Repl, vec![], false)));
+        for args in [
+            a(&["x.kel", "--type-details"]),
+            a(&["--type-check", "--type-details", "--dump-ast", "x.kel"]),
+        ] {
+            assert!(diktor_mode(&args).is_none());
+            assert!(kf_check_args(&args).is_none());
+        }
+        let args = a(&["--prelude", "--type-details", "x.kel"]);
+        assert_eq!(diktor_mode(&args), Some((Mode::Run, a(&["x.kel"]), true)));
+        assert_eq!(kf_check_args(&args), Some((Mode::Run, args)));
+    }
+
+    #[test]
     fn 後段の組を見分ける() {
         for p in ["ki", "kj", "kt", "ka", "km", "kw"] {
             assert!(is_keleut_pair(p), "{p}");

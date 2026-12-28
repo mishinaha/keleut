@@ -61,6 +61,38 @@ fn 前の入力の束縛を使える() {
 }
 
 #[test]
+fn 詳細表示で問い合わせと取り消した入力の制約を残さない() {
+    let (out, code) = repl(
+        &["--type-details"],
+        "let relay[A](x: A): A = x\n\
+         let f = relay(fn() => ())\n\
+         :type f()\n\
+         let rejected = { f(); 1i32 + \"x\" }\n\
+         let failed = { f(); 1 / 0 }\n\
+         :type f\n\
+         let via() = f()\n\
+         let logged(): Unit @ Console = via()\n\
+         :type f\n\
+         let silent(): Unit @ {} = f()\n\
+         :reset\n\
+         :type f\n\
+         let again = fn() => ()\n",
+    );
+    assert_eq!(code, Some(0), "{out}");
+    assert!(out.contains("型が一致しません: Int32 と String\n実行時エラー: ゼロ除算です"));
+    assert!(out.contains("参照時 f : () => {} @ _R1  [未確定 _R1 (EffectRow)]"));
+    assert_eq!(out.matches("束縛時 f : () => {} @ _R1").count(), 2);
+    assert_eq!(out.matches("最初の制約").count(), 1);
+    assert!(out.contains("<stdin>:8:32(logged) で f の _R1 に最初の制約"));
+    assert!(out.contains("参照時 f : () => {} @ {Console extends R1}"));
+    assert!(out.contains("現在の束縛 f : () => {} @ {Console}\n"));
+    assert!(out.contains("! <stdin>:10:27: 型エラー: ラベル Console"));
+    assert!(
+        out.ends_with("未束縛の変数: f\nagain : () => {} @ R1  [一般化 R1 (EffectRow)] = <fn>\n")
+    );
+}
+
+#[test]
 fn 型エラーの入力は単一化の結果も戻る() {
     check(
         "let id[A](x: A): A = x\nlet f = id(fn(y) => y)\nlet g = f(1); let bad = 1 + \"a\"\nf(\"a\")\ng\n",

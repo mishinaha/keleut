@@ -1,4 +1,4 @@
-//! `keleut check` の入れ子の上限と import のテスト。
+//! `keleut check` の詳細表示、入れ子の上限と import のテスト。
 //!
 //! 深い入力でも、プロセスがスタックオーバーフローで異常終了しないことを確かめる。
 //! `--native-stack` で小さいスタックを指定したときは、深さの上限をスタックに収まる値まで下げることと、
@@ -18,6 +18,74 @@ fn scratch(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("keleut-check-cmd-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d
+}
+
+#[test]
+fn 詳細表示は共有する行の制約元をファイルをまたいで示す() {
+    let d = scratch("details");
+    let a = d.join("base.kel");
+    let b = d.join("use.kel");
+    std::fs::write(
+        &a,
+        "let relay[A](x: A): A = x\nlet fresh = fn() => ()\nlet f = relay(fn() => ())\n",
+    )
+    .unwrap();
+    std::fs::write(
+        &b,
+        "let logged(): Unit @ Console = f()\nlet silent(): Unit @ {} = f()\n",
+    )
+    .unwrap();
+    let (a, b) = (a.to_str().unwrap(), b.to_str().unwrap());
+    let normal = keleut(&["check", a, b]);
+    let detail = keleut(&["check", "--type-details", a, b]);
+    let quiet = keleut(&["check", "--quiet", "--type-details", a, b]);
+    for r in [&normal, &detail, &quiet] {
+        assert_eq!(r.status.code(), Some(1), "{r:?}");
+    }
+    assert!(normal.stderr.is_empty() && detail.stderr.is_empty() && quiet.stdout.is_empty());
+    let normal = String::from_utf8(normal.stdout).unwrap();
+    let detail = String::from_utf8(detail.stdout).unwrap();
+    assert!(normal.contains("fresh : () => {}\nf : () => {}\n"));
+    assert!(detail.contains("fresh : () => {} @ R1  [一般化 R1 (EffectRow)]"));
+    assert!(detail.contains("f : () => {} @ _R1  [共有 _R1 (EffectRow)]"));
+    assert!(detail.contains("f の _R1 に最初の制約「Console を含む行」"));
+    let diagnostic = &detail[detail.find("! ").unwrap()..];
+    assert!(diagnostic.starts_with(&format!("! {b}:2:27: 型エラー")));
+    assert!(diagnostic.contains(&format!("{a}:3:5 で束縛した f")));
+    assert!(diagnostic.contains(&format!("{b}:1:32(logged)")));
+    assert!(normal.ends_with(diagnostic));
+    assert_eq!(quiet.stderr, diagnostic.as_bytes());
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn 詳細表示と網羅性の警告を別々に扱う() {
+    let d = scratch("details-warning");
+    let path = d.join("warn.kel");
+    std::fs::write(
+        &path,
+        "let f(b: Boolean): Int32 = b match { case true => 1 }\n",
+    )
+    .unwrap();
+    let path = path.to_str().unwrap();
+    let r = keleut(&["check", "--quiet", "--type-details", path]);
+    let strict = keleut(&[
+        "check",
+        "--quiet",
+        "--type-details",
+        "--strict-exhaustive",
+        path,
+    ]);
+    assert_eq!(r.status.code(), Some(0));
+    assert_eq!(strict.status.code(), Some(1));
+    assert!(r.stdout.is_empty() && strict.stdout.is_empty());
+    assert!(r.stderr.starts_with("⚠ match".as_bytes()));
+    assert_eq!(strict.stderr, r.stderr);
+    for sub in ["run", "emit-kir"] {
+        let r = keleut(&[sub, "--type-details", path]);
+        assert_eq!(r.status.code(), Some(64));
+    }
+    let _ = std::fs::remove_dir_all(d);
 }
 
 /// `diktor/test/run_exit.t` と同じく、`1 + (...)` を 2 万段入れ子にした式のソースを返す。

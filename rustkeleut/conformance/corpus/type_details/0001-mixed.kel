@@ -1,0 +1,6 @@
+let relay[A](x: A): A = x
+let fresh = fn() => ()
+let f = relay(fn() => ())
+let closed: () => Unit @ {} = relay(fn() => ())
+let logged(): Unit @ Console = { echoln("called"); f() }
+let silent(): Unit @ {} = f()

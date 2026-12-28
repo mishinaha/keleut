@@ -43,6 +43,10 @@ fn diktor_の旗を対応するサブコマンドに写す() {
     std::fs::write(d.join("p.kel"), "let y = 5\n").unwrap();
     std::fs::create_dir_all(d.join("lib")).unwrap();
     let cases: &[(&[&str], &[&str])] = &[
+        (
+            &["compat-diktor", "--type-details", "--type-check", "w.kel"],
+            &["check", "--type-details", "w.kel"],
+        ),
         // 実行。ペアのオプション(`--backend`、`--tier`、`--frontend` などの実行オプション)は、Diktor のオプションと混ぜて並べてよい。
         (
             &["compat-diktor", "--backend", "interp", "a.kel"],
@@ -143,6 +147,11 @@ fn diktor_の旗を対応するサブコマンドに写す() {
     let b = keleut_in(&d, &["repl"], input);
     assert!(same(&a, &b), "{a:?}\n{b:?}");
     assert_eq!(a.status.code(), Some(0));
+    let input = b"let f = fn() => ()\n:type f\n";
+    let a = keleut_in(&d, &["compat-diktor", "--repl", "--type-details"], input);
+    let b = keleut_in(&d, &["repl", "--type-details"], input);
+    assert!(same(&a, &b), "{a:?}\n{b:?}");
+    assert!(String::from_utf8_lossy(&a.stdout).contains("束縛時 f"));
     // `--frontend diktor` は `keleut run` と同じく Diktor を呼ぶ。
     // このテストでは Diktor を起動できないので、終了コード 64 で終了する。
     let r = keleut_in(&d, &["compat-diktor", "--frontend", "diktor", "a.kel"], b"");
@@ -158,6 +167,14 @@ fn 使い方の誤りは_64_で終わる() {
         &["compat-diktor"][..],
         &["compat-diktor", "--no-prelude"],
         &["compat-diktor", "--type-check"],
+        &["compat-diktor", "--type-details", "a.kel"],
+        &[
+            "compat-diktor",
+            "--type-details",
+            "--type-check",
+            "--dump-ast",
+            "a.kel",
+        ],
         &["compat-diktor", "--repl", "a.kel"],
         &["compat-diktor", "--typo", "a.kel"],
         &["compat-diktor", "a.kel", "--prelude"],

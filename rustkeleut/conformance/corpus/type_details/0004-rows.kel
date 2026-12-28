@@ -1,0 +1,8 @@
+let relay[A](x: A): A = x
+let config = relay({task = fn() => (), other = fn() => ()})
+let silent(): Unit @ {} = config.task()
+let logged(): Unit @ Console = config.other()
+let tagged = relay(#Ok(()))
+let close: #Ok | #Other = tagged
+let accessor = relay(fn(r) => r.x)
+let field = accessor({x = 1, y = 2})

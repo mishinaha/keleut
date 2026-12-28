@@ -1,0 +1,6 @@
+let eqv(x) = x == x
+let twice(g,x) = g(g(x))
+let pick = fn(r) => r.f
+let wrap = fn(x) => #Wrap(x)
+let get[r, A](x: Ref[r, A]): A @ Heap[r] = Ref.get(x)
+let higher[F[_], A](x: F[A]) = x
