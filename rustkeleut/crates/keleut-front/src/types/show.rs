@@ -8,9 +8,20 @@
 
 use super::fx::{HashMap, HashSet};
 use super::unify::is_data_row;
-use super::{Fail, KView, Oid, R, TVar, Tc, Ty, TyNode, VarInfo, guard};
+use super::{Fail, KView, Kind, Oid, R, TVar, Tc, Ty, TyNode, VarInfo, guard};
 
-struct St {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Generalized,
+    Unresolved,
+    Fixed,
+}
+
+type Variables = Vec<(Role, String, Kind)>;
+
+struct St<'a> {
+    /// 詳細表示のときだけ、名前を初めて割り当てた順に変数を記録する。
+    variables: Option<&'a mut Variables>,
     seen: HashMap<String, Vec<Oid>>,
     regions: HashSet<Oid>,
     /// 変数ごとの、表示する型の全体での出現の回数。
@@ -64,13 +75,13 @@ impl Tc {
     }
 
     /// 変数 `v` が、表示する型の全体に現れた回数を 1 増やす。
-    fn show_use(&mut self, st: &mut St, v: super::Cell) -> R<()> {
+    fn show_use(&mut self, st: &mut St<'_>, v: super::Cell) -> R<()> {
         let vid = self.var_info_of(v)?.vid;
         *st.uses.entry(vid).or_default() += 1;
         Ok(())
     }
 
-    fn show_region(&mut self, st: &mut St, t: Ty) {
+    fn show_region(&mut self, st: &mut St<'_>, t: Ty) {
         let t = self.repr(t);
         if let Some(c) = self.var_cell(t)
             && let TVar::Unbound(i) | TVar::Generic(i) = self.cell(c)
@@ -85,7 +96,7 @@ impl Tc {
     /// ヴァリアントのケース `#Heap` のラベルは、エフェクトの `Heap` と同じ名前なので、
     /// `Heap` のラベルの引数をリージョンとして数えるのは、それ以外の行に限る。
     /// 型構成子の型引数に渡した行では、パラメータのカインドで決める。
-    fn show_collect(&mut self, st: &mut St, structural: bool, t: Ty) -> R<()> {
+    fn show_collect(&mut self, st: &mut St<'_>, structural: bool, t: Ty) -> R<()> {
         guard()?;
         let t = self.repr(t);
         match self.node(t) {
@@ -137,7 +148,7 @@ impl Tc {
         }
     }
 
-    fn show_record_cs(&self, st: &mut St, name: String, cs: &[Oid]) -> String {
+    fn show_record_cs(&self, st: &mut St<'_>, name: String, cs: &[Oid]) -> String {
         let mut uniq: Vec<Oid> = Vec::new();
         for c in cs {
             if !self.is_predicate(*c) && !uniq.contains(c) {
@@ -150,7 +161,7 @@ impl Tc {
         name
     }
 
-    fn show_var_name(&mut self, st: &mut St, i: &VarInfo, generic: bool) -> String {
+    fn show_var_name(&mut self, st: &mut St<'_>, i: &VarInfo, generic: bool) -> String {
         let n = match st.names.get(&i.vid) {
             Some(n) => n.clone(),
             None => {
@@ -168,19 +179,30 @@ impl Tc {
                 };
                 let base = if generic { base } else { format!("_{base}") };
                 st.names.insert(i.vid, base.clone());
+                if let Some(vars) = &mut st.variables {
+                    let role = if generic {
+                        Role::Generalized
+                    } else {
+                        Role::Unresolved
+                    };
+                    vars.push((role, base.clone(), i.vkind));
+                }
                 base
             }
         };
         self.show_record_cs(st, n, &i.vcls)
     }
 
-    fn show_rigid_name(&self, st: &mut St, i: &VarInfo) -> String {
+    fn show_rigid_name(&self, st: &mut St<'_>, i: &VarInfo) -> String {
         match st.names.get(&i.vid) {
             Some(n) => n.clone(),
             None => {
                 st.rigid_count += 1;
                 let n = format!("ς{}", st.rigid_count);
                 st.names.insert(i.vid, n.clone());
+                if let Some(vars) = &mut st.variables {
+                    vars.push((Role::Fixed, n.clone(), i.vkind));
+                }
                 n
             }
         }
@@ -199,7 +221,7 @@ impl Tc {
         }
     }
 
-    fn show_go(&mut self, st: &mut St, t: Ty) -> R<String> {
+    fn show_go(&mut self, st: &mut St<'_>, t: Ty) -> R<String> {
         guard()?;
         let t = self.repr(t);
         Ok(match self.node(t) {
@@ -298,7 +320,7 @@ impl Tc {
     ///
     /// データの行のパラメータに渡した、ラベルのある行だけを、レコード型かヴァリアント型の書式で書く。
     /// 行変数だけの行、空の行、ほかのカインドの引数、カインドが分からない引数は、[`Tc::show_go`] の書式のままにする。
-    fn show_con_arg(&mut self, st: &mut St, k: Option<KView>, a: Ty) -> R<String> {
+    fn show_con_arg(&mut self, st: &mut St<'_>, k: Option<KView>, a: Ty) -> R<String> {
         let a = self.repr(a);
         let a = match (k, self.node_ref(a)) {
             (Some(KView::RecordRow), TyNode::RowExtend(..)) => self.record(a),
@@ -308,7 +330,7 @@ impl Tc {
         self.show_go(st, a)
     }
 
-    fn show_fields(&mut self, st: &mut St, fields: &[(Oid, Ty)]) -> R<String> {
+    fn show_fields(&mut self, st: &mut St<'_>, fields: &[(Oid, Ty)]) -> R<String> {
         let mut parts = Vec::new();
         for (l, t) in fields {
             let s = self.show_go(st, *t)?;
@@ -317,7 +339,7 @@ impl Tc {
         Ok(parts.join(", "))
     }
 
-    fn show_args(&mut self, st: &mut St, p: Ty) -> R<String> {
+    fn show_args(&mut self, st: &mut St<'_>, p: Ty) -> R<String> {
         let p = self.repr(p);
         match self.node(p) {
             TyNode::Record(row) => {
@@ -337,7 +359,7 @@ impl Tc {
         }
     }
 
-    fn show_eff_row(&mut self, st: &mut St, row: Ty) -> R<String> {
+    fn show_eff_row(&mut self, st: &mut St<'_>, row: Ty) -> R<String> {
         let (fields, tail) = self.row_fields(row);
         let mut parts = Vec::new();
         for (l, t) in &fields {
@@ -364,14 +386,14 @@ impl Tc {
         Ok(format!("{{{}{ext}}}", parts.join(", ")))
     }
 
-    fn show_eff_suffix(&mut self, st: &mut St, e: Ty) -> R<String> {
+    fn show_eff_suffix(&mut self, st: &mut St<'_>, e: Ty) -> R<String> {
         let e = self.repr(e);
         match self.node(e) {
             TyNode::RowEmpty => Ok(" @ {}".to_string()),
-            // 表示の中に 1 回しか現れない行変数だけの行は、`@` ごと省く(LangSpec §13.1)。
+            // 通常表示では、表示の中に 1 回しか現れない行変数だけの行は、`@` ごと省く(LangSpec §13.1)。
             TyNode::Var(v) => {
                 let vid = self.var_info_of(v)?.vid;
-                if st.uses.get(&vid).is_some_and(|n| *n > 1) {
+                if st.variables.is_some() || st.uses.get(&vid).is_some_and(|n| *n > 1) {
                     Ok(format!(" @ {}", self.show_go(st, e)?))
                 } else {
                     Ok(String::new())
@@ -386,8 +408,13 @@ impl Tc {
     /// 型変数の名前の割り当てを `ts` の型の間で共有するので、同じ型変数はどの文字列でも同じ名前になる。
     /// 返り値は、型ごとの文字列と、制約の付いた型変数を並べた `[A: Add + Mul] ` の形の接頭辞である。
     /// 制約の付いた型変数がなければ、接頭辞は空である。
-    fn show_all(&mut self, ts: &[Ty]) -> R<(Vec<String>, String)> {
+    fn show_all(
+        &mut self,
+        ts: &[Ty],
+        variables: Option<&mut Variables>,
+    ) -> R<(Vec<String>, String)> {
         let mut st = St {
+            variables,
             seen: HashMap::default(),
             regions: HashSet::default(),
             uses: HashMap::default(),
@@ -440,21 +467,50 @@ impl Tc {
     /// 途中でスタックが足りなくなったときは、[`Fail::Limit`] で失敗する。
     /// Diktor の `show` が `Stack_overflow` を投げ、`処理系の限度` の診断になるのと同じである。
     pub(crate) fn show(&mut self, t: Ty) -> R<String> {
-        let (strs, ctx) = self.show_all(&[t]).map_err(|_| Fail::Limit)?;
+        let (strs, ctx) = self.show_all(&[t], None).map_err(|_| Fail::Limit)?;
         Ok(format!("{ctx}{}", strs[0]))
+    }
+
+    /// 束縛と式の型を表示する。束縛に残った単一化変数は以後の使用箇所で共有する。
+    /// 式だけを調べるときは、後で使うとは限らないので「未確定」と表示する。
+    pub(crate) fn show_type(&mut self, t: Ty, binding: bool) -> R<String> {
+        if !self.type_details {
+            return self.show(t);
+        }
+        let mut vars = Vec::new();
+        let (strs, ctx) = self
+            .show_all(&[t], Some(&mut vars))
+            .map_err(|_| Fail::Limit)?;
+        let mut result = format!("{ctx}{}", strs[0]);
+        for (role, label) in [
+            (Role::Generalized, "一般化"),
+            (Role::Unresolved, if binding { "共有" } else { "未確定" }),
+            (Role::Fixed, "固定"),
+        ] {
+            let mut names = Vec::new();
+            for (r, n, k) in &vars {
+                if *r == role {
+                    names.push(format!("{n} ({})", self.show_kind(*k)?));
+                }
+            }
+            if !names.is_empty() {
+                result.push_str(&format!("  [{label} {}]", names.join(", ")));
+            }
+        }
+        Ok(result)
     }
 
     /// 2 つの型を `A と B` の形の 1 つの文字列にする(Diktor の `Show.show2`)。
     /// 制約の接頭辞は付けない。
     pub(crate) fn show2(&mut self, a: Ty, b: Ty) -> R<String> {
-        let (strs, _) = self.show_all(&[a, b]).map_err(|_| Fail::Limit)?;
+        let (strs, _) = self.show_all(&[a, b], None).map_err(|_| Fail::Limit)?;
         Ok(format!("{} と {}", strs[0], strs[1]))
     }
 
     /// 2 つの型を、型変数の名前を共有した 2 つの文字列にして返す(Diktor の `Show.show_pair`)。
     /// 制約の接頭辞は付けない。
     pub(crate) fn show_pair(&mut self, a: Ty, b: Ty) -> R<(String, String)> {
-        let (mut strs, _) = self.show_all(&[a, b]).map_err(|_| Fail::Limit)?;
+        let (mut strs, _) = self.show_all(&[a, b], None).map_err(|_| Fail::Limit)?;
         let y = strs.pop().unwrap_or_default();
         let x = strs.pop().unwrap_or_default();
         Ok((x, y))

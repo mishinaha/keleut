@@ -415,6 +415,8 @@ pub struct Tc {
     pub(crate) last_rigid_clash: Option<(Ty, Ty)>,
 
     // ---- 精緻化(elab.ml) ----
+    /// 型を出力するときに行変数を省略せず、変数の区別とカインドを示す。
+    pub(crate) type_details: bool,
     pub(crate) top_types: HashMap<GRef, Ty>,
     /// まだ処理していない値の宣言と、処理中の宣言の名前。未束縛の変数の診断だけに使う。
     pub(crate) later: unbound::LaterDecls,
@@ -512,6 +514,7 @@ impl Tc {
             premise_origins: HashMap::default(),
             hole_seq: 0,
             last_rigid_clash: None,
+            type_details: false,
             top_types: HashMap::default(),
             later: unbound::LaterDecls::default(),
             warnings: Vec::new(),

@@ -343,9 +343,19 @@ pub fn check_files(opts: &CheckOptions, fs: &mut dyn SourceFs) -> Result<CheckOu
 /// 平坦化と型検査の内部エラーは [`CheckOutput::panic`] に入れて返す。
 /// [`on_check_stack`] のスレッドの中で呼ぶ。
 pub fn check_program(opts: &CheckOptions, fs: &mut dyn SourceFs) -> Result<Checked, Stop> {
+    check_program_with_details(opts, fs, false)
+}
+
+/// [`check_program`] と同じ手順で型検査し、型の行に変数の詳細を付けるかを選ぶ。
+pub fn check_program_with_details(
+    opts: &CheckOptions,
+    fs: &mut dyn SourceFs,
+    type_details: bool,
+) -> Result<Checked, Stop> {
     let mut cx = Ctx::new(opts.max_nest);
     let mut files = Files::new();
     let mut tc = Tc::new();
+    tc.type_details = type_details;
     let done =
         |cx: Ctx, tc: Tc, files: Files, prelude: Vec<Decl>, loaded: Loaded, units, output| {
             Ok(Checked {

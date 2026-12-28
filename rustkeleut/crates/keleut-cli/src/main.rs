@@ -39,12 +39,12 @@ usage: keleut COMMAND [ARGS...]
 
 commands:
   run [OPTIONS] FILE.kel... | FILE.kir   run a program
-  check FILE.kel...                      type-check (same output as diktor --type-check)
+  check [--type-details] FILE.kel...     type-check (same output as diktor --type-check)
   emit-kir [--text] [-o OUT] FILE.kel... write KIR
   kir verify|dis|asm|tables FILE         KIR tools
   build --target wasm -o DIR FILE        build a WasmGC program
   dump tokens|ast|lir|bytecode|llvm FILE debugging output
-  repl                                   interactive session
+  repl [--type-details]                  interactive session
   compat-diktor ARGS...                  interpret Diktor's flags
 ";
 

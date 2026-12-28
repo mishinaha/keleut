@@ -208,9 +208,18 @@ impl Session {
     /// プレリュードの型エラーは [`StartError::Type`] で返す。
     /// Diktor は、同じエラーを標準エラーに書いて終了コード 1 で終了する。
     pub fn new(opts: SessionOptions) -> Result<Session, StartError> {
+        Self::new_with_details(opts, false)
+    }
+
+    /// [`Session::new`] と同じ手順で開始し、束縛と `:type` の型を詳しく表示するかを選ぶ。
+    pub fn new_with_details(
+        opts: SessionOptions,
+        type_details: bool,
+    ) -> Result<Session, StartError> {
         let mut cx = Ctx::new(opts.max_nest);
         let mut files = Files::new();
         let mut tc = Tc::new();
+        tc.type_details = type_details;
         let decls = if opts.no_prelude {
             Vec::new()
         } else {
@@ -294,7 +303,7 @@ impl Session {
 
     /// プレリュードだけを処理した状態に戻す(`:reset`)。
     pub fn reset(&mut self) -> Result<(), StartError> {
-        *self = Session::new(self.opts.clone())?;
+        *self = Session::new_with_details(self.opts.clone(), self.tc.type_details)?;
         Ok(())
     }
 
@@ -441,7 +450,11 @@ impl Session {
         };
         let mut memo: HashMap<String, usize> = HashMap::default();
         for (x, t, key, is_exp) in items {
-            let label = format!("{} : {}", super::display(&x), self.tc.show(t)?);
+            let label = format!(
+                "{} : {}",
+                super::display(&x),
+                self.tc.show_type(t, !is_exp)?
+            );
             let unit_exp = is_exp && {
                 let r = self.tc.repr(t);
                 match self.tc.node(r) {
@@ -729,7 +742,10 @@ impl Session {
         };
         let snap = self.tc.snapshot();
         let env = self.env.clone();
-        let r = self.tc.type_of_expr(&env, e).and_then(|t| self.tc.show(t));
+        let r = self
+            .tc
+            .type_of_expr(&env, e)
+            .and_then(|t| self.tc.show_type(t, false));
         let line = match r {
             Ok(s) => s,
             Err(f) => render_fail(&self.files, f),

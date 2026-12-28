@@ -52,6 +52,7 @@ usage: keleut compat-diktor [RUN-OPTIONS --] [DIKTOR-OPTIONS] FILE.kel...
 interprets Diktor's options the same way and runs the matching keleut command:
   (no mode)            keleut run RUN-OPTIONS ... FILE... (every FILE is read as source)
   --type-check         keleut check [--native-stack N] ... FILE...
+  --type-details       show type details with --type-check or --repl
   --dump-tokens        keleut dump tokens FILE...
   --dump-ast           keleut dump ast FILE...
   --repl               keleut repl RUN-OPTIONS ... (no input files)
@@ -103,6 +104,7 @@ struct Call {
     prelude: Option<String>,
     import_path: Vec<String>,
     strict: bool,
+    type_details: bool,
     files: Vec<String>,
 }
 
@@ -129,6 +131,7 @@ fn parse(args: &[String]) -> Result<Call, String> {
         prelude: None,
         import_path: Vec::new(),
         strict: false,
+        type_details: false,
         files: Vec::new(),
     };
     // 区切りがあれば、その前は実行オプションだけで、後は Diktor の引数だけである。
@@ -149,6 +152,7 @@ fn parse(args: &[String]) -> Result<Call, String> {
             "--dump-ast" => c.mode = Mode::DumpAst,
             "--no-prelude" => c.no_prelude = true,
             "--strict-exhaustive" => c.strict = true,
+            "--type-details" => c.type_details = true,
             "--prelude" => {
                 i += 1;
                 c.prelude = Some(args.get(i).ok_or("--prelude requires a path")?.clone());
@@ -178,6 +182,9 @@ fn parse(args: &[String]) -> Result<Call, String> {
         i += 1;
     }
     // 型検査に渡す `--native-stack` の値は、実行と同じ規則で検査する(実行では `keleut run` が検査する)。
+    if c.type_details && !matches!(c.mode, Mode::TypeCheck | Mode::Repl) {
+        return Err("--type-details requires --type-check or --repl".to_string());
+    }
     if c.mode == Mode::TypeCheck {
         for w in c.run.windows(2).filter(|w| w[0] == "--native-stack") {
             match crate::run_cmd::parse_size(&w[1]) {
@@ -277,6 +284,9 @@ impl Call {
                 v.extend(self.run.iter().cloned());
                 v.extend(self.prelude_args());
             }
+        }
+        if self.type_details {
+            v.push("--type-details".to_string());
         }
         // `-` で始まるファイル名は、Diktor と同じく未知のオプションとして `parse` が拒否するので、ここには来ない。
         v.extend(self.files.iter().cloned());

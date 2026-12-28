@@ -65,6 +65,7 @@ use std::sync::mpsc;
 pub const USAGE: &str = "\
 usage: keleut repl [OPTIONS]
 options:
+  --type-details         show all effect rows, variable kinds and generalization
   --no-prelude           do not load the prelude
   --prelude PATH         use PATH as the prelude
   --max-nest N           parser tree depth limit (default 200000)
@@ -110,6 +111,7 @@ mod stdin_probe {
 
 #[derive(Clone)]
 struct Options {
+    type_details: bool,
     session: SessionOptions,
     front_stack: Option<usize>,
     max_depth: u64,
@@ -121,6 +123,7 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut max_nest = keleut_front::DEFAULT_MAX_NEST;
     let mut front_stack = None;
     let mut no_prelude = false;
+    let mut type_details = false;
     let mut prelude = None;
     let mut max_depth = keleut_rt::DEFAULT_MAX_DEPTH;
     let mut gc_stress = false;
@@ -137,6 +140,7 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
         };
         match a {
             "--no-prelude" => no_prelude = true,
+            "--type-details" => type_details = true,
             "--prelude" => prelude = Some(value(a)?),
             "--max-nest" => {
                 let v = value(a)?;
@@ -177,6 +181,7 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
     }
     let limits = check_limits(max_nest, front_stack)?;
     Ok(Options {
+        type_details,
         session: SessionOptions {
             no_prelude,
             prelude,
@@ -302,7 +307,7 @@ fn trim_command(line: &[u8]) -> &[u8] {
 /// REPL の本体である(Diktor の `repl` の `loop` に相当する)。
 /// 型検査のスレッドの中で呼ぶ。
 fn session_loop(o: &Options) -> u8 {
-    let mut sess = match Session::new(o.session.clone()) {
+    let mut sess = match Session::new_with_details(o.session.clone(), o.type_details) {
         Ok(s) => s,
         Err(e) => return front_stop(e),
     };

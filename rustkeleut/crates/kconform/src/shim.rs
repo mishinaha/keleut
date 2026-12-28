@@ -441,7 +441,7 @@ fn repl_pair(name: &str) -> bool {
 /// Diktor の `--repl` の呼び出しを、`keleut repl` の呼び出しに置き換える。
 /// 引数は、ペアのオプション、Diktor のオプションの順に並べる。
 ///
-/// Diktor のオプションのうち、`--no-prelude` と `--prelude` を渡す。
+/// Diktor のオプションのうち、`--no-prelude`、`--prelude` と `--type-details` を渡す。
 /// `--import-path` と `--strict-exhaustive` は Diktor の REPL に影響しないので渡さない。
 /// 入力ファイルや未知のオプションを渡した呼び出し(使い方のエラー)、UTF-8 でない引数を含む呼び出し、モードが `--repl` でない呼び出しは、本物の diktor に渡す。
 fn repl_to_keleut(real: &OsString, args: &[OsString]) -> u8 {
@@ -457,7 +457,7 @@ fn repl_to_keleut(real: &OsString, args: &[OsString]) -> u8 {
             "--repl" => mode = Mode::Repl,
             "--dump-tokens" => mode = Mode::DumpTokens,
             "--dump-ast" => mode = Mode::DumpAst,
-            "--no-prelude" => flags.push(OsString::from(a)),
+            "--no-prelude" | "--type-details" => flags.push(OsString::from(a)),
             "--strict-exhaustive" => {}
             "--prelude" | "--import-path" => {
                 let Some(v) = args.get(i + 1) else {
@@ -558,6 +558,7 @@ enum Mode {
 /// そのような呼び出しは本物の diktor に任せる。
 fn diktor_mode(args: &[OsString]) -> Option<(Mode, Vec<OsString>, bool)> {
     let mut mode = Mode::Run;
+    let mut details = false;
     let mut files = Vec::new();
     let mut prelude = false;
     let mut i = 0;
@@ -569,6 +570,7 @@ fn diktor_mode(args: &[OsString]) -> Option<(Mode, Vec<OsString>, bool)> {
             "--dump-tokens" => mode = Mode::DumpTokens,
             "--dump-ast" => mode = Mode::DumpAst,
             "--no-prelude" | "--strict-exhaustive" => {}
+            "--type-details" => details = true,
             "--prelude" | "--import-path" => {
                 if i + 1 >= args.len() {
                     return None;
@@ -580,6 +582,9 @@ fn diktor_mode(args: &[OsString]) -> Option<(Mode, Vec<OsString>, bool)> {
             _ => files.push(OsString::from(a)),
         }
         i += 1;
+    }
+    if details && !matches!(mode, Mode::TypeCheck | Mode::Repl) {
+        return None;
     }
     Some((mode, files, prelude))
 }
@@ -614,6 +619,7 @@ fn dump_to_keleut(real_diktor: &OsString, args: &[OsString]) -> u8 {
 /// `None` を受け取った呼び出し元は、その呼び出しを本物の diktor に渡す。
 fn kf_check_args(args: &[OsString]) -> Option<(Mode, Vec<OsString>)> {
     let mut mode = Mode::Run;
+    let mut details = false;
     let mut flags = Vec::new();
     let mut files = Vec::new();
     let mut i = 0;
@@ -625,6 +631,10 @@ fn kf_check_args(args: &[OsString]) -> Option<(Mode, Vec<OsString>)> {
             "--dump-tokens" => mode = Mode::DumpTokens,
             "--dump-ast" => mode = Mode::DumpAst,
             "--no-prelude" | "--strict-exhaustive" => flags.push(OsString::from(a)),
+            "--type-details" => {
+                details = true;
+                flags.push(OsString::from(a));
+            }
             "--prelude" | "--import-path" => {
                 let v = args.get(i + 1)?.to_str()?;
                 flags.push(OsString::from(a));
@@ -636,7 +646,7 @@ fn kf_check_args(args: &[OsString]) -> Option<(Mode, Vec<OsString>)> {
         }
         i += 1;
     }
-    if files.is_empty() {
+    if files.is_empty() || (details && mode != Mode::TypeCheck) {
         return None;
     }
     flags.extend(files);

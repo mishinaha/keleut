@@ -1101,7 +1101,7 @@ impl Tc {
         {
             // 起点でない単位でも、Diktor と同じく型を文字列にする。
             // 型の表示が上限を超えたときの診断を、Diktor と同じにするためである。
-            let s = self.show(t)?;
+            let s = self.show_type(t, true)?;
             if emit == Emit::All {
                 self.current_out
                     .push(OutLine::Binding(format!("{} : {s}", display(&x))));
@@ -1425,7 +1425,7 @@ impl Tc {
                     self.default_numerics()?;
                 }
                 if emit != Emit::None {
-                    let s = self.show(t)?;
+                    let s = self.show_type(t, false)?;
                     if emit == Emit::All {
                         self.current_out.push(OutLine::Binding(format!("_ : {s}")));
                     }
@@ -1566,7 +1566,7 @@ impl Tc {
                     self.set_dict(node.meta.id, DictInfo::Abs(dps));
                 }
                 if emit != Emit::None {
-                    let s = self.show(ty)?;
+                    let s = self.show_type(ty, true)?;
                     if emit == Emit::All {
                         self.current_out
                             .push(OutLine::Binding(format!("{} : {s}", display(&ex.name))));

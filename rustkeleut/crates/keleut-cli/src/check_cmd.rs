@@ -28,7 +28,7 @@ use crate::front_cmd::{MAX_STACK_BYTES, io_msg, parse_bytes, stdout_closed};
 use keleut_front::Limits;
 use keleut_front::types::OutLine;
 use keleut_front::types::check::{
-    CheckOptions, Stop, check_limits, check_program, on_check_stack, render_line,
+    CheckOptions, Stop, check_limits, check_program_with_details, on_check_stack, render_line,
 };
 use keleut_front::types::load::StdFs;
 use std::io::Write;
@@ -37,6 +37,7 @@ use std::io::Write;
 pub const USAGE: &str = "\
 usage: keleut check [OPTIONS] FILE...
 options:
+  --type-details         show all effect rows, variable kinds and generalization
   --no-prelude           do not load the prelude
   --prelude PATH         use PATH as the prelude
   --import-path DIR      add DIR to the import search path (repeatable)
@@ -48,6 +49,7 @@ options:
 ";
 
 struct Options {
+    type_details: bool,
     check: CheckOptions,
     strict: bool,
     quiet: bool,
@@ -59,6 +61,7 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut max_nest = keleut_front::DEFAULT_MAX_NEST;
     let mut stack = None;
     let mut no_prelude = false;
+    let mut type_details = false;
     let mut prelude = None;
     let mut strict = false;
     let mut quiet = false;
@@ -68,6 +71,7 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
         let a = args[i].as_str();
         match a {
             "--no-prelude" => no_prelude = true,
+            "--type-details" => type_details = true,
             "--strict-exhaustive" => strict = true,
             "--quiet" => quiet = true,
             "--prelude" => {
@@ -109,6 +113,7 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
     }
     let limits = check_limits(max_nest, stack)?;
     Ok(Options {
+        type_details,
         check: CheckOptions {
             no_prelude,
             prelude,
@@ -133,7 +138,7 @@ fn eprintln_now(s: &str) {
 fn run_check(o: &Options) -> u8 {
     // 型検査を済ませたプログラム(型検査の文脈と木)は解放せずに、プロセスが終了するまで残す。
     // 大きい入力では、数十万個のノードと表の解放にかかる時間が、型検査の時間の 1 割近くになるからである。
-    let r = check_program(&o.check, &mut StdFs).map(|mut c| {
+    let r = check_program_with_details(&o.check, &mut StdFs, o.type_details).map(|mut c| {
         let out = std::mem::take(&mut c.output);
         std::mem::forget(c);
         out
