@@ -1,0 +1,23 @@
+from "std/io" import StdIn
+from "std/string" import String
+
+// プロンプトと入力を交互に扱い、同じ標準入力を複数の関数から読む。
+echo("input> ")
+StdIn.read_line() match {
+  case #Line(s) => echoln("line=" + s + "/" + show(String.length(s)))
+  case #Eof => echoln("eof")
+  case #InvalidUtf8(i) => echoln("utf8=" + show(i))
+  case #IoError => echoln("io")
+}
+
+let number[A: Show](result: StdIn.Number[A]): Unit @ Console = result match {
+  case #Value(n) => echoln("value=" + show(n))
+  case #InvalidNumber(s) => echoln("invalid=" + s)
+  case #Eof => echoln("eof")
+  case #InvalidUtf8(i) => echoln("utf8=" + show(i))
+  case #IoError => echoln("io")
+}
+number(StdIn.read_int())
+number(StdIn.read_long())
+number(StdIn.read_int())
+number(StdIn.read_int())

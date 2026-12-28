@@ -1,0 +1,277 @@
+//! 標準ライブラリを一般の利用者と同じ import で読み込み、各実行系と Wasm の配布物で試す。
+//! `KELEUT_DIKTOR` を指定すれば、Diktor の直接実行と KIR 経由、書き出した KIR の一致も調べる。
+
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+use std::time::Duration;
+
+const KELEUT: &str = env!("CARGO_BIN_EXE_keleut");
+const STATS: &str = "examples/line_stats.kel";
+const STDIN: &str = "tests/stdlib/stdin.kel";
+const FRONT: &[&str] = &["--strict-exhaustive", "--import-path", "lib"];
+
+fn root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap()
+}
+
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(tag: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("keleut-stdlib-{tag}-{}", std::process::id()));
+        std::fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn have_node(node: &std::ffi::OsStr) -> bool {
+    Command::new(node)
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+fn commands(file: &str) -> Vec<Command> {
+    let mut all = Vec::new();
+    if let Some(d) = std::env::var_os("KELEUT_DIKTOR") {
+        for via_ir in [false, true] {
+            let mut cmd = Command::new(&d);
+            if via_ir {
+                cmd.args(["--via-ir", "--max-depth", "32"]);
+            }
+            all.push(cmd);
+        }
+    }
+    let mut backends: Vec<&[&str]> = vec![&["--backend", "interp", "--gc-stress"]];
+    if cfg!(feature = "llvm") {
+        backends.push(&["--tier", "jit-only"]);
+    }
+    if have_node(&std::env::var_os("KELEUT_NODE").unwrap_or_else(|| "node".into())) {
+        backends.push(&["--backend", "wasm"]);
+    }
+    for flags in backends {
+        let mut cmd = Command::new(KELEUT);
+        cmd.args(["run", "--max-depth", "32"]).args(flags);
+        all.push(cmd);
+    }
+    for cmd in &mut all {
+        cmd.current_dir(root()).args(FRONT).arg(file);
+    }
+    all
+}
+
+fn check(cmd: &Command, out: Output, code: i32, stdout: &str, stderr: &str) {
+    assert_eq!(out.status.code(), Some(code), "{cmd:?}: {out:?}");
+    assert_eq!(out.stdout, stdout.as_bytes(), "{cmd:?}: {out:?}");
+    assert_eq!(out.stderr, stderr.as_bytes(), "{cmd:?}: {out:?}");
+}
+
+// 試験用のプログラムは、読み取りを終えるまで大きな出力をしない。
+fn feed(cmd: &mut Command, data: &[u8]) -> Output {
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(data).unwrap();
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn 公開した関数を空の入力と長い入力で試す() {
+    for name in ["collections", "string", "io"] {
+        for mut cmd in commands(&format!("tests/stdlib/{name}.kel")) {
+            let out = cmd.output().unwrap();
+            check(&cmd, out, 0, &format!("{name} ok\n"), "");
+        }
+    }
+}
+
+#[test]
+fn 部分関数は不正な引数で実行時エラーになる() {
+    let dir = Scratch::new("errors");
+    let file = dir.0.join("error.kel");
+    let imports = r#"from "std/string" import String
+from "std/list" import List
+from "std/array" import Array"#;
+    for (expr, error) in [
+        (
+            "String.substring(\"雪\", 0, 2)",
+            "String.substring: 範囲外です",
+        ),
+        ("String.char_at(\"雪\", -1)", "String.char_at: 範囲外です"),
+        (
+            "String.to_int(\"2147483648\")",
+            "String.to_int: Int32 に変換できません",
+        ),
+        ("List.tail(List.range(0, 0))", "List.tail: 空のリストです"),
+        ("List.updated(Nil, 0, 1)", "List.updated: 範囲外です"),
+        (
+            "Array.updated(Array.empty(), 0, 1)",
+            "Array.updated: 範囲外です",
+        ),
+    ] {
+        std::fs::write(&file, format!("{imports}\n{expr}\n")).unwrap();
+        let expect = format!("実行時エラー: panic: {error}\n");
+        for mut cmd in commands(file.to_str().unwrap()) {
+            let out = cmd.output().unwrap();
+            check(&cmd, out, 3, "", &expect);
+        }
+    }
+}
+
+#[test]
+fn import_を含むライブラリの_kir_が一致する() {
+    let Some(d) = std::env::var_os("KELEUT_DIKTOR") else {
+        return;
+    };
+    let dir = Scratch::new("kir");
+    let file = dir.0.join("std.kir");
+    for source in [
+        STATS,
+        STDIN,
+        "tests/stdlib/collections.kel",
+        "tests/stdlib/string.kel",
+        "tests/stdlib/io.kel",
+    ] {
+        let mut dk = Command::new(&d);
+        dk.current_dir(root())
+            .arg("--emit-ir")
+            .arg(&file)
+            .args(FRONT)
+            .arg(source);
+        let out = dk.output().unwrap();
+        check(&dk, out, 0, "", "");
+        let out = Command::new(KELEUT)
+            .current_dir(root())
+            .arg("emit-kir")
+            .args(FRONT)
+            .arg(source)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{source}: {out:?}");
+        assert_eq!(out.stderr, b"", "{source}");
+        assert!(
+            std::fs::read(&file).unwrap() == out.stdout,
+            "{source}: KIR が違う"
+        );
+    }
+}
+
+#[test]
+fn 入力する前にプロンプトが届き_複数回読める() {
+    let input = "雪💡\r\n2147483647\n-9223372036854775808\r\n2147483648";
+    let output =
+        "line=雪💡/2\nvalue=2147483647\nvalue=-9223372036854775808\ninvalid=2147483648\neof\n";
+    for mut cmd in commands(STDIN) {
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // フラッシュを忘れたときに、親子が互いの入力を待ち続けないようにする。
+        let mut out = child.stdout.take().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let reader = std::thread::spawn(move || {
+            let mut prompt = [0; 7];
+            let read = out.read_exact(&mut prompt);
+            let _ = tx.send((read, prompt, out));
+        });
+        let Ok((read, prompt, out)) = rx.recv_timeout(Duration::from_secs(30)) else {
+            drop(child.stdin.take());
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("{cmd:?}: プロンプトが届かない");
+        };
+        reader.join().unwrap();
+        read.unwrap();
+        assert_eq!(&prompt, b"input> ", "{cmd:?}");
+        child.stdout = Some(out);
+        let mut stdin = child.stdin.take().unwrap();
+        // 複数回の write にまたがる文字と、改行のない最後の行を含める。
+        for byte in input.as_bytes() {
+            stdin.write_all(&[*byte]).unwrap();
+        }
+        drop(stdin);
+        check(&cmd, child.wait_with_output().unwrap(), 0, output, "");
+    }
+}
+
+fn check_stats(cmd: &mut Command) {
+    for (input, expected) in [
+        ("", "0 行 0 文字 0 バイト\n"),
+        ("\n", "1 行 0 文字 0 バイト\n"),
+        ("雪\r\n\n青い空💡", "3 行 5 文字 16 バイト\n"),
+        ("a\0e\u{301}\n", "1 行 4 文字 5 バイト\n"),
+        (&"雪💡a".repeat(8193), "1 行 24579 文字 65544 バイト\n"),
+    ] {
+        let out = feed(cmd, input.as_bytes());
+        check(cmd, out, 0, expected, "");
+    }
+    for bad in [
+        b"\xed\xa0\x80".as_slice(),
+        b"\xf0\x9f",
+        b"\xc0\xaf",
+        b"\xff",
+    ] {
+        let out = feed(cmd, &["a\n雪".as_bytes(), bad].concat());
+        check(
+            cmd,
+            out,
+            3,
+            "",
+            "実行時エラー: panic: 2 行目のバイト位置 3 で UTF-8 が不正です\n",
+        );
+    }
+}
+
+#[test]
+fn 行を集計し_不正な_utf8_を位置付きで報告する() {
+    for mut cmd in commands(STATS) {
+        check_stats(&mut cmd);
+    }
+}
+
+#[test]
+fn 配布物はソースなしで標準入力を読める() {
+    // 配布した run は KELEUT_NODE によらず PATH 上の node を起動する。
+    if !have_node("node".as_ref()) {
+        return;
+    }
+    let dir = Scratch::new("wasm");
+    let mut build = Command::new(KELEUT);
+    build
+        .current_dir(root())
+        .args(["build", "--target", "wasm", "-o"])
+        .arg(&dir.0)
+        .args(FRONT)
+        .arg(STATS);
+    let out = build.output().unwrap();
+    check(&build, out, 0, "", "");
+    let mut run = Command::new(dir.0.join("run"));
+    run.current_dir(&dir.0).env("KELEUT_STDIN_CLOSED", "1");
+    check_stats(&mut run);
+    // Node が閉じた fd 0 を /dev/null で開き直す前に run が調べる。
+    let mut closed = Command::new("sh");
+    closed.current_dir(&dir.0).args(["-c", "exec ./run <&-"]);
+    let out = closed.output().unwrap();
+    check(
+        &closed,
+        out,
+        3,
+        "",
+        "実行時エラー: panic: 1 行目で標準入力を読めません\n",
+    );
+}

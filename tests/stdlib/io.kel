@@ -1,0 +1,87 @@
+from "std/io" import Source
+from "std/array" import Array
+from "std/list" import List
+from "std/string" import String
+
+let expect[A: Eq](name: String, actual: A, expected: A): Unit @ {} =
+  if actual == expected then () else __panic(name)
+
+let lines(s: String): Source.Result[List[String]] @ {} = run h {
+  let source = Source.from_string(s)
+  Source.fold_lines(source, Nil, fn(acc, line) => Cons(line, acc))
+}
+expect("empty", lines(""), #Ok(Nil))
+expect("one empty line", lines("\n"), #Ok(Cons("", Nil)))
+expect("LF and CRLF", lines("雪\n\r\n💡"), #Ok(Cons("💡", Cons("", Cons("雪", Nil)))))
+expect("bare CR", lines("a\rb\r"), #Ok(Cons("a\rb\r", Nil)))
+expect("NUL", lines("\u0000\n"), #Ok(Cons("\u0000", Nil)))
+expect("BOM", lines("\ufeff雪"), #Ok(Cons("\ufeff雪", Nil)))
+
+let read_all(s: String): Unit @ {} = run h {
+  let source = Source.from_string(s)
+  expect("read all", Source.mk_string(source), #Ok(s))
+  expect("read empty", Source.mk_string(source), #Ok(""))
+  expect("end", Source.read_line(source), #Eof)
+}
+read_all("")
+read_all("a\r\n水\n💡\u0000")
+
+// 1〜4 バイトの文字と CRLF を、すべての位置で 3 個に分ける。空の断片も含む。
+let data = String.get_bytes("aé雪💡\r\nb")
+let n = Array.length(data)
+let check_split(i: Int32, j: Int32): Unit @ {} = run h {
+  let chunks = Cons(Array.take(data, i), Cons(Array.slice(data, i, j), Cons(Array.drop(data, j), Nil)))
+  let next = Source.get_lines(Source.from_chunks(chunks))
+  expect("split first", next(), #Line("aé雪💡"))
+  expect("split last", next(), #Line("b"))
+  expect("split end", next(), #Eof)
+  expect("split end again", next(), #Eof)
+}
+List.foreach(List.range(0, n + 1), fn(i) =>
+  List.foreach(List.range(i, n + 1), fn(j) => check_split(i, j)))
+
+let check_many(): Unit @ {} = run h {
+  let chunks = List.fill(10000, fn() => Array.empty())
+  expect("empty chunks", Source.read_line(Source.from_chunks(chunks)), #Eof)
+  let source = Source.from_chunks(List.fill(10000, fn() => String.get_bytes("x\n")))
+  expect("many lines", Source.fold_lines(source, 0, fn(z, _) => z + 1), #Ok(10000))
+}
+check_many()
+
+// 壊れた並びの先頭位置を返す。途中の EOF と 2 行目の読み取りエラーを区別する。
+let bad(bytes: Array[Int32]): Source.Result[Int32] @ {} = run h {
+  let chunks = Cons(String.get_bytes("one\n雪"), Cons(bytes, Nil))
+  Source.fold_lines(Source.from_chunks(chunks), 0, fn(acc, _) => acc + 1)
+}
+let invalid = #InvalidUtf8({line = 2, byte = 3})
+expect("truncated", bad(Array.take(String.get_bytes("💡"), 3)), invalid)
+expect("surrogate", bad(List.to_array(Cons(237, Cons(160, Cons(128, Nil))))), invalid)
+expect("negative", bad(Array.fill(1, fn() => -1)), invalid)
+
+let check_failure(): Unit @ {} = run h {
+  let calls = Ref.new(0)
+  let read_byte(): Int32 @ Heap[h] = {
+    let i = Ref.get(calls)
+    Ref.set(calls, i + 1)
+    if i == 0 then 10 else if i == 1 then 240 else if i == 2 then -2 else __panic("overread")
+  }
+  let next = Source.get_lines(read_byte)
+  expect("lazy", Ref.get(calls), 0)
+  expect("line", next(), #Line(""))
+  expect("stop at LF", Ref.get(calls), 1)
+  expect("error in scalar", next(), #IoError)
+  expect("stop on failure", Ref.get(calls), 3)
+  Ref.set(calls, 0)
+  expect("line number", Source.fold_lines(read_byte, 0, fn(n, _) => n + 1), #IoError(2))
+}
+check_failure()
+
+let check_cursor(): Unit @ {} = run h {
+  let source = Source.from_bytes(String.get_bytes("\r\nabc\r\ndef"))
+  let next = Source.get_lines(source)
+  expect("blank", next(), #Line(""))
+  expect("same cursor", Source.read_line(source), #Line("abc"))
+  expect("tail", Source.mk_string(source), #Ok("def"))
+}
+check_cursor()
+echoln("io ok")
