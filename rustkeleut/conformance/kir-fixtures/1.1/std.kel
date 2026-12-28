@@ -1,0 +1,10 @@
+extern "prim" let __string_sub(s: String, pos: Int32, len: Int32): String
+extern "prim" let __string_byte_at(s: String, index: Int32): Int32 @ {}
+extern "prim" let __string_from_code_point(code_point: Int32): String @ {}
+extern "prim" let __array_empty[A](): Array[A] @ {}
+extern "prim" let __panic[A](message: String): A
+
+let s = __string_from_code_point(128161)
+let xs: Array[Never] = __array_empty()
+if __string_sub(s, 0, 4) == "💡" && __string_byte_at(s, 0) == 240 && Array.length(xs) == 0 then ()
+else __panic("KIR 1.1")

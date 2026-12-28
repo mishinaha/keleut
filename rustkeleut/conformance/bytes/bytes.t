@@ -1,12 +1,12 @@
 標準出力に書くバイト列と、出力エラーの扱い(IRSpec 9.7 節)のテストである。
-文字列はバイト列で、Console.write は文字列のバイトをそのまま書く。
+文字列は UTF-8 で、Console.write は文字列のバイトをそのまま書く。
 
-NUL と、文字の途中で切った不正な UTF-8 のバイト列もそのまま書く(期待出力は Diktor と同じ):
+NUL と 3 バイト、4 バイトの文字をそのまま書く。
 
   $ cat > nul.kel <<'EOF'
   > echo("a\u0000b\U0001F600")
-  > echo(__string_sub("あ", 0, 1))
-  > echo(__string_sub("あ", 1, 2))
+  > echo(__string_sub("Xあ", 1, 3))
+  > echo(__string_sub("あ", 3, 0))
   > echo("\n")
   > EOF
   $ keleut run nul.kel | od -An -tx1
@@ -106,3 +106,14 @@ Diktor は起動時に O_NONBLOCK を外すので、同じく欠けずに書く:
   $ python3 sock.py unix-stream keleut run hello.kel
   keleut: 標準出力に書き出せません: Transport endpoint is not connected
   74
+
+文字境界を外れた切り出しは、その前の出力を残して失敗する。
+
+  $ cat > cut.kel <<'EOF'
+  > echoln("before")
+  > echo(__string_sub("あ", 0, 1))
+  > EOF
+  $ keleut run cut.kel
+  before
+  実行時エラー: __string_sub: UTF-8 の文字の途中です
+  [3]

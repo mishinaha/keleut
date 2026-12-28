@@ -1,0 +1,26 @@
+let byte = __string_byte_at
+let ch = __string_from_code_point
+let cut = __string_sub
+let s = "é雪😀\u0000"
+echoln(cut(s, 2, 7) + cut(s, 9, 0) + cut(s, 10, 0))
+echoln(show(byte(s, -1)) + "/" + show(byte(s, 0)) + "/" + show(byte(s, 1)))
+echoln(show(byte(s, 9)) + "/" + show(byte(s, 10)) + "/" + show(byte(s, 2147483647)))
+let check(n: Int32, expected: String) =
+  if ch(n) == expected then () else __panic(show(n))
+check(-1, "")
+check(0, "\u0000")
+check(127, "\u007f")
+check(128, "\u0080")
+check(2047, "\u07ff")
+check(2048, "\u0800")
+check(55295, "\ud7ff")
+check(55296, "")
+check(57343, "")
+check(57344, "\ue000")
+check(65535, "\uffff")
+check(65536, "\U00010000")
+check(1114111, "\U0010ffff")
+check(1114112, "")
+check(2147483647, "")
+let xs: Array[Never] = __array_empty()
+echoln(show(Array.length(xs)))

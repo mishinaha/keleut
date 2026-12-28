@@ -2070,6 +2070,7 @@ std_names/0001-s7.kel	std_names.t:38
 std_names/0002-s8.kel	std_names.t:50	
 string_bytes/0001-utf8esc.kel	string_bytes.t:10	
 string_bytes/0002-utf8cut.kel	string_bytes.t:29	
+string_bytes/0003-scalar.kel	string_bytes.t:50	
 syntax_error_pos/0001-blkdecl.kel	syntax_error_pos.t:16	
 syntax_error_pos/0002-reslabel.kel	syntax_error_pos.t:47	
 tail_calls/0001-nontail.kel	tail_calls.t:8	

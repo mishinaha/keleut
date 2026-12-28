@@ -24,6 +24,14 @@ KIR の各バージョンのフィクスチャである(IRSpec 14 節)。
 `loop-noncanonical.kir` と `ops` 以外の `.kir` と `.kirt` は、`crates/kir/tests/fixtures/` にある同じプログラムのファイル(Diktor 2f9300a の `--emit-ir` と `--emit-ir-text` の出力)の、ヘッダのバージョンを 1.0 に書き換えたものである。
 KIR 1.0 を書き出す Diktor で同じ入力から書き出し直すと、単位の `paths` のファイル名以外はバイト単位で一致する。
 
+## 1.1
+
+`1.1/std.kel` は、スカラー値からの文字列の生成、切り出し、バイトの参照、空配列の生成を試す。
+Diktor `583c6da` で `1.1/` から `diktor --no-prelude --emit-ir std.kir std.kel` と
+`diktor --no-prelude --emit-ir-text std.kirt std.kel` を実行して作った。
+`extern std` があるので、必須機能ビット 0 が立っている。
+`1.1/fixtures.t` は読み書きの一致と、実行結果、ビットと宣言の不一致の拒否を調べる。
+
 ## 確かめ方
 
 `1.0/fixtures.t` は、次のことを確かめる。

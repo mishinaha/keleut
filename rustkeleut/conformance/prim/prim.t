@@ -114,7 +114,7 @@ Float64 の表記は LangSpec §16.2 に従い、NaN は符号によらず nan �
   > echoln(show("b" < "ab"))
   > echoln(show("é" > "z"))
   > echoln(show("abc" <= "abc"))
-  > echoln(show(__string_length(__string_sub("あい", 1, 2))))
+  > echoln(show(__string_length(__string_sub("あい", 3, 3))))
   > echoln(show(__string_sub("abc", 3, 0) == ""))
   > echoln(__show_int32(-5) + __string_concat("x", "y"))
   > echoln(show(true) + show(false == false))
@@ -161,7 +161,7 @@ Float64 の表記は LangSpec §16.2 に従い、NaN は符号によらず nan �
   false
   true
   true
-  2
+  3
   true
   -5xy
   truetrue
