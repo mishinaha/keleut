@@ -1,8 +1,9 @@
 //! 共有する行の最初の制約を追う(Diktor の `Unify.Shared_rows`)。
 //!
-//! 型のリンクは代表へ向けて圧縮するので、途中の変数と使用箇所は別の表に覚える。
-//! 変数どうしを結んだときは追跡先だけを移す。ラベルが加わるか、空の行か注釈で固定した行に
-//! 一致したときに初めて位置を記録する。永続マップなので REPL は入力前の根を保存すればよい。
+//! 型のリンクは代表へ向けて圧縮するので、どの束縛から来た変数かを別の表に覚える。
+//! 未確定の変数どうしを結んだときは、両方の束縛を代表へ移す。ラベルが加わるか、
+//! 空の行か注釈で固定した行に一致したときに、各束縛の変数からその位置を引けるようにする。
+//! 永続マップなので REPL は入力前の根を保存すればよい。
 
 use super::elab::pat_bindings;
 use super::{Env, KView, Oid, R, TVar, Tc, Ty, TyNode, display, pmap::PMap, show::FreeVars};
@@ -44,17 +45,22 @@ struct First {
     fact: Fact,
 }
 
+/// 同じ行に合流した変数の列。両端を持ち、列を走査せずに連結する。
 #[derive(Clone)]
-enum State {
-    Watching(Origin),
-    Follow(Oid),
-    Decided(First),
+struct Group {
+    head: Origin,
+    last: Oid,
 }
 
 #[derive(Clone, Default)]
 pub(super) struct SharedRows {
     pub files: Rc<Files>,
-    rows: PMap<Oid, State>,
+    /// 現在の代表から、元は別々に束縛された変数の列を引く。
+    pending: PMap<Oid, Group>,
+    /// 列の中の次の変数。変数が 1 つだけの間は項目を作らない。
+    next: PMap<Oid, Origin>,
+    /// 束縛時の変数から最初の制約を直接引く。
+    decided: PMap<Oid, First>,
     events: Vec<(Origin, First)>,
     pub position: Option<Pos>,
     owner: Option<Rc<str>>,
@@ -85,10 +91,21 @@ impl SharedRows {
         variable: Option<String>,
     ) -> Origin {
         let name = display(x);
-        if let Some(State::Watching(o)) = self.rows.get(&id)
-            && (o.variable.is_some() || o.name.as_ref() != name || o.bound != bound)
-        {
-            return o.clone();
+        if let Some(group) = self.pending.get(&id) {
+            let o = &group.head;
+            if o.variable.is_some()
+                || variable.is_none()
+                || o.name.as_ref() != name
+                || o.bound != bound
+            {
+                return o.clone();
+            }
+            // 外側の矢印を追跡し始めた直後に、詳細表示で付けた名前が分かった。
+            let mut group = group.clone();
+            group.head.variable = variable.map(Rc::from);
+            let origin = group.head.clone();
+            self.pending = self.pending.add(id, group);
+            return origin;
         }
         let origin = Origin {
             id,
@@ -97,17 +114,42 @@ impl SharedRows {
             kind,
             variable: variable.map(Rc::from),
         };
-        self.rows = self.rows.add(id, State::Watching(origin.clone()));
+        self.pending = self.pending.add(
+            id,
+            Group {
+                head: origin.clone(),
+                last: id,
+            },
+        );
         origin
     }
 
-    fn first(&self, mut id: Oid) -> Option<&First> {
-        loop {
-            match self.rows.get(&id)? {
-                State::Follow(next) => id = *next,
-                State::Decided(first) => return Some(first),
-                State::Watching(_) => return None,
+    fn move_to(&mut self, group: Group, target: Oid) {
+        let group = if let Some(other) = self.pending.get(&target) {
+            self.next = self.next.add(other.last, group.head);
+            Group {
+                head: other.head.clone(),
+                last: group.last,
             }
+        } else {
+            group
+        };
+        self.pending = self.pending.add(target, group);
+    }
+
+    fn decide(&mut self, group: Group, first: First, details: bool) {
+        let mut origin = group.head;
+        loop {
+            let id = origin.id;
+            self.decided = self.decided.add(id, first.clone());
+            if details {
+                self.events.push((origin, first.clone()));
+            }
+            let Some(next) = self.next.get(&id).cloned() else {
+                break;
+            };
+            self.next = self.next.remove(&id);
+            origin = next;
         }
     }
 }
@@ -165,18 +207,14 @@ impl Tc {
 
     /// 単一化か行の書き換えで単一化変数のリンクが決まった。
     pub(super) fn link_shared(&mut self, id: Oid, t: Ty) {
-        let Some(State::Watching(origin)) = self.shared.rows.get(&id) else {
+        let Some(group) = self.shared.pending.get(&id).cloned() else {
             return;
         };
-        let origin = origin.clone();
+        self.shared.pending = self.shared.pending.remove(&id);
         if let TyNode::Var(c) = self.node_ref(t)
             && let TVar::Unbound(other) = self.cell(*c)
         {
-            let next = other.vid;
-            self.shared.rows = self.shared.rows.add(id, State::Follow(next));
-            if !self.shared.rows.contains(&next) {
-                self.shared.rows = self.shared.rows.add(next, State::Watching(origin));
-            }
+            self.shared.move_to(group, other.vid);
         } else if let Some(here) = self.shared.position {
             let fact = match self.node_ref(t) {
                 TyNode::RowEmpty => Fact::Empty,
@@ -188,10 +226,7 @@ impl Tc {
                 owner: self.shared.owner.clone(),
                 fact,
             };
-            self.shared.rows = self.shared.rows.add(id, State::Decided(first.clone()));
-            if self.type_details {
-                self.shared.events.push((origin, first));
-            }
+            self.shared.decide(group, first, self.type_details);
         }
     }
 
@@ -221,7 +256,7 @@ impl Tc {
     }
 
     fn describe_first(&self, origin: &Origin) -> Option<String> {
-        let first = self.shared.first(origin.id)?;
+        let first = self.shared.decided.get(&origin.id)?;
         let what = self.requirement(origin.kind, &first.fact);
         let bound = self.shared.files.show(origin.bound);
         let here = self.site(first);
