@@ -91,7 +91,8 @@ KIR の操作表が持つのは、操作の名前、引数の個数、`never` �
 
 - プレリュードの `Console` の操作 `write` の型が `(String) => {}` であること(埋め込みのプレリュードは `(String) => Unit` と書く)。
   対話的な実行がランタイムで処理する、プレリュードの `Print` の操作 `print` の型も、同じ `(String) => {}` と照合する。
-- `extern "prim"` の宣言のうち、実装名が IRSpec 付録 A.5 の 48 個のどれかであるものの、引数と返り値の型。
+- `extern "prim"` の宣言のうち、実装名が IRSpec 付録 A.5 の 52 個のどれかであるものの、引数と返り値の型。
+  `__stdin_read_byte` はプレリュードの `@ Console` も照合する。
   プレリュードの宣言にも、`--no-prelude` を付けたユーザのファイルの宣言にも行う。
 - `extern "C"` の宣言のうち、実装名が IRSpec 付録 A.5 の 5 個のどれかであるものの、引数と返り値の型。
 - 予約型名(`Boolean`、`Int32`、`Int64`、`Float64`、`String`)を再宣言していないこと。
@@ -175,7 +176,7 @@ LangSpec §18.3 により、ラベルの順は結果に影響しない。
 - メモリを確保する命令。GC を実行してもヒープを拡張できないときに、メモリ不足(IRSpec 付録 B の 19 番)になる。
   長さを受け取る確保(`marray_new`、文字列を作る命令)は、長さが `N_alloc_max = 2^26` を超えるときもメモリ不足になる(IRSpec 11.6 節)。
 - `depth_check` と `depth_push`。上限を超えると `depth_limit` の実行時エラーになる。
-- `console_write`。書き込みに失敗すると出力エラー(終了コード 74)になる。
+- `console_write` と `stdin_byte`。標準出力の書き込みに失敗すると出力エラー(終了コード 74)になる。
 - エフェクトの命令のうち、`handler_find`(どのハンドラも処理しない操作)、`perform`(`p + 1` が上限を超えたときの `depth_limit` と、候補がないときの実行時エラー 9)、`cont_check`(16.5 節)、`cont_resume`(値スタックを拡張できないときのメモリ不足。16.4 節)。
   `call_clause` は、深さ `h + 1` が上限を超えたら、節を呼ばずに状態ワードに `ERROR` を設定し、番兵を結果に書く(状態ワードと番兵は 16.1 節)。
   エフェクトの終端命令 `tail_call_clause` も、候補がなければ実行時エラー 9 になる。
@@ -388,9 +389,9 @@ GC はルートの集合のスロットのワードだけを読むので、ボ�
 | 2 パターンの照合 | `ctor_tag`、`ctor_field`、`variant_tag`、`variant_payload`、`rec_get`、`rec_has`、`rec_field`、`rec_restrict`、比較、`branch`、`error`(3 番、4 番) |
 | 3 A 正規化 | 式の各構文の命令(3 節以降の各節)、`const`、`move`、`jump`、`return` |
 | 4 Rep とボックス化 | `box`、`unbox` |
-| 5 辞書の定数化 | プリミティブの命令(整数、浮動小数点数、文字列、`show`)、`move`(`Show[String]`)、`inst_is_init`、`bool.not`(初期化の検査)、`inst_get_value`、`call_method`、`tail_call_method`、`method_new`、`dict_inst`、`dict_record`、`dict_variant` |
+| 5 辞書の定数化 | プリミティブの命令(整数、浮動小数点数、文字列、空配列、`stdin_byte`、`show`)、`move`(`Show[String]`)、`inst_is_init`、`bool.not`(初期化の検査)、`inst_get_value`、`call_method`、`tail_call_method`、`method_new`、`dict_inst`、`dict_record`、`dict_variant` |
 | 6 レコードのシェイプ | `rec_new`、`rec_get`、`rec_extend`、`rec_field`、`rec_restrict`、`rec_update` |
-| 7 数値の検査 | `f64.is_nan`、`f64.trunc`、比較、`bool.eq`、`bool.not`、`str.len`、`i32.sub`、`branch`、`error`(10〜13 番、15 番、16 番) |
+| 7 数値の検査 | `f64.is_nan`、`f64.trunc`、比較、`bool.eq`、`bool.not`、`str.len`、`str.byte`、`i32.sub`、`i32.add`、`branch`、`error`(10〜13 番、15 番、16 番、21 番) |
 | 8 エフェクト | エフェクトの命令(`handler_new`、`handler_find`、`handlers_get`、`perform`、`cont_check`、`cont_hr`)、ハンドラ式の本体と各節の関数の値を作る `closure_new`、`$rt_handle` を呼ぶ `call_direct` と `tail_call_direct`、操作節の関数の入口の `unbox`、`i32.lt`、`branch`、エフェクトの終端命令(`clause_value`、`clause_matched`、`tail_resume`、`tail_call_clause`)。`$rt_handle` の本体(16 節) |
 | 9 初期化の検査の省略 | `global_is_init`、`bool.not`、`error`(2 番) |
 | 10 深さの命令 | `depth_enter`、`depth_check`、`depth_push`、`depth_restore` |
@@ -617,6 +618,20 @@ trap しない。
 生成するパスは 5(`__string_length`)と 7(`__string_sub` の検査)である。
 trap しない。
 
+### `str.byte`
+
+`r = str.byte s i` は、先頭を 0 とするバイト位置 `i` の 1 バイトを 0〜255 の `i32` として返す。
+`i` が負かバイト数以上なら −1 を返すので、末尾でも trap しない。
+パス 5 が `__string_byte_at` に、パス 7 が文字境界の検査に使う。
+確保も GC も行わない。
+
+### `str.from_code_point`
+
+`r = str.from_code_point c` は、`i32` の `c` が Unicode スカラー値なら UTF-8 の 1〜4 バイトの文字列、そうでなければ空文字列を返す。
+U+0000 の結果は長さ 1 の文字列である。
+パス 5 が `__string_from_code_point` に使う。
+文字列の確保で GC が起こりうる。
+
 ### `str.sub`
 
 `r = str.sub s pos len` は、`s` の `pos` バイト目から `len` バイトの部分文字列である。
@@ -626,6 +641,10 @@ trap しない。
   パス 7 が、前に `pos < 0`、`len < 0`、`pos > 長さ - len` の検査(どれかが真なら `error 13`)を置く。
   `pos < 0` と `len < 0` を先に検査するので、`pos > 長さ - len` を調べるときは `0 ≦ len < 2^31` である。
   長さも `0 ≦ 長さ < 2^31` なので、`長さ - len` はオーバーフローしない。
+  `extern std` の場合は、範囲の検査に通った後で `pos` と `pos + len` のバイトを `str.byte` で調べる。
+  どちらかが 128〜191 の範囲なら `error 21` を起こす。
+  バイト位置が末尾のときは −1 なので、文字境界として扱う。
+  KIR 1.0 からある `extern prim` の場合は範囲だけを検査する。
 - trap しない条件:確保の失敗を除いて、常に成り立つ。
 
 ### `show.i32`、`show.i64`、`show.f64`、`show.bool`
@@ -685,7 +704,7 @@ trap しない。
 
 ## 9. レコード
 
-KIR 1.0 は型を持たないので、変換器がシェイプを知ることができるのは、同じ関数の中で `rec_empty` と `rec_extend` の連鎖から作ったレコードと、`closed` のレコードのパターン(タプルのパターン)の照合対象だけである(パス 6)。
+KIR は型を持たないので、変換器がシェイプを知ることができるのは、同じ関数の中で `rec_empty` と `rec_extend` の連鎖から作ったレコードと、`closed` のレコードのパターン(タプルのパターン)の照合対象だけである(パス 6)。
 `open` のレコードのパターン(既定のレコードのパターン)は、パターンに書かないフィールドを持つレコードにも一致する(IRSpec 8 節)ので、シェイプを決めない。
 それ以外のレコードには、実行時にシェイプを調べる命令を使う。
 
@@ -923,6 +942,9 @@ trap しない。
 `r = marray_freeze a` は、可変配列をコピーした `Array` を作る。
 メモリを確保するので、失敗しうる命令である。
 
+`__array_empty` には、パス 5 が長さ 0 の `marray_new` と `marray_freeze` を続けて生成する。
+初期値には Unit を渡すが、配列には値を書き込まない。
+
 `Array.each` と `pinned` はユーザの関数を呼ぶので、命令にせず、LIR の関数として本体を書く。
 `pinned(f)` の本体は `depth_push`、`call_value f ()`、`depth_restore`、`return` である。
 `Array.each(a, f)` の本体は、内側のループの関数 `(a, f, i)` を末尾呼び出しで呼ぶ。
@@ -1033,6 +1055,16 @@ WasmGC バックエンドには次の上限があり、超える呼び出しを�
 - 深さ:`dictapp` は末尾呼び出しにならないので、常に `depth_push` と `depth_restore` で囲む。
 - 失敗しうる命令である。
 
+### `stdin_byte`
+
+`r = stdin_byte` は標準出力を flush してから標準入力を 1 バイト読み、結果を `i32` にする。
+0〜255 は読み取ったバイト、−1 は EOF、−2 は読み取りの失敗を表す。
+一時的に読めない場合は待って再試行し、先読みしたバイトは次の呼び出しに引き継ぐ。
+flush に失敗したら入力を読まず、`console_write` と同じ出力エラーを起こす。
+パス 5 が `__stdin_read_byte` に使う。
+GC は起こさない。
+呼び出しは入力を消費するので、結果を使わない場合も削除や順序の変更はできない。
+
 ### `console_write`
 
 `r = console_write s` は、文字列 `s` を標準出力のバッファに追記し、`r` を Unit にする。
@@ -1112,6 +1144,7 @@ LLVM バックエンドは `musttail` の呼び出しに、WasmGC バックエ�
 | 16 | `MutableArray.new` の負の長さ | | 7 |
 | 17、18 | 実装のないプリミティブを呼んだ | `extern` のグローバル(表示名と実装名が等しければ 17、違えば 18) | 3 |
 | 19 | メモリ不足 | | メモリを確保する命令が起こす。`error 19` は書けず、検証器が拒否する |
+| 21 | `extern std` の `__string_sub` の始点か終点が UTF-8 の文字の途中 | | 7 |
 
 17 と 18 は、LIR では同じ種類の `error` で表し、グローバルの表の `display` と実装名から番号を決める(`Program::error_number`)。
 LIR をテキストに出力するときも、この番号を書く。
