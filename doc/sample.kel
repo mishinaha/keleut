@@ -120,7 +120,7 @@ let e = 1.5                          // Float64
 // Int64 から Int32 への変換は折り返す（wrap-around。下位 32 ビットだけが残る）。整数算術のオーバーフローも折り返す（暫定。§14）。
 // ゼロ除算は実行時エラーにする。
 //
-// 文字列リテラルは `"…"` と書く。文字列は UTF-8 のバイト列であり、Char 型はない。
+// 文字列リテラルは `"…"` と書く。String は常に正しい UTF-8 を保持する。Char 型はない。
 // エスケープは `\n` `\t` `\r` `\a` `\b` `\f` `\v` `\\` `\"` `\'` と、コードポイントを指定する
 // `\uXXXX`（4 桁）と `\UXXXXXXXX`（8 桁）である。サロゲートと範囲外のコードポイントは字句エラーにする。
 // 文字列には改行をそのまま含めてよい。
@@ -631,12 +631,12 @@ let copy(src: String, dst: String): Unit @ {Console, Blocking} = {
 module Parser {
   pub newtype Parser[A] = Parser((String, Int32) => Option[{value: A, next: Int32}] @ {})
 
-  // コンストラクタも公開するので、利用者が作ったパーサーが位置を戻したり、
-  // 入力の末尾を越えたりした場合も、ここで失敗として扱う。
+  // 末尾では b が -1 になる。0x80..0xbf は UTF-8 の継続バイトなので文字境界ではない。
+  let boundary(s: String, pos: Int32): Boolean @ {} = { let b = __string_byte_at(s, pos); b < 128 || b >= 192 }
   let step[A](p: Parser[A], s: String, pos: Int32): Option[{value: A, next: Int32}] @ {} = {
     let Parser(read_at) = p
     read_at(s, pos) match {
-      case Some(r) if pos <= r.next && r.next <= __string_length(s) => Some(r)
+      case Some(r) if pos <= r.next && r.next <= __string_length(s) && boundary(s, r.next) => Some(r)
       case _ => None
     }
   }
@@ -646,11 +646,11 @@ module Parser {
     Parser(fn(_, pos) => Some({value = x, next = pos}))
 
   // token は今の位置から t 全体を読めたときだけ成功する。空文字列なら位置は変わらない。
-  // 残りが t より短ければ && の右辺を評価しないので、範囲外を切り出すことはない。
+  // 残りが t より短い場合や、末尾が文字の途中に来る場合は、切り出す前に失敗する。
   pub let token(t: String): Parser[String] = {
     let n = __string_length(t)
     Parser(fn(s, pos) =>
-      if n <= __string_length(s) - pos && __string_sub(s, pos, n) == t then
+      if n <= __string_length(s) - pos && boundary(s, pos + n) && __string_sub(s, pos, n) == t then
         Some({value = t, next = pos + n})
       else None)
   }

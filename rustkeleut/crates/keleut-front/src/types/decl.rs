@@ -1540,29 +1540,33 @@ impl Tc {
                             }
                         }
                     }
+                    // __panic の返り値と __array_empty の要素型は、
+                    // この宣言の制約のない型パラメータでなければならない。
+                    let free_param = |tc: &mut Tc, t| {
+                        let r = tc.repr(t);
+                        let TyNode::Var(cell) = *tc.node_ref(r) else {
+                            return false;
+                        };
+                        ex.tparams.iter().zip(rigids.iter()).any(|(tp, (_, _, c))| {
+                            *c == cell && tc.constraint_classes(tp).is_ok_and(|cs| cs.is_empty())
+                        })
+                    };
                     ok = ok
                         && match ret_name {
-                            Some(n) => {
-                                let c = self.intern(n);
-                                self.is_con0(ret_ty, c)
-                            }
-                            // 返り値は、この宣言の制約のない型パラメータでなければならない。
-                            None => {
+                            None => free_param(self, ret_ty),
+                            Some("Array[A]") => {
+                                let array = self.intern("Array");
                                 let r = self.repr(ret_ty);
                                 match self.node_ref(r) {
-                                    TyNode::Var(cell) => {
-                                        let cell = *cell;
-                                        ex.tparams.iter().zip(rigids.iter()).any(
-                                            |(tp, (_, _, c))| {
-                                                *c == cell
-                                                    && self
-                                                        .constraint_classes(tp)
-                                                        .is_ok_and(|cs| cs.is_empty())
-                                            },
-                                        )
+                                    TyNode::Con(c, args) if *c == array && args.len() == 1 => {
+                                        free_param(self, args[0])
                                     }
                                     _ => false,
                                 }
+                            }
+                            Some(n) => {
+                                let c = self.intern(n);
+                                self.is_con0(ret_ty, c)
                             }
                         };
                     if !ok {
@@ -1571,6 +1575,18 @@ impl Tc {
                             ex.prim,
                             super::show_prim_known_signature(sig)
                         ));
+                    }
+                    if ex.prim == "__stdin_read_byte" {
+                        let console = self.intern("Console");
+                        let eff = self.repr(fn_eff);
+                        if !self.prelude_owned("effect", console)
+                            || !matches!(self.node_ref(eff), TyNode::RowExtend(c, _, tail)
+                                if *c == console && matches!(self.node_ref(*tail), TyNode::RowEmpty))
+                        {
+                            return terr(
+                                "__stdin_read_byte のエフェクトはプレリュードの @ Console でなければなりません",
+                            );
+                        }
                     }
                 }
                 let row = self.closed_item_row(&param_tys);

@@ -740,7 +740,37 @@ function runProgram(dir, META, exit) {
     exit(70);
   }
 
+  // 先読みしたバイトを次の呼び出しでも使う。短い読み取りは EOF ではない。
+  const stdinClosed = process.env.KELEUT_STDIN_CLOSED === '1';
+  const input = new Uint8Array(8192);
+  let pos = 0;
+  let end = 0;
   const host = {
+    stdin_byte() {
+      const e = out.flush();
+      if (e !== null) {
+        const id = nextMsg++;
+        msgs.set(id, { kind: K_IO, text: enc.encode(e) });
+        return [0, id];
+      }
+      if (stdinClosed) return [-2, 0];
+      let waits = 0;
+      while (pos === end) {
+        try {
+          end = fs.readSync(0, input, 0, input.length, null);
+          pos = 0;
+          if (end === 0) return [-1, 0];
+        } catch (err) {
+          if (err.code === 'EINTR') continue;
+          if (err.code === 'EAGAIN') {
+            sleepMs(Math.min(++waits, 50));
+            continue;
+          }
+          return [-2, 0];
+        }
+      }
+      return [input[pos++], 0];
+    },
     // more が 0 でなければ、続きの断片がある。断片をためておき、最後の断片が来たらまとめて 1 度に書く。
     write(ptr, len, more) {
       const part = new Uint8Array(mem.buffer, ptr, len).slice();

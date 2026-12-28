@@ -82,36 +82,6 @@ options:
                          (inputs always run on the interpreter)
 ";
 
-/// プロセスの開始時に標準入力(fd 0)が閉じていたかどうかを表す。
-///
-/// Rust の標準ライブラリは `main` の前に、閉じている fd 0〜2 を `/dev/null` で開き直すので、
-/// `main` の中から読むと、閉じていた標準入力は入力の終わりに見える。
-/// Diktor(OCaml)は、同じ状況で `Bad file descriptor` を報告して終了コード 74 で終了する。
-/// 同じ動作にするために、標準ライブラリの初期化より前に実行される `.init_array` の関数で fd 0 を調べておく
-/// (`front_cmd` が標準出力を調べるのと同じ方法である)。
-static STDIN_CLOSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-#[cfg(target_os = "linux")]
-mod stdin_probe {
-    unsafe extern "C" {
-        fn fcntl(fd: i32, cmd: i32, ...) -> i32;
-    }
-
-    /// `fcntl` のコマンド `F_GETFD`(ファイル記述子フラグを読む)の値。
-    const F_GETFD: i32 = 1;
-
-    extern "C" fn probe() {
-        // SAFETY: fd 0 のファイル記述子フラグを読むだけで、何も変えない。
-        if unsafe { fcntl(0, F_GETFD) } == -1 {
-            super::STDIN_CLOSED.store(true, std::sync::atomic::Ordering::Relaxed);
-        }
-    }
-
-    #[used]
-    #[unsafe(link_section = ".init_array")]
-    static PROBE: extern "C" fn() = probe;
-}
-
 #[derive(Clone)]
 struct Options {
     type_details: bool,
@@ -319,7 +289,7 @@ fn session_loop(o: &Options) -> u8 {
         Ok(l) => l,
         Err(c) => return c,
     };
-    if STDIN_CLOSED.load(std::sync::atomic::Ordering::Relaxed) {
+    if keleut_rt::input::stdin_closed() {
         let e = std::io::Error::from_raw_os_error(9);
         eprintln!(
             "keleut: 標準入力を読めません: {}",
@@ -328,7 +298,8 @@ fn session_loop(o: &Options) -> u8 {
         return exit::IO;
     }
     let interactive = std::io::stdin().is_terminal();
-    let mut input = std::io::stdin().lock();
+    // 入力の実行中には実行スレッドも標準入力を読む。1 行読む間だけロックを取る。
+    let input = std::io::stdin();
     let mut buf: Vec<u8> = Vec::new();
     let mut line_no: u32 = 0;
     let mut start_line: u32 = 1;
@@ -344,7 +315,7 @@ fn session_loop(o: &Options) -> u8 {
             }
         }
         line.clear();
-        let n = match input.read_until(b'\n', &mut line) {
+        let n = match input.lock().read_until(b'\n', &mut line) {
             Ok(n) => n,
             Err(e) => {
                 let _ = out.flush();

@@ -824,7 +824,7 @@ fn decode_inner(src: &[u8], lim: usize) -> R<Program> {
         let a = u16le(&mut r)?;
         a | (u16le(&mut r)? << 16)
     };
-    if features != 0 {
+    if features != 0 && (minor == 0 || features != 1) {
         return r.fail(format!("必須機能ビット 0x{features:08x} を処理できません"));
     }
     let nsec = {
@@ -992,11 +992,18 @@ fn decode_inner(src: &[u8], lim: usize) -> R<Program> {
     dec.t.n_instances = instances.len();
     enter(&mut dec, SEC_PRIMS);
     let prims = dec.list(|s| {
-        let a = Abi::ALL[s.r.enum_code("ABI", 2)?];
-        Ok((a, s.str()?))
+        let a = Abi::ALL[s.r.enum_code("ABI", Abi::ALL.len())?];
+        let name = s.str()?;
+        if a == Abi::Std && Abi::for_prim(&name) != Abi::Std {
+            return s.r.fail("extern std の実装名が不正です");
+        }
+        Ok((a, name))
     })?;
     leave(&dec, SEC_PRIMS)?;
     check_sorted(&dec.r, "prims", &prims)?;
+    if prims.iter().any(|(a, _)| *a == Abi::Std) != (features == 1) {
+        return dec.r.fail("extern std と必須機能ビットが一致しません");
+    }
     let mut prim_used = vec![false; prims.len()];
     enter(&mut dec, SEC_GLOBALS);
     let globals = dec.list(|s| {
@@ -2234,7 +2241,7 @@ pub fn encode(p: &Program, max_nest: usize) -> Result<Vec<u8>, Error> {
     out.extend_from_slice(&MAGIC);
     out.extend_from_slice(&p.version.0.to_le_bytes());
     out.extend_from_slice(&p.version.1.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&p.required_features().to_le_bytes());
     out.extend_from_slice(&(sections.len() as u32).to_le_bytes());
     for (id, payload) in sections {
         if payload.len() > u32::MAX as usize {

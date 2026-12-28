@@ -1707,6 +1707,36 @@ impl<'a, 'p> Tr<'a, 'p> {
                 self.fb.i().array_len();
                 self.set(*dst);
             }
+            StrByte { dst, s, index } => {
+                let h = self.cg.func(FKey::H(H::StrByte));
+                self.get(*s);
+                self.get(*index);
+                self.fb.i().call(h);
+                self.set(*dst);
+            }
+            StrFromCodePoint { dst, a } => {
+                let h = self.cg.func(FKey::H(H::StrFromCodePoint));
+                self.get(*a);
+                self.fb.i().call(h);
+                self.set(*dst);
+            }
+            StdinByte { dst } => {
+                // 第 1 の結果は入力の値。出力のフラッシュが失敗したときだけ
+                // 第 2 の結果に診断の番号が入る。Console.write と同じように伝播する。
+                let msg = self.tmp(I32);
+                self.fb
+                    .i()
+                    .call(imp::STDIN_BYTE)
+                    .local_tee(msg)
+                    .if_(BlockType::Empty)
+                    .local_get(msg)
+                    .global_set(g.p_msg)
+                    .i32_const(pk::ERROR)
+                    .global_set(g.p_kind);
+                self.prop_br();
+                self.fb.i().end();
+                self.set(*dst);
+            }
             StrSub { dst, s, pos, len } => {
                 let h = self.cg.func(FKey::H(H::StrSub));
                 self.get(*s);

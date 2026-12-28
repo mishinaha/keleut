@@ -141,17 +141,33 @@ pub enum Abi {
     Prim,
     /// `extern "C"`。
     C,
+    /// KIR 1.1 の `extern std`。必須機能ビット 0 を使う。
+    Std,
 }
 
 impl Abi {
     /// すべての ABI を、バイナリの番号の順に並べたもの。
-    pub const ALL: [Abi; 2] = [Abi::Prim, Abi::C];
+    pub const ALL: [Abi; 3] = [Abi::Prim, Abi::C, Abi::Std];
+
+    /// Keleut の `extern "prim"` に対応する命令を実装名から選ぶ。
+    /// 古い KIR の `extern prim` は、同名の宣言があっても従来の意味を保つ。
+    pub fn for_prim(name: &str) -> Self {
+        match name {
+            "__string_sub"
+            | "__string_byte_at"
+            | "__string_from_code_point"
+            | "__array_empty"
+            | "__stdin_read_byte" => Abi::Std,
+            _ => Abi::Prim,
+        }
+    }
 
     /// テキストでの表記を返す。
     pub fn name(self) -> &'static str {
         match self {
             Abi::Prim => "prim",
             Abi::C => "C",
+            Abi::Std => "std",
         }
     }
 
@@ -807,12 +823,23 @@ pub struct Program {
     pub nodes: Nodes,
 }
 
+impl Program {
+    /// 必須機能ビットをプログラム内の命令から求める。
+    pub fn required_features(&self) -> u32 {
+        u32::from(
+            self.globals
+                .iter()
+                .any(|g| matches!(g.kind, GlobalKind::Extern { abi: Abi::Std, .. })),
+        )
+    }
+}
+
 /// KIR を新しく作るライタが `Program::version` に入れるバージョン。
 /// (メジャーバージョン, マイナーバージョン) の組である。
 ///
 /// リーダは、ファイルのメジャーバージョンだけをこの値と比較し、マイナーバージョンは問わない(IRSpec 14 節)。
 /// マイナーバージョンで追加できるのは、スキップできるセクションと、必須機能ビットを立てたときだけ使える新しい命令に限られるからである。
-pub const VERSION: (u16, u16) = (1, 0);
+pub const VERSION: (u16, u16) = (1, 1);
 
 /// シンボルが属する単位のキーを返す。
 ///

@@ -207,8 +207,9 @@ pub mod imp {
     pub const SHAPE_FIND: u32 = 13;
     pub const SHAPE_EXTEND: u32 = 14;
     pub const SHAPE_RESTRICT: u32 = 15;
+    pub const STDIN_BYTE: u32 = 16;
     /// import する関数の個数。
-    pub const COUNT: u32 = 16;
+    pub const COUNT: u32 = 17;
 }
 
 /// import するグローバルの番号。
@@ -250,6 +251,7 @@ fn imports() -> Vec<(&'static str, &'static str, Vec<ValType>, Vec<ValType>)> {
             vec![I32, I32, I32, I32],
             vec![I32],
         ),
+        ("host", "stdin_byte", vec![], vec![I32, I32]),
     ]
 }
 

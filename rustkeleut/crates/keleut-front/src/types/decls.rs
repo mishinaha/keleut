@@ -1309,7 +1309,7 @@ pub type PrimSignature = (&'static [&'static str], Option<&'static str>);
 ///
 /// 実装(keleut-lir の `numeric`)は、引数が宣言の型の値であることを前提にする。
 /// そこで、この表にある実装名を束縛する `extern "prim"` の宣言は、引数と返り値の型をこの表と照合する。
-/// 型はどれも引数のない型構成子である。
+/// `__array_empty` の返り値だけは、制約のない型パラメータを要素型に持つ配列である。
 /// 表の名前の集合は `kir::builtins::PRIMS` と同じである。
 /// 並びは同梱のプレリュードの宣言の順で、同梱のプレリュードは、すべての名前をこの表のとおりの型で宣言する。
 pub const PRIM_KNOWN_SIGNATURES: &[(&str, &[&str], Option<&str>)] = &[
@@ -1365,12 +1365,17 @@ pub const PRIM_KNOWN_SIGNATURES: &[(&str, &[&str], Option<&str>)] = &[
     ("__string_gt", &["String", "String"], Some("Boolean")),
     ("__string_ge", &["String", "String"], Some("Boolean")),
     ("__show_int32", &["Int32"], Some("String")),
+    ("__string_byte_at", &["String", "Int32"], Some("Int32")),
+    ("__string_from_code_point", &["Int32"], Some("String")),
+    ("__array_empty", &[], Some("Array[A]")),
+    ("__stdin_read_byte", &[], Some("Int32")),
 ];
 
 /// 診断に書く、シグネチャの表記を返す(Diktor の `show_prim_known_signature` に対応する)。
 pub fn show_prim_known_signature(sig: PrimSignature) -> String {
     let params = format!("({}) => ", sig.0.join(", "));
     match sig.1 {
+        Some("Array[A]") => format!("[A] {params}Array[A]"),
         Some(r) => format!("{params}{r}"),
         None => format!("[A] {params}A"),
     }

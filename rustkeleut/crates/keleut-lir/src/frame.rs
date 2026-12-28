@@ -40,7 +40,7 @@ fn map_inst_regs(i: &mut Inst, f: &impl Fn(Reg) -> Reg) {
     let m = |r: &mut Reg| *r = f(*r);
     let mv = |v: &mut Vec<Reg>| v.iter_mut().for_each(|r| *r = f(*r));
     match i {
-        Const { dst, .. } | EnvGet { dst, .. } => m(dst),
+        Const { dst, .. } | EnvGet { dst, .. } | StdinByte { dst } => m(dst),
         DepthEnter | DepthCheck | DepthPush | DepthRestore => {}
         Move { dst, src } | Box { dst, src } | Unbox { dst, src } => {
             m(dst);
@@ -54,6 +54,7 @@ fn map_inst_regs(i: &mut Inst, f: &impl Fn(Reg) -> Reg) {
         | Conv { dst, a, .. }
         | BoolNot { dst, a }
         | StrLen { dst, a }
+        | StrFromCodePoint { dst, a }
         | Show { dst, a, .. }
         | ArrayLen { dst, a }
         | MArrayLen { dst, a }
@@ -67,6 +68,11 @@ fn map_inst_regs(i: &mut Inst, f: &impl Fn(Reg) -> Reg) {
         | FloatCmp { dst, a, b, .. }
         | BoolEq { dst, a, b }
         | StrConcat { dst, a, b }
+        | StrByte {
+            dst,
+            s: a,
+            index: b,
+        }
         | StrCmp { dst, a, b, .. } => {
             m(dst);
             m(a);

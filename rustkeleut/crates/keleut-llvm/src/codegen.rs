@@ -68,6 +68,9 @@ declare void @krt_error(ptr, i64, i64, i64) nounwind
 declare void @krt_unimpl(ptr, i64, i64, i64) nounwind
 declare i64 @krt_box(ptr, i64, i64, i64, i64) nounwind
 declare i64 @krt_str_concat(ptr, i64, i64, i64, i64) nounwind
+declare i64 @krt_str_byte(ptr, i64, i64) nounwind
+declare i64 @krt_str_from_code_point(ptr, i64, i64, i64) nounwind
+declare i64 @krt_stdin_byte(ptr) nounwind
 declare i64 @krt_str_sub(ptr, i64, i64, i64, i64, i64) nounwind
 declare i64 @krt_show(ptr, i64, i64, i64, i64) nounwind
 declare i64 @krt_ctor_new(ptr, i64, i64, i64, i64, i64) nounwind
@@ -1222,6 +1225,31 @@ impl Gen<'_> {
                 let n = self.t();
                 self.line(format!("{n} = lshr i64 {h}, 32"));
                 self.set64(*dst, &n);
+            }
+            Inst::StrByte { dst, s, index } => {
+                let x = self.get(*s);
+                let i = self.get64(*index);
+                let r = self.t();
+                self.line(format!(
+                    "{r} = call i64 @krt_str_byte(ptr %ctx, i64 {x}, i64 {i})"
+                ));
+                self.set64(*dst, &r);
+            }
+            Inst::StrFromCodePoint { dst, a } => {
+                let sp = self.safepoint(bi, ii)?;
+                let x = self.get64(*a);
+                let r = self.t();
+                self.line(format!("{r} = call i64 @krt_str_from_code_point(ptr %ctx, i64 %fpos, i64 {sp}, i64 {x})"));
+                self.check_zero(&r);
+                self.set(*dst, &r);
+            }
+            Inst::StdinByte { dst } => {
+                let x = self.t();
+                self.line(format!("{x} = call i64 @krt_stdin_byte(ptr %ctx)"));
+                self.check_zero(&x);
+                let r = self.t();
+                self.line(format!("{r} = sub i64 {x}, 3"));
+                self.set64(*dst, &r);
             }
             Inst::StrSub { dst, s, pos, len } => {
                 let sp = self.safepoint(bi, ii)?;

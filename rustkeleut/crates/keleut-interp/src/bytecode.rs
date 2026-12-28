@@ -118,6 +118,9 @@ pub mod op {
     pub const FX: u8 = 85;
     pub const FX_TERM: u8 = 86;
     pub const SAFEPOINT: u8 = 87;
+    pub const STR_BYTE: u8 = 88;
+    pub const STR_FROM_CODE_POINT: u8 = 89;
+    pub const STDIN_BYTE: u8 = 90;
 }
 
 /// 再開点の表の項目の種類([`ResumeEntry::kind`] の値)。
@@ -584,6 +587,21 @@ fn encode_inst(e: &mut Enc<'_>, rt: &Rt<'_>, inst: &Inst, rp: Option<u32>) -> Re
             e.r(*dst);
             e.r(*a);
         }
+        Inst::StrByte { dst, s, index } => {
+            e.op(STR_BYTE, 0);
+            e.r(*dst);
+            e.r(*s);
+            e.r(*index);
+        }
+        Inst::StrFromCodePoint { dst, a } => {
+            e.op(STR_FROM_CODE_POINT, 0);
+            e.r(*dst);
+            e.r(*a);
+        }
+        Inst::StdinByte { dst } => {
+            e.op(STDIN_BYTE, 0);
+            e.r(*dst);
+        }
         Inst::StrSub { dst, s, pos, len } => {
             e.op(STR_SUB, 0);
             e.r(*dst);
@@ -1028,16 +1046,17 @@ pub fn inst_len(w: &[u32], pc: usize) -> usize {
     match op {
         DEPTH_ENTER | DEPTH_CHECK | DEPTH_PUSH | DEPTH_RESTORE | UNIMPL_VALUE | UNIMPLEMENTED
         | SAFEPOINT => 1,
-        GLOBAL_MARK_INIT | INST_MARK_INIT | JUMP | RETURN | ERROR => 2,
+        GLOBAL_MARK_INIT | INST_MARK_INIT | JUMP | RETURN | ERROR | STDIN_BYTE => 2,
         CONST => 4,
         MOVE | BOX_BOOL | BOX_I32 | BOX_I64 | BOX_F64 | UNBOX_BOOL | UNBOX_I32 | UNBOX_I64
         | UNBOX_F64 | ENV_GET | I32_NEG | I64_NEG | F64_NEG | F64_MATH | F64_TRUNC | F64_ISNAN
-        | CONV | BOOL_NOT | STR_LEN | SHOW | CTOR_TAG | VARIANT_TAG | VARIANT_PAYLOAD
-        | GLOBAL_GET | GLOBAL_IS_INIT | GLOBAL_SET | INST_IS_INIT | REF_NEW | REF_GET | REF_SET
-        | ARRAY_LEN | MARRAY_FREEZE | CONSOLE_WRITE => 3,
+        | CONV | BOOL_NOT | STR_LEN | STR_FROM_CODE_POINT | SHOW | CTOR_TAG | VARIANT_TAG
+        | VARIANT_PAYLOAD | GLOBAL_GET | GLOBAL_IS_INIT | GLOBAL_SET | INST_IS_INIT | REF_NEW
+        | REF_GET | REF_SET | ARRAY_LEN | MARRAY_FREEZE | CONSOLE_WRITE => 3,
         I32_ARITH | I64_ARITH | I32_CMP | I64_CMP | F64_ARITH | F64_CMP | BOOL_EQ | STR_CONCAT
-        | STR_CMP | CTOR_FIELD | VARIANT_NEW | REC_GET | REC_RESTRICT | CLOSURE_SET_CAP
-        | INST_SET_VALUE | INST_GET_VALUE | ARRAY_GET | MARRAY_NEW | MARRAY_SET | BRANCH => 4,
+        | STR_CMP | STR_BYTE | CTOR_FIELD | VARIANT_NEW | REC_GET | REC_RESTRICT
+        | CLOSURE_SET_CAP | INST_SET_VALUE | INST_GET_VALUE | ARRAY_GET | MARRAY_NEW
+        | MARRAY_SET | BRANCH => 4,
         STR_SUB | REC_EXTEND | REC_FIELD | REC_HAS | REC_UPDATE => 5,
         CTOR_NEW => 5 + at(4),
         REC_NEW | CLOSURE_NEW | DICT_INST => 4 + at(3),
@@ -1092,6 +1111,9 @@ fn op_name(op: u8) -> &'static str {
         STR_CONCAT => "str.concat",
         STR_CMP => "str.cmp",
         STR_LEN => "str.len",
+        STR_BYTE => "str.byte",
+        STR_FROM_CODE_POINT => "str.from_code_point",
+        STDIN_BYTE => "stdin_byte",
         STR_SUB => "str.sub",
         SHOW => "show",
         CTOR_NEW => "ctor_new",

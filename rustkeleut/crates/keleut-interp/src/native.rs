@@ -1378,6 +1378,51 @@ pub unsafe extern "C" fn krt_str_concat(
     alloc_with(ctx, me, sp, |it, _| it.rt.str_concat(Word(a), Word(b)))
 }
 
+/// `str.byte` を実行する。
+///
+/// # Safety
+///
+/// 事前条件は [`krt_prep`] と同じである。
+pub unsafe extern "C" fn krt_str_byte(ctx: *mut NativeCtx, s: u64, index: u64) -> u64 {
+    guarded(ctx, || {
+        // SAFETY: ctx はネイティブの呼び出しの最中のコンテキストである。
+        unsafe { interp(ctx) }.rt.str_byte(Word(s), index as i32) as u64
+    })
+}
+
+/// `str.from_code_point` を実行する。
+///
+/// # Safety
+///
+/// 事前条件は [`krt_prep`] と同じである。
+pub unsafe extern "C" fn krt_str_from_code_point(
+    ctx: *mut NativeCtx,
+    me: u64,
+    sp: u64,
+    n: u64,
+) -> u64 {
+    alloc_with(ctx, me, sp, |it, _| it.rt.str_from_code_point(n as i32))
+}
+
+/// `stdin_byte` の結果(-2..=255)に 3 を足す。0 はフラッシュに失敗したときの番兵である。
+///
+/// # Safety
+///
+/// 事前条件は [`krt_prep`] と同じである。
+pub unsafe extern "C" fn krt_stdin_byte(ctx: *mut NativeCtx) -> u64 {
+    guarded(ctx, || {
+        // SAFETY: ctx はネイティブの呼び出しの最中のコンテキストである。
+        let it = unsafe { interp(ctx) };
+        match it.rt.stdin_byte() {
+            Ok(x) => (x + 3) as u64,
+            Err(e) => {
+                fail(it, e);
+                0
+            }
+        }
+    })
+}
+
 /// `str.sub` を実行する。
 ///
 /// # Safety
@@ -1932,6 +1977,12 @@ pub fn helper_symbols() -> Vec<(&'static str, usize)> {
         ("krt_box", krt_box as *const () as usize),
         ("krt_str_concat", krt_str_concat as *const () as usize),
         ("krt_str_sub", krt_str_sub as *const () as usize),
+        ("krt_str_byte", krt_str_byte as *const () as usize),
+        (
+            "krt_str_from_code_point",
+            krt_str_from_code_point as *const () as usize,
+        ),
+        ("krt_stdin_byte", krt_stdin_byte as *const () as usize),
         ("krt_show", krt_show as *const () as usize),
         ("krt_ctor_new", krt_ctor_new as *const () as usize),
         ("krt_variant_new", krt_variant_new as *const () as usize),

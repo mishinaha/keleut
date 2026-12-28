@@ -286,6 +286,27 @@ impl<'p> Rt<'p> {
         unsafe { value::str_bytes(w) }
     }
 
+    /// UTF-8 の 1 バイトを符号なしで返す。負の位置を含め、範囲外なら -1 を返す。
+    pub fn str_byte(&self, s: Word, index: i32) -> i32 {
+        self.str_bytes(s)
+            .get(index as usize)
+            .map_or(-1, |&b| i32::from(b))
+    }
+
+    /// Unicode スカラー値を 1 文字の文字列に変換する。不正な値では空文字列を返す。
+    pub fn str_from_code_point(&mut self, n: i32) -> Result<Word, Stop> {
+        match char::from_u32(n as u32) {
+            Some(c) => self.new_str(c.encode_utf8(&mut [0; 4]).as_bytes()),
+            None => self.new_str(b""),
+        }
+    }
+
+    /// 標準入力を待つ前に、プロンプトを含む標準出力を送り出す。
+    pub fn stdin_byte(&mut self) -> Result<i32, Stop> {
+        self.out.flush()?;
+        Ok(crate::input::read_byte())
+    }
+
     /// 2 つの文字列を連結した文字列を作る。
     pub fn str_concat(&mut self, a: Word, b: Word) -> Result<Word, Stop> {
         let (la, lb) = (self.str_bytes(a).len(), self.str_bytes(b).len());

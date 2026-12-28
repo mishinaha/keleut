@@ -135,6 +135,7 @@ pub fn error_template(t: &mut Templates, prog: &Program, k: &RtError) -> u32 {
             format!("{}: 変換結果が範囲外です: ", op.prim_name()),
         ),
         RtError::StrSubRange => t.add(RT, NONE, "__string_sub: 範囲外です"),
+        RtError::Utf8Boundary => t.add(RT, NONE, "__string_sub: UTF-8 の文字の途中です"),
         RtError::Panic => t.add(RT, STR, "panic: "),
         RtError::ArrayIndex => t.add(RT, NONE, "配列の範囲外です"),
         RtError::MArrayNegLen => t.add(RT, NONE, "MutableArray.new: 長さが負です"),

@@ -24,6 +24,7 @@ pub mod error;
 pub mod extend;
 pub mod gc;
 pub mod heap;
+pub mod input;
 pub mod out;
 pub mod show;
 pub mod stack;

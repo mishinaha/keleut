@@ -2639,7 +2639,11 @@ impl<'t> W<'t> {
                         Some(DictInfo::Abs(ks)) => ks.len() as u32,
                         _ => 0,
                     };
-                    let abi = if ex.abi == "C" { Abi::C } else { Abi::Prim };
+                    let abi = if ex.abi == "C" {
+                        Abi::C
+                    } else {
+                        Abi::for_prim(&ex.prim)
+                    };
                     let kind = GKind::Extern(abi, ex.prim.clone(), dicts);
                     let g = new_global(self, globals, &mut counts, d.meta.id, &ex.name, kind);
                     steps.push(PendingStep::DefFns(vec![g]));

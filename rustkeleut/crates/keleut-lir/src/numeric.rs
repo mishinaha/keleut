@@ -11,6 +11,7 @@
 //! - 整数の `+ - *` と符号反転は検査しない。
 //!   オーバーフローした結果は折り返す(2 の補数で下位のビットだけが残る)。
 //! - `__string_sub` では、先に位置と長さが範囲に入ることを検査する。
+//!   `extern std` では、さらに両端が UTF-8 の文字境界にあることを検査する。
 
 use crate::builder::Builder;
 use crate::ir::*;
@@ -39,7 +40,15 @@ pub(crate) enum Prim {
     /// 文字列のバイト数を返す `__string_length`。
     StrLen,
     /// 部分文字列を取り出す `__string_sub`。
-    StrSub,
+    StrSub { utf8: bool },
+    /// バイト位置での読み取り。
+    StrByte,
+    /// コードポイントから UTF-8 への変換。
+    StrFromCodePoint,
+    /// 初期値のいらない空配列。
+    ArrayEmpty,
+    /// 標準入力を 1 バイト読む。
+    StdinByte,
     /// 数値変換。
     Conv(ConvOp),
     /// 値の文字列化。
@@ -58,6 +67,16 @@ pub(crate) enum Prim {
 pub(crate) fn by_name(abi: Abi, name: &str) -> Option<Prim> {
     use CmpOp::*;
     use IntTy::*;
+    if abi == Abi::Std {
+        return Some(match name {
+            "__string_sub" => Prim::StrSub { utf8: true },
+            "__string_byte_at" => Prim::StrByte,
+            "__string_from_code_point" => Prim::StrFromCodePoint,
+            "__array_empty" => Prim::ArrayEmpty,
+            "__stdin_read_byte" => Prim::StdinByte,
+            _ => return None,
+        });
+    }
     if abi == Abi::C {
         return Some(Prim::Math(match name {
             "sin" => MathFn::Sin,
@@ -113,7 +132,7 @@ pub(crate) fn by_name(abi: Abi, name: &str) -> Option<Prim> {
         "__string_gt" => Prim::StrCmp(Gt),
         "__string_ge" => Prim::StrCmp(Ge),
         "__string_length" => Prim::StrLen,
-        "__string_sub" => Prim::StrSub,
+        "__string_sub" => Prim::StrSub { utf8: false },
         "__i32_to_i64" => Prim::Conv(ConvOp::I32ToI64),
         "__i32_to_f64" => Prim::Conv(ConvOp::I32ToF64),
         "__i64_to_i32" => Prim::Conv(ConvOp::I64ToI32),
@@ -159,7 +178,11 @@ pub(crate) fn sig(p: Prim) -> (Vec<Rep>, Rep) {
         Prim::StrConcat => (vec![Str, Str], Str),
         Prim::StrCmp(_) => (vec![Str, Str], Bool),
         Prim::StrLen => (vec![Str], I32),
-        Prim::StrSub => (vec![Str, I32, I32], Str),
+        Prim::StrSub { .. } => (vec![Str, I32, I32], Str),
+        Prim::StrByte => (vec![Str, I32], I32),
+        Prim::StrFromCodePoint => (vec![I32], Str),
+        Prim::ArrayEmpty => (vec![], Any),
+        Prim::StdinByte => (vec![], I32),
         Prim::Conv(op) => {
             let (a, r) = op.reps();
             (vec![a], r)
@@ -184,8 +207,23 @@ const MINUS_TWO_63: u64 = 0xc3e0_0000_0000_0000;
 /// 必ず実行時エラーになるプリミティブ(`__panic`)では、ブロックを終えて `None` を返す。
 pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
     let (_, res) = sig(p);
-    let a = args[0];
     let dst = b.reg(res);
+    let a = match p {
+        Prim::StdinByte => {
+            b.emit(Inst::StdinByte { dst });
+            return Some(dst);
+        }
+        Prim::ArrayEmpty => {
+            // 長さ 0 のためどの型の値も格納しない。既存の配列の確保と凍結を使える。
+            let len = b.konst(Const::I32(0));
+            let init = b.konst(Const::Unit);
+            let a = b.reg(Rep::Any);
+            b.emit(Inst::MArrayNew { dst: a, len, init });
+            b.emit(Inst::MArrayFreeze { dst, a });
+            return Some(dst);
+        }
+        _ => args[0],
+    };
     let inst = match p {
         Prim::Int(ty, op) => {
             let d = args[1];
@@ -242,7 +280,14 @@ pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
             b: args[1],
         },
         Prim::StrLen => Inst::StrLen { dst, a },
-        Prim::StrSub => {
+        Prim::StdinByte | Prim::ArrayEmpty => unreachable!(),
+        Prim::StrByte => Inst::StrByte {
+            dst,
+            s: a,
+            index: args[1],
+        },
+        Prim::StrFromCodePoint => Inst::StrFromCodePoint { dst, a },
+        Prim::StrSub { utf8 } => {
             let (pos, len) = (args[1], args[2]);
             let zero = b.konst(Const::I32(0));
             for x in [pos, len] {
@@ -277,6 +322,19 @@ pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
                 b: room,
             });
             b.fail_if(bad, RtError::StrSubRange, None);
+            if utf8 {
+                let end = b.reg(Rep::I32);
+                b.emit(Inst::IntArith {
+                    ty: IntTy::I32,
+                    op: IntOp::Add,
+                    dst: end,
+                    a: pos,
+                    b: len,
+                });
+                for index in [pos, end] {
+                    utf8_boundary(b, a, index);
+                }
+            }
             Inst::StrSub {
                 dst,
                 s: a,
@@ -303,6 +361,41 @@ pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
     };
     b.emit(inst);
     Some(dst)
+}
+
+/// 継続バイト 0x80..=0xbf のときだけ両方の比較が真になる。末尾の -1 も境界である。
+fn utf8_boundary(b: &mut Builder, s: Reg, index: Reg) {
+    let byte = b.reg(Rep::I32);
+    b.emit(Inst::StrByte {
+        dst: byte,
+        s,
+        index,
+    });
+    let lo = b.konst(Const::I32(0x80));
+    let hi = b.konst(Const::I32(0xc0));
+    let ge = b.reg(Rep::Bool);
+    let lt = b.reg(Rep::Bool);
+    b.emit(Inst::IntCmp {
+        ty: IntTy::I32,
+        op: CmpOp::Ge,
+        dst: ge,
+        a: byte,
+        b: lo,
+    });
+    b.emit(Inst::IntCmp {
+        ty: IntTy::I32,
+        op: CmpOp::Lt,
+        dst: lt,
+        a: byte,
+        b: hi,
+    });
+    let bad = b.reg(Rep::Bool);
+    b.emit(Inst::BoolEq {
+        dst: bad,
+        a: ge,
+        b: lt,
+    });
+    b.fail_if(bad, RtError::Utf8Boundary, None);
 }
 
 /// `__f64_to_i32` と `__f64_to_i64` の変換の前に置く、NaN と範囲の検査を生成する。
@@ -362,13 +455,15 @@ mod tests {
                 "Int64" => Rep::I64,
                 "Float64" => Rep::F64,
                 "String" => Rep::Str,
+                "Array[A]" => Rep::Any,
                 _ => panic!("表にない型名: {name}"),
             }
         }
         let table = keleut_front::types::PRIM_KNOWN_SIGNATURES;
         assert_eq!(table.len(), kir::builtins::PRIMS.len());
         for (name, args, ret) in table {
-            let p = by_name(Abi::Prim, name).unwrap_or_else(|| panic!("実装がない: {name}"));
+            let p =
+                by_name(Abi::for_prim(name), name).unwrap_or_else(|| panic!("実装がない: {name}"));
             let (arg_reps, ret_rep) = sig(p);
             let want_args: Vec<Rep> = args.iter().map(|a| rep(a)).collect();
             // 返り値が型パラメータのシグネチャ(`__panic`)は、結果の Rep が Any である。

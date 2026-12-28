@@ -307,6 +307,7 @@ fn run(o: &Options) -> u8 {
             &keleut_wasm::launch::RunOptions {
                 max_depth: o.max_depth,
                 stdout_closed: closed,
+                stdin_closed: keleut_rt::input::stdin_closed(),
             },
         );
     }

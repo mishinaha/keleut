@@ -147,6 +147,9 @@ impl P<'_> {
             StrConcat { dst, a, b } => format!("{}str.concat {} {}", d(dst), r(a), r(b)),
             StrCmp { op, dst, a, b } => format!("{}str.{} {} {}", d(dst), op.name(), r(a), r(b)),
             StrLen { dst, a } => format!("{}str.len {}", d(dst), r(a)),
+            StrByte { dst, s, index } => format!("{}str.byte {} {}", d(dst), r(s), r(index)),
+            StrFromCodePoint { dst, a } => format!("{}str.from_code_point {}", d(dst), r(a)),
+            StdinByte { dst } => format!("{}stdin_byte", d(dst)),
             StrSub { dst, s, pos, len } => {
                 format!("{}str.sub {} {} {}", d(dst), r(s), r(pos), r(len))
             }

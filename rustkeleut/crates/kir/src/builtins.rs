@@ -99,7 +99,7 @@ pub const VALUES: [&str; 12] = [
 ];
 
 /// A.5 `extern "prim"` の実装名。付録の順に並べる。
-pub const PRIMS: [&str; 48] = [
+pub const PRIMS: [&str; 52] = [
     "__int32_add",
     "__int32_sub",
     "__int32_mul",
@@ -148,6 +148,10 @@ pub const PRIMS: [&str; 48] = [
     "__f64_to_i64",
     "__show_int32",
     "__panic",
+    "__string_byte_at",
+    "__string_from_code_point",
+    "__array_empty",
+    "__stdin_read_byte",
 ];
 
 /// A.5 `extern "C"` の実装名。付録の順に並べる。

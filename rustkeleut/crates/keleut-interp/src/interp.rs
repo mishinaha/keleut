@@ -2504,6 +2504,21 @@ impl<'p> Interp<'p> {
                     put!(1, self.rt.str_bytes(gw!(2)).len() as i64 as u64);
                     st.pc += 3;
                 }
+                STR_BYTE => {
+                    let x = self.rt.str_byte(gw!(2), g!(3) as i32);
+                    put!(1, x as u64);
+                    st.pc += 4;
+                }
+                STR_FROM_CODE_POINT => {
+                    let r = self.rt.str_from_code_point(g!(2) as i32)?;
+                    put!(1, r.0);
+                    st.pc += 3;
+                }
+                STDIN_BYTE => {
+                    let x = self.rt.stdin_byte()?;
+                    put!(1, x as u64);
+                    st.pc += 2;
+                }
                 STR_SUB => {
                     let r = self.rt.str_sub(gw!(2), g!(3) as i32, g!(4) as i32)?;
                     put!(1, r.0);
@@ -2827,6 +2842,7 @@ pub(crate) fn runtime_error(prog: &Program, rt: &Rt<'_>, kind: &RtError, opnd: u
         )
         .into(),
         RtError::StrSubRange => "__string_sub: 範囲外です".into(),
+        RtError::Utf8Boundary => "__string_sub: UTF-8 の文字の途中です".into(),
         RtError::Panic => {
             let mut m = b"panic: ".to_vec();
             m.extend_from_slice(rt.str_bytes(Word(opnd)));

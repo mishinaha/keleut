@@ -409,6 +409,12 @@ pub enum Inst {
     StrCmp { op: CmpOp, dst: Reg, a: Reg, b: Reg },
     /// 文字列のバイト数。
     StrLen { dst: Reg, a: Reg },
+    /// バイト位置の符号なし 1 バイト。範囲外なら -1。
+    StrByte { dst: Reg, s: Reg, index: Reg },
+    /// Unicode スカラー値を UTF-8 に符号化する。範囲外とサロゲートなら空文字列。
+    StrFromCodePoint { dst: Reg, a: Reg },
+    /// 標準出力をフラッシュして標準入力から 1 バイト読む。EOF は -1、読み取りエラーは -2。
+    StdinByte { dst: Reg },
     /// 部分文字列。
     /// どの入力にも結果を定めていて、範囲外の部分は切り詰める。
     StrSub {
@@ -901,6 +907,8 @@ pub enum RtError {
     F64ToIntRange(ConvOp),
     /// 13: `__string_sub` の引数が範囲外。
     StrSubRange,
+    /// 21. 部分文字列の端が UTF-8 の文字の途中にある。
+    Utf8Boundary,
     /// 14: `__panic`。
     /// オペランドはメッセージ(`str`)である。
     Panic,
@@ -936,6 +944,7 @@ impl RtError {
             RtError::F64ToIntNan(_) => 11,
             RtError::F64ToIntRange(_) => 12,
             RtError::StrSubRange => 13,
+            RtError::Utf8Boundary => 21,
             RtError::Panic => 14,
             RtError::ArrayIndex => 15,
             RtError::MArrayNegLen => 16,
@@ -1079,6 +1088,9 @@ impl Inst {
             | StrConcat { dst, .. }
             | StrCmp { dst, .. }
             | StrLen { dst, .. }
+            | StrByte { dst, .. }
+            | StrFromCodePoint { dst, .. }
+            | StdinByte { dst }
             | StrSub { dst, .. }
             | Show { dst, .. }
             | CtorNew { dst, .. }
@@ -1145,6 +1157,7 @@ impl Inst {
         use Inst::*;
         match self {
             Const { .. }
+            | StdinByte { .. }
             | EnvGet { .. }
             | DepthEnter
             | DepthCheck
@@ -1166,6 +1179,7 @@ impl Inst {
             | Conv { a, .. }
             | BoolNot { a, .. }
             | StrLen { a, .. }
+            | StrFromCodePoint { a, .. }
             | Show { a, .. }
             | ArrayLen { a, .. }
             | MArrayLen { a, .. }
@@ -1179,6 +1193,10 @@ impl Inst {
             | StrCmp { a, b, .. } => {
                 f(*a);
                 f(*b);
+            }
+            StrByte { s, index, .. } => {
+                f(*s);
+                f(*index);
             }
             StrSub { s, pos, len, .. } => {
                 f(*s);
@@ -1288,6 +1306,7 @@ impl Inst {
             RecNew { fields, .. } => !fields.is_empty(),
             StrConcat { .. }
             | StrSub { .. }
+            | StrFromCodePoint { .. }
             | Show { .. }
             | VariantNew { .. }
             | RecExtend { .. }

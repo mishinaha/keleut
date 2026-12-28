@@ -665,7 +665,7 @@ impl<'a> Printer<'a, '_> {
             vec![
                 int(u32::from(p.version.0)),
                 int(u32::from(p.version.1)),
-                int(0),
+                int(p.required_features()),
             ],
             vec![],
         ))?;
@@ -1831,7 +1831,7 @@ impl Parser<'_> {
                 "マイナーバージョン {minor} が u16 の範囲にありません"
             ));
         }
-        if features != 0 {
+        if features != 0 && (minor == 0 || features != 1) {
             return self.fail(format!("必須機能ビット 0x{features:08x} を処理できません"));
         }
         self.fn_ix = self.index("関数", fn_syms.iter().map(|s| s.as_str()))?;
@@ -1963,8 +1963,11 @@ impl Parser<'_> {
             let kind = match k {
                 0 => GlobalKind::Builtin,
                 1 => {
-                    let abi = Abi::ALL[self.word_of("ABI", &["prim", "C"])?];
+                    let abi = Abi::ALL[self.word_of("ABI", &["prim", "C", "std"])?];
                     let name = self.sym()?;
+                    if abi == Abi::Std && Abi::for_prim(&name) != Abi::Std {
+                        return self.fail("extern std の実装名が不正です");
+                    }
                     let dicts = self.uint()?;
                     GlobalKind::Extern { abi, name, dicts }
                 }
@@ -1974,6 +1977,14 @@ impl Parser<'_> {
             };
             self.close()?;
             self.globals.push(Global { sym, kind });
+        }
+        if self
+            .globals
+            .iter()
+            .any(|g| matches!(g.kind, GlobalKind::Extern { abi: Abi::Std, .. }))
+            != (features == 1)
+        {
+            return self.fail("extern std と必須機能ビットが一致しません");
         }
         self.glob_ix = self.index("グローバル", self.globals.iter().map(|g| g.sym.as_str()))?;
         let mut functions = Vec::new();

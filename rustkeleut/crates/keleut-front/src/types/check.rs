@@ -560,7 +560,7 @@ mod tests {
             .iter()
             .map(|(n, _, _)| *n)
             .collect();
-        assert_eq!(names.len(), 48);
+        assert_eq!(names.len(), 52);
         // 表は同梱のプレリュードの宣言の順、KIR の表は IRSpec の付録の順なので、並べ替えてから比べる。
         let mut names = names;
         names.sort_unstable();

@@ -92,6 +92,12 @@ pub fn main_mjs(meta: &str) -> String {
 /// `run` そのものへのシンボリックリンクから起動すると、Node が `MODULE_NOT_FOUND` のエラーを出して終了コード 1 で終了する。
 pub const RUN_SH: &str = r#"#!/bin/sh
 # keleut build の出力の起動スクリプト。node main.mjs を直接実行すると、閉じた標準出力を判別できない。
+if { true 3<&0; } 2>/dev/null; then
+  unset KELEUT_STDIN_CLOSED
+else
+  KELEUT_STDIN_CLOSED=1
+  export KELEUT_STDIN_CLOSED
+fi
 if { true 3>&1; } 2>/dev/null; then
   unset KELEUT_STDOUT_CLOSED
 else
@@ -180,6 +186,8 @@ pub struct RunOptions {
     ///
     /// 真なら、子プロセスに `KELEUT_STDOUT_CLOSED=1` を渡し、ホストが標準出力への書き込みを EBADF の出力エラーにする。
     pub stdout_closed: bool,
+    /// `keleut` の起動時に標準入力が閉じていたら真。
+    pub stdin_closed: bool,
 }
 
 /// 一時ディレクトリ。ドロップするときにディレクトリを削除する。
@@ -473,6 +481,11 @@ pub fn run(prog: &Program, o: &RunOptions) -> u8 {
                 Ok(())
             });
         }
+    }
+    if o.stdin_closed {
+        cmd.env("KELEUT_STDIN_CLOSED", "1");
+    } else {
+        cmd.env_remove("KELEUT_STDIN_CLOSED");
     }
     if o.stdout_closed {
         cmd.env("KELEUT_STDOUT_CLOSED", "1");

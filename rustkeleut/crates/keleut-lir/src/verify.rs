@@ -241,6 +241,15 @@ impl Cx<'_> {
                 self.is(*a, Str)?;
                 self.is(*dst, I32)?;
             }
+            StrByte { dst, s, index } => {
+                self.is(*s, Str)?;
+                self.all(&[*index, *dst], I32)?;
+            }
+            StrFromCodePoint { dst, a } => {
+                self.is(*a, I32)?;
+                self.is(*dst, Str)?;
+            }
+            StdinByte { dst } => self.is(*dst, I32)?,
             StrSub { dst, s, pos, len } => {
                 self.all(&[*dst, *s], Str)?;
                 self.all(&[*pos, *len], I32)?;

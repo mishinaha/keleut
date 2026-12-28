@@ -67,6 +67,8 @@ pub enum H {
     StrNewData,
     StrConcat,
     StrSub,
+    StrByte,
+    StrFromCodePoint,
     StrCmp,
     ShowI64,
     ShowF64,
@@ -178,6 +180,8 @@ pub fn sig(cg: &mut Cg, h: H) -> (Vec<ValType>, Vec<ValType>, bool) {
         StrNewData => (vec![I32, I32], vec![rv(false, t.str_)], true),
         StrConcat => (vec![s, s], vec![s], true),
         StrSub => (vec![s, I32, I32], vec![s], true),
+        StrByte => (vec![s, I32], vec![I32], true),
+        StrFromCodePoint => (vec![I32], vec![rv(false, t.str_)], true),
         StrCmp => (vec![s, s], vec![I32], true),
         ShowI64 => (vec![I64], vec![rv(false, t.str_)], true),
         ShowF64 => (vec![F64], vec![rv(false, t.str_)], true),
@@ -500,6 +504,64 @@ fn gen_h(cg: &mut Cg, h: H) -> Function {
                 .local_get(lb)
                 .array_copy(t.str_, t.str_)
                 .local_get(res);
+        }
+        StrByte => {
+            // 符号なしの比較で、負の位置も範囲外にする。
+            fb.i()
+                .local_get(1)
+                .local_get(0)
+                .array_len()
+                .i32_lt_u()
+                .if_(BlockType::Result(I32))
+                .local_get(0)
+                .local_get(1)
+                .array_get_u(t.str_)
+                .else_()
+                .i32_const(-1)
+                .end();
+        }
+        StrFromCodePoint => {
+            let mut ins = fb.i();
+            // 0xd800..=0xdfff には対応するスカラー値がない。
+            ins.local_get(0)
+                .i32_const(0xd800)
+                .i32_sub()
+                .i32_const(0x800)
+                .i32_lt_u()
+                .if_(BlockType::Empty)
+                .array_new_fixed(t.str_, 0)
+                .return_()
+                .end();
+            // 符号なしで比較するので、負の値もどの上限にも収まらない。
+            for (limit, len, prefix) in [
+                (0x80, 1, 0),
+                (0x800, 2, 0xc0),
+                (0x10000, 3, 0xe0),
+                (0x110000, 4, 0xf0),
+            ] {
+                ins.local_get(0)
+                    .i32_const(limit)
+                    .i32_lt_u()
+                    .if_(BlockType::Empty)
+                    .local_get(0);
+                if len > 1 {
+                    ins.i32_const(6 * (len - 1))
+                        .i32_shr_u()
+                        .i32_const(prefix)
+                        .i32_or();
+                }
+                for j in (0..len - 1).rev() {
+                    ins.local_get(0)
+                        .i32_const(6 * j)
+                        .i32_shr_u()
+                        .i32_const(0x3f)
+                        .i32_and()
+                        .i32_const(0x80)
+                        .i32_or();
+                }
+                ins.array_new_fixed(t.str_, len as u32).return_().end();
+            }
+            ins.array_new_fixed(t.str_, 0);
         }
         StrSub => {
             let n = fb.local(I32);
