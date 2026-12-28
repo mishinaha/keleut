@@ -624,19 +624,70 @@ let copy(src: String, dst: String): Unit @ {Console, Blocking} = {
   perform File.write(text)                    // 最も左の File は dst のもの
 }
 
-// 逐次合成を必要とするライブラリ（パーサコンビネータなど）も、同じ規則で書ける。
+// 同じ with で、文字列を先頭から順に読むパーサーを組み立てる。
+// 各パーサーは元の文字列と読み始めのバイト位置 pos を受け取る。
+// 成功すれば値と次の位置 next を、失敗すれば None を返す。
+// 残りの文字列を毎回コピーせず、最後に parse で一度だけ切り出す。
 module Parser {
-  pub newtype Parser[A] = Parser((String) => Option[{value: A, rest: String}] @ {})
-  pub let bind[A, B, E](p: Parser[A], f: (A) => Parser[B] @ E): Parser[B] @ E = ???
-  pub let pure[A](x: A): Parser[A] = ???
-  pub let token(t: String): Parser[String] = ???
+  pub newtype Parser[A] = Parser((String, Int32) => Option[{value: A, next: Int32}] @ {})
+
+  // コンストラクタも公開するので、利用者が作ったパーサーが位置を戻したり、
+  // 入力の末尾を越えたりした場合も、ここで失敗として扱う。
+  let step[A](p: Parser[A], s: String, pos: Int32): Option[{value: A, next: Int32}] @ {} = {
+    let Parser(read_at) = p
+    read_at(s, pos) match {
+      case Some(r) if pos <= r.next && r.next <= __string_length(s) => Some(r)
+      case _ => None
+    }
+  }
+
+  // pure は入力を消費しない。
+  pub let pure[A](x: A): Parser[A] =
+    Parser(fn(_, pos) => Some({value = x, next = pos}))
+
+  // token は今の位置から t 全体を読めたときだけ成功する。空文字列なら位置は変わらない。
+  // 残りが t より短ければ && の右辺を評価しないので、範囲外を切り出すことはない。
+  pub let token(t: String): Parser[String] = {
+    let n = __string_length(t)
+    Parser(fn(s, pos) =>
+      if n <= __string_length(s) - pos && __string_sub(s, pos, n) == t then
+        Some({value = t, next = pos + n})
+      else None)
+  }
+
+  // f を呼ぶのは、入力を受け取って p が成功したときである。
+  // この例では解析を純粋に保つので、解析中に呼ぶ f にも @ {} を要求する。
+  // 解析中のログ出力などを許すなら、Parser[A, E: EffectRow] として読む関数と f の行を E にできる。
+  pub let bind[A, B](p: Parser[A], f: (A) => Parser[B] @ {}): Parser[B] @ {} =
+    Parser(fn(s, pos) => step(p, s, pos) match {
+      case None => None
+      case Some({value, next}) => step(f(value), s, next)
+    })
+
+  pub let parse[A](p: Parser[A], s: String): Option[{value: A, rest: String}] =
+    step(p, s, 0) match {
+      case None => None
+      case Some({value, next}) =>
+        Some({value, rest = __string_sub(s, next, __string_length(s) - next)})
+    }
 }
 
-let parens(): Parser.Parser[(String, String)] = {
+// 最初の with に続く文が bind の第 2 引数 fn(x) => … になる。
+// "(" を読めたときだけ ")" を試し、両方を読めたときだけ組を返す。
+let parens(): Parser.Parser[(String, String)] @ {} = {
   with x = Parser.bind(Parser.token("("))
   with y = Parser.bind(Parser.token(")"))
   Parser.pure((x, y))
 }
+
+let show_parens(s: String): Unit @ Console =
+  Parser.parse(parens(), s) match {
+    case Some({value = (x, y), rest}) => echoln(x + y + " | " + rest)
+    case None => echoln("no match")
+  }
+
+show_parens("()abc")                           // () | abc
+show_parens("(abc)")                           // no match
 
 // --- エフェクト行に名前を付ける ---
 //
@@ -725,12 +776,16 @@ let doubled(xs: Array[Int32]): Array[Int32] = run h {
 let par_map[A, B](xs: Array[A], f: (A) => B @ {}): Array[B] = ???
 let par[A, B](fa: () => A @ {}, fb: () => B @ {}): (A, B) = ???
 
-// 並行処理は、ランタイムが提供するエフェクトで表す設計である。そのエフェクトはユーザが処理できない（スケジューラをユーザに書かせない）。標準ライブラリはまだ Async を持たないので、ここでは通常のエフェクトとして宣言する（ここで宣言した Async は、ユーザが処理できる）。
+// 将来はランタイムが Async を提供し、スケジューラが操作を処理する設計である。
+// 標準環境にはまだ Async がないので、ここではユーザが処理できる通常のエフェクトとして宣言する。
 //
-// yield_ は、キャンセルが届く地点（キャンセルポイント）である。キャンセルは協調的で、
-// タスクが中断する地点でだけ届く。純粋な長いループは中断できないので、
-// Go で ctx.Done() を select するのと同じ要領で、ループの中に yield_ を挟む。
+// キャンセルは協調的で、yield_ や sleep でタスクが中断する地点でだけ届く。
+// 純粋な長いループの途中でもキャンセルを受け取るには、下の crunch のように yield_ を挟む。
 effect Async = { yield_: () => Unit, sleep: (Int64) => Unit }
+
+// この yield_ の節で resume() を呼ぶと、タスクは perform yield_() の直後から続く。
+// 節が再開せずに値を返すと、その値が決まってから中断した計算の後始末が走る。
+// §9 の throw は返り値の型が Never なので、操作節の本体が始まる前に後始末が走る。
 
 // スコープは値ではなく、エフェクトで表す。
 // Scope 値を引き回す必要がなく、Scope のための脱出検査も不要である
@@ -752,14 +807,46 @@ let serve(cs: List[Conn]): Unit @ Async =
 //   リクエストスコープの値  → ハンドラ（§9 の Request）
 //   呼び出しの木の構造化    → scope の入れ子
 //
-// 期限を入れ子にすると、外側の期限が内側の計算を強制的に巻き戻す。そのため、期限の最小値を引き継ぐ動作が、入れ子の構造から得られる。
-// 操作が必要になるのは、残り時間を読みたい場合（ソケットのタイムアウト設定や、処理を打ち切る判断）だけである。
+// 期限の扱いは設計案である。スケジューラはまだないので、下の 5 例は型だけを検査する。
+// with_timeout は ms ミリ秒後を期限とし、本体が正常に終了したら Some(値) を返す。
+// yield_ や sleep で時間切れを受け取ると、その期限を設けた呼び出しまで巻き戻して None を返す。
+// deadline() は有効な期限のうち最も早い時刻を Some で包んで返す。期限がなければ None を返す。
+// 操作は一番内側のハンドラに届くので、外側の期限も考慮するにはスケジューラが期限を管理する必要がある。
 effect Deadline = { deadline: () => Option[Instant] }
 
+// with_timeout が処理するのは Deadline である。Async は呼び出し側と本体で共有する。
+// 呼び出し側が @ Async のとき E は空になる。そこで本体の行にも Async を明記し、
+// 本体から yield_ や sleep を呼べるようにする。
 let with_timeout[A, E](
   ms: Int64,
-  body: () => A @ {Deadline extends E},
+  body: () => A @ {Deadline, Async extends E},
 ): Option[A] @ {Async extends E} = ???
+
+let timed_value(): Option[Int32] @ Async =
+  with_timeout(2i64, fn() => 7)
+
+let timed_yield(): Option[Int32] @ Async =
+  with_timeout(2i64, fn() => { perform yield_(); 9 })
+
+let timed_sleep(): Option[Int32] @ Async =
+  with_timeout(2i64, fn() => { perform sleep(10i64); 7 })
+
+// 外側の Option は計算が完了したか、内側は期限を取得できたかを表す。
+let timed_deadline(): Option[Option[Instant]] @ Async = {
+  with _ = with_timeout(2i64)
+  let limit = perform deadline()
+  perform sleep(1i64)
+  limit
+}
+
+// 両方の期限内に完了すれば Some(Some(7))、内側だけが切れれば Some(None)、
+// 外側が先に切れれば None を返す想定である。同時に切れた場合の扱いは未決である。
+let timed_nested(outer: Int64, inner: Int64): Option[Option[Int32]] @ Async = {
+  with _ = with_timeout(outer)
+  with _ = with_timeout(inner)
+  perform sleep(10i64)
+  7
+}
 
 // リクエストより長く生存してよいタスク（監査ログ、キャッシュのウォームアップ、メトリクスの flush）は、
 // 外側の nursery を名前で指定する。context.Background() と違ってシグネチャに現れるので、

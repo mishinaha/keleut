@@ -110,13 +110,32 @@ diktor/_build/install/default/bin/diktor skip.kel
 | RustKeleut の各実行方式が共有する命令 | [LIR の仕様](rustkeleut/doc/lir.md) |
 | 変更する箇所と検証方法 | [開発指針](AGENTS.md)、[開発手順](doc/Development.md)、[差分試験](rustkeleut/conformance/README.md)、[ベンチマーク](rustkeleut/bench/README.md) |
 
-`doc/sample.kel` は未実装の `Instant` などの型を使います。
-Diktor のサブモジュールにあるスタブを先に渡すと、両処理系で型検査できます。
-原典には `???` で実装を省いた箇所があります。
+### 設計原典の例を試す
+
+[doc/sample.kel](doc/sample.kel) は `Instant` などの型を使います。
+Diktor に同梱したスタブを先に渡すと、両処理系で原典全体の型を検査できます。
+§11 の `with_timeout` はスケジューラが未実装のため、本体を `???` とし、純粋な計算、`yield_`、`sleep`、期限の取得、期限の入れ子の 5 通りの呼び出しを型検査します。
 
 ```sh
 rustkeleut/target/release/keleut check diktor/test/sample/stubs.kel doc/sample.kel
 diktor/_build/install/default/bin/diktor --type-check diktor/test/sample/stubs.kel doc/sample.kel
+```
+
+§9 の `Parser` はそのまま実行できます。
+`parens()` は `with` で二つのパーサーをつなぎ、入力の先頭で `(` と `)` を順に読みます。
+
+```sh
+rustkeleut/target/release/keleut run diktor/test/sample/stubs.kel doc/sample.kel
+```
+
+前後の `test` は、それぞれ `handle` と `capture` の出力です。
+中央の 2 行は `()abc` から読み取った括弧と残りの文字列、続いて `(abc)` で 2 文字目が一致しなかった結果です。
+
+```text
+test
+() | abc
+no match
+test
 ```
 
 ## 開発の経緯
