@@ -1,0 +1,5 @@
+effect Tick = { tick: () => Unit }
+effect Done = { done: () => Unit }
+newtype Box = Box(() => Int32 @ {Tick, Done})
+let mk(): () => Int32 @ {Tick, Console} = fn() => 1
+let x = Box(mk())

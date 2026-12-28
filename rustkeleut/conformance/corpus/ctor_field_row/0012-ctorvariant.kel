@@ -1,0 +1,2 @@
+newtype V = V({f: () => Int32, v: #Ok})
+let x = V({f = fn() => 1, v = #Console})
