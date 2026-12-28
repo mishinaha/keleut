@@ -175,7 +175,7 @@ jobs:
         working-directory: rustkeleut
         run: |
           "$KBIN/kconform" expect --root "$PWD" --diktor "$KBIN/diktor" --jobs 4 \
-            conformance/kir-bad/*.t conformance/kir-fixtures/1.0/*.t conformance/frontend-depth/*.t
+            conformance/kir-bad/*.t conformance/kir-fixtures/*/*.t conformance/frontend-depth/*.t
       - name: kconform kir-roundtrip
         if: ${{ !cancelled() }}
         working-directory: rustkeleut

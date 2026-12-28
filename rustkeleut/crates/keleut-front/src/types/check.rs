@@ -583,16 +583,23 @@ mod tests {
                 Some(n) => (n, true),
                 None => (name, false),
             };
-            let args: Vec<&str> = params
-                .split(", ")
-                .map(|p| p.split_once(": ").unwrap().1)
-                .collect();
-            let ret = if generic {
-                assert_eq!(ret, "A");
-                None
+            let args: Vec<&str> = if params.is_empty() {
+                Vec::new()
             } else {
-                Some(ret)
+                params
+                    .split(", ")
+                    .map(|p| p.split_once(": ").unwrap().1)
+                    .collect()
             };
+            let ret = match name {
+                "__stdin_read_byte" => ret.strip_suffix(" @ Console").unwrap(),
+                "__array_empty" | "__string_byte_at" | "__string_from_code_point" => {
+                    ret.strip_suffix(" @ {}").unwrap()
+                }
+                _ => ret,
+            };
+            assert_eq!(generic, matches!(ret, "A" | "Array[A]"), "{name}");
+            let ret = (ret != "A").then_some(ret);
             decls.push((name, args, ret));
         }
         let table: Vec<(&str, Vec<&str>, Option<&str>)> = crate::types::PRIM_KNOWN_SIGNATURES
