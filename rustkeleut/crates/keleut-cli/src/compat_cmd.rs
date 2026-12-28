@@ -8,6 +8,7 @@
 //! - モードのオプション `--type-check`、`--repl`、`--dump-tokens`、`--dump-ast` は、後に書いたものが優先される。
 //!   モードのオプションがなければ、プログラムを実行する(`--strict-exhaustive` だけを書いた呼び出しも実行になる)。
 //! - `--no-prelude`、`--prelude PATH`、`--import-path DIR`(繰り返せる)、`--strict-exhaustive` を受理する。
+//! - `--type-details` は型検査と対話実行のときだけ受理し、同名のオプションとして渡す。
 //! - 次の呼び出しは、使い方のエラー(終了コード 64)になる。
 //!   - ハイフンで始まる未知の引数(`--help` と `-h` を含む)を書いた呼び出し。
 //!   - `--prelude` か `--import-path` に値を書かなかった呼び出し。
@@ -34,9 +35,9 @@
 //! | モード | 転送先 |
 //! |---|---|
 //! | 実行 | `keleut run --source-only RUN-OPTIONS OPTIONS FILE…` |
-//! | `--type-check` | `keleut check [--native-stack N] OPTIONS FILE…`(`RUN-OPTIONS` からは `--native-stack` だけを使い、`keleut run` がフロントエンドに使うスタックサイズに換算して渡す) |
+//! | `--type-check` | `keleut check [--type-details] [--native-stack N] OPTIONS FILE…`(`RUN-OPTIONS` からは `--native-stack` だけを使い、`keleut run` がフロントエンドに使うスタックサイズに換算して渡す) |
 //! | `--dump-tokens`、`--dump-ast` | `keleut dump tokens|ast FILE…`(Diktor と同じく、プレリュードと import のオプションは使わない) |
-//! | `--repl` | `keleut repl RUN-OPTIONS --no-prelude --prelude PATH`(`--import-path` と `--strict-exhaustive` は使わない) |
+//! | `--repl` | `keleut repl RUN-OPTIONS [--type-details] [--no-prelude] [--prelude PATH]`(`--import-path` と `--strict-exhaustive` は使わない) |
 //!
 //! `--native-stack` を型検査にも渡すのは、実行と型検査で構文解析の上限を同じにするためである。
 //! `keleut run` も、`--native-stack` からフロントエンドのスタックを決める。
@@ -181,10 +182,10 @@ fn parse(args: &[String]) -> Result<Call, String> {
         }
         i += 1;
     }
-    // 型検査に渡す `--native-stack` の値は、実行と同じ規則で検査する(実行では `keleut run` が検査する)。
     if c.type_details && !matches!(c.mode, Mode::TypeCheck | Mode::Repl) {
         return Err("--type-details requires --type-check or --repl".to_string());
     }
+    // 型検査に渡す `--native-stack` の値は、実行と同じ規則で検査する(実行では `keleut run` が検査する)。
     if c.mode == Mode::TypeCheck {
         for w in c.run.windows(2).filter(|w| w[0] == "--native-stack") {
             match crate::run_cmd::parse_size(&w[1]) {

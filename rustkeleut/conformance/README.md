@@ -177,6 +177,8 @@ shim は、LLVM ペアかどうかを、ペアの名前でなくペアのオプ�
 `--type-check` を含まず `--strict-exhaustive` を含む呼び出しは、Diktor がプログラムを実行するので、ペア `dk-ir` と `ki` では実行の呼び出しとして振り分ける。
 Diktor の IR のオプション(`--emit-ir`、`--run-ir`、`--max-depth` など)を含む呼び出しは、ペア `x-ir` の KIR の書き出しを除いて、本物の diktor に渡す。
 `--repl` の呼び出しは、RustKeleut のバックエンドのペア(`ki`、`kj`、`kw`、`kr-ki` など)では、ペアのオプションと `--no-prelude`、`--prelude` を付けて `keleut repl` に転送し、`dk`、`dk-ir`、`kf`、`x-ir` では本物の diktor に渡す。
+型検査と REPL の呼び出しに `--type-details` があれば、転送先でも同じオプションを使う。
+通常表示と詳細表示の比較例は [type_details.t](../../diktor/test/type_details.t) にある。
 `keleut repl` はペアのオプション(`--backend`、`--tier`、`--frontend`)を受け付けて無視し、Rust のフロントエンドとインタプリタで実行する。
 そのため、どのバックエンドのペアでも REPL のブロックの出力は同じになり、バックエンドのペアが互いに完全に一致するという条件を REPL のブロックでも満たす。
 ペア `ki` でも、REPL の KIR のライタは Rust のフロントエンドである。

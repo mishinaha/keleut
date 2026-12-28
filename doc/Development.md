@@ -104,6 +104,8 @@ cmp diktor/lib/prelude.kel rustkeleut/crates/keleut-front/src/types/prelude.kel
 | タプルとラベル | `parser.mly` と `actions.rs` の `max_tuple_index` と `MAX_TUPLE_INDEX` は 10,000。`_` と数字だけのラベルをどの構文で拒否するか、意味動作が報告する最初のエラーも揃える | `tuple_index_limit.t`、`reserved_label.t` |
 | カインド | 型宣言ではパラメータに書いた形で決める。関数やメソッドなどでの推論と区別する。レコード行、ヴァリアント行、エフェクト行、リージョンを混同しない（LangSpec §3.2、§3.3） | `kinds.t`、`kind_annot.t`、`kind_cycle.t`、`constraint_kind.t`、`region.t`、`row_position.t`、`row_arg.t` |
 | 型表示 | `elab.ml` と `types/decl.rs` の `note_decl_names` で名前を集め、`show.ml` と `types/show.rs` で型変数名を選ぶ。プレリュードを含む全ファイルの型、エイリアス、エフェクト、クラスの名前を避け、拒否した REPL 入力の名前を取り消す | `show_names.t`、`gen_writeback.t`、`gen_repl.t` |
+| [型推論の詳細表示](CLI.md#型推論の詳細表示) | `show.ml` と `types/show.rs` で表示した変数名とカインドを、束縛時の型とともに記録する。`Unify.Shared_rows` と `types/shared_rows.rs` で共有する行に付いた最初の制約を追い、REPL の問い合わせや失敗した入力での変更を取り消す | `type_details.t`、`builtin_rows.t`、`spec_gaps.t`、Rust の `check_cmd`、`repl_cmd`、`compat_cmd` |
+| 行の診断 | `unify.ml` と `types/unify.rs` で、行のカインド、単一化に失敗した理由、比較した行の組を保つ。エフェクト行の衝突に限って、呼び出しやコンストラクタの引数に補足を付ける。補足の選択に整形済みの文面を使わない | `ctor_field_row.t`、`annot_rows.t`、`region.t` |
 | 組み込みの型 | `decls.ml` の `prim_known_signatures`、`types/decls.rs` の `PRIM_KNOWN_SIGNATURES`、`keleut-lir` の `numeric::sig` を揃える。`kir::builtins::PRIMS` と同梱プレリュードも照合する | `builtin_sig.t`、`annot_rows.t`、`unhandled_op.t`、`cargo test -p keleut-front` |
 | 網羅性と到達可能性 | `exhaust.ml` と `types/exhaust.rs` の、値を持たない型の探索上限、メモ化の上限、作業量の数え方を揃える | `op_total.t`、`exhaust_cost.t`、`exhaust_oracle.t`、`gen_single.t` |
 
@@ -171,6 +173,9 @@ chapter=$(mktemp)
 次のブロックから「CI」まで、コマンドは `rustkeleut/` で実行する。
 最初の `cd` は一度だけ行う。
 環境変数には別のディレクトリからも使える絶対パスを指定する。
+比較試験は入力ごとに Diktor を起動する。
+途中で `dune build` が実行ファイルを置き換えると、起動時にファイルが見つからないことがある。
+並行して Diktor を修正するときは、比較に使う版の実行ファイルを一時ディレクトリにコピーし、以下の `KELEUT_DIKTOR` にそのパスを指定するとよい。
 
 ```sh
 cd rustkeleut

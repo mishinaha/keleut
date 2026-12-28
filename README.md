@@ -85,6 +85,26 @@ total 7
 `handle` の中で負の数を表示し、`resume()` で中断したところから計算を続けたので、最後の 4 も合計に入ります。
 `resume()` の行を `0` に変えると、そこで 0 を返して計算を打ち切り、2 行目は `total 0` になります。
 
+## 推論した型を調べる
+
+`check` や `repl` に `--type-details` を付けると、通常表示で省かれた行変数も表示します。
+出力の最後の 2 行を比べてください。
+`fresh` の行変数は一般化され、使うたびに新しくなります。
+一方、`f` は呼び出しの結果なので、後の使用箇所で一つの行変数を共有します。
+
+```sh
+printf 'let relay[A](x: A): A = x\nlet fresh = fn() => ()\nlet f = relay(fn() => ())\n' |
+  rustkeleut/target/release/keleut repl --type-details
+```
+
+```text
+relay : (A) => A @ R1  [一般化 A (Type), R1 (EffectRow)] = <fn>
+fresh : () => {} @ R1  [一般化 R1 (EffectRow)] = <fn>
+f : () => {} @ _R1  [共有 _R1 (EffectRow)] = <fn>
+```
+
+[型推論の詳細表示](doc/CLI.md#型推論の詳細表示)では、後から `f` を呼び出し、行に最初の制約が付いた箇所をたどります。
+
 ## Diktor と比べる
 
 OCaml 5.2 以上の opam スイッチを使います。
@@ -117,9 +137,12 @@ Diktor に同梱したスタブを先に渡すと、両処理系で原典全体�
 §11 の `with_timeout` はスケジューラが未実装のため、本体を `???` とし、純粋な計算、`yield_`、`sleep`、期限の取得、期限の入れ子の 5 通りの呼び出しを型検査します。
 
 ```sh
-rustkeleut/target/release/keleut check diktor/test/sample/stubs.kel doc/sample.kel
-diktor/_build/install/default/bin/diktor --type-check diktor/test/sample/stubs.kel doc/sample.kel
+rustkeleut/target/release/keleut check --type-details diktor/test/sample/stubs.kel doc/sample.kel
+diktor/_build/install/default/bin/diktor --type-check --type-details diktor/test/sample/stubs.kel doc/sample.kel
 ```
+
+`with_timeout` の型では、引数の関数の行 `{Deadline, Async extends R1}` と `with_timeout` 自身の行 `{Async extends R1}` に同じ `R1` が現れます。
+末尾の `[一般化 A (Type), R1 (EffectRow)]` から、呼び出しごとに結果の型 `A` と追加のエフェクトの行 `R1` を選べると分かります。
 
 §9 の `Parser` はそのまま実行できます。
 `parens()` は `with` で二つのパーサーをつなぎ、入力の先頭で `(` と `)` を順に読みます。

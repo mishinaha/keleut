@@ -38,8 +38,10 @@ Keleut は全ファイルの型検査を終えてから依存順に初期化す�
   `--prelude PATH` は指定したファイルを標準環境とする。
 - `--import-path DIR` は import の検索先を追加する。繰り返し指定できる。
 - `--strict-exhaustive` は網羅性の警告をエラーとして扱う。
+- `check --type-details` は行変数を省略せず、一般化と共有の区別、カインド、共有する行への最初の制約を示す。
 - `check --quiet` は警告とエラーだけを標準エラーに出す。
-  `emit-kir` は `-o` を省くと標準出力に書く。テキストを見るには `--text` を付ける。
+  `--type-details` を併用しても、成功した束縛の型や制約の説明は出さない。
+- `emit-kir` は `-o` を省くと標準出力に書く。テキストを見るには `--text` を付ける。
 
 ソースの処理は既定で Rust のフロントエンドが行う。
 `run --frontend diktor` では、環境変数 `KELEUT_DIKTOR` で指定したコマンドか、未指定なら PATH 上の `diktor` を `--emit-ir` 付きで起動する。
@@ -50,6 +52,91 @@ Diktor の構文木評価と KIR 評価を比べるには次のようにする�
 "$d" --via-ir "$src"
 KELEUT_DIKTOR="$d" "$k" run --frontend diktor --backend interp "$src"
 ```
+
+## 型推論の詳細表示
+
+通常の `check` では、次の `fresh` と `f` の型はどちらも `() => {}` になる。
+後の呼び出しで違いが出る理由を調べるには、`--type-details` を付ける。
+型検査の規則も、受理するプログラムも変わらない。
+
+```sh
+cat > "$out/rows.kel" <<'KEL'
+let relay[A](x: A): A = x
+let fresh = fn() => ()
+let f = relay(fn() => ())
+let closed: () => Unit @ {} = relay(fn() => ())
+let logged(): Unit @ Console = { echoln("called"); f() }
+KEL
+(cd "$out" && "$k" check --type-details rows.kel)
+(cd "$out" && "$d" --type-check --type-details rows.kel)
+```
+
+両処理系で次のように表示する。
+
+```text
+relay : (A) => A @ R1  [一般化 A (Type), R1 (EffectRow)]
+fresh : () => {} @ R1  [一般化 R1 (EffectRow)]
+f : () => {} @ _R1  [共有 _R1 (EffectRow)]
+closed : () => {} @ {}
+logged : () => {} @ {Console}
+  rows.kel:5:52(logged) で f の _R1 に最初の制約「Console を含む行」が付きました。
+```
+
+- `fresh` の行変数 `R1` は一般化した。
+  使うたびに新しい行変数を用意する。
+- `f` は呼び出しの結果なので、値制限により `_R1` を一般化しない。
+  まだ決まっていない行を各使用箇所で共有する。
+  5 行目の `f()` で、初めて `Console` を含む行を要求した。
+- `closed` の `@ {}` は空の行である。
+  名前を参照するときに、その使用箇所に合わせて行を開ける。
+  `() => {} @ {}` の最初の `{}` は返り値の型 `Unit` を表す。
+
+変数名は型を一つ表示するごとに付ける。
+異なる型で同じ `R1` と表示されても、両者が同じ変数とは限らない。
+`Type`、`EffectRow`、`RecordRow`、`VariantRow`、`Region` などは変数のカインドを表す。
+型クラスの制約は通常表示と同じく `[A: Eq]` のように型の前に付く。
+パターンで複数の名前を束縛したときも、詳細表示ではそれぞれの型が分かる。
+
+共有する行変数に別の未確定の変数を結び付けただけのときは、報告を待つ。
+ラベルが加わったとき、空の行に決まったとき、注釈で固定した行と一致したときのうち、最初の位置を示す。
+行全体がその場で決まるとは限らない。
+別々の束縛の行を結び付けた後で制約が付いた場合は、両方の束縛に対してその位置を示す。
+レコードの行ではフィールド名、ヴァリアントの行ではケース名も分かる。
+
+### 後の呼び出しが失敗したとき
+
+同じ例を [REPL](#対話実行) に読み込み、`f` の型を調べてから、空の行を要求する `silent` を加える。
+Diktor では最後の `"$k" repl --type-details` を `"$d" --repl --type-details` に置き換える。
+
+```sh
+{
+  cat "$out/rows.kel"
+  printf '%s\n' ':type f' 'let silent(): Unit @ {} = f()'
+} | "$k" repl --type-details
+```
+
+`:type` に名前を一つ渡すと、式として参照したときの型と束縛時の型が出る。
+束縛の型が変わっていれば、現在の型も出る。
+この例の末尾は次のようになる。
+
+```text
+参照時 f : () => {} @ {Console extends R1}  [一般化 R1 (EffectRow)]
+束縛時 f : () => {} @ _R1  [共有 _R1 (EffectRow)]
+現在の束縛 f : () => {} @ {Console}
+  <stdin>:3:5 で束縛した f の行変数 _R1 は、すべての使用箇所で共有されます。<stdin>:5:52(logged) で初めて「Console を含む行」という制約が付きました。
+! <stdin>:7:27: 型エラー: ラベル Console がありません(行は閉じています)(呼び出す関数の行は @ {Console extends _R1}、この位置の行は @ {} です。LangSpec §13.2)
+  <stdin>:3:5 で束縛した f の行変数は、すべての使用箇所で共有されます。<stdin>:5:52(logged) で初めて「Console を含む行」という制約が付きました。
+```
+
+閉じた行 `@ {Console}` を開くと、末尾に新しい変数が付く。
+`Console` は残るので、`silent` の `@ {}` とは一致しない。
+`f` を `closed` と同じように宣言すれば、`logged` と `silent` のどちらからも呼べる（[LangSpec](LangSpec.md) §6.2、§13.2）。
+名前を直接呼び出してエフェクト行が衝突したときは、通常表示でも、追跡できた束縛と最初の制約の位置を示す。
+
+`:type f()` のように式を渡したときは、その式の型だけを表示する。
+式の型に残る単一化変数には `未確定` と記す。
+`:type` の問い合わせや、型エラーや実行時エラーで取り消した入力からは、型も制約の記録も引き継がない。
+`:reset` は記録も消し、詳細表示の設定は保つ。
 
 ## KIR を保存して比較する
 
@@ -159,7 +246,7 @@ RustKeleut の REPL は開始時と `:reset` 時にプレリュードを実行�
 実行時エラーが起きた入力についても名前やグローバル値は取り消すが、追加したコードは残る。
 `KELEUT_REPL_STATS=1` で入力ごとに追加した関数の数を確認できる。
 
-- `--prelude`、`--no-prelude`、`--max-nest`、`--native-stack`、`--max-depth`、`--gc-stress`、`--no-yield-prune` を使える。
+- [`--type-details`](#型推論の詳細表示)、`--prelude`、`--no-prelude`、`--max-nest`、`--native-stack`、`--max-depth`、`--gc-stress`、`--no-yield-prune` を使える。
   `--backend`、`--tier`、`--frontend`、`--strict-exhaustive` は互換性のために受け付ける。入力は常に Rust 側で検査し、インタプリタで実行する。
 - レコードの異なるラベルの表示順は処理系に委ねられる。
   Diktor は構築順、RustKeleut は表示用の配置があれば型の行の順に従う。
@@ -245,6 +332,7 @@ V8 がヒープを使い尽くすと `keleut run --backend wasm` は 70 で終�
 `keleut compat-diktor [RUN-OPTIONS --] DIKTOR-ARGS...` は、[kconform](../rustkeleut/conformance/README.md) が Diktor 向けの試験を RustKeleut で実行するために使う。
 `--` の後も Diktor のオプションとして読む。
 `--type-check`、`--repl`、`--dump-tokens`、`--dump-ast` は最後のものが有効で、指定がなければ実行する。
+`--type-details` は有効なモードが `--type-check` か `--repl` のときだけ使える。
 拡張子にかかわらず入力をソースとみなす。
 
 `--max-depth` を実行用に指定するときは `--` の前に置く。

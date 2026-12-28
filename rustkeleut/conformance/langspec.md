@@ -31,7 +31,7 @@
 | 16 | §5.8、§11.2 | `if` に真偽 2 節の `match` の型、網羅性、末尾位置の規則を適用する | `if.t` |
 | 17 | §3.1、§5.7、§7.1、§7.2、§9、§10.1、§11.1、§13.1 | 括弧、レコードの省略記法、`#Pair(a, b)`、`newtype`、`@ Print` の展開形と比べる。`{extends e}` の右辺にもレコードの制約があり、式全体が末尾なら `e` も末尾 | `type_parens.t`、`delegation.t`、`typecheck_m5.t`、`reserved_label.t`、`trailing_comma.t`、`ast.t`、`dup_field.t`、`kinds.t`、`record_extend.t` |
 | 18 | §12.2、§4.2、§11.2 | インスタンスのメソッドの本体と、仮引数にシグネチャの型を注釈した関数で、数値の型とパターンの検査を比べる | `delegation.t`、`instance_param_types.t`、`literal_default.t`、`numeric.t` |
-| 19 | §6.2、§6.3、§12.2、§12.4、§13.2、§16 | 名前の参照、再帰群、メソッド、演算子、標準環境の関数に、使用時に閉じた行を開く規則を適用する | `annot_rows.t`、`builtin_rows.t`、`classes.t`、`typecheck_m6.t` |
+| 19 | §6.2、§6.3、§6.6、§12.2、§12.4、§13.1、§13.2、§16 | 名前の参照、再帰群、メソッド、演算子、標準環境の関数に、使用時に閉じた行を開く規則を適用する。一般化した行、共有する行、参照時に開いた行を表示と診断でも区別する | `annot_rows.t`、`builtin_rows.t`、`classes.t`、`typecheck_m6.t`、`type_details.t`、`ctor_field_row.t` |
 | 20 | §13.1 | 型パラメータと同名の `EffectRow` エイリアスがモジュールにあるときも、そのパラメータを行の要素に書けない | `visibility.t` の `visrow22`〜`visrow29` |
 | 21 | §15.1 | パターンの `M.C` に、式に書くコンストラクタの修飾の規則を適用する | `ctor_qual.t`、`visibility.t`、`import.t` |
 | 22 | §13.5、§13.6、§15.5 | 末尾の `resume` で節の情報を捨てた後、継続を置くメモリが不足した場合も、再開前のエラーの規則に従って後始末を行う | [oom_cmd.rs](../crates/keleut-cli/tests/oom_cmd.rs) |
@@ -41,6 +41,8 @@
 - 9 の `ctor_noargs.t` は `case C` の後に `case C(n)` を書いて到達不能になることも確認する。
 - 17 の `record_extend.t` は `ext0` と `z1`〜`z7` で受理と診断を確かめる。
   `ext0pos`、`ext0blk`、`ext0with` で `e` を直接書く形と KIR のテキストを比較する。
+- 19 の `type_details.t` は、同じ関数を `@ {}` と `@ Console` から呼ぶ順序を変えて、共有する行に最初の制約が付く位置と後の呼び出しの成否を調べる。
+  `ctor_field_row.t` は、コンストラクタの引数で比べたエフェクト行の向きと、データの行の不一致にエフェクトの補足を付けないことを確認する。
 - 22 の `inj_branch` は一つの操作節に末尾と非末尾の再開を置く。
   `exec:resume` の確保を失敗させても、継続の内側、当該ハンドラ、外側の順に `cancel` が 1 回ずつ走ることを同じ期待値 `INJ_CANCELLED` で調べる。
   既定構成では両経路に 9 件ずつある。

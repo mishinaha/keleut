@@ -35,6 +35,9 @@
 //!
 //! `OPTIONS` は次のとおりである。
 //!
+//! - `--type-details` は `keleut check` と同じ詳細表示を使う。
+//!   `:type` に名前を書いたときは、参照時と束縛時の型も示す。
+//!   共有する行に最初の制約が付いたことは、その入力を受理した後で報告する。
 //! - `--no-prelude`、`--prelude PATH`:`keleut check` の同名のオプションと同じである。
 //! - `--max-nest N`、`--native-stack BYTES`:構文解析の深さの上限と、フロントエンドのスレッドのスタックサイズを指定する(`keleut check` と同じ)。
 //! - `--max-depth N`、`--gc-stress`、`--no-yield-prune`:`keleut run` の同名のオプションと同じである。

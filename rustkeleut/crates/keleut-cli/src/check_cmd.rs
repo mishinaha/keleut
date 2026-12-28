@@ -7,7 +7,8 @@
 //! `OPTIONS` は次のとおりである。
 //!
 //! - `--no-prelude`、`--prelude PATH`、`--strict-exhaustive`: Diktor の同名のオプションと同じ。
-//! - `--quiet`: Diktor が実行の前に行う型検査と同じく、型を表示する行を出力せず、警告とエラーを標準エラーに出力する。
+//! - `--type-details` を付けると、行変数を省略せず、一般化と共有の区別、カインド、最初の制約の位置を出力する。
+//! - `--quiet` を付けると、型と制約の説明を省き、警告とエラーだけを標準エラーに出力する。
 //! - `--max-nest N`: 構文解析で作る木の深さの上限(既定は 200,000)。
 //!   `--native-stack` を指定しないときは、深さ `N` の木を型検査するのに必要なスタックの見積もりが 8 GiB を超えると、使い方のエラーになる。
 //!   見積もりは、1 段あたり [`CHECK_STACK_BYTES_PER_LEVEL`](keleut_front::types::check::CHECK_STACK_BYTES_PER_LEVEL) バイトと、深さによらない 64 MiB の和である。
