@@ -26,7 +26,7 @@
 use std::fs::File;
 use std::io::{ErrorKind, Write};
 use std::mem::ManuallyDrop;
-use std::os::fd::FromRawFd;
+use std::os::fd::{AsRawFd, FromRawFd};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// 起動時(Rust のランタイムが開き直す前)にファイル記述子 1 が閉じていたら真。
@@ -36,6 +36,7 @@ pub static STDERR_WAS_CLOSED: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "C" {
     fn fcntl(fd: i32, cmd: i32, ...) -> i32;
+    fn write(fd: i32, buf: *const std::ffi::c_void, n: usize) -> isize;
 }
 
 /// `fcntl` のコマンド `F_GETFD` の値。
@@ -71,7 +72,7 @@ static PROBE_CLOSED_STDOUT: extern "C" fn() = probe_closed_stdout;
 /// バッファのバイト数(64 KiB)。
 pub const BUFFER_BYTES: usize = 64 * 1024;
 
-/// 標準出力への書き込みに失敗したことを表す出力エラー。
+/// 標準出力か標準エラーへの書き込みに失敗したことを表す出力エラー。
 ///
 /// メッセージは OS のエラーメッセージで、Rust が付ける ` (os error N)` を取り除いてある。
 /// 書き込みが 0 バイトを返したときのメッセージは `write returned 0` である。
@@ -170,7 +171,15 @@ fn write_all(sink: &mut impl Sink, data: &[u8]) -> Result<(), Failed> {
 
 impl Sink for std::io::StderrLock<'_> {
     fn write_some(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.write(buf)
+        // StderrLock::write は読み取り専用の記述子への書き込み（EBADF）でも成功を返す。
+        // 診断との書き込みの競合はロックで防ぎ、成否は write の戻り値で判定する。
+        // SAFETY: buf は呼び出し中有効で、write はその先頭から最大 buf.len() バイトを読む。
+        let n = unsafe { write(self.as_raw_fd(), buf.as_ptr().cast(), buf.len()) };
+        if n < 0 {
+            Err(std::io::Error::last_os_error())
+        } else {
+            Ok(n as usize)
+        }
     }
 }
 
