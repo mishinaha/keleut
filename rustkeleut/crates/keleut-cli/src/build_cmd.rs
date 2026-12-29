@@ -1,6 +1,6 @@
 //! サブコマンド `keleut build` である。
 //!
-//! `keleut build --target wasm -o DIR [OPTIONS] FILE.kel… | FILE.kir` は、WasmGC バックエンドの出力 `program.wasm`、`rt.wasm`、`main.mjs` と起動スクリプト `run` を `DIR` に書く。
+//! `keleut build --target wasm -o DIR [OPTIONS] (FILE.kel… | FILE.kir | FILE.kirt)` は、WasmGC バックエンドの出力 `program.wasm`、`rt.wasm`、`main.mjs` と起動スクリプト `run` を `DIR` に書く。
 //! 書いたプログラムは `DIR/run [ARG…]` か `node DIR/main.mjs [ARG…]` で実行できる。
 //! スタックは `Worker` の `resourceLimits.stackSizeMb` で確保する。
 //! `DIR/run` は、標準入力、標準出力、標準エラーのどれが閉じているかを Node の起動前に調べる。
@@ -17,7 +17,7 @@ use crate::{exit, run_cmd};
 
 /// `keleut build` の使い方の説明(usage)である。
 pub const USAGE: &str = "\
-usage: keleut build --target wasm -o DIR [OPTIONS] FILE.kel... | FILE.kir
+usage: keleut build --target wasm -o DIR [OPTIONS] (FILE.kel... | FILE.kir | FILE.kirt)
 
 writes program.wasm, rt.wasm, main.mjs and the launcher run to DIR
 (run with: DIR/run [ARG...]; node DIR/main.mjs cannot detect closed stdin, stdout or stderr)

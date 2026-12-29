@@ -12,7 +12,7 @@
 | `corpus/` | `kconform extract-corpus` が `diktor/test/*.t` のヒアドキュメントから抽出した `.kel` と、その一覧 `index.tsv` |
 | `transform.py` | `corpus/` に LangSpec §18 の変換を施し、前と後の結果を比べる台本(「意味を変えない変換」の節) |
 | `kir-bad/` | 不正な KIR。`keleut kir` がどれも終了コード 65 で拒否することを確かめる |
-| `kir-fixtures/` | KIR の各バージョンのフィクスチャ(IRSpec 14 節)。マイナーバージョンごとのディレクトリ(現在は `1.0/` と `1.1/`)に、Diktor と RustKeleut の両方のリーダが読む正しい `.kir` と `.kirt` を置く。`--suite all` のペア `dk`、`dk-ir`、`kf`、`x-ir` では `keleut run FILE.kir` が `diktor --run-ir` になるので、Diktor のリーダも同じフィクスチャを読む。`kconform kir-roundtrip` もフィクスチャを両方のリーダで読む |
+| `kir-fixtures/` | KIR の各バージョンのフィクスチャ(IRSpec 14 節)。マイナーバージョンごとのディレクトリ(現在は `1.0/`、`1.1/`、`1.2/`)に、Diktor と RustKeleut の両方のリーダが読む正しい `.kir` と `.kirt` を置く。`--suite all` のペア `dk`、`dk-ir`、`kf`、`x-ir` では `keleut run FILE.kir` が `diktor --run-ir` になるので、Diktor のリーダも同じフィクスチャを読む。`kconform kir-roundtrip` もフィクスチャを両方のリーダで読む |
 | `init/`、`prim/`、`bytes/` | `keleut run` のテスト(初期化、プリミティブ、UTF-8 の文字境界、標準出力への出力の規則)。期待出力は `keleut run` の結果である |
 | `float/` | `Float64` のリテラルの読み取りと、境界値の表示のテスト。絶対値が小さすぎて 0 に丸まるリテラル、最小の非正規化数と最大の有限値の前後の丸め、丸めた結果が無限大になるリテラルの拒否(LangSpec §4.2)、無限大のリテラルを持つ KIR の読み取り、接尾辞 `f64` と桁区切り、構文エラーになる表記(1 件につき 1 ファイル)を確かめる。`a * b + c` を引数の値で計算しても定数の式で計算しても丸めが変わらないことも確かめる。期待出力は `keleut run` の結果で、Diktor の構文木の評価器(構文木を直接たどって評価する。`--run-ir` も `--via-ir` も付けない実行)とも一致する |
 | `depth/` | 論理的な深さのテスト(IRSpec 11 節)。`keleut run --max-depth N` で実行し、`--suite depth` でペア `dk-ir` と RustKeleut のペアを比較する |
@@ -110,6 +110,8 @@ LLVM ペアでは shim がこのオプションを取り除くので、ペアの
 表の「`diktor` の実行の呼び出し」の列は、Diktor の実行の呼び出し(オプションなしか、`--prelude`、`--no-prelude`、`--import-path`、`--strict-exhaustive` だけを付けた呼び出し)の転送先である。
 `keleut compat-diktor` は、`--` の前に置いたペアのオプションをバックエンドのオプションとして読み、`--` の後の Diktor のオプションを Diktor と同じように解釈して、`keleut run` の処理を実行する。
 入力ファイルは、名前が `.kir` で終わっていても、Diktor と同じくソースとして読む。
+入力ファイルの後の `--` はプログラム引数の区切りである。
+shim はそれ以降の引数をオプションやファイル名の判定に使わず、`dk-ir` と `x-ir` では KIR の実行時にだけ渡す。
 UTF-8 でない引数を含む呼び出しは、どのペアでも本物の diktor に渡す。
 keleut は UTF-8 でない引数を使い方のエラーにするからである。
 `ki` から `kr-kw` までのペアでも、`--type-check` は `keleut check`、`--dump-tokens` と `--dump-ast` は `keleut dump`、`--repl` は `keleut repl` に転送し、使い方のエラーになる呼び出しは本物の diktor に渡す。
@@ -385,6 +387,8 @@ kconform も、これらの行を期待出力との差分として報告する�
 `transform.py` は、`corpus/` のプログラムに LangSpec §18 の変換を施し、変換の前と後で受理と評価の結果を比べる。
 変換は、改名、フィールドの省略記法の展開、隣り合う文と再帰群の並べ替え、ラベルの並べ替え、型エイリアスへの置き換えである。
 処理系どうしの比較ではないので、1 つのコマンドだけでも検査できる。
+コーパスのプログラムは引数なしで実行し、終了コードと標準出力を比較する。
+引数を取り、標準エラーに書いて明示的に終了するプログラムの書き換えは [stdlib_cmd.rs](../crates/keleut-cli/tests/stdlib_cmd.rs) で調べる。
 
 ```sh
 cargo build --release

@@ -55,6 +55,8 @@ rustkeleut/target/release/keleut run --import-path lib examples/tsvstat.kel < ru
 
 `flags` 行の `Empty` が空欄の数です。
 列数が合わない行は `Malformed rows` に数え、列ごとの集計から除きます。
+末尾に `-- --help` を付けると、標準入力を読まずに使い方を表示します。
+最初の `--` が [プログラムに渡す引数](doc/CLI.md#プログラムに引数を渡す) の区切りです。
 文字数や整数の合計については [tsvstat の使い方](examples/tsvstat.md)を参照してください。
 
 ## 可変状態を閉じ、処理を再開する例
@@ -150,7 +152,7 @@ diktor/_build/install/default/bin/diktor skip.kel
 
 | 知りたいこと | 読む場所 |
 | --- | --- |
-| 文字列、配列、リスト、入力の使い方 | [標準ライブラリ](doc/StandardLibrary.md) |
+| 文字列、配列、リスト、標準入出力、コマンドの引数と終了コード | [標準ライブラリ](doc/StandardLibrary.md) |
 | 現在の構文、型規則、評価、標準環境 | [言語仕様](doc/LangSpec.md) |
 | 言語設計の原典と未実装の構想 | [注釈付きプログラム](doc/sample.kel) |
 | 両処理系が交換する KIR と実行時の約束 | [KIR 仕様](doc/IRSpec.md)、[記述例](doc/ir/examples/) |

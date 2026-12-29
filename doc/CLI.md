@@ -53,6 +53,30 @@ Diktor の構文木評価と KIR 評価を比べるには次のようにする�
 KELEUT_DIKTOR="$d" "$k" run --frontend diktor --backend interp "$src"
 ```
 
+## プログラムに引数を渡す
+
+`keleut run` と `diktor` では、入力ファイルを並べた後に `--` を一つ書き、その後ろにプログラムの引数を書く。
+たとえば `tsvstat` の使い方を表示するには、次のように実行する。
+
+```sh
+"$k" run --import-path lib examples/tsvstat.kel -- --help
+"$d" --import-path lib examples/tsvstat.kel -- --help
+```
+
+[`App.args()`](StandardLibrary.md#プログラムの引数と終了コード) が返す配列には、この例では `"--help"` だけが入る。
+区切りを省いた場合と、区切りの後に何も書かなかった場合は空配列になる。
+`-- '青い 空' '' --` と書けば、空白を含む文字列、空文字列、`"--"` の順に 3 要素が入る。
+引数が UTF-8 として不正なら、両処理系とも実行前に終了コード 64 で止まる。
+
+KIR を保存しておく場合も、引数は実行のたびに指定できる。
+`check`、`emit-kir`、`build` にプログラムの引数を渡すことはできない。
+
+```sh
+"$k" emit-kir --import-path lib -o "$out/tsvstat.kir" examples/tsvstat.kel
+"$k" run "$out/tsvstat.kir" -- --help
+"$d" --run-ir "$out/tsvstat.kir" -- --help
+```
+
 ## 標準入力を読む
 
 [標準ライブラリ](StandardLibrary.md)を使うプログラムには `--import-path lib` を指定する。
@@ -173,12 +197,13 @@ cmp "$out/hello.kir" "$out/again.kir"
 
 `kir verify`、`kir dis`、`kir asm` は `.kir` と `.kirt` の両方を読める。
 `dis` と `asm` の `--no-verify` は検証を省いてファイルを調べるために使う。
-`run` と `build` に KIR を渡すときは、バイナリの `.kir` を一つ指定する。
+`run` と `build` に KIR を渡すときは、`.kir` か `.kirt` を一つ指定する。
+`diktor --run-ir` が受け取るのはバイナリの `.kir` だけである。
 `kir tables` と `diktor --dump-ir-tables` は組み込みの表を出力する。
 
-両ライタは KIR 1.1 を書く。
-同梱のプレリュードを使うと `extern std` が含まれ、1.0 のリーダは必須機能ビットを見て拒否する（65）。
-1.0 のファイルは現行のリーダで引き続き実行できる。
+両ライタは KIR 1.2 を書く。
+同梱のプレリュードは `extern std` と `extern cli` の両方を使うため、1.0 と 1.1 のリーダは必須機能ビットを見て拒否する（65）。
+1.0 と 1.1 のファイルは現行のリーダで引き続き実行できる。
 [IRSpec](IRSpec.md) §1、§13、§14 が検証範囲と版の扱いを定める。
 KIR にソースの型情報は残らず、`verify` に通ることだけでは型や実行時の表現が正しいと判断できない。
 
@@ -247,9 +272,22 @@ node "$out/hello/main.mjs"
 リンクを使う場合はディレクトリに張る。
 `run` だけにリンクを張ると `main.mjs` が見つからないことがある。
 
-`run` は Node を起動する前に標準入力と標準出力が閉じているか調べる。
+配布物にはプログラムの引数を直接渡す。
+`run` や `main.mjs` の後ろに `--` を置くと、その `--` も引数に入る。
+
+```sh
+"$k" build --target wasm -o "$out/tsvstat" --import-path lib examples/tsvstat.kel
+"$out/tsvstat/run" --help
+node "$out/tsvstat/main.mjs" --help
+```
+
+Node は不正な UTF-8 の引数を U+FFFD（`�`）に置き換える。
+Linux で `/proc/self/cmdline` を読める場合は、配布物も元のバイト列を検査して不正な引数を 64 で拒否する。
+それ以外の環境では、配布物は Node が渡した文字列を使う。
+
+`run` は Node を起動する前に標準入力、標準出力、標準エラーのどれが閉じているか調べる。
 標準入力が閉じていれば、`StdIn.read_line()` は `#IoError` を返す。
-標準出力が閉じていれば、書き込みで 74、出力がなければ 0、出力前に実行時エラーが起きれば 3 となる。
+プログラムが閉じた標準出力や標準エラーに書こうとすると、出力エラー（74）になる。
 `node main.mjs` を直接起動した場合は Node が閉じた記述子を `/dev/null` で開き直すので、この違いを検出できない。
 
 ## 対話実行
@@ -263,6 +301,8 @@ RustKeleut の REPL は開始時と `:reset` 時にプレリュードを実行�
 受理した入力ごとに KIR を検証して LIR に追加し、同じヒープでその入力のトップレベルだけを実行する。
 受理しなかった入力の宣言は取り消す。
 実行時エラーが起きた入力についても名前やグローバル値は取り消すが、追加したコードは残る。
+REPL ではプログラム引数は空である。
+`Sys.exit` による終了はセッション全体に及ぶ。
 REPL と実行中の式は標準入力を共有する。
 式が読み取ったバイトは、その式が実行時エラーで止まっても戻らない。
 `KELEUT_REPL_STATS=1` で入力ごとに追加した関数の数を確認できる。
@@ -332,6 +372,12 @@ WasmGC では論理的な深さと、入れ子の `cancel`、`return`、再開�
 引数の数にも上限がある。
 計算方法は [WasmGC の実装](../rustkeleut/crates/keleut-wasm/src/lib.rs)、[起動処理](../rustkeleut/crates/keleut-wasm/src/launch.rs)、[LIR §13](../rustkeleut/doc/lir.md) を参照する。
 
+次の表は処理系が決める終了コードを示す。
+プログラムが `Sys.exit(status)` を呼ぶと、終了時に標準出力を書き出した後、`status` の下位 8 ビット（0〜255）を返す。
+このとき処理系は終了の診断を追加しない。
+書き出しに失敗したときは 74 が優先する。
+たとえば [tsvstat](../examples/tsvstat.md#終了コード) は、不正な UTF-8 を入力で見つけると、行番号とバイト位置を標準エラーに書いて 65 で終わる。
+
 | 終了コード | 主な意味 |
 | ---: | --- |
 | 0 | 正常終了 |
@@ -351,12 +397,13 @@ V8 がヒープを使い尽くすと `keleut run --backend wasm` は 70 で終�
 ## 差分試験用の互換コマンド
 
 `keleut compat-diktor [RUN-OPTIONS --] DIKTOR-ARGS...` は、[kconform](../rustkeleut/conformance/README.md) が Diktor 向けの試験を RustKeleut で実行するために使う。
-`--` の後も Diktor のオプションとして読む。
+`RUN-OPTIONS` 直後の `--` から Diktor の引数が始まる。
+実行時は入力ファイルの後にもう一つ `--` を置くと、その後ろがプログラムの引数になる。
 `--type-check`、`--repl`、`--dump-tokens`、`--dump-ast` は最後のものが有効で、指定がなければ実行する。
 `--type-details` は有効なモードが `--type-check` か `--repl` のときだけ使える。
 拡張子にかかわらず入力をソースとみなす。
 
 `--max-depth` を実行用に指定するときは `--` の前に置く。
-Diktor 側の IR 用オプション、`--help`、`-h` をこの互換コマンドに渡すと 64 になる。
+Diktor のオプションとして IR 用オプション、`--help`、`-h` を指定すると 64 になる。
 Diktor の IR 経路を調べる試験は本物の Diktor に渡す。
 引数の区分は [compat_cmd.rs](../rustkeleut/crates/keleut-cli/src/compat_cmd.rs) にある。

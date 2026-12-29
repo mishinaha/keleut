@@ -109,8 +109,9 @@ cmp diktor/lib/prelude.kel rustkeleut/crates/keleut-front/src/types/prelude.kel
 | 組み込みの型 | `decls.ml` の `prim_known_signatures`、`types/decls.rs` の `PRIM_KNOWN_SIGNATURES`、`keleut-lir` の `numeric::sig` を揃える。`kir::builtins::PRIMS` と同梱プレリュードも照合する | `builtin_sig.t`、`annot_rows.t`、`unhandled_op.t`、`cargo test -p keleut-front` |
 | 網羅性と到達可能性 | `exhaust.ml` と `types/exhaust.rs` の、値を持たない型の探索上限、メモ化の上限、作業量の数え方を揃える | `op_total.t`、`exhaust_cost.t`、`exhaust_oracle.t`、`gen_single.t` |
 
-既知の `extern "prim"` 52 個の引数と返り値は実装が前提にする型に合わせる。
-`__array_empty` の要素型が制約のない型パラメータであることと、`__stdin_read_byte` の行がプレリュードの `@ Console` であることも確かめる。
+既知の `extern "prim"` 55 個の引数と返り値は実装が前提にする型に合わせる。
+`__array_empty` の要素型と `__panic`、`__exit` の返り値が制約のない型パラメータであることも確かめる。
+`__stdin_read_byte`、`__app_args`、`__stderr_write`、`__exit` の行はプレリュードの `@ Console` に限る。
 ユーザーの `--no-prelude` と `--prelude` でも検査する。
 `Console.write` と `Print.print` の型、予約した基本型名、操作の先頭の矢印に付く `@` の拒否も確かめる。
 Diktor の既知名の表はプレリュードの検査だけでは欠落を検出できない。
@@ -129,14 +130,17 @@ Rust 側の定数名は対応する大文字である。
 `rustkeleut/` で `cargo test --locked -p keleut-cli --test stdlib_cmd` を実行すると、[利用側の試験](../tests/stdlib/)に加え、[行の集計例](../examples/line_stats.kel)と [tsvstat](../examples/tsvstat.md) を試せる。
 `KELEUT_DIKTOR` を指定すると、Diktor の直接実行と KIR 経由の結果、両ライタが作る KIR も照合する。
 標準入力を変更したときは `diktor/test/stdin.t`、配布した WasmGC の起動スクリプト、対話中の先読みと出力の順序も確認する。
+プログラム引数、標準エラー、終了処理を変えたときは `diktor/test/cli.t` と `stdlib_cmd` で、引数の区切り、出力先、終了コード、`cancel` 節、配布物の動作を比べる。
+`kconform` の `shim.rs` では、`--` の後のプログラム引数を実行時だけ渡す。
 
 ### KIR、LIR、実行系
 
-- [IRSpec](IRSpec.md) §14 に従い、両ライタは 1.1 を出す。
+- [IRSpec](IRSpec.md) §14 に従い、両ライタは 1.2 を出す。
   両リーダはメジャー 1 の全マイナー版を受け付け、草稿の 0 系を含むほかのメジャーを拒否する。
-  必須機能ビット 0 は 1.1 以降で `extern std` があるときだけ立て、それ以外のビットは拒否する。
+  必須機能ビット 0 は 1.1 以降で `extern std` があるとき、ビット 1 は 1.2 以降で `extern cli` があるときに立てる。
+  版や宣言に合わないビットと未知のビットは拒否する。
   旧 ABI の `extern prim` の `__string_sub` は文字境界を検査しない。
-  [IRSpec 付録 A.5](IRSpec.md#a5-プリミティブと-c-の関数)に挙げた 5 個の名前は、両ライタで `extern std` に変換する。
+  [IRSpec 付録 A.5](IRSpec.md#a5-プリミティブと-c-の関数)に従い、両ライタで 5 個の名前を `extern std` に、3 個を `extern cli` に変換する。
   マイナー版で追加できるのは読み飛ばせるセクションと機能ビットで保護した命令である。
   既存の意味や符号化を変えるときはメジャーを上げる。
 - [仕様書の KIR の例](ir/examples/)を照合するときは、そのディレクトリで `closure.kel` などをファイル名だけで渡し、`--no-prelude` を付ける。
