@@ -1369,6 +1369,9 @@ pub const PRIM_KNOWN_SIGNATURES: &[(&str, &[&str], Option<&str>)] = &[
     ("__string_from_code_point", &["Int32"], Some("String")),
     ("__array_empty", &[], Some("Array[A]")),
     ("__stdin_read_byte", &[], Some("Int32")),
+    ("__app_args", &[], Some("Array[String]")),
+    ("__stderr_write", &["String"], Some("Unit")),
+    ("__exit", &["Int32"], None),
 ];
 
 /// 診断に書く、シグネチャの表記を返す(Diktor の `show_prim_known_signature` に対応する)。

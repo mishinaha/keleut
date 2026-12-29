@@ -220,9 +220,9 @@ effect Print   = { print: (String) => Unit }
 // - 3 つの数値型(Int32 / Int64 / Float64)の算術、符号反転、比較
 // - String の連結、比較、長さ、部分文字列、バイトの参照、スカラー値からの変換
 // - 3 つの型の間の変換 6 本と、`__show_int32`
-// - `__panic`、空の配列、標準入力の読み取り
+// - `__panic`、空の配列、標準入力の読み取り、引数の取得、標準エラー出力、終了
 //
-// `__stdin_read_byte` は行に Console を持つ。標準入力を読む式が純粋な式になることを防ぐ。
+// 標準入出力、プログラム引数の取得と終了は行に Console を持ち、純粋な式からは呼べない。
 // 変換 6 本のうち、Float64 から整数への 2 本だけは部分関数で、
 // NaN と範囲外の値を実行時エラーにする(§13.4)。
 // 残りの 4 本は全域で、どの入力にも値を返す(`__i64_to_i32` は折り返すので失敗しない)。
@@ -235,8 +235,8 @@ effect Print   = { print: (String) => Unit }
 // 本体の行から `Blocking` を取り除く値が書けないからである。
 // この値は関数の適用を使うので、第13章の実装表にも置けない(第6章 §6.11b)。
 //
-// `__panic[A]` と `__array_empty[A]` は型パラメータを持つ。
-// `__panic` は値を返さないので、どんな型が期待される位置にも置ける。
+// `__panic[A]`、`__exit[A]` と `__array_empty[A]` は型パラメータを持つ。
+// `__panic` と `__exit` は値を返さないので、どんな型が期待される位置にも置ける。
 // `__array_empty` は要素を作らないので、値を持たない型も要素型にできる。
 //
 // この一覧は、第13章の「prim」の実装表と 1 対 1 に対応させる。
@@ -303,6 +303,9 @@ extern "prim" let __string_byte_at(s: String, index: Int32): Int32 @ {}
 extern "prim" let __string_from_code_point(code_point: Int32): String @ {}
 extern "prim" let __array_empty[A](): Array[A] @ {}
 extern "prim" let __stdin_read_byte(): Int32 @ Console
+extern "prim" let __app_args(): Array[String] @ Console
+extern "prim" let __stderr_write(s: String): Unit @ Console
+extern "prim" let __exit[A](status: Int32): A @ Console
 
 // ## 15.6 出力の 3 つの関数
 //

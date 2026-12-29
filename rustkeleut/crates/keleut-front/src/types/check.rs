@@ -560,7 +560,7 @@ mod tests {
             .iter()
             .map(|(n, _, _)| *n)
             .collect();
-        assert_eq!(names.len(), 52);
+        assert_eq!(names.len(), 55);
         // 表は同梱のプレリュードの宣言の順、KIR の表は IRSpec の付録の順なので、並べ替えてから比べる。
         let mut names = names;
         names.sort_unstable();
@@ -592,7 +592,9 @@ mod tests {
                     .collect()
             };
             let ret = match name {
-                "__stdin_read_byte" => ret.strip_suffix(" @ Console").unwrap(),
+                "__stdin_read_byte" | "__app_args" | "__stderr_write" | "__exit" => {
+                    ret.strip_suffix(" @ Console").unwrap()
+                }
                 "__array_empty" | "__string_byte_at" | "__string_from_code_point" => {
                     ret.strip_suffix(" @ {}").unwrap()
                 }

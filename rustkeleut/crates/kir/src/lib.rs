@@ -1,6 +1,6 @@
 //! KIR(Keleut Intermediate Representation)の型、バイナリとテキストの読み書き、検証器。
 //!
-//! 仕様はリポジトリの根の `doc/IRSpec.md`(バージョン 1.1)が定める。
+//! 仕様はリポジトリの根の `doc/IRSpec.md`(バージョン 1.2)が定める。
 //! バイナリとテキストは、Diktor のライタ(`diktor --emit-ir`、`--emit-ir-text`)とバイト単位で一致するように読み書きする。
 //!
 //! | 関数 | 動作 | 仕様 |

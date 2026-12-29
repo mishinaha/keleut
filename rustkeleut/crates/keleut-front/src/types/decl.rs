@@ -1540,7 +1540,7 @@ impl Tc {
                             }
                         }
                     }
-                    // __panic の返り値と __array_empty の要素型は、
+                    // __panic、__exit の返り値と __array_empty の要素型は、
                     // この宣言の制約のない型パラメータでなければならない。
                     let free_param = |tc: &mut Tc, t| {
                         let r = tc.repr(t);
@@ -1554,14 +1554,28 @@ impl Tc {
                     ok = ok
                         && match ret_name {
                             None => free_param(self, ret_ty),
-                            Some("Array[A]") => {
+                            Some(n @ ("Array[A]" | "Array[String]")) => {
                                 let array = self.intern("Array");
                                 let r = self.repr(ret_ty);
                                 match self.node_ref(r) {
                                     TyNode::Con(c, args) if *c == array && args.len() == 1 => {
-                                        free_param(self, args[0])
+                                        let elem = args[0];
+                                        if n == "Array[A]" {
+                                            free_param(self, elem)
+                                        } else {
+                                            self.is_con0(elem, self.o_string)
+                                        }
                                     }
                                     _ => false,
+                                }
+                            }
+                            Some("Unit") => {
+                                let r = self.repr(ret_ty);
+                                if let TyNode::Record(row) = *self.node_ref(r) {
+                                    let row = self.repr(row);
+                                    matches!(self.node_ref(row), TyNode::RowEmpty)
+                                } else {
+                                    false
                                 }
                             }
                             Some(n) => {
@@ -1576,16 +1590,20 @@ impl Tc {
                             super::show_prim_known_signature(sig)
                         ));
                     }
-                    if ex.prim == "__stdin_read_byte" {
+                    if matches!(
+                        ex.prim.as_str(),
+                        "__stdin_read_byte" | "__app_args" | "__stderr_write" | "__exit"
+                    ) {
                         let console = self.intern("Console");
                         let eff = self.repr(fn_eff);
                         if !self.prelude_owned("effect", console)
                             || !matches!(self.node_ref(eff), TyNode::RowExtend(c, _, tail)
                                 if *c == console && matches!(self.node_ref(*tail), TyNode::RowEmpty))
                         {
-                            return terr(
-                                "__stdin_read_byte のエフェクトはプレリュードの @ Console でなければなりません",
-                            );
+                            return terr(format!(
+                                "{} のエフェクトはプレリュードの @ Console でなければなりません",
+                                ex.prim
+                            ));
                         }
                     }
                 }

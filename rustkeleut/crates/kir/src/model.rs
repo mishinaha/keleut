@@ -143,11 +143,39 @@ pub enum Abi {
     C,
     /// KIR 1.1 の `extern std`。必須機能ビット 0 を使う。
     Std,
+    /// KIR 1.2 の `extern cli`。必須機能ビット 1 を使う。
+    Cli,
 }
 
 impl Abi {
     /// すべての ABI を、バイナリの番号の順に並べたもの。
-    pub const ALL: [Abi; 3] = [Abi::Prim, Abi::C, Abi::Std];
+    pub const ALL: [Abi; 4] = [Abi::Prim, Abi::C, Abi::Std, Abi::Cli];
+
+    /// この ABI の使用を知らせる必須機能ビットを返す。
+    pub(crate) fn feature(self) -> u32 {
+        match self {
+            Abi::Prim | Abi::C => 0,
+            Abi::Std => 1,
+            Abi::Cli => 2,
+        }
+    }
+
+    /// メジャー 1 の `minor` 版で読み取れる必須機能の組み合わせかどうかを返す。
+    pub(crate) fn supports(minor: u32, features: u32) -> bool {
+        let allowed = match minor {
+            0 => 0,
+            1 => 1,
+            _ => 3,
+        };
+        features & !allowed == 0
+    }
+
+    /// ヘッダと宣言で使用の有無が異なる ABI を返す。
+    pub(crate) fn mismatch(features: u32, required: u32) -> Option<Self> {
+        [Abi::Std, Abi::Cli]
+            .into_iter()
+            .find(|a| (features ^ required) & a.feature() != 0)
+    }
 
     /// Keleut の `extern "prim"` に対応する命令を実装名から選ぶ。
     /// 古い KIR の `extern prim` は、同名の宣言があっても従来の意味を保つ。
@@ -158,6 +186,7 @@ impl Abi {
             | "__string_from_code_point"
             | "__array_empty"
             | "__stdin_read_byte" => Abi::Std,
+            "__app_args" | "__stderr_write" | "__exit" => Abi::Cli,
             _ => Abi::Prim,
         }
     }
@@ -168,6 +197,7 @@ impl Abi {
             Abi::Prim => "prim",
             Abi::C => "C",
             Abi::Std => "std",
+            Abi::Cli => "cli",
         }
     }
 
@@ -826,12 +856,15 @@ pub struct Program {
 impl Program {
     /// 必須機能ビットをプログラム内の命令から求める。
     pub fn required_features(&self) -> u32 {
-        u32::from(
-            self.globals
-                .iter()
-                .any(|g| matches!(g.kind, GlobalKind::Extern { abi: Abi::Std, .. })),
-        )
+        global_features(&self.globals)
     }
+}
+
+pub(crate) fn global_features(globals: &[Global]) -> u32 {
+    globals.iter().fold(0, |bits, g| match g.kind {
+        GlobalKind::Extern { abi, .. } => bits | abi.feature(),
+        _ => bits,
+    })
 }
 
 /// KIR を新しく作るライタが `Program::version` に入れるバージョン。
@@ -839,7 +872,7 @@ impl Program {
 ///
 /// リーダは、ファイルのメジャーバージョンだけをこの値と比較し、マイナーバージョンは問わない(IRSpec 14 節)。
 /// マイナーバージョンで追加できるのは、スキップできるセクションと、必須機能ビットを立てたときだけ使える新しい命令に限られるからである。
-pub const VERSION: (u16, u16) = (1, 1);
+pub const VERSION: (u16, u16) = (1, 2);
 
 /// シンボルが属する単位のキーを返す。
 ///

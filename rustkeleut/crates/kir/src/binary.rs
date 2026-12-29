@@ -824,7 +824,7 @@ fn decode_inner(src: &[u8], lim: usize) -> R<Program> {
         let a = u16le(&mut r)?;
         a | (u16le(&mut r)? << 16)
     };
-    if features != 0 && (minor == 0 || features != 1) {
+    if !Abi::supports(minor, features) {
         return r.fail(format!("必須機能ビット 0x{features:08x} を処理できません"));
     }
     let nsec = {
@@ -994,15 +994,19 @@ fn decode_inner(src: &[u8], lim: usize) -> R<Program> {
     let prims = dec.list(|s| {
         let a = Abi::ALL[s.r.enum_code("ABI", Abi::ALL.len())?];
         let name = s.str()?;
-        if a == Abi::Std && Abi::for_prim(&name) != Abi::Std {
-            return s.r.fail("extern std の実装名が不正です");
+        if a.feature() != 0 && Abi::for_prim(&name) != a {
+            return s.r.fail(format!("extern {} の実装名が不正です", a.name()));
         }
         Ok((a, name))
     })?;
     leave(&dec, SEC_PRIMS)?;
     check_sorted(&dec.r, "prims", &prims)?;
-    if prims.iter().any(|(a, _)| *a == Abi::Std) != (features == 1) {
-        return dec.r.fail("extern std と必須機能ビットが一致しません");
+    let required = prims.iter().fold(0, |bits, (abi, _)| bits | abi.feature());
+    if let Some(a) = Abi::mismatch(features, required) {
+        return dec.r.fail(format!(
+            "extern {} と必須機能ビットが一致しません",
+            a.name()
+        ));
     }
     let mut prim_used = vec![false; prims.len()];
     enter(&mut dec, SEC_GLOBALS);
