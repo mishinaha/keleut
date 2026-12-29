@@ -91,8 +91,8 @@ KIR の操作表が持つのは、操作の名前、引数の個数、`never` �
 
 - プレリュードの `Console` の操作 `write` の型が `(String) => {}` であること(埋め込みのプレリュードは `(String) => Unit` と書く)。
   対話的な実行がランタイムで処理する、プレリュードの `Print` の操作 `print` の型も、同じ `(String) => {}` と照合する。
-- `extern "prim"` の宣言のうち、実装名が IRSpec 付録 A.5 の 52 個のどれかであるものの、引数と返り値の型。
-  `__stdin_read_byte` はプレリュードの `@ Console` も照合する。
+- `extern "prim"` の宣言のうち、実装名が IRSpec 付録 A.5 の 55 個のどれかであるものの、引数と返り値の型。
+  `__stdin_read_byte`、`__app_args`、`__stderr_write`、`__exit` はプレリュードの `@ Console` も照合する。
   プレリュードの宣言にも、`--no-prelude` を付けたユーザのファイルの宣言にも行う。
 - `extern "C"` の宣言のうち、実装名が IRSpec 付録 A.5 の 5 個のどれかであるものの、引数と返り値の型。
 - 予約型名(`Boolean`、`Int32`、`Int64`、`Float64`、`String`)を再宣言していないこと。
@@ -176,7 +176,7 @@ LangSpec §18.3 により、ラベルの順は結果に影響しない。
 - メモリを確保する命令。GC を実行してもヒープを拡張できないときに、メモリ不足(IRSpec 付録 B の 19 番)になる。
   長さを受け取る確保(`marray_new`、文字列を作る命令)は、長さが `N_alloc_max = 2^26` を超えるときもメモリ不足になる(IRSpec 11.6 節)。
 - `depth_check` と `depth_push`。上限を超えると `depth_limit` の実行時エラーになる。
-- `console_write` と `stdin_byte`。標準出力の書き込みに失敗すると出力エラー(終了コード 74)になる。
+- `console_write`、`stderr_write`、`stdin_byte`。標準出力か標準エラーへの書き込みに失敗すると出力エラー(終了コード 74)になる。
 - エフェクトの命令のうち、`handler_find`(どのハンドラも処理しない操作)、`perform`(`p + 1` が上限を超えたときの `depth_limit` と、候補がないときの実行時エラー 9)、`cont_check`(16.5 節)、`cont_resume`(値スタックを拡張できないときのメモリ不足。16.4 節)。
   `call_clause` は、深さ `h + 1` が上限を超えたら、節を呼ばずに状態ワードに `ERROR` を設定し、番兵を結果に書く(状態ワードと番兵は 16.1 節)。
   エフェクトの終端命令 `tail_call_clause` も、候補がなければ実行時エラー 9 になる。
@@ -188,6 +188,11 @@ LangSpec §18.3 により、ラベルの順は結果に影響しない。
 番兵は、状態ワードが設定されていることを表す、返り値の位置に置く値である。
 エラーは、番兵を受け取るハンドラのフレームを通るたびに `cancel` 節を実行しながら、呼び出し元へ伝わる。
 最上位まで伝わったら、ランタイムは標準出力を flush し、メッセージ(IRSpec 付録 B)を標準エラーに書いて、終了コード 3(出力エラーは 74)で終了する。
+標準エラーへの書き込み自体の失敗では診断を追加しない。
+
+明示的な終了にも同じ巻き戻しを使う。
+`error 22` の `ERROR` が最上位まで伝わったときは、診断を出さず、標準出力を flush して指定されたコードで終了する。
+この flush が失敗した場合は 74 で終了する。
 
 ### 1.8 フレーム(パス 12)
 
@@ -389,7 +394,7 @@ GC はルートの集合のスロットのワードだけを読むので、ボ�
 | 2 パターンの照合 | `ctor_tag`、`ctor_field`、`variant_tag`、`variant_payload`、`rec_get`、`rec_has`、`rec_field`、`rec_restrict`、比較、`branch`、`error`(3 番、4 番) |
 | 3 A 正規化 | 式の各構文の命令(3 節以降の各節)、`const`、`move`、`jump`、`return` |
 | 4 Rep とボックス化 | `box`、`unbox` |
-| 5 辞書の定数化 | プリミティブの命令(整数、浮動小数点数、文字列、空配列、`stdin_byte`、`show`)、`move`(`Show[String]`)、`inst_is_init`、`bool.not`(初期化の検査)、`inst_get_value`、`call_method`、`tail_call_method`、`method_new`、`dict_inst`、`dict_record`、`dict_variant` |
+| 5 辞書の定数化 | プリミティブの命令(整数、浮動小数点数、文字列、空配列、`stdin_byte`、`app_args`、`stderr_write`、`show`)、`move`(`Show[String]`)、`inst_is_init`、`bool.not`(初期化の検査)、`inst_get_value`、`call_method`、`tail_call_method`、`method_new`、`dict_inst`、`dict_record`、`dict_variant` |
 | 6 レコードのシェイプ | `rec_new`、`rec_get`、`rec_extend`、`rec_field`、`rec_restrict`、`rec_update` |
 | 7 数値の検査 | `f64.is_nan`、`f64.trunc`、比較、`bool.eq`、`bool.not`、`str.len`、`str.byte`、`i32.sub`、`i32.add`、`branch`、`error`(10〜13 番、15 番、16 番、21 番) |
 | 8 エフェクト | エフェクトの命令(`handler_new`、`handler_find`、`handlers_get`、`perform`、`cont_check`、`cont_hr`)、ハンドラ式の本体と各節の関数の値を作る `closure_new`、`$rt_handle` を呼ぶ `call_direct` と `tail_call_direct`、操作節の関数の入口の `unbox`、`i32.lt`、`branch`、エフェクトの終端命令(`clause_value`、`clause_matched`、`tail_resume`、`tail_call_clause`)。`$rt_handle` の本体(16 節) |
@@ -1055,6 +1060,14 @@ WasmGC バックエンドには次の上限があり、超える呼び出しを�
 - 深さ:`dictapp` は末尾呼び出しにならないので、常に `depth_push` と `depth_restore` で囲む。
 - 失敗しうる命令である。
 
+### `app_args`
+
+`r = app_args` は、プログラム引数を順に並べた不変配列 `Array[String]` を `r`（`any`）に置く。
+パス 5 が `extern cli` の `__app_args` に使う。
+引数は実行単位で保持し、呼び出すたびに同じ内容を返す。
+配列と文字列を確保するので、この命令は GC の安全点である。
+文字列を確保する間、ランタイムは作成中の配列をルートに置く。
+
 ### `stdin_byte`
 
 `r = stdin_byte` は標準出力を flush してから標準入力を 1 バイト読み、結果を `i32` にする。
@@ -1064,6 +1077,13 @@ flush に失敗したら入力を読まず、`console_write` と同じ出力エ�
 パス 5 が `__stdin_read_byte` に使う。
 GC は起こさない。
 呼び出しは入力を消費するので、結果を使わない場合も削除や順序の変更はできない。
+
+### `stderr_write`
+
+`r = stderr_write s` は標準出力を flush してから、文字列 `s` のバイト列を標準エラーに書き、`r` を Unit にする。
+パス 5 が `extern cli` の `__stderr_write` に使う。
+GC は起こさない。
+出力エラーでは標準出力の flush の失敗と標準エラーへの書き込みの失敗を区別する（1.7 節）。
 
 ### `console_write`
 
@@ -1124,7 +1144,8 @@ LLVM バックエンドは `musttail` の呼び出しに、WasmGC バックエ�
 
 ### `error`
 
-`error N [operand]` は、IRSpec 付録 B の `N` 番の実行時エラーを起こす。
+`error N [operand]` は、22 番を除き、IRSpec 付録 B の `N` 番の実行時エラーを起こす。
+22 は LIR 内で明示的な終了を表す番号で、パス 5 が `extern cli` の `__exit` に使う。
 メッセージに必要な情報は、命令が持つか、オペランドで渡す。
 
 | 番号 | 起こす場面 | 命令が持つもの、オペランド | 生成するパス |
@@ -1145,6 +1166,7 @@ LLVM バックエンドは `musttail` の呼び出しに、WasmGC バックエ�
 | 17、18 | 実装のないプリミティブを呼んだ | `extern` のグローバル(表示名と実装名が等しければ 17、違えば 18) | 3 |
 | 19 | メモリ不足 | | メモリを確保する命令が起こす。`error 19` は書けず、検証器が拒否する |
 | 21 | `extern std` の `__string_sub` の始点か終点が UTF-8 の文字の途中 | | 7 |
+| 22 | 明示的な終了 | `i32` の下位 8 ビットを終了コードにする | 5 |
 
 17 と 18 は、LIR では同じ種類の `error` で表し、グローバルの表の `display` と実装名から番号を決める(`Program::error_number`)。
 LIR をテキストに出力するときも、この番号を書く。
