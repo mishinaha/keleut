@@ -1,0 +1,5 @@
+type Unit = {}
+effect Console = { write: (String) => Unit }
+extern "prim" let __app_args(): Array[String] @ Console
+extern "prim" let __stderr_write(s: String): Unit @ Console
+extern "prim" let __exit[A](status: Int32): A @ Console

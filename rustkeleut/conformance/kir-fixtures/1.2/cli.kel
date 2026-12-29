@@ -1,0 +1,5 @@
+let args = __app_args()
+if Array.length(args) == 0 then () else {
+  __stderr_write(Array.get(args, 0) + "\n")
+  __exit(Array.length(args))
+}

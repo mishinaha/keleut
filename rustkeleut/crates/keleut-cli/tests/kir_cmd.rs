@@ -202,7 +202,7 @@ fn tables_は_diktor_と一致する() {
     let out = scratch("tables");
     let r = keleut(&["kir", "tables"], &out);
     assert!(r.status.success());
-    assert_eq!(String::from_utf8_lossy(&r.stdout).lines().count(), 131);
+    assert_eq!(String::from_utf8_lossy(&r.stdout).lines().count(), 134);
     if let Ok(d) = std::env::var("KELEUT_DIKTOR") {
         let dk = Command::new(d).arg("--dump-ir-tables").output().unwrap();
         assert!(dk.status.success());

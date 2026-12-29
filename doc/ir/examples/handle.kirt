@@ -1,4 +1,4 @@
-(kir 1 1 0)
+(kir 1 2 0)
 (unit "builtin" (paths))
 (unit "prelude" (paths))
 (unit "main" (paths "handle.kel"))
