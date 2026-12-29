@@ -413,6 +413,30 @@ fn 標準入出力と標準エラーを閉じたときは書き込みか読み�
 }
 
 #[test]
+fn 標準エラーに書けなければ後始末して_74_で終了する() {
+    let dir = Scratch::new("stderr-unwinding");
+    let file = dir.0.join("stderr.kel");
+    std::fs::write(
+        &file,
+        r#"from "std/cli" import Console
+let cleanup(): Unit @ Console = Console.out.println("cleanup")
+let work(): Unit @ Console = {
+  with _ = finally_(cleanup)
+  Console.out.print("before ")
+  Console.err.print("error")
+  Console.out.print("after ")
+}
+work()"#,
+    )
+    .unwrap();
+    for cmd in commands(file.to_str().unwrap()) {
+        // 記述子 2 が開いていても、読み取り専用なら write は EBADF で失敗する。
+        let out = with_redirect(&cmd, r#"exec "$@" 2</dev/null"#);
+        check(&cmd, out, 74, "before cleanup\n", "");
+    }
+}
+
+#[test]
 fn 配布物の引数には区切りが要らない() {
     if !have_node("node".as_ref()) {
         return;
