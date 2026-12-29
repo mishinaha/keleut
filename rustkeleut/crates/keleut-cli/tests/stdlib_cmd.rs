@@ -291,6 +291,32 @@ fn check_table(cmd: &mut Command, input: &str, summary: &str, columns: &str) {
 }
 
 #[test]
+fn tsvstat_の既定の実行で索引の末尾の空欄を数えられる() {
+    let index =
+        std::fs::read_to_string(root().join("rustkeleut/conformance/corpus/index.tsv")).unwrap();
+    // 索引を再生成しても使えるよう、ヘッダーを除いた行数とタブで終わる行数を直接数える。
+    let lines = index.lines().skip(1);
+    let rows = lines.clone().count();
+    let empty = lines.filter(|s| s.ends_with('\t')).count();
+    let mut cmd = Command::new(KELEUT);
+    cmd.current_dir(root())
+        .args(["run", "--import-path", "lib", TSVSTAT]);
+    let out = feed(&mut cmd, index.as_bytes());
+    assert!(
+        out.status.success() && out.stderr.is_empty(),
+        "{cmd:?}: {out:?}"
+    );
+    let report = String::from_utf8(out.stdout).unwrap();
+    let (summary, columns) = report.split_once("\n\n").unwrap();
+    assert_eq!(
+        summary,
+        format!("Rows\t{rows}\nColumns\t3\nMalformed rows\t0")
+    );
+    let flags = format!("flags\t{empty}\t{}\t", rows - empty);
+    assert!(columns.lines().any(|s| s.starts_with(&flags)), "{report}");
+}
+
+#[test]
 fn tsvstat_は列数を確かめてから行を集計する() {
     for mut cmd in commands(TSVSTAT) {
         check_table(
