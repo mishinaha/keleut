@@ -58,6 +58,7 @@ rustkeleut/target/release/keleut run --import-path lib examples/tsvstat.kel < ru
 末尾に `-- --help` を付けると、標準入力を読まずに使い方を表示します。
 最初の `--` が [プログラムに渡す引数](doc/CLI.md#プログラムに引数を渡す) の区切りです。
 文字数や整数の合計については [tsvstat の使い方](examples/tsvstat.md)を参照してください。
+[配布方法の比較](examples/tsvstat-dist.md)では、受け取る人が使える処理系や Node の有無に応じて、どのファイルを渡すとよいかを説明します。
 
 ## 可変状態を閉じ、処理を再開する例
 

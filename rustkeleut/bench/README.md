@@ -12,6 +12,8 @@ RustKeleut のバックエンドと Diktor の実行時間を測るツールで�
 | `programs/*.kel` | 計測用のプログラム。どれも標準出力に結果を書くだけで、入力を読まない |
 | `run.py` | `programs/` の各プログラムを設定ごとに数回実行し、経過時間の中央値と最小値を表にする |
 | `corpus.py` | `conformance/corpus/` の小さなプログラムをすべて実行し、経過時間の合計を設定ごとに出す |
+| `tsvstat_dist.py` | [tsvstat の配布物](../../examples/tsvstat-dist.md)を作成して別のパスに展開し、実行結果と容量を調べる。`--repeat` で起動から終了までの時間も測る |
+| `tsvstat_embed.rs` | `tsvstat_dist.py --static` で使う単一ファイルの試作。x86_64 Linux 用に KIR を埋め込み、インタプリタを静的にリンクする |
 
 ## プログラム
 

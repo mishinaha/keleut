@@ -17,6 +17,8 @@ rustkeleut/target/release/keleut run --import-path lib examples/tsvstat.kel < ru
 rustkeleut/target/release/keleut run --import-path lib examples/tsvstat.kel -- --help
 ```
 
+別の環境でも使う場合は、[配布方法の比較](tsvstat-dist.md)に、KIR や WasmGC に変換して渡す手順と、実行ファイル 1 個にまとめた試作の結果がある。
+
 ## 列数の違う行を見つける
 
 次の例では、3 行目の `短い` には最後の列がなく、5 行目の `長い` には余分な列がある。
