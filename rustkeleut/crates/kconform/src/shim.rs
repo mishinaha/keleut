@@ -69,12 +69,27 @@ const TAKES_ARG: &[&str] = &[
     "--max-depth",
 ];
 
+/// Diktor に渡す引数を、処理系の引数と `--` から始まるプログラム引数に分ける。
+/// オプションの値に置いた `--` は区切りにしない。
+fn split_program_args(args: &[OsString]) -> (&[OsString], &[OsString]) {
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--" {
+            return args.split_at(i);
+        }
+        let a = args[i].to_str().unwrap_or("");
+        i += 1 + usize::from(TAKES_ARG.contains(&a));
+    }
+    (args, &[])
+}
+
 /// Diktor の呼び出しを分類する。
 ///
 /// 複数の分類に該当する呼び出しは、IR(`via_ir` が真か、IR のオプションがある)、`--repl`、ダンプ、型検査の順に調べ、最初に該当した分類にする。
 /// どれにも該当しなければ実行に分類する。
 /// `via_ir` には、環境変数 `DIKTOR_VIA_IR` が設定されているかどうかを渡す。
 pub fn classify(args: &[OsString], via_ir: bool) -> Route {
+    let (args, _) = split_program_args(args);
     let mut flags = Vec::new();
     let mut i = 0;
     while i < args.len() {
@@ -210,7 +225,8 @@ fn temp_kir() -> std::path::PathBuf {
 fn diktor_via_emit(real: &OsString, args: &[OsString], run_ir_args: &[OsString]) -> u8 {
     let kir = temp_kir().into_os_string();
     let mut emit = vec![OsString::from("--emit-ir"), kir.clone()];
-    emit.extend_from_slice(args);
+    let (front, program) = split_program_args(args);
+    emit.extend_from_slice(front);
     let st = match Command::new(real).arg0("diktor").args(&emit).status() {
         Ok(st) => st,
         Err(e) => return exec_failed(real, e),
@@ -220,6 +236,7 @@ fn diktor_via_emit(real: &OsString, args: &[OsString], run_ir_args: &[OsString])
     }
     let mut run = vec![OsString::from("--run-ir"), kir];
     run.extend_from_slice(run_ir_args);
+    run.extend_from_slice(program);
     exec(real, "diktor", &run)
 }
 
@@ -296,7 +313,8 @@ fn keleut_emit(
 /// `keleut emit-kir` の終了コードが 0 でなければ、`--run-ir` を実行せずにその終了コードを返すので、出力も `keleut emit-kir` のものだけになる。
 /// [`emit_args`] が `None` を返す呼び出しは、本物の diktor に渡す。
 fn keleut_via_emit(real: &OsString, args: &[OsString], run_ir_args: &[OsString]) -> u8 {
-    let Some(eargs) = emit_args(args) else {
+    let (front, program) = split_program_args(args);
+    let Some(eargs) = emit_args(front) else {
         return exec(real, "diktor", args);
     };
     let keleut = match required("KCONFORM_REAL_KELEUT") {
@@ -309,6 +327,7 @@ fn keleut_via_emit(real: &OsString, args: &[OsString], run_ir_args: &[OsString])
     }
     let mut run = vec![OsString::from("--run-ir"), kir];
     run.extend_from_slice(run_ir_args);
+    run.extend_from_slice(program);
     exec(real, "diktor", &run)
 }
 
@@ -383,6 +402,9 @@ pub fn diktor(args: &[OsString]) -> u8 {
             diktor_via_emit(&real, args, &[])
         }
         ("x-ir", Route::Run) => keleut_via_emit(&real, args, &[]),
+        ("x-ir", Route::TypeCheck) if strict_exhaustive_run(args) => {
+            keleut_via_emit(&real, args, &[])
+        }
         ("x-ir", Route::DiktorIr) => x_ir_emit(&real, args),
         ("x-ir", _) => exec(&real, "diktor", args),
         (p, Route::Repl) if repl_pair(p) => repl_to_keleut(&real, args),
@@ -578,6 +600,9 @@ fn diktor_mode(args: &[OsString]) -> Option<(Mode, Vec<OsString>, bool)> {
                 prelude |= a == "--prelude";
                 i += 1;
             }
+            "--" if mode == Mode::Run && args[i + 1..].iter().all(|s| s.to_str().is_some()) => {
+                break;
+            }
             _ if a.starts_with('-') => return None,
             _ => files.push(OsString::from(a)),
         }
@@ -640,6 +665,9 @@ fn kf_check_args(args: &[OsString]) -> Option<(Mode, Vec<OsString>)> {
                 flags.push(OsString::from(a));
                 flags.push(OsString::from(v));
                 i += 1;
+            }
+            "--" if mode == Mode::Run && args[i + 1..].iter().all(|s| s.to_str().is_some()) => {
+                break;
             }
             _ if a.starts_with('-') => return None,
             _ => files.push(OsString::from(a)),
@@ -757,6 +785,10 @@ fn run_to_diktor(args: &[OsString]) -> (Vec<OsString>, Vec<OsString>, bool) {
     let mut i = 0;
     while i < args.len() {
         let a = args[i].to_str().unwrap_or("");
+        if a == "--" {
+            out.extend_from_slice(&args[i..]);
+            break;
+        }
         if let Some((_, n)) = RUN_SHARED.iter().find(|(f, _)| *f == a) {
             out.extend(args[i..(i + 1 + n).min(args.len())].iter().cloned());
             i += 1 + n;
@@ -794,7 +826,8 @@ pub fn keleut(args: &[OsString]) -> u8 {
         let (dargs, ir_extra, is_kir) = run_to_diktor(&args[1..]);
         // `diktor --run-ir` はテキストの KIR を読めないので、そのまま渡すと、shim の変換が原因で Diktor の側だけが終了コード 65 で終了する。
         // バイナリに変換して渡すと、基準のペアの結果が RustKeleut のアセンブラに依存するので、変換せずに拒否する。
-        if dargs.iter().any(|a| a.as_bytes().ends_with(b".kirt")) {
+        let (front, program) = split_program_args(&dargs);
+        if front.iter().any(|a| a.as_bytes().ends_with(b".kirt")) {
             eprintln!(
                 "kconform shim: ペア {pair} は keleut run のテキストの KIR(.kirt)を Diktor で実行できません"
             );
@@ -802,8 +835,9 @@ pub fn keleut(args: &[OsString]) -> u8 {
         }
         if is_kir {
             let mut v = vec![OsString::from("--run-ir")];
-            v.extend(dargs);
+            v.extend_from_slice(front);
             v.extend(ir_extra);
+            v.extend_from_slice(program);
             return exec(&real, "diktor", &v);
         }
         if pair == "dk-ir" {
@@ -857,6 +891,10 @@ fn own_backend(pair_args: &[OsString], own: &[OsString]) -> (Vec<OsString>, Opti
     let mut notes = Vec::new();
     let mut i = 0;
     while i < own.len() {
+        if own[i] == "--" {
+            out.extend_from_slice(&own[i..]);
+            break;
+        }
         if own[i] == "--backend" && i + 1 < own.len() {
             let v = own[i + 1].to_string_lossy().into_owned();
             match &pair_backend {
@@ -873,8 +911,13 @@ fn own_backend(pair_args: &[OsString], own: &[OsString]) -> (Vec<OsString>, Opti
             }
             i += 2;
         } else {
-            out.push(own[i].clone());
-            i += 1;
+            let n = RUN_SHARED
+                .iter()
+                .chain(RUN_KELEUT_ONLY)
+                .find(|(f, _)| own[i] == *f)
+                .map_or(0, |(_, n)| *n);
+            out.extend_from_slice(&own[i..(i + 1 + n).min(own.len())]);
+            i += 1 + n;
         }
     }
     let note = (!notes.is_empty()).then(|| notes.join("、"));
@@ -892,6 +935,30 @@ mod tests {
 
     fn a(xs: &[&str]) -> Vec<OsString> {
         xs.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn プログラム引数から処理系の指定を拾わない() {
+        let args = a(&[
+            "--prelude",
+            "--",
+            "x.kel",
+            "--",
+            "--via-ir",
+            "--repl",
+            "--type-check",
+            "--backend",
+            "wasm",
+            "x.kirt",
+        ]);
+        let (front, program) = split_program_args(&args);
+        assert_eq!(front, &args[..3]);
+        assert_eq!(program, &args[3..]);
+        assert_eq!(classify(&args, false), Route::Run);
+        assert_eq!(diktor_mode(&args), Some((Mode::Run, a(&["x.kel"]), true)));
+        assert_eq!(kf_check_args(&args), Some((Mode::Run, front.to_vec())));
+        assert_eq!(run_to_diktor(&args), (args.clone(), vec![], false));
+        assert_eq!(own_backend(&a(&["--backend", "jit"]), &args), (args, None));
     }
 
     #[test]
