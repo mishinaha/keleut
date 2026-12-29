@@ -256,6 +256,41 @@ fn 引数と両方の出力を各実行系で保つ() {
 }
 
 #[test]
+fn 改名やラベルの並べ替えで両方の出力と終了コードが変わらない() {
+    let dir = Scratch::new("cli-rename");
+    let file = dir.0.join("rename.kel");
+    // LangSpec §18.1〜§18.4。ラベルと式の順は保ち、型とパターンの中だけで順を変える。
+    for body in [
+        r#"let prefix = "out="
+let status: Int32 = 42
+let result: {name: String, status: Int32} = {name = Array.get(App.args(), 0), status}
+let {name, status} = result
+Console.out.print(prefix + name)
+Console.err.print("err=" + name)
+Sys.exit(status)"#,
+        r#"let code: Status = 42
+let prefix = "out="
+let result: {status: Status, name: String} = {name = Array.get(App.args(), 0), status = code}
+let {status = value, name = message} = result
+Console.out.print(prefix + message)
+Console.err.print("err=" + message)
+Sys.exit(value)"#,
+    ] {
+        let imports = r#"from "std/cli" import App
+from "std/cli" import Console
+from "std/cli" import Sys
+type Status = Int32"#;
+        std::fs::write(&file, format!("{imports}\n{body}\n")).unwrap();
+        for mut cmd in commands(file.to_str().unwrap()) {
+            let out = cmd.args(["--", "雪"]).output().unwrap();
+            check(&cmd, out, 42, "out=雪", "err=雪");
+            let merged = with_redirect(&cmd, r#"exec "$@" 2>&1"#);
+            check(&cmd, merged, 42, "out=雪err=雪", "");
+        }
+    }
+}
+
+#[test]
 fn 終了コードが_0_でも内側から後始末し_後始末中の終了を抑制する() {
     for mut cmd in commands(CLI_EXIT) {
         // 引数を配列に移す途中で GC が起きても個数を保ち、256 は下位 8 ビットの 0 になる。
