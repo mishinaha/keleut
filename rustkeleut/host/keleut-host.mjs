@@ -1,18 +1,22 @@
 // RustKeleut の WasmGC バックエンドが Node の側で使うランタイムである。以下ではホストと呼ぶ。
 //
-// `keleut build` と `keleut run --backend wasm` は、このファイルの後ろに `await start(META)` の 1 行を追加して
+// `keleut build` と `keleut run --backend wasm` は、このファイルの後ろに `start` を呼ぶ 1 行を追加して
 // `main.mjs` を作り、`program.wasm` と `rt.wasm` と同じディレクトリに置く。
 // META は crate keleut-wasm の meta.rs が作る表で、診断メッセージのテンプレート、値の表示に必要な名前、
 // 深さの上限(maxDepth)、1 段に見積もるバイト数(bProg)、プログラムのシェイプ(shapes)を持つ。
 //
-// 閉じた標準出力の扱い: Node は起動時に、閉じているファイル記述子 1 を /dev/null で開き直す。
+// `keleut run` では第 2 引数に終了コードの通知用の記述子を渡す。
+// プログラムが終了コードを指定したときだけ親に 1 バイトを送り、Node 自身の異常終了と区別する。
+//
+// Node は起動時に閉じているファイル記述子 0、1、2 を /dev/null で開き直す。
 // そのため、このファイルの中では、標準出力が閉じている実行と /dev/null に向けた実行を区別できない。
 // そこで、Node を起動する側が先に調べ、閉じていれば環境変数 KELEUT_STDOUT_CLOSED を 1 にして渡す。
 // このときホストは、ファイル記述子 1 への書き込みをすべて EBADF の失敗として扱う。
 // プログラムが出力すると出力エラーになり、ホストは `keleut: 標準出力に書き出せません: Bad file descriptor` を
 // 標準エラーに書いて、終了コード 74 で終了する。
 // この変数を渡すのは、`keleut run --backend wasm` と、`keleut build` が書く起動スクリプト DIR/run である。
-// `node DIR/main.mjs` を直接実行すると、閉じた標準出力を区別できないので、プログラムが出力しても終了コード 0 で終了する。
+// 標準入力と標準エラーも KELEUT_STDIN_CLOSED と KELEUT_STDERR_CLOSED で同じように知らせる。
+// `node DIR/main.mjs` を直接実行すると、閉じた記述子と /dev/null を区別できない。
 //
 // ホストは次の処理を行う。
 //
@@ -48,6 +52,7 @@
 // - シェイプ表: rtcore のシェイプ表を線形メモリに置き、いっぱいになったら拡張する。
 
 import fs from 'node:fs';
+import { isUtf8 } from 'node:buffer';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, workerData } from 'node:worker_threads';
 
@@ -60,7 +65,7 @@ const STACK_CAP_KIB = 16777216;
 const BUFFER_BYTES = 65536;
 
 // テンプレートの種類(meta.rs の kind)。
-const K_RT = 0, K_DEPTH = 1, K_OOM = 2, K_IO = 3, K_UNHANDLED = 4, K_UNIMPL = 5, K_INTERNAL = 6;
+const K_RT = 0, K_DEPTH = 1, K_OOM = 2, K_IO = 3, K_UNHANDLED = 4, K_UNIMPL = 5, K_INTERNAL = 6, K_EXIT = 7, K_STDERR = 8;
 // テンプレートの後ろにつなぐ引数の種類(meta.rs の arg)。
 const A_NONE = 0, A_SHOW = 1, A_F64 = 2, A_STR = 3, A_ARGS = 4;
 // 状態ワードの種類(lib.rs の pk)。
@@ -276,21 +281,22 @@ class Out {
     this.len += data.length;
   }
 
-  // data をファイル記述子 1 に書く。すべて書けたら null を返し、失敗したら { error, written, discard } を返す。
+  // data をファイル記述子 1 または 2 に書く。すべて書けたら null を返し、失敗したら { error, written, discard } を返す。
   // error はエラーメッセージ、written は書けたバイト数である。
   // discard は、バッファを捨てるエラー(EBADF、EPIPE、ECONNRESET)のときに真になる。
-  writeAll(data) {
+  writeAll(data, fd = 1) {
+    const closed = fd === 1 ? this.closed : process.env.KELEUT_STDERR_CLOSED === '1';
     let written = 0;
     let waits = 0;
     while (written < data.length) {
       let n;
       try {
-        if (this.closed) {
+        if (closed) {
           const e = new Error('closed');
           e.code = 'EBADF';
           throw e;
         }
-        n = fs.writeSync(1, data, written, data.length - written);
+        n = fs.writeSync(fd, data, written, data.length - written);
       } catch (e) {
         if (e.code === 'EINTR') continue;
         if (e.code === 'EAGAIN') {
@@ -429,7 +435,8 @@ function removeTempDir(dir) {
   }
 }
 
-function runProgram(dir, META, exit) {
+function runProgram(dir, META, exit, args, exitFd) {
+  const argv = args.map(s => enc.encode(s));
   const out = new Out(process.env.KELEUT_STDOUT_CLOSED === '1');
   const L = BigInt(META.maxDepth);
   let rtMod, progMod, rt;
@@ -716,8 +723,11 @@ function runProgram(dir, META, exit) {
 
   function suppressedText(m) {
     switch (m.kind) {
+      case K_EXIT:
       case K_RT:
         return m.text;
+      case K_STDERR:
+        return bytesOf(['標準エラーに書き出せません: ', m.text]);
       case K_DEPTH:
         return bytesOf([`論理的な深さが限度 ${L} を超えました`]);
       case K_OOM:
@@ -746,6 +756,13 @@ function runProgram(dir, META, exit) {
   let pos = 0;
   let end = 0;
   const host = {
+    arg_count() { return argv.length; },
+    arg_len(i) { return argv[i].length; },
+    arg_chunk(i, off) {
+      const part = argv[i].subarray(off, off + STAGE);
+      new Uint8Array(mem.buffer, stage, part.length).set(part);
+      return part.length;
+    },
     stdin_byte() {
       const e = out.flush();
       if (e !== null) {
@@ -772,7 +789,7 @@ function runProgram(dir, META, exit) {
       return [input[pos++], 0];
     },
     // more が 0 でなければ、続きの断片がある。断片をためておき、最後の断片が来たらまとめて 1 度に書く。
-    write(ptr, len, more) {
+    write(ptr, len, more, stderr) {
       const part = new Uint8Array(mem.buffer, ptr, len).slice();
       if (more !== 0) {
         pending.push(part);
@@ -791,15 +808,26 @@ function runProgram(dir, META, exit) {
         }
         pending = [];
       }
-      const e = out.write(data);
+      let kind = K_IO;
+      let e = stderr ? out.flush() : out.write(data);
+      if (stderr && e === null) {
+        kind = K_STDERR;
+        e = out.writeAll(data, 2)?.error ?? null;
+      }
       if (e === null) return 0;
       const id = nextMsg++;
-      msgs.set(id, { kind: K_IO, text: enc.encode(e) });
+      msgs.set(id, { kind, text: enc.encode(e) });
       return id;
     },
     buf,
     err(t, v, x) {
       const [kind, a, text] = META.templates[t];
+      if (kind === K_EXIT) {
+        const status = Number(x & 255n);
+        const id = nextMsg++;
+        msgs.set(id, { kind, status, text: enc.encode('Sys.exit(' + status + ')') });
+        return id;
+      }
       let tail = new Uint8Array(0);
       if (a === A_SHOW) tail = show(v);
       else if (a === A_F64) tail = f64show(x);
@@ -867,17 +895,24 @@ function runProgram(dir, META, exit) {
     exit(70);
     return;
   }
-  if (code === 0) {
+  const kind = X.p_kind.value;
+  const m = kind === PK_ERROR ? msgs.get(X.p_msg.value) : undefined;
+  if (code === 0 || m?.kind === K_EXIT) {
     const e = out.flush();
     if (e !== null) {
       out.eprint(bytesOf(['keleut: 標準出力に書き出せません: ', e, '\n']));
       exit(74);
     }
-    exit(0);
+    if (code === 0) exit(0);
+    // keleut run は明示的な終了と Node 自身の異常終了を区別する。
+    if (exitFd !== undefined) fs.writeSync(exitFd, Uint8Array.of(m.status));
+    exit(m.status);
   }
-  const kind = X.p_kind.value;
-  if (kind === PK_ERROR && msgs.has(X.p_msg.value)) {
-    const m = msgs.get(X.p_msg.value);
+  if (m !== undefined) {
+    if (m.kind === K_STDERR) {
+      out.flush();
+      exit(74);
+    }
     out.eprint(message(m));
     exit(exitCode(m));
   }
@@ -885,8 +920,27 @@ function runProgram(dir, META, exit) {
   exit(70);
 }
 
+// Node が不正なバイトを U+FFFD に置き換えると、process.argv だけでは
+// 本来の U+FFFD と区別できない。Linux で起動時の引数を読めるときは、
+// 末尾からプログラム引数の個数だけさかのぼり、この部分の UTF-8 を検査する。
+function validProgramArgs(args) {
+  if (process.platform !== 'linux' || !args.some(s => s.includes('\uFFFD'))) return true;
+  let raw;
+  try {
+    raw = fs.readFileSync('/proc/self/cmdline');
+  } catch {
+    return true;
+  }
+  let start = raw.length - 1;
+  for (let i = 0; i < args.length; i++) {
+    start = raw.lastIndexOf(0, start - 1);
+    if (start < 0) return true;
+  }
+  return isUtf8(raw.subarray(start + 1));
+}
+
 // プログラムを起動する。main.mjs の最後の行が呼ぶ。
-export async function start(META) {
+export async function start(META, exitFd) {
   const dir = new URL('./', import.meta.url);
   const exit = (c) => process.exit(c);
   // ホストの中で例外が捕捉されないと、Node は既定で終了コード 1 で終了するが、1 は型エラーの終了コードである。
@@ -898,7 +952,7 @@ export async function start(META) {
   process.on('uncaughtException', fail);
   process.on('unhandledRejection', fail);
   if (!isMainThread) {
-    runProgram(dir, workerData.META, exit);
+    runProgram(dir, workerData.META, exit, workerData.args, exitFd);
     return;
   }
   // keleut の起動時に無視する設定(SIG_IGN)だったシグナルは、ここでも無視する。
@@ -909,11 +963,17 @@ export async function start(META) {
     writeQuiet(2, enc.encode(`keleut: 内部エラー: Node ${NODE_MIN.join('.')} 以上が必要です(この Node は ${process.versions.node})\n`));
     exit(70);
   }
+  const args = process.argv.slice(2);
+  // keleut run が起動したときは、親が UTF-8 を検査済みである。
+  if (exitFd === undefined && !validProgramArgs(args)) {
+    writeQuiet(2, enc.encode('keleut: argument is not valid UTF-8\n'));
+    exit(64);
+  }
   // 環境変数 KELEUT_WASM_STATS があれば、選んだ経路と Worker のスタックサイズを標準エラーに 1 行書く。測定とテストに使う。
   const stats = process.env.KELEUT_WASM_STATS !== undefined;
   if (process.env.KELEUT_WASM_DIRECT === '1') {
     if (stats) writeQuiet(2, enc.encode('keleut-host: path=direct\n'));
-    runProgram(dir, META, exit);
+    runProgram(dir, META, exit, args, exitFd);
     return;
   }
   // KELEUT_WASM_DIRECT が 1 でないときは、Node を起動した側が RLIMIT_STACK と --stack-size を引き上げていないので、Worker のスタックで実行する。
@@ -931,7 +991,7 @@ export async function start(META) {
   let w;
   try {
     w = new Worker(new URL(import.meta.url), {
-      workerData: { META },
+      workerData: { META, args },
       resourceLimits: { stackSizeMb },
       stdout: false,
       stderr: false,

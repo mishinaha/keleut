@@ -88,7 +88,8 @@ declare i64 @krt_str_cmp(ptr, i64, i64, i64) nounwind
 declare i64 @krt_rec_field(ptr, i64, i64, i64, i64) nounwind
 declare i64 @krt_inst(ptr, i64, i64, i64, i64) nounwind
 declare i64 @krt_array(ptr, i64, i64, i64, i64) nounwind
-declare i64 @krt_console_write(ptr, i64) nounwind
+declare i64 @krt_console_write(ptr, i64, i64) nounwind
+declare i64 @krt_app_args(ptr, i64, i64) nounwind
 declare i64 @krt_fx(ptr, i64, ptr, i64, i64) nounwind
 declare i64 @krt_fx_term(ptr, i64, ptr, i64) nounwind
 declare i64 @krt_perform_back(ptr, i64, ptr, i64) nounwind
@@ -1243,6 +1244,15 @@ impl Gen<'_> {
                 self.check_zero(&r);
                 self.set(*dst, &r);
             }
+            Inst::AppArgs { dst } => {
+                let sp = self.safepoint(bi, ii)?;
+                let r = self.t();
+                self.line(format!(
+                    "{r} = call i64 @krt_app_args(ptr %ctx, i64 %fpos, i64 {sp})"
+                ));
+                self.check_zero(&r);
+                self.set(*dst, &r);
+            }
             Inst::StdinByte { dst } => {
                 let x = self.t();
                 self.line(format!("{x} = call i64 @krt_stdin_byte(ptr %ctx)"));
@@ -1752,11 +1762,12 @@ impl Gen<'_> {
                     &[],
                 );
             }
-            Inst::ConsoleWrite { dst, s } => {
+            Inst::ConsoleWrite { dst, s } | Inst::StderrWrite { dst, s } => {
+                let stderr = u8::from(matches!(inst, Inst::StderrWrite { .. }));
                 let x = self.get(*s);
                 let r = self.t();
                 self.line(format!(
-                    "{r} = call i64 @krt_console_write(ptr %ctx, i64 {x})"
+                    "{r} = call i64 @krt_console_write(ptr %ctx, i64 {x}, i64 {stderr})"
                 ));
                 let c = self.t();
                 self.line(format!("{c} = icmp ne i64 {r}, 0"));

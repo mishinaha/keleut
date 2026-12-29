@@ -39,6 +39,8 @@ pub struct Rt<'p> {
     pub stack: ValueStack,
     /// 標準出力。
     pub out: Out,
+    /// `--` より後のプログラム引数。対話では空である。
+    pub args: std::sync::Arc<[String]>,
     /// レコードのシェイプ表。
     pub shapes: ShapeTable,
     /// コンテキストの深さ `ctx.depth`。
@@ -162,6 +164,7 @@ impl<'p> Rt<'p> {
             roots: Roots::default(),
             stack: ValueStack::new(),
             out: Out::default(),
+            args: Default::default(),
             shapes,
             depth: 0,
             limit,
@@ -256,6 +259,33 @@ impl<'p> Rt<'p> {
     pub fn unbox_word(&self, w: Word) -> u64 {
         // SAFETY: 事前条件により w は 2 ワードのオブジェクトである。
         unsafe { value::get(w, 1) }
+    }
+
+    /// 引数を不変配列に格納する。文字列を確保する間、初期化中の配列をルートに置く。
+    pub fn app_args(&mut self) -> Result<Word, Stop> {
+        let args = self.args.clone();
+        let array = self.array_new(Kind::Array, args.len(), Word::UNIT)?;
+        let mark = self.roots.push(array.0);
+        let result = args.iter().enumerate().try_for_each(|(i, s)| {
+            let x = self.new_str(s.as_bytes())?;
+            self.array_set(array, i as i32, x);
+            Ok(())
+        });
+        self.roots.truncate(mark);
+        result.map(|()| array)
+    }
+
+    /// 文字列を標準出力か標準エラーに書く。両方を同じファイルに向けても呼び出し順を保つ。
+    /// 事前条件として `s` は生きている文字列である。
+    pub fn write_console(&mut self, s: Word, stderr: bool) -> Result<(), Stop> {
+        if stderr {
+            self.out.flush()?;
+            return crate::out::write_stderr(self.str_bytes(s)).map_err(|e| Stop::Stderr(e.0));
+        }
+        // SAFETY: s は生きている文字列で、Out::write は Keleut のヒープを変更しない。
+        let bytes = unsafe { value::str_bytes(s) };
+        self.out.write(bytes)?;
+        Ok(())
     }
 
     // ---- 文字列 ----
@@ -750,7 +780,7 @@ impl<'p> Rt<'p> {
         Word(unsafe { value::get(a, 1 + i as usize) })
     }
 
-    /// 可変配列の `i` 番目の要素に `x` を書く。どの `i` にも動作を定めていて、範囲外なら何もしない。
+    /// 可変配列または初期化中の不変配列の `i` 番目の要素に `x` を書く。どの `i` にも動作を定めていて、範囲外なら何もしない。
     #[inline]
     pub fn array_set(&mut self, a: Word, i: i32, x: Word) {
         if i >= 0 && i < self.array_len(a) {

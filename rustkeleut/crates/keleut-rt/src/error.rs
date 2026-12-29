@@ -4,7 +4,7 @@ use crate::out::WriteError;
 
 /// 評価が止まる理由。
 ///
-/// 実行時エラー、`depth_limit`、メモリ不足、出力エラー、未処理の操作は、バックエンドが状態ワード `ctx.pending` の
+/// 明示的な終了、実行時エラー、`depth_limit`、メモリ不足、出力エラー、未処理の操作は、バックエンドが状態ワード `ctx.pending` の
 /// `ERROR(kind, メッセージ)` に変えて巻き戻す。
 /// 未実装と内部エラーは、巻き戻さずに実行を終了する。
 /// 防壁(`cancel` 節の実行中に、伝播中の状態を退避して守る手順)が行う flush の失敗も、巻き戻さずに実行を終了する。
@@ -18,6 +18,10 @@ pub enum Stop {
     OutOfMemory,
     /// 標準出力に書けない。終了コードは 74 である。
     Io(String),
+    /// プログラムが標準エラーに書けなかった。終了コードは 74 である。
+    Stderr(String),
+    /// プログラムが指定した終了コード。巻き戻した後に診断なしで終了する。
+    Exit(u8),
     /// 標準出力に書けず、巻き戻さずに終了する。終了コードは 74 である。
     ///
     /// 防壁が、抑制した例外を記録する前に行う flush の失敗である。
@@ -62,7 +66,8 @@ impl Stop {
     pub fn exit_code(&self) -> u8 {
         match self {
             Stop::Runtime(_) | Stop::DepthLimit(_) | Stop::OutOfMemory | Stop::Unhandled(_) => 3,
-            Stop::Io(_) | Stop::IoAbort(_) => 74,
+            Stop::Exit(code) => *code,
+            Stop::Io(_) | Stop::IoAbort(_) | Stop::Stderr(_) => 74,
             Stop::Unimplemented(_) => 4,
             Stop::Internal(_) | Stop::Pending => 70,
         }
@@ -76,10 +81,11 @@ impl Stop {
         )
     }
 
-    /// 標準エラーに書く診断を返す。末尾の改行を含む。
+    /// 標準エラーに書く診断を末尾の改行とともに返す。明示的な終了と標準エラーの書き込み失敗では空にする。
     pub fn message(&self) -> Vec<u8> {
         let mut m = Vec::new();
         match self {
+            Stop::Exit(_) | Stop::Stderr(_) => return m,
             Stop::Runtime(s) => {
                 m.extend_from_slice("実行時エラー: ".as_bytes());
                 m.extend_from_slice(s);

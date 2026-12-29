@@ -250,6 +250,7 @@ impl Cx<'_> {
                 self.is(*dst, Str)?;
             }
             StdinByte { dst } => self.is(*dst, I32)?,
+            AppArgs { dst } => self.is(*dst, Any)?,
             StrSub { dst, s, pos, len } => {
                 self.all(&[*dst, *s], Str)?;
                 self.all(&[*pos, *len], I32)?;
@@ -497,7 +498,7 @@ impl Cx<'_> {
                 self.all(&[*dst, *f], Any)?;
                 self.all(dicts, Any)?;
             }
-            ConsoleWrite { dst, s } => {
+            ConsoleWrite { dst, s } | StderrWrite { dst, s } => {
                 self.is(*dst, Any)?;
                 self.is(*s, Str)?;
             }

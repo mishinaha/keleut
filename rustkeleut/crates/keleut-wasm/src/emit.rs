@@ -208,8 +208,11 @@ pub mod imp {
     pub const SHAPE_EXTEND: u32 = 14;
     pub const SHAPE_RESTRICT: u32 = 15;
     pub const STDIN_BYTE: u32 = 16;
+    pub const ARG_COUNT: u32 = 17;
+    pub const ARG_LEN: u32 = 18;
+    pub const ARG_CHUNK: u32 = 19;
     /// import する関数の個数。
-    pub const COUNT: u32 = 17;
+    pub const COUNT: u32 = 20;
 }
 
 /// import するグローバルの番号。
@@ -225,7 +228,7 @@ pub mod gimp {
 /// import する関数の表を返す。項目は、モジュール名、名前、引数の型、結果の型である。
 fn imports() -> Vec<(&'static str, &'static str, Vec<ValType>, Vec<ValType>)> {
     vec![
-        ("host", "write", vec![I32, I32, I32], vec![I32]),
+        ("host", "write", vec![I32, I32, I32, I32], vec![I32]),
         ("host", "buf", vec![I32], vec![I32]),
         ("host", "err", vec![I32, EQ, I64], vec![I32]),
         ("host", "fatal", vec![I32], vec![]),
@@ -252,6 +255,9 @@ fn imports() -> Vec<(&'static str, &'static str, Vec<ValType>, Vec<ValType>)> {
             vec![I32],
         ),
         ("host", "stdin_byte", vec![], vec![I32, I32]),
+        ("host", "arg_count", vec![], vec![I32]),
+        ("host", "arg_len", vec![I32], vec![I32]),
+        ("host", "arg_chunk", vec![I32, I32], vec![I32]),
     ]
 }
 

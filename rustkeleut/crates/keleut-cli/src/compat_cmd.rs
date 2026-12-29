@@ -9,6 +9,7 @@
 //!   モードのオプションがなければ、プログラムを実行する(`--strict-exhaustive` だけを書いた呼び出しも実行になる)。
 //! - `--no-prelude`、`--prelude PATH`、`--import-path DIR`(繰り返せる)、`--strict-exhaustive` を受理する。
 //! - `--type-details` は型検査と対話実行のときだけ受理し、同名のオプションとして渡す。
+//! - 実行時には入力ファイルの後に `--` を置いてプログラムの引数を渡せる。
 //! - 次の呼び出しは、使い方のエラー(終了コード 64)になる。
 //!   - ハイフンで始まる未知の引数(`--help` と `-h` を含む)を書いた呼び出し。
 //!   - `--prelude` か `--import-path` に値を書かなかった呼び出し。
@@ -22,9 +23,8 @@
 //!
 //! `RUN-OPTIONS` は `keleut run` の実行オプション(`--backend`、`--tier`、`--max-depth`、`--native-stack`、`--frontend`、`--gc-stress`、`--no-yield-prune`)である。
 //! 引数の先頭に `RUN-OPTIONS` だけを並べて `--` で区切ると、`--` より後が Diktor の引数になる。
-//! `--` は Diktor の引数の始まりを表す区切りで、POSIX の「オプションの終わり」ではない。
-//! `--` より後の `--no-prelude` なども、オプションとして読む。
-//! `--` より後に実行オプションを書くと、Diktor と同じく未知のオプションとして拒否する(`--max-depth` は IR のオプションとして拒否する)。
+//! Diktor の引数のうち、次の区切りまでの `--no-prelude` などをオプションとして読む。
+//! その位置に実行オプションを書くと、Diktor と同じく未知のオプションとして拒否する(`--max-depth` は IR のオプションとして拒否する)。
 //! `--` がなければ、`--max-depth` 以外の実行オプションを Diktor のオプションと混ぜて並べてよい。
 //! `--max-depth` は、Diktor では `--run-ir` と `--via-ir` のためのオプションで、構文木の評価器には影響しない。
 //! そのため、`keleut run` に論理的な深さの上限として渡すのは、`--` の前に書いたときだけである。
@@ -49,9 +49,9 @@ use crate::exit;
 
 /// `keleut compat-diktor` の使い方の説明(usage)である。
 pub const USAGE: &str = "\
-usage: keleut compat-diktor [RUN-OPTIONS --] [DIKTOR-OPTIONS] FILE.kel...
+usage: keleut compat-diktor [RUN-OPTIONS --] [DIKTOR-OPTIONS] FILE.kel... [-- ARG...]
 interprets Diktor's options the same way and runs the matching keleut command:
-  (no mode)            keleut run RUN-OPTIONS ... FILE... (every FILE is read as source)
+  (no mode)            keleut run RUN-OPTIONS ... FILE... [-- ARG...] (every FILE is read as source)
   --type-check         keleut check [--native-stack N] ... FILE...
   --type-details       show type details with --type-check or --repl
   --dump-tokens        keleut dump tokens FILE...
@@ -107,6 +107,7 @@ struct Call {
     strict: bool,
     type_details: bool,
     files: Vec<String>,
+    args: Vec<String>,
 }
 
 /// 引数の先頭にある `RUN-OPTIONS --` の長さ(`--` を含む引数の個数)を返す。
@@ -134,6 +135,7 @@ fn parse(args: &[String]) -> Result<Call, String> {
         strict: false,
         type_details: false,
         files: Vec::new(),
+        args: Vec::new(),
     };
     // 区切りがあれば、その前は実行オプションだけで、後は Diktor の引数だけである。
     let (mixed, start) = match separator(args) {
@@ -147,6 +149,10 @@ fn parse(args: &[String]) -> Result<Call, String> {
     while i < args.len() {
         let a = args[i].as_str();
         match a {
+            "--" if c.mode == Mode::Run => {
+                c.args.extend_from_slice(&args[i + 1..]);
+                break;
+            }
             "--type-check" => c.mode = Mode::TypeCheck,
             "--repl" => c.mode = Mode::Repl,
             "--dump-tokens" => c.mode = Mode::DumpTokens,
@@ -291,6 +297,10 @@ impl Call {
         }
         // `-` で始まるファイル名は、Diktor と同じく未知のオプションとして `parse` が拒否するので、ここには来ない。
         v.extend(self.files.iter().cloned());
+        if !self.args.is_empty() {
+            v.push("--".to_string());
+            v.extend(self.args.iter().cloned());
+        }
         v
     }
 }
@@ -412,6 +422,24 @@ mod tests {
     }
 
     #[test]
+    fn ペアのオプションとプログラムの引数を別々に区切る() {
+        assert_eq!(
+            target(&["--backend", "interp", "--", "a.kel", "--", "--repl", ""]),
+            argv(&[
+                "run",
+                "--source-only",
+                "--backend",
+                "interp",
+                "a.kel",
+                "--",
+                "--repl",
+                ""
+            ])
+        );
+        assert_eq!(target(&["x.kel", "--"]), target(&["x.kel"]));
+    }
+
+    #[test]
     fn 使い方の誤りを_diktor_と同じに見分ける() {
         for a in [
             &[][..],
@@ -432,7 +460,7 @@ mod tests {
             &["--backend", "interp", "--", "--max-depth", "5", "x.kel"],
             &["--backend", "interp", "--", "--backend", "wasm", "x.kel"],
             &["--", "--"],
-            &["x.kel", "--"],
+            &["--type-check", "x.kel", "--"],
         ] {
             assert!(parse(&argv(a)).is_err(), "{a:?}");
         }

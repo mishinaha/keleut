@@ -5,8 +5,8 @@
 //! 出力は `program.wasm`、`rt.wasm`、`main.mjs` の 3 つである。
 //! `main.mjs` は、`host/keleut-host.mjs` の後ろに、表(JSON)を渡して起動する 1 行を追加したものである。
 //! `keleut build` は、このほかに起動スクリプト `run`([`RUN_SH`])を、実行権限を付けて書く。
-//! 起動スクリプトは、Node を起動する前に標準出力が閉じているかを調べ、`keleut run --backend wasm` と同じく環境変数 `KELEUT_STDOUT_CLOSED` でホストに伝える。
-//! Node は起動時に、閉じたファイル記述子 1 を `/dev/null` で開き直す。
+//! 起動スクリプトは、Node を起動する前に標準入出力と標準エラーのうち、どれが閉じているかを調べ、`keleut run --backend wasm` と同じ環境変数でホストに伝える。
+//! Node は起動時に、閉じたファイル記述子 0、1、2 を `/dev/null` で開き直す。
 //! そのため、`node DIR/main.mjs` を直接実行すると、ホストは閉じた標準出力を `/dev/null` に向けた実行と区別できず、プログラムが出力しても終了コード 0 で終了する。
 //!
 //! ## スタック
@@ -85,13 +85,20 @@ pub fn main_mjs(meta: &str) -> String {
 
 /// `keleut build` が `DIR/run` に書く起動スクリプト。
 ///
-/// ファイル記述子 1 をファイル記述子 3 に複製できなければ、標準出力は閉じている。
-/// 閉じていれば `KELEUT_STDOUT_CLOSED=1` を設定し、開いていれば環境に残っている `KELEUT_STDOUT_CLOSED` を取り除いてから、`node` で `main.mjs` を起動する。
+/// ファイル記述子 0、1、2 のそれぞれを 3 に複製できるか調べる。
+/// 閉じたものには対応する環境変数 `KELEUT_STDIN_CLOSED`、`KELEUT_STDOUT_CLOSED`、`KELEUT_STDERR_CLOSED` に 1 を設定する。
+/// 開いていれば環境に残っている値を取り除いてから、`node` で `main.mjs` を起動する。
 /// この検査は、`$(...)` のようにファイル記述子を開く処理より前に行う。
 /// `main.mjs` は `dirname "$0"` で探すので、`run` は、`run` 自身のパスか、`DIR` へのシンボリックリンクを通したパスで起動する。
 /// `run` そのものへのシンボリックリンクから起動すると、Node が `MODULE_NOT_FOUND` のエラーを出して終了コード 1 で終了する。
 pub const RUN_SH: &str = r#"#!/bin/sh
-# keleut build の出力の起動スクリプト。node main.mjs を直接実行すると、閉じた標準出力を判別できない。
+# keleut build の出力の起動スクリプト。node main.mjs を直接実行すると、閉じた標準入出力と標準エラーを判別できない。
+if { true 3>&2; }; then
+  unset KELEUT_STDERR_CLOSED
+else
+  KELEUT_STDERR_CLOSED=1
+  export KELEUT_STDERR_CLOSED
+fi
 if { true 3<&0; } 2>/dev/null; then
   unset KELEUT_STDIN_CLOSED
 else
@@ -118,6 +125,15 @@ exec node "$(dirname "$0")/main.mjs" "$@"
 /// [`crate::STACK_CAP_KIB`] で切り詰めたときは `、スタックを STACK_CAP で切った` と書く。
 /// `STACK_CAP` が `B_prog = B_wasm` のときのサイズ(`k = 0` のサイズ)より小さく、そのサイズで切り詰めたときは `、スタックを k = 0 のサイズで切った` と書く。
 pub fn build_outputs(prog: &Program, max_depth: u64) -> Result<(Vec<u8>, String, u64), String> {
+    build_outputs_for(prog, max_depth, None)
+}
+
+/// `run` では、プログラムが明示した終了コードを親に伝える記述子も渡す。
+fn build_outputs_for(
+    prog: &Program,
+    max_depth: u64,
+    exit_fd: Option<i32>,
+) -> Result<(Vec<u8>, String, u64), String> {
     let out = compile(prog, &Options { max_depth })?;
     crate::check::validate(&out.program)?;
     // rt.wasm は C で書いた、線形メモリを使うコードなので、trap の検査はせず、検証だけを行う。
@@ -147,7 +163,11 @@ pub fn build_outputs(prog: &Program, max_depth: u64) -> Result<(Vec<u8>, String,
         );
     }
     let b = out.stats.b_prog;
-    Ok((out.program, main_mjs(&out.meta), b))
+    let main = match exit_fd {
+        Some(fd) => format!("{HOST_JS}\nawait start({}, {fd});\n", out.meta),
+        None => main_mjs(&out.meta),
+    };
+    Ok((out.program, main, b))
 }
 
 /// 3 つのファイル(`program.wasm`、`rt.wasm`、`main.mjs`)を `dir` に書く。
@@ -179,7 +199,11 @@ pub fn build(prog: &Program, max_depth: u64, dir: &Path) -> Result<(), String> {
 
 /// `keleut run --backend wasm` の実行オプション。
 #[derive(Clone, Debug)]
-pub struct RunOptions {
+pub struct RunOptions<'a> {
+    /// `--` より後のプログラム引数。
+    pub args: &'a [String],
+    /// `keleut` の起動時に標準エラーが閉じていたら真。
+    pub stderr_closed: bool,
     /// 論理的な深さの上限 `L`。
     pub max_depth: u64,
     /// `keleut` の起動時に標準出力が閉じていたら真。
@@ -279,6 +303,7 @@ struct RLimit {
 }
 
 unsafe extern "C" {
+    fn fcntl(fd: i32, cmd: i32, ...) -> i32;
     fn getrlimit(resource: i32, rlim: *mut RLimit) -> i32;
     fn setrlimit(resource: i32, rlim: *const RLimit) -> i32;
     fn prctl(option: i32, arg2: u64, arg3: u64, arg4: u64, arg5: u64) -> i32;
@@ -400,6 +425,7 @@ fn ignored(sig: i32) -> bool {
 
 /// 子プロセスの終了の種類から、`keleut` の終了コードを決める。
 ///
+/// 明示的な終了は [`run`] が先に処理する。
 /// ホストが使う終了コード(0、3、4、70、74)はそのまま返す。
 /// それ以外の終了コードとシグナルによる終了は、内部エラーのメッセージを標準エラーに書いて 70 を返す。
 fn exit_status(status: std::process::ExitStatus) -> u8 {
@@ -421,8 +447,23 @@ fn exit_status(status: std::process::ExitStatus) -> u8 {
 }
 
 /// `keleut run --backend wasm` の本体。`keleut` の終了コードを返す。
-pub fn run(prog: &Program, o: &RunOptions) -> u8 {
-    let (program, main, b_prog) = match build_outputs(prog, o.max_depth) {
+pub fn run(prog: &Program, o: &RunOptions<'_>) -> u8 {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::net::UnixDatagram;
+    // Node 自身の終了コード（例外で 1 など）と Sys.exit を区別する。
+    // 明示的に終了するときだけ子から 1 バイト届く。子を待ってから一度だけ読む。
+    let (rx, tx) = match UnixDatagram::pair().and_then(|(rx, tx)| {
+        rx.set_nonblocking(true)?;
+        Ok((rx, tx))
+    }) {
+        Ok(pair) => pair,
+        Err(e) => {
+            eprintln!("keleut: 内部エラー: 終了コードの通信用ソケットを作れません: {e}");
+            return 70;
+        }
+    };
+    let fd = tx.as_raw_fd();
+    let (program, main, b_prog) = match build_outputs_for(prog, o.max_depth, Some(fd)) {
         Ok(x) => x,
         Err(e) => {
             eprintln!("keleut: 内部エラー: {e}");
@@ -461,9 +502,14 @@ pub fn run(prog: &Program, o: &RunOptions) -> u8 {
     let parent = unsafe { getpid() };
     {
         use std::os::unix::process::CommandExt;
-        // SAFETY: prctl、getppid、setrlimit は async-signal-safe で、fork の後の子プロセスで呼んでよい。
+        // SAFETY: fcntl、prctl、getppid、setrlimit は async-signal-safe で、fork の後の子プロセスで呼んでよい。
         unsafe {
             cmd.pre_exec(move || {
+                // 子だけで FD_CLOEXEC を外す。tx は spawn が返るまで生存する。
+                const F_SETFD: i32 = 2;
+                if fcntl(fd, F_SETFD, 0) == -1 {
+                    return Err(std::io::Error::last_os_error());
+                }
                 // keleut が終了したら、SIGKILL による終了でも、子プロセスに SIGKILL が届くようにする。
                 // 設定する前に keleut が終了していた場合は、getppid の値が変わるので、それを調べてエラーにする。
                 if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
@@ -487,6 +533,11 @@ pub fn run(prog: &Program, o: &RunOptions) -> u8 {
     } else {
         cmd.env_remove("KELEUT_STDIN_CLOSED");
     }
+    if o.stderr_closed {
+        cmd.env("KELEUT_STDERR_CLOSED", "1");
+    } else {
+        cmd.env_remove("KELEUT_STDERR_CLOSED");
+    }
     if o.stdout_closed {
         cmd.env("KELEUT_STDOUT_CLOSED", "1");
     } else {
@@ -508,7 +559,7 @@ pub fn run(prog: &Program, o: &RunOptions) -> u8 {
     } else {
         cmd.env("KELEUT_IGNORED_SIGNALS", names.join(","));
     }
-    cmd.arg(dir.0.join("main.mjs"));
+    cmd.arg(dir.0.join("main.mjs")).args(o.args);
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => {
@@ -520,6 +571,7 @@ pub fn run(prog: &Program, o: &RunOptions) -> u8 {
         }
     };
     use std::sync::atomic::Ordering;
+    drop(tx);
     CHILD.store(child.id() as i32, Ordering::SeqCst);
     let mut old = Vec::new();
     // 無視する設定だったシグナルにはシグナルハンドラを登録せず、無視したままにする。
@@ -549,7 +601,14 @@ pub fn run(prog: &Program, o: &RunOptions) -> u8 {
         }
     }
     match waited {
-        Ok(s) => exit_status(s),
+        Ok(s) => {
+            let mut code = [0];
+            if matches!(rx.recv(&mut code), Ok(1)) && s.code() == Some(i32::from(code[0])) {
+                code[0]
+            } else {
+                exit_status(s)
+            }
+        }
         Err(e) => {
             eprintln!("keleut: 内部エラー: node の終わりを待てません: {e}");
             70

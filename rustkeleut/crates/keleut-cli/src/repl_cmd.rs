@@ -744,6 +744,14 @@ fn run_job(
             Ok(()) => Exec::Done,
             Err(e) => io_failed(&mut it, Stop::from(e)),
         },
+        Err(Stop::Exit(code)) => match it.rt.out.flush() {
+            Ok(()) => Exec::Exit(code),
+            Err(e) => io_failed(&mut it, Stop::from(e)),
+        },
+        Err(Stop::Stderr(_)) => {
+            let _ = it.rt.out.flush();
+            Exec::Exit(74)
+        }
         Err(e) if job.mode == Mode::Start => {
             // プレリュードの初期化がエラーで止まった。Diktor と同じく、診断を標準エラーに書いて終了する。
             it.rt.out.eprint(&e.message());
@@ -978,7 +986,9 @@ fn force_for_display(it: &mut Interp<'_>, g: usize) -> Result<Word, Stop> {
 fn display(it: &mut Interp<'_>, s: &Shown, layouts: &Layouts) -> Result<Vec<u8>, Stop> {
     let v = match force_for_display(it, s.global.index()) {
         Ok(v) => v,
-        Err(e) if e.is_fatal() || matches!(e, Stop::Io(_)) => return Err(e),
+        Err(e) if e.is_fatal() || matches!(e, Stop::Io(_) | Stop::Stderr(_) | Stop::Exit(_)) => {
+            return Err(e);
+        }
         Err(_) => return Ok(b"<unevaluated>".to_vec()),
     };
     let Some(sg) = s.show else {

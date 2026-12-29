@@ -49,6 +49,12 @@ pub(crate) enum Prim {
     ArrayEmpty,
     /// 標準入力を 1 バイト読む。
     StdinByte,
+    /// プログラム引数を文字列の配列にする。
+    AppArgs,
+    /// 標準出力を先に書き出してから標準エラーへ書く。
+    StderrWrite,
+    /// 指定した終了コードで巻き戻しを始める。
+    Exit,
     /// 数値変換。
     Conv(ConvOp),
     /// 値の文字列化。
@@ -67,6 +73,14 @@ pub(crate) enum Prim {
 pub(crate) fn by_name(abi: Abi, name: &str) -> Option<Prim> {
     use CmpOp::*;
     use IntTy::*;
+    if abi == Abi::Cli {
+        return Some(match name {
+            "__app_args" => Prim::AppArgs,
+            "__stderr_write" => Prim::StderrWrite,
+            "__exit" => Prim::Exit,
+            _ => return None,
+        });
+    }
     if abi == Abi::Std {
         return Some(match name {
             "__string_sub" => Prim::StrSub { utf8: true },
@@ -181,7 +195,9 @@ pub(crate) fn sig(p: Prim) -> (Vec<Rep>, Rep) {
         Prim::StrSub { .. } => (vec![Str, I32, I32], Str),
         Prim::StrByte => (vec![Str, I32], I32),
         Prim::StrFromCodePoint => (vec![I32], Str),
-        Prim::ArrayEmpty => (vec![], Any),
+        Prim::ArrayEmpty | Prim::AppArgs => (vec![], Any),
+        Prim::StderrWrite => (vec![Str], Any),
+        Prim::Exit => (vec![I32], Any),
         Prim::StdinByte => (vec![], I32),
         Prim::Conv(op) => {
             let (a, r) = op.reps();
@@ -204,11 +220,15 @@ const MINUS_TWO_63: u64 = 0xc3e0_0000_0000_0000;
 /// プリミティブ `p` の命令を生成し、結果のレジスタを返す。
 ///
 /// `args` は、[`sig`] が返す Rep を持つレジスタでなければならない。
-/// 必ず実行時エラーになるプリミティブ(`__panic`)では、ブロックを終えて `None` を返す。
+/// 値を返さないプリミティブ(`__panic`、`__exit`)では、ブロックを終えて `None` を返す。
 pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
     let (_, res) = sig(p);
     let dst = b.reg(res);
     let a = match p {
+        Prim::AppArgs => {
+            b.emit(Inst::AppArgs { dst });
+            return Some(dst);
+        }
         Prim::StdinByte => {
             b.emit(Inst::StdinByte { dst });
             return Some(dst);
@@ -280,7 +300,8 @@ pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
             b: args[1],
         },
         Prim::StrLen => Inst::StrLen { dst, a },
-        Prim::StdinByte | Prim::ArrayEmpty => unreachable!(),
+        Prim::StdinByte | Prim::ArrayEmpty | Prim::AppArgs => unreachable!(),
+        Prim::StderrWrite => Inst::StderrWrite { dst, s: a },
         Prim::StrByte => Inst::StrByte {
             dst,
             s: a,
@@ -351,9 +372,13 @@ pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
         Prim::Show(op) => Inst::Show { op, dst, a },
         Prim::ShowStr => Inst::Move { dst, src: a },
         Prim::BoolEq => Inst::BoolEq { dst, a, b: args[1] },
-        Prim::Panic => {
+        Prim::Panic | Prim::Exit => {
             b.terminate(Term::Error {
-                kind: RtError::Panic,
+                kind: if p == Prim::Exit {
+                    RtError::Exit
+                } else {
+                    RtError::Panic
+                },
                 operand: Some(a),
             });
             return None;

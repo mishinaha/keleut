@@ -1,11 +1,11 @@
 //! サブコマンド `keleut build` である。
 //!
 //! `keleut build --target wasm -o DIR [OPTIONS] FILE.kel… | FILE.kir` は、WasmGC バックエンドの出力 `program.wasm`、`rt.wasm`、`main.mjs` と起動スクリプト `run` を `DIR` に書く。
-//! 書いたプログラムは、`DIR/run` か `node DIR/main.mjs` だけで実行できる。
+//! 書いたプログラムは `DIR/run [ARG…]` か `node DIR/main.mjs [ARG…]` で実行できる。
 //! スタックは `Worker` の `resourceLimits.stackSizeMb` で確保する。
-//! `DIR/run` は、標準出力が閉じているかどうかを Node を起動する前に調べる。
-//! 閉じた標準出力にプログラムが書いたときは、`keleut run --backend wasm` と同じく終了コード 74 で終了する。
-//! `node DIR/main.mjs` を直接実行すると、標準出力が閉じていることを検出できない。
+//! `DIR/run` は、標準入力、標準出力、標準エラーのどれが閉じているかを Node の起動前に調べる。
+//! 閉じた標準出力か標準エラーにプログラムが書いたときは、`keleut run --backend wasm` と同じく終了コード 74 で終了する。
+//! `node DIR/main.mjs` を直接実行すると、閉じた記述子を検出できない。
 //!
 //! 入力の読み方とオプション(`--frontend`、`--max-depth`、`--prelude`、`--no-prelude`、`--import-path`、`--strict-exhaustive`、`--no-yield-prune`)は `keleut run` と同じである(既定のフロントエンドは `rust`)。
 //! `keleut run` のオプションのうち `--backend`、`--tier`、`--native-stack`、`--gc-stress` は、未知のオプションとして拒否する。
@@ -20,7 +20,7 @@ pub const USAGE: &str = "\
 usage: keleut build --target wasm -o DIR [OPTIONS] FILE.kel... | FILE.kir
 
 writes program.wasm, rt.wasm, main.mjs and the launcher run to DIR
-(run with: DIR/run; node DIR/main.mjs also works but cannot detect a closed stdout)
+(run with: DIR/run [ARG...]; node DIR/main.mjs cannot detect closed stdin, stdout or stderr)
 
 options:
   --max-depth N               logical depth limit L used by main.mjs (default 1048576)

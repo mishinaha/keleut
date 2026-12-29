@@ -150,6 +150,8 @@ impl P<'_> {
             StrByte { dst, s, index } => format!("{}str.byte {} {}", d(dst), r(s), r(index)),
             StrFromCodePoint { dst, a } => format!("{}str.from_code_point {}", d(dst), r(a)),
             StdinByte { dst } => format!("{}stdin_byte", d(dst)),
+            AppArgs { dst } => format!("{}app_args", d(dst)),
+            StderrWrite { dst, s } => format!("{}stderr_write {}", d(dst), r(s)),
             StrSub { dst, s, pos, len } => {
                 format!("{}str.sub {} {} {}", d(dst), r(s), r(pos), r(len))
             }

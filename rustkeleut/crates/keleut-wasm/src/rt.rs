@@ -35,7 +35,7 @@
 //! 対象の命令の全体は [`crate::check::forbidden`] が決める。
 //! 補助関数の外にこれらの命令がないことは、[`crate::check`] の trap の検査が確かめる。
 //! 補助関数は、先に添字や長さを検査してから命令を使う。
-//! 実行時に決まる長さを `N_alloc_max` と比較する補助関数は、文字列の連結(`StrConcat`)と `MutableArray` の生成(`MArrayNew`)の 2 つで、長さが超えていればメモリ不足の `ERROR` を設定する。
+//! 実行時に決まる長さを `N_alloc_max` と比較する補助関数は、文字列の連結(`StrConcat`)、`MutableArray` の生成(`MArrayNew`)、プログラム引数の取得(`AppArgs`)で、長さが超えていればメモリ不足の `ERROR` を設定する。
 //! `AnyArrNew`、`I32ArrNew`、`StrNewData` は長さを検査しない。呼び出し元が渡す長さは、コード生成のときに決まる定数だからである。
 //! シェイプ表を拡張する `host.shapes_grow` が失敗したとき(ホストが線形メモリを拡張できないとき)も、メモリ不足の `ERROR` を設定する。
 //! 文字列をホストに渡す `Write` と `SOut` は、起動時にホストが確保した `STAGE` バイトの受け渡し用のバッファに、断片ごとにコピーする。
@@ -74,6 +74,7 @@ pub enum H {
     ShowF64,
     MArrayNew,
     Freeze,
+    AppArgs,
     Write,
     SOut,
     RecGet,
@@ -187,7 +188,8 @@ pub fn sig(cg: &mut Cg, h: H) -> (Vec<ValType>, Vec<ValType>, bool) {
         ShowF64 => (vec![F64], vec![rv(false, t.str_)], true),
         MArrayNew => (vec![I32, EQ], vec![rv(true, t.mutarr)], true),
         Freeze => (vec![arr], vec![rv(false, t.immarr)], true),
-        Write => (vec![s], vec![I32], true),
+        AppArgs => (vec![], vec![rv(true, t.immarr)], true),
+        Write => (vec![s, I32], vec![I32], true),
         SOut => (vec![EQ, I32], vec![I32], true),
         RecGet | CtorField => (vec![EQ, I32], vec![EQ], false),
         RecField => (vec![EQ, I32, I32], vec![EQ], true),
@@ -815,6 +817,84 @@ fn gen_h(cg: &mut Cg, h: H) -> Function {
                 .local_get(res)
                 .ref_as_non_null();
         }
+        AppArgs => {
+            // UTF-8 のバイト列を標準出力と共用のバッファから取り出す。
+            // バッファより長い引数は分割し、空文字列には一度も arg_chunk を呼ばない。
+            let oom = cg.func(FKey::H(RaiseOom));
+            let count = fb.local(I32);
+            let res = fb.local(rv(true, t.immarr));
+            let ptr = fb.local(I32);
+            let arg = fb.local(I32);
+            let n = fb.local(I32);
+            let s = fb.local(rv(true, t.str_));
+            let off = fb.local(I32);
+            let c = fb.local(I32);
+            let i = fb.local(I32);
+            let check_len = |fb: &mut Fb, len| {
+                fb.i()
+                    .local_tee(len)
+                    .i32_const(N_ALLOC_MAX)
+                    .i32_gt_u()
+                    .if_(BlockType::Empty)
+                    .call(oom)
+                    .ref_null(ht(t.immarr))
+                    .return_()
+                    .end()
+                    .local_get(len);
+            };
+            fb.i().call(imp::ARG_COUNT);
+            check_len(&mut fb, count);
+            fb.i()
+                .array_new_default(t.immarr)
+                .local_set(res)
+                .i32_const(STAGE)
+                .call(imp::BUF)
+                .local_set(ptr);
+            for_range(&mut fb, arg, count, |fb| {
+                fb.i().local_get(arg).call(imp::ARG_LEN);
+                check_len(fb, n);
+                fb.i()
+                    .array_new_default(t.str_)
+                    .local_set(s)
+                    .i32_const(0)
+                    .local_set(off)
+                    .block(BlockType::Empty)
+                    .loop_(BlockType::Empty)
+                    .local_get(off)
+                    .local_get(n)
+                    .i32_ge_u()
+                    .br_if(1)
+                    .local_get(arg)
+                    .local_get(off)
+                    .call(imp::ARG_CHUNK)
+                    .local_set(c);
+                for_range(fb, i, c, |fb| {
+                    fb.i()
+                        .local_get(s)
+                        .local_get(off)
+                        .local_get(i)
+                        .i32_add()
+                        .local_get(ptr)
+                        .local_get(i)
+                        .i32_add()
+                        .i32_load8_u(MEM8)
+                        .array_set(t.str_);
+                });
+                fb.i()
+                    .local_get(off)
+                    .local_get(c)
+                    .i32_add()
+                    .local_set(off)
+                    .br(0)
+                    .end()
+                    .end()
+                    .local_get(res)
+                    .local_get(arg)
+                    .local_get(s)
+                    .array_set(t.immarr);
+            });
+            fb.i().local_get(res);
+        }
         Write | SOut => {
             // 文字列は、受け渡し用のバッファに断片ごとにコピーする。バッファは `STAGE` バイトで、起動時にホストが確保する。
             // バッファを拡張しないので、シェイプ表が線形メモリを使い切った後でも書き出せる。
@@ -891,6 +971,7 @@ fn gen_h(cg: &mut Cg, h: H) -> Function {
                     .local_get(off)
                     .local_get(n)
                     .i32_lt_u()
+                    .local_get(1)
                     .call(imp::WRITE)
                     .local_tee(rr)
                     .if_(BlockType::Empty)

@@ -38,7 +38,7 @@ const USAGE: &str = "\
 usage: keleut COMMAND [ARGS...]
 
 commands:
-  run [OPTIONS] FILE.kel... | FILE.kir   run a program
+  run [OPTIONS] FILE... [-- ARG...]      run a program (.kel, .kir or .kirt)
   check [--type-details] FILE.kel...     type-check (same output as diktor --type-check)
   emit-kir [--text] [-o OUT] FILE.kel... write KIR
   kir verify|dis|asm|tables FILE         KIR tools

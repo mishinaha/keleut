@@ -30,6 +30,8 @@ pub const MIN_NATIVE_STACK: u64 = 2 * interp::NATIVE_MARGIN as u64;
 /// [`run_program`] などに渡す実行オプション。
 #[derive(Clone, Debug)]
 pub struct RunOptions {
+    /// `--` より後のプログラム引数。
+    pub args: std::sync::Arc<[String]>,
     /// 論理的な深さの上限 `L`。
     pub max_depth: u64,
     /// 実行スレッドのネイティブスタックのサイズ(バイト)。
@@ -47,6 +49,7 @@ pub struct RunOptions {
 impl Default for RunOptions {
     fn default() -> Self {
         RunOptions {
+            args: Default::default(),
             max_depth: keleut_rt::DEFAULT_MAX_DEPTH,
             native_stack: keleut_rt::native_stack_for(keleut_rt::DEFAULT_MAX_DEPTH),
             gc_stress: false,
@@ -139,6 +142,7 @@ fn run_mutator(
         }
     };
     let mut it = Interp::new(rt, low);
+    it.rt.args = opts.args.clone();
     it.set_stack_hop(hop_stack_size(opts.native_stack), margin);
     if let Some(setup) = setup
         && let Err(e) = setup(&mut it)
@@ -174,18 +178,20 @@ fn run_init(prog: &Program, it: &mut Interp<'_>) -> u8 {
             }
         }
     }
-    match r {
-        Ok(()) => match it.rt.out.flush() {
-            Ok(()) => 0,
-            Err(e) => {
-                let s = Stop::from(e);
-                it.rt.out.eprint(&s.message());
-                s.exit_code()
-            }
-        },
+    let status = match r {
+        Ok(()) => 0,
+        Err(Stop::Exit(status)) => status,
         Err(e) => {
             it.rt.out.eprint(&e.message());
-            e.exit_code()
+            return e.exit_code();
+        }
+    };
+    match it.rt.out.flush() {
+        Ok(()) => status,
+        Err(e) => {
+            let s = Stop::from(e);
+            it.rt.out.eprint(&s.message());
+            s.exit_code()
         }
     }
 }

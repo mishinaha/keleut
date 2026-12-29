@@ -415,6 +415,8 @@ pub enum Inst {
     StrFromCodePoint { dst: Reg, a: Reg },
     /// 標準出力をフラッシュして標準入力から 1 バイト読む。EOF は -1、読み取りエラーは -2。
     StdinByte { dst: Reg },
+    /// 実行時のプログラム引数を不変配列にして返す。
+    AppArgs { dst: Reg },
     /// 部分文字列。
     /// どの入力にも結果を定めていて、範囲外の部分は切り詰める。
     StrSub {
@@ -596,6 +598,8 @@ pub enum Inst {
     DictApp { dst: Reg, f: Reg, dicts: Vec<Reg> },
     /// 標準出力に書く(ランタイムが処理する `Console.write`)。
     ConsoleWrite { dst: Reg, s: Reg },
+    /// 標準出力を flush してから標準エラーへ書く。
+    StderrWrite { dst: Reg, s: Reg },
     /// 未実装の機能に実行が達したことを表す(終了コード 4)。
     /// `dst`(`any`)は、後に続く命令を変換できるようにするためのレジスタで、この命令が実行時に値を書くことはない。
     ///
@@ -912,6 +916,8 @@ pub enum RtError {
     /// 14: `__panic`。
     /// オペランドはメッセージ(`str`)である。
     Panic,
+    /// 22: 明示的な終了。巻き戻しは実行時エラーと共通だが、最上位では診断を出さない。
+    Exit,
     /// 15: 配列の添字が範囲外。
     ArrayIndex,
     /// 16: `MutableArray.new` の負の長さ。
@@ -946,6 +952,7 @@ impl RtError {
             RtError::StrSubRange => 13,
             RtError::Utf8Boundary => 21,
             RtError::Panic => 14,
+            RtError::Exit => 22,
             RtError::ArrayIndex => 15,
             RtError::MArrayNegLen => 16,
             RtError::UnimplPrim(_) => 17,
@@ -960,6 +967,7 @@ impl RtError {
             RtError::PatternFail | RtError::MatchFail => Some(Rep::Any),
             RtError::F64ToIntRange(_) => Some(Rep::F64),
             RtError::Panic => Some(Rep::Str),
+            RtError::Exit => Some(Rep::I32),
             _ => None,
         }
     }
@@ -1091,6 +1099,7 @@ impl Inst {
             | StrByte { dst, .. }
             | StrFromCodePoint { dst, .. }
             | StdinByte { dst }
+            | AppArgs { dst }
             | StrSub { dst, .. }
             | Show { dst, .. }
             | CtorNew { dst, .. }
@@ -1128,6 +1137,7 @@ impl Inst {
             | CallMethod { dst, .. }
             | DictApp { dst, .. }
             | ConsoleWrite { dst, .. }
+            | StderrWrite { dst, .. }
             | UnimplementedValue { dst, .. } => Some(*dst),
             Fx { dst, .. } => *dst,
             DepthEnter
@@ -1158,6 +1168,7 @@ impl Inst {
         match self {
             Const { .. }
             | StdinByte { .. }
+            | AppArgs { .. }
             | EnvGet { .. }
             | DepthEnter
             | DepthCheck
@@ -1263,7 +1274,7 @@ impl Inst {
                 f(*g);
                 dicts.iter().copied().for_each(f);
             }
-            ConsoleWrite { s, .. } => f(*s),
+            ConsoleWrite { s, .. } | StderrWrite { s, .. } => f(*s),
             Fx { args, .. } => args.iter().copied().for_each(f),
         }
     }
@@ -1307,6 +1318,7 @@ impl Inst {
             StrConcat { .. }
             | StrSub { .. }
             | StrFromCodePoint { .. }
+            | AppArgs { .. }
             | Show { .. }
             | VariantNew { .. }
             | RecExtend { .. }

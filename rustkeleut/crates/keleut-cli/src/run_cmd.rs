@@ -1,6 +1,7 @@
 //! サブコマンド `keleut run` を実装する。
 //!
-//! `keleut run [OPTIONS] FILE.kel… | FILE.kir` は、プログラムを実行する。
+//! `keleut run [OPTIONS] (FILE.kel… | FILE.kir | FILE.kirt) [-- ARG…]` は、プログラムを実行する。
+//! 最初の `--` より後はフロントエンドに渡さず、実行時に `App.args()` から読み取れるようにする。
 //!
 //! - `.kir`(バイナリ)か `.kirt`(テキスト)の 1 ファイルは、そのまま読む。
 //! - `.kel` のファイルは、フロントエンドで KIR に変換する。
@@ -66,7 +67,9 @@ use std::process::Command;
 
 /// `keleut run` の使い方の説明(usage)。
 pub const USAGE: &str = "\
-usage: keleut run [OPTIONS] FILE.kel... | FILE.kir
+usage: keleut run [OPTIONS] (FILE.kel... | FILE.kir | FILE.kirt) [-- ARG...]
+
+Arguments after -- are passed to the program as App.args().
 
 options:
   --backend interp|jit|wasm   back end (default: jit, or interp in a build without the llvm feature;
@@ -102,6 +105,7 @@ pub(crate) struct Options {
     frontend: String,
     front_args: Vec<String>,
     files: Vec<PathBuf>,
+    args: std::sync::Arc<[String]>,
     /// 真なら、名前によらず、すべての入力をソースとして読む(内部用のオプション `--source-only`)。
     source_only: bool,
 }
@@ -128,6 +132,10 @@ fn valid_tier(s: &str) -> bool {
 }
 
 pub(crate) fn parse(args: &[String]) -> Result<Options, String> {
+    parse_for(args, false)
+}
+
+fn parse_for(args: &[String], run: bool) -> Result<Options, String> {
     let mut o = Options {
         backend: None,
         tier: None,
@@ -138,6 +146,7 @@ pub(crate) fn parse(args: &[String]) -> Result<Options, String> {
         frontend: "rust".to_string(),
         front_args: Vec::new(),
         files: Vec::new(),
+        args: Default::default(),
         source_only: false,
     };
     let mut i = 0;
@@ -193,6 +202,10 @@ pub(crate) fn parse(args: &[String]) -> Result<Options, String> {
                 let v = value(a)?;
                 o.front_args.push(a.to_string());
                 o.front_args.push(v);
+            }
+            "--" if run => {
+                o.args = args[i + 1..].into();
+                break;
             }
             _ if a.starts_with('-') && a != "-" => return Err(format!("unknown option: {a}")),
             _ => o.files.push(PathBuf::from(a)),
@@ -307,6 +320,9 @@ fn run(o: &Options) -> u8 {
             &keleut_wasm::launch::RunOptions {
                 max_depth: o.max_depth,
                 stdout_closed: closed,
+                stderr_closed: keleut_rt::out::STDERR_WAS_CLOSED
+                    .load(std::sync::atomic::Ordering::Relaxed),
+                args: &o.args,
                 stdin_closed: keleut_rt::input::stdin_closed(),
             },
         );
@@ -323,6 +339,7 @@ fn run(o: &Options) -> u8 {
 
 fn interp_options(o: &Options) -> keleut_interp::RunOptions {
     keleut_interp::RunOptions {
+        args: o.args.clone(),
         max_depth: o.max_depth,
         native_stack: o
             .native_stack
@@ -665,7 +682,7 @@ pub fn main(args: &[String]) -> u8 {
         print!("{USAGE}");
         return 0;
     }
-    match parse(rest) {
+    match parse_for(rest, true) {
         Ok(o) => run(&o),
         Err(msg) => {
             eprint!("keleut: {msg}\n{USAGE}");
@@ -680,6 +697,32 @@ mod tests {
 
     fn argv(xs: &[&str]) -> Vec<String> {
         xs.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn 区切りは実行時だけ受け付けてファイル名やオプションの値と区別する() {
+        let args = argv(&[
+            "--import-path",
+            "--",
+            "a.kel",
+            "b.kel",
+            "--",
+            "--help",
+            "x.kir",
+            "",
+        ]);
+        let o = parse_for(&args, true).unwrap();
+        assert_eq!(o.front_args, argv(&["--import-path", "--"]));
+        assert_eq!(o.files, [PathBuf::from("a.kel"), PathBuf::from("b.kel")]);
+        assert_eq!(&*o.args, &args[5..]);
+        assert!(parse(&args).is_err());
+        assert!(parse_for(&argv(&["--", "a.kel"]), true).is_err());
+        assert!(
+            parse_for(&argv(&["a.kir", "--"]), true)
+                .unwrap()
+                .args
+                .is_empty()
+        );
     }
 
     #[test]

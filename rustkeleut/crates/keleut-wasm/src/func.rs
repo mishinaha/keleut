@@ -1330,7 +1330,7 @@ impl<'a, 'p> Tr<'a, 'p> {
 
     /// テンプレート `tp` の実行時エラーを設定して伝播する。
     ///
-    /// `v` はエラーに添える値のレジスタ、`x` はエラーに添える `f64` の値のレジスタである。
+    /// `v` はエラーに添える値のレジスタ、`x` はエラーに添える `f64` または終了コード `i32` のレジスタである。
     /// どちらかがないときは、それぞれ null と 0 を渡す。
     fn raise_with(&mut self, tp: u32, v: Option<keleut_lir::Reg>, x: Option<keleut_lir::Reg>) {
         let raise = self.cg.func(FKey::H(H::Raise));
@@ -1344,7 +1344,11 @@ impl<'a, 'p> Tr<'a, 'p> {
         match x {
             Some(r) => {
                 self.get(r);
-                self.fb.i().i64_reinterpret_f64();
+                if self.f.regs[r.index()] == Rep::I32 {
+                    self.fb.i().i64_extend_i32_u();
+                } else {
+                    self.fb.i().i64_reinterpret_f64();
+                }
             }
             None => {
                 self.fb.i().i64_const(0);
@@ -1720,6 +1724,11 @@ impl<'a, 'p> Tr<'a, 'p> {
                 self.fb.i().call(h);
                 self.set(*dst);
             }
+            AppArgs { dst } => {
+                let h = self.cg.func(FKey::H(H::AppArgs));
+                self.fb.i().call(h);
+                self.check_set(*dst);
+            }
             StdinByte { dst } => {
                 // 第 1 の結果は入力の値。出力のフラッシュが失敗したときだけ
                 // 第 2 の結果に診断の番号が入る。Console.write と同じように伝播する。
@@ -2048,10 +2057,11 @@ impl<'a, 'p> Tr<'a, 'p> {
                 self.fb.i().ref_cast_non_null(ht(t.anyarr)).call(h);
                 self.set(*dst);
             }
-            ConsoleWrite { dst, s } => {
+            ConsoleWrite { dst, s } | StderrWrite { dst, s } => {
                 let h = self.cg.func(FKey::H(H::Write));
                 self.get(*s);
-                self.fb.i().call(h);
+                let stderr = i32::from(matches!(i, StderrWrite { .. }));
+                self.fb.i().i32_const(stderr).call(h);
                 self.prop_if();
                 self.fb.i().global_get(g.unit);
                 self.set(*dst);
@@ -2698,7 +2708,9 @@ impl<'a, 'p> Tr<'a, 'p> {
                 let prog = self.cg.prog;
                 let tp = meta::error_template(&mut self.cg.tpl, prog, k);
                 match k {
-                    RtError::F64ToIntRange(_) => self.raise_with(tp, None, *operand),
+                    RtError::F64ToIntRange(_) | RtError::Exit => {
+                        self.raise_with(tp, None, *operand)
+                    }
                     _ => self.raise_with(tp, *operand, None),
                 }
             }

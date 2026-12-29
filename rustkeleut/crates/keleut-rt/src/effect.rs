@@ -151,6 +151,8 @@ pub fn suppressed_text(p: &Pending) -> Vec<u8> {
             format!("論理的な深さが限度 {l} を超えました").into_bytes()
         }
         Pending::Error(Stop::OutOfMemory) => "メモリ不足です".as_bytes().to_vec(),
+        Pending::Error(Stop::Exit(code)) => format!("Sys.exit({code})").into_bytes(),
+        Pending::Error(Stop::Stderr(m)) => format!("標準エラーに書き出せません: {m}").into_bytes(),
         Pending::Error(Stop::Io(m)) => format!("標準出力に書き出せません: {m}").into_bytes(),
         Pending::Error(Stop::Unhandled(n)) => format!("未処理のエフェクト操作: {n}").into_bytes(),
         Pending::Error(s) => s.message().strip_suffix(b"\n").unwrap_or(&[]).to_vec(),

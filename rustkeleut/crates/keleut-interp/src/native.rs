@@ -1404,6 +1404,15 @@ pub unsafe extern "C" fn krt_str_from_code_point(
     alloc_with(ctx, me, sp, |it, _| it.rt.str_from_code_point(n as i32))
 }
 
+/// `app_args` を実行する。
+///
+/// # Safety
+///
+/// 事前条件は [`krt_prep`] と同じである。
+pub unsafe extern "C" fn krt_app_args(ctx: *mut NativeCtx, me: u64, sp: u64) -> u64 {
+    alloc_with(ctx, me, sp, |it, _| it.rt.app_args())
+}
+
 /// `stdin_byte` の結果(-2..=255)に 3 を足す。0 はフラッシュに失敗したときの番兵である。
 ///
 /// # Safety
@@ -1753,22 +1762,19 @@ pub unsafe extern "C" fn krt_array(ctx: *mut NativeCtx, op: u64, a: u64, i: u64,
     })
 }
 
-/// `console_write` を実行する。書けたら 0 を返し、失敗したらエラーを状態ワードに設定して 1 を返す。
+/// `console_write` か `stderr_write` を実行する。書けたら 0 を返し、失敗したらエラーを状態ワードに設定して 1 を返す。
 ///
 /// # Safety
 ///
 /// 事前条件は [`krt_prep`] と同じである。
-pub unsafe extern "C" fn krt_console_write(ctx: *mut NativeCtx, s: u64) -> u64 {
+pub unsafe extern "C" fn krt_console_write(ctx: *mut NativeCtx, s: u64, stderr: u64) -> u64 {
     guarded(ctx, || {
         // SAFETY: 事前条件により、ctx はネイティブの呼び出しの最中のコンテキストである。
         let it = unsafe { interp(ctx) };
-        let bytes = it.rt.str_bytes(Word(s));
-        // SAFETY: 文字列オブジェクトは移動せず、書いている間に GC は起きない。
-        let bytes: &[u8] = unsafe { std::slice::from_raw_parts(bytes.as_ptr(), bytes.len()) };
-        match it.rt.out.write(bytes) {
+        match it.rt.write_console(Word(s), stderr != 0) {
             Ok(()) => 0,
             Err(e) => {
-                fail(it, Stop::from(e));
+                fail(it, e);
                 1
             }
         }
@@ -1982,6 +1988,7 @@ pub fn helper_symbols() -> Vec<(&'static str, usize)> {
             "krt_str_from_code_point",
             krt_str_from_code_point as *const () as usize,
         ),
+        ("krt_app_args", krt_app_args as *const () as usize),
         ("krt_stdin_byte", krt_stdin_byte as *const () as usize),
         ("krt_show", krt_show as *const () as usize),
         ("krt_ctor_new", krt_ctor_new as *const () as usize),

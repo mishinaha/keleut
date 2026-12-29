@@ -11,7 +11,7 @@ use keleut_lir::{GlobalKind, Program, RtError};
 
 /// テンプレートの種類。
 ///
-/// 番号は、ホストの定数 `K_RT`〜`K_INTERNAL` と同じである。
+/// 番号は、ホストの定数 `K_RT`〜`K_EXIT` と同じである。
 /// 各定数の説明の括弧の中は、その種類の診断で終了するときの終了コードである。
 pub mod kind {
     /// 実行時エラー(終了コード 3)。
@@ -28,6 +28,8 @@ pub mod kind {
     pub const UNIMPL: u8 = 5;
     /// 内部エラー(終了コード 70)。巻き戻さずに終了する。
     pub const INTERNAL: u8 = 6;
+    /// プログラムが終了コードを指定した。
+    pub const EXIT: u8 = 7;
 }
 
 /// テンプレートの後ろにホストが追加するものの種類。
@@ -136,6 +138,7 @@ pub fn error_template(t: &mut Templates, prog: &Program, k: &RtError) -> u32 {
         ),
         RtError::StrSubRange => t.add(RT, NONE, "__string_sub: 範囲外です"),
         RtError::Utf8Boundary => t.add(RT, NONE, "__string_sub: UTF-8 の文字の途中です"),
+        RtError::Exit => t.add(EXIT, NONE, ""),
         RtError::Panic => t.add(RT, STR, "panic: "),
         RtError::ArrayIndex => t.add(RT, NONE, "配列の範囲外です"),
         RtError::MArrayNegLen => t.add(RT, NONE, "MutableArray.new: 長さが負です"),

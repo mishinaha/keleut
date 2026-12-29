@@ -1,4 +1,4 @@
-//! 標準出力の規約。
+//! 標準出力と標準エラーの規約。
 //!
 //! - `Console.write` の文字列を 64 KiB のバッファに追記する。
 //! - flush するのは、バッファがいっぱいになったとき、標準エラーへ書く直前、終了の前である。
@@ -13,13 +13,14 @@
 //!   これは Diktor が使う OCaml 5.2 のチャネル(`caml_flush_partial`)と同じ動作である。
 //!
 //! 書き込みはファイル記述子 1 に直接行い、`std::io::stdout()`(行ごとに flush する)を通さない。
+//! プログラムの標準エラー出力には [`write_stderr`] を使い、失敗を呼び出し元に伝える。
 //! 診断を標準エラーに書くときは [`Out::eprint`] を使う。
 //! [`Out::eprint`] は、先に標準出力を flush する。
 //!
 //! Rust のランタイムは、閉じた標準入出力(`>&-`)を起動時に `/dev/null` で開き直す。
-//! そこで、`main` より前に動く `.init_array` の関数 [`probe_closed_stdout`] が `fcntl(1, F_GETFD)` でファイル記述子 1 を調べ、
-//! 閉じていたことを [`STDOUT_WAS_CLOSED`] に記録する。
-//! このフラグが立っていれば、[`Fd1`] の書き込みは `EBADF` で失敗し、最初の出力エラーの扱い(診断を書いて終了コード 74 で終了する)に進む。
+//! そこで、`main` より前に動く `.init_array` の関数 [`probe_closed_stdout`] が `fcntl` でファイル記述子 1 と 2 を調べ、
+//! 閉じていたことを [`STDOUT_WAS_CLOSED`] と [`STDERR_WAS_CLOSED`] に記録する。
+//! 閉じていた出力先への書き込みは `EBADF` で失敗する。
 //! 開き直した `/dev/null` はそのまま残すので、子プロセスのパイプがファイル記述子 1 に入ることはない。
 
 use std::fs::File;
@@ -30,6 +31,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// 起動時(Rust のランタイムが開き直す前)にファイル記述子 1 が閉じていたら真。
 pub static STDOUT_WAS_CLOSED: AtomicBool = AtomicBool::new(false);
+/// 起動時にファイル記述子 2 が閉じていたか。
+pub static STDERR_WAS_CLOSED: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "C" {
     fn fcntl(fd: i32, cmd: i32, ...) -> i32;
@@ -47,13 +50,17 @@ const EPIPE: i32 = 32;
 /// `errno` の `ECONNRESET` の値。
 const ECONNRESET: i32 = 104;
 
-/// ファイル記述子 1 が閉じていれば [`STDOUT_WAS_CLOSED`] を立てる。
+/// ファイル記述子 1 と 2 の閉じている方に印を付ける。
 ///
 /// `.init_array` から、Rust のランタイムの初期化より前に呼ばれる。
 pub extern "C" fn probe_closed_stdout() {
     // SAFETY: fcntl(F_GETFD) はファイル記述子の状態を読むだけである。
     if unsafe { fcntl(1, F_GETFD) } == -1 {
         STDOUT_WAS_CLOSED.store(true, Ordering::Relaxed);
+    }
+    // SAFETY: 同上。
+    if unsafe { fcntl(2, F_GETFD) } == -1 {
+        STDERR_WAS_CLOSED.store(true, Ordering::Relaxed);
     }
 }
 
@@ -125,6 +132,58 @@ pub fn os_message(e: &std::io::Error) -> String {
     }
 }
 
+fn write_all(sink: &mut impl Sink, data: &[u8]) -> Result<(), Failed> {
+    let mut written = 0;
+    let mut waits = 0u32;
+    while written < data.len() {
+        match sink.write_some(&data[written..]) {
+            Ok(0) => {
+                return Err(Failed {
+                    error: WriteError("write returned 0".to_string()),
+                    written,
+                    discard: false,
+                });
+            }
+            Ok(n) => {
+                written += n;
+                waits = 0;
+            }
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                // 読み取る側のプロセスが追いつくのを待つ。待ち時間は 1 ms から始めて、続けて待つたびに 1 ms ずつ、50 ms まで延ばす。
+                waits = waits.saturating_add(1);
+                let ms = u64::from(waits.min(50));
+                std::thread::sleep(std::time::Duration::from_millis(ms));
+            }
+            Err(e) => {
+                let discard = matches!(e.raw_os_error(), Some(EBADF | EPIPE | ECONNRESET));
+                return Err(Failed {
+                    error: WriteError(os_message(&e)),
+                    written,
+                    discard,
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+impl Sink for std::io::StderrLock<'_> {
+    fn write_some(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.write(buf)
+    }
+}
+
+/// プログラムの標準エラー出力。バッファにためず、診断と異なり失敗を呼び出し元に伝える。
+pub fn write_stderr(data: &[u8]) -> Result<(), WriteError> {
+    if !data.is_empty() && STDERR_WAS_CLOSED.load(Ordering::Relaxed) {
+        return Err(WriteError(os_message(&std::io::Error::from_raw_os_error(
+            EBADF,
+        ))));
+    }
+    write_all(&mut std::io::stderr().lock(), data).map_err(|f| f.error)
+}
+
 /// バッファ付きの標準出力。出力先 `S` へ、このモジュールの規約に従って書く。
 pub struct Out<S: Sink = Fd1> {
     sink: S,
@@ -172,42 +231,6 @@ impl<S: Sink> Out<S> {
         &self.sink
     }
 
-    fn write_all(&mut self, data: &[u8]) -> Result<(), Failed> {
-        let mut written = 0;
-        let mut waits = 0u32;
-        while written < data.len() {
-            match self.sink.write_some(&data[written..]) {
-                Ok(0) => {
-                    return Err(Failed {
-                        error: WriteError("write returned 0".to_string()),
-                        written,
-                        discard: false,
-                    });
-                }
-                Ok(n) => {
-                    written += n;
-                    waits = 0;
-                }
-                Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                Err(e) if e.kind() == ErrorKind::WouldBlock => {
-                    // 読み取る側のプロセスが追いつくのを待つ。待ち時間は 1 ms から始めて、続けて待つたびに 1 ms ずつ、50 ms まで延ばす。
-                    waits = waits.saturating_add(1);
-                    let ms = u64::from(waits.min(50));
-                    std::thread::sleep(std::time::Duration::from_millis(ms));
-                }
-                Err(e) => {
-                    let discard = matches!(e.raw_os_error(), Some(EBADF | EPIPE | ECONNRESET));
-                    return Err(Failed {
-                        error: WriteError(os_message(&e)),
-                        written,
-                        discard,
-                    });
-                }
-            }
-        }
-        Ok(())
-    }
-
     /// バッファを flush する。
     ///
     /// 失敗したときは、バッファを捨てるエラーならバッファを空にし、それ以外のエラーなら書けなかったバイトを残す。
@@ -216,7 +239,7 @@ impl<S: Sink> Out<S> {
             return Ok(());
         }
         let buf = std::mem::take(&mut self.buf);
-        let r = self.write_all(&buf);
+        let r = write_all(&mut self.sink, &buf);
         self.buf = buf;
         match r {
             Ok(()) => {
@@ -251,7 +274,7 @@ impl<S: Sink> Out<S> {
         let rest = &data[room..];
         let big = rest.len() - rest.len() % BUFFER_BYTES;
         if big > 0
-            && let Err(f) = self.write_all(&rest[..big])
+            && let Err(f) = write_all(&mut self.sink, &rest[..big])
         {
             // バッファを捨てないエラーでは、書けなかったバイトを最大でバッファ 1 つ分だけ残す。
             // OCaml のチャネルがバッファに入れて残す量に合わせている。

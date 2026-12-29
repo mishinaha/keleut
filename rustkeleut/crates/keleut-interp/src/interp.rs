@@ -2514,6 +2514,11 @@ impl<'p> Interp<'p> {
                     put!(1, r.0);
                     st.pc += 3;
                 }
+                APP_ARGS => {
+                    let args = self.rt.app_args()?;
+                    put!(1, args.0);
+                    st.pc += 2;
+                }
                 STDIN_BYTE => {
                     let x = self.rt.stdin_byte()?;
                     put!(1, x as u64);
@@ -2753,14 +2758,9 @@ impl<'p> Interp<'p> {
                         }
                     }
                 }
-                CONSOLE_WRITE => {
+                CONSOLE_WRITE | STDERR_WRITE => {
                     let s = gw!(2);
-                    let bytes = self.rt.str_bytes(s);
-                    // 文字列オブジェクトは移動せず、解放もされないので、コピーせずに渡す。
-                    let bytes: &[u8] =
-                        // SAFETY: bytes は生きている文字列オブジェクトの中を指す。
-                        unsafe { std::slice::from_raw_parts(bytes.as_ptr(), bytes.len()) };
-                    self.rt.out.write(bytes)?;
+                    self.rt.write_console(s, opc == STDERR_WRITE)?;
                     put!(1, Word::UNIT.0);
                     st.pc += 3;
                 }
@@ -2843,6 +2843,7 @@ pub(crate) fn runtime_error(prog: &Program, rt: &Rt<'_>, kind: &RtError, opnd: u
         .into(),
         RtError::StrSubRange => "__string_sub: 範囲外です".into(),
         RtError::Utf8Boundary => "__string_sub: UTF-8 の文字の途中です".into(),
+        RtError::Exit => return Stop::Exit(opnd as u8),
         RtError::Panic => {
             let mut m = b"panic: ".to_vec();
             m.extend_from_slice(rt.str_bytes(Word(opnd)));
