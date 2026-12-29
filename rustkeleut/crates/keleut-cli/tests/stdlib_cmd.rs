@@ -8,6 +8,7 @@ use std::time::Duration;
 
 const KELEUT: &str = env!("CARGO_BIN_EXE_keleut");
 const STATS: &str = "examples/line_stats.kel";
+const TSVSTAT: &str = "examples/tsvstat.kel";
 const STDIN: &str = "tests/stdlib/stdin.kel";
 const FRONT: &[&str] = &["--strict-exhaustive", "--import-path", "lib"];
 
@@ -177,6 +178,7 @@ fn import_を含むライブラリの_kir_が一致する() {
     let file = dir.0.join("std.kir");
     for source in [
         STATS,
+        TSVSTAT,
         STDIN,
         "tests/stdlib/collections.kel",
         "tests/stdlib/string.kel",
@@ -278,6 +280,104 @@ fn check_stats(cmd: &mut Command) {
 fn 行を集計し_不正な_utf8_を位置付きで報告する() {
     for mut cmd in commands(STATS) {
         check_stats(&mut cmd);
+    }
+}
+
+fn check_table(cmd: &mut Command, input: &str, summary: &str, columns: &str) {
+    let header = "Column\tEmpty\tNon-empty\tMin chars\tMax chars\tIntegers\tSum";
+    let expected = format!("{summary}\n\n{header}\n{columns}");
+    let out = feed(cmd, input.as_bytes());
+    check(cmd, out, 0, &expected, "");
+}
+
+#[test]
+fn tsvstat_は列数を確かめてから行を集計する() {
+    for mut cmd in commands(TSVSTAT) {
+        check_table(
+            &mut cmd,
+            "\u{feff}# name\tqty\tnote\r\n雪\t+03\t\r\n短い\t1000\r\n海\t-1\t青\r\n\
+             長い\t500\t!\textra\r\n青い空💡\t?\t",
+            "Rows\t5\nColumns\t3\nMalformed rows\t2\nFirst malformed line\t3\nFields on that line\t2",
+            "name\t0\t3\t1\t4\t0/3\t-\nqty\t0\t3\t1\t3\t2/3\t2\nnote\t2\t1\t1\t1\t0/1\t-\n",
+        );
+        // 空白、引用符、データ行の「# 」は値の一部。結合文字も 1 文字に数える。
+        check_table(
+            &mut cmd,
+            "a\ta\t\n \t\"3\"\t\n# 1\te\u{301}\t\n",
+            "Rows\t2\nColumns\t3\nMalformed rows\t0",
+            "a\t0\t2\t1\t3\t0/2\t-\na\t0\t2\t2\t3\t0/2\t-\n\t2\t0\t-\t-\t-\t-\n",
+        );
+        // 行数と列数が実行時の深さの上限 (32) を超えても集計と出力を続ける。
+        let row = format!("{}\n", "1\t".repeat(40));
+        check_table(
+            &mut cmd,
+            &format!("{}tail\n{}", "n\t".repeat(40), row.repeat(64)),
+            "Rows\t64\nColumns\t41\nMalformed rows\t0",
+            &format!(
+                "{}tail\t64\t0\t-\t-\t-\t-\n",
+                "n\t0\t64\t1\t1\t64/64\t64\n".repeat(40)
+            ),
+        );
+    }
+}
+
+#[test]
+fn tsvstat_は空の入力と空行を区別し列名の制御文字をエスケープする() {
+    for mut cmd in commands(TSVSTAT) {
+        check_table(&mut cmd, "", "Rows\t0\nColumns\t0\nMalformed rows\t0", "");
+        check_table(
+            &mut cmd,
+            "\n\n",
+            "Rows\t1\nColumns\t1\nMalformed rows\t0",
+            "\t1\t0\t-\t-\t-\t-\n",
+        );
+        check_table(
+            &mut cmd,
+            "\\\t\x1b\r\0\u{85}",
+            "Rows\t0\nColumns\t2\nMalformed rows\t0",
+            "\\\\\t0\t0\t-\t-\t-\t-\n\\x1B\\x0D\\x00\\x85\t0\t0\t-\t-\t-\t-\n",
+        );
+    }
+}
+
+#[test]
+fn tsvstat_は整数への変換失敗と合計の桁あふれを区別する() {
+    for mut cmd in commands(TSVSTAT) {
+        check_table(
+            &mut cmd,
+            "a\tb\tc\td\n\
+             9223372036854775807\t-9223372036854775808\t+9223372036854775807\t9223372036854775808\n\
+             1\t-1\t-9223372036854775808\t-9223372036854775809\n\
+             -1\t1\t+01\t\n",
+            "Rows\t3\nColumns\t4\nMalformed rows\t0",
+            "a\t0\t3\t1\t19\t3/3\toverflow\nb\t0\t3\t1\t20\t3/3\toverflow\n\
+             c\t0\t3\t3\t20\t3/3\t0\nd\t1\t2\t19\t20\t0/2\t-\n",
+        );
+    }
+}
+
+#[test]
+fn tsvstat_は不正な_utf8_で途中の集計を出力しない() {
+    for mut cmd in commands(TSVSTAT) {
+        let out = feed(&mut cmd, b"# a\t\xff");
+        check(
+            &cmd,
+            out,
+            3,
+            "",
+            "実行時エラー: panic: 1 行目のバイト位置 4 で UTF-8 が不正です\n",
+        );
+        let out = feed(
+            &mut cmd,
+            &["a\tb\n1\t2\n3\n雪\t".as_bytes(), b"\xf0\x9f"].concat(),
+        );
+        check(
+            &cmd,
+            out,
+            3,
+            "",
+            "実行時エラー: panic: 4 行目のバイト位置 4 で UTF-8 が不正です\n",
+        );
     }
 }
 
