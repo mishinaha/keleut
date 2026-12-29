@@ -1,0 +1,145 @@
+// keleut run --import-path lib examples/tsvstat.kel < rustkeleut/conformance/corpus/index.tsv
+from "std/io" import StdIn
+from "std/string" import String
+from "std/array" import Array
+
+let read_line(line: Int64): Option[String] @ Console = StdIn.read_line() match {
+  case #Line(s) => Some(s)
+  case #Eof => None
+  case #InvalidUtf8(byte) =>
+    __panic(show(line) + " 行目のバイト位置 " + show(byte) + " で UTF-8 が不正です")
+  case #IoError => __panic(show(line) + " 行目で標準入力を読めません")
+}
+
+// 末尾のタブの後ろにも空の列がある。空行は空欄 1 個の行として扱う。
+let fields(line: String): Array[String] @ {} = String.split_with_limit(line, "\t", -1)
+
+let read_header(): Array[String] @ Console = read_line(1i64) match {
+  case None => Array.empty()
+  case Some(s) => {
+    // index.tsv のように列名の前に「# 」を置く形式も受け付ける。
+    let header = String.strip_prefix(s, "\uFEFF")
+    fields(String.strip_prefix(header, "# "))
+  }
+}
+
+type Column = {
+  non_empty: Int64,
+  min_chars: Int32,
+  max_chars: Int32,
+  integers: Int64,
+  sum: Option[Int64],
+}
+
+let empty_column: Column = {
+  non_empty = 0i64, min_chars = 0, max_chars = 0, integers = 0i64, sum = Some(0i64),
+}
+
+// 途中で一度でも合計が Int64 の範囲を超えたら、件数だけを数え続ける。
+let add_integer(sum: Option[Int64], x: Int64): Option[Int64] @ {} = sum match {
+  case None => None
+  case Some(n) if x > 0i64 && n > 9223372036854775807i64 - x => None
+  case Some(n) if x < 0i64 && n < -9223372036854775808i64 - x => None
+  case Some(n) => Some(n + x)
+}
+
+let add_field(col: Column, s: String): Column @ {} =
+  if String.is_empty(s) then col else {
+    let length = String.length(s)
+    let (integers, sum) = String.to_long_option(s) match {
+      case None => (col.integers, col.sum)
+      case Some(x) => (col.integers + 1i64, add_integer(col.sum, x))
+    }
+    {
+      non_empty = col.non_empty + 1i64,
+      min_chars = if col.non_empty == 0i64 || length < col.min_chars then length else col.min_chars,
+      max_chars = if length > col.max_chars then length else col.max_chars,
+      integers, sum,
+    }
+  }
+
+type Mismatch = {line: Int64, width: Int32}
+type Totals = {rows: Int64, malformed: Int64, first: Option[Mismatch]}
+
+let summarize(width: Int32): (Totals, Array[Column]) @ Console = run h {
+  let columns = MutableArray.new(width, empty_column)
+
+  // 列数を確かめてから行全体を集計する。同じ名前の列も位置で区別する。
+  let rec add_row(row: Array[String], i: Int32): Unit @ Heap[h] =
+    if i == width then () else {
+      let col = MutableArray.get(columns, i)
+      MutableArray.set(columns, i, add_field(col, Array.get(row, i)))
+      add_row(row, i + 1)
+    }
+
+  let rec loop(rows: Int64, malformed: Int64, first: Option[Mismatch]): Totals @ {Console, Heap[h]} = {
+    let line = rows + 2i64
+    read_line(line) match {
+      case None => {rows, malformed, first}
+      case Some(s) => {
+        let row = fields(s)
+        let n = Array.length(row)
+        if n == width then {
+          add_row(row, 0)
+          loop(rows + 1i64, malformed, first)
+        } else {
+          let bad = if malformed == 0i64 then Some({line, width = n}) else first
+          loop(rows + 1i64, malformed + 1i64, bad)
+        }
+      }
+    }
+  }
+  let totals = if width == 0 then {rows = 0i64, malformed = 0i64, first = None}
+               else loop(0i64, 0i64, None)
+  (totals, MutableArray.freeze(columns))
+}
+
+// 列名に含まれる制御文字を端末へそのまま書き出さない。
+let display_name(name: String): String @ {} = String.map(name, fn(c) => {
+  let n = String.code_point_at(c, 0)
+  let hex = "0123456789ABCDEF"
+  if c == "\\" then "\\\\"
+  else if n < 32 || (n >= 127 && n < 160) then
+    "\\x" + String.char_at(hex, n / 16) + String.char_at(hex, n % 16)
+  else c
+})
+
+let print_column(name: String, col: Column, valid: Int64): Unit @ Console = {
+  let counts = show(valid - col.non_empty) + "\t" + show(col.non_empty)
+  let lengths = if col.non_empty == 0i64 then "-\t-"
+                else show(col.min_chars) + "\t" + show(col.max_chars)
+  let ratio = if col.non_empty == 0i64 then "-"
+              else show(col.integers) + "/" + show(col.non_empty)
+  let sum = col.sum match {
+    case None => "overflow"
+    case Some(n) => if col.integers == 0i64 then "-" else show(n)
+  }
+  echoln(display_name(name) + "\t" + counts + "\t" + lengths + "\t" + ratio + "\t" + sum)
+}
+
+let main(): Unit @ Console = {
+  let names = read_header()
+  let width = Array.length(names)
+  let (totals, columns) = summarize(width)
+  let valid = totals.rows - totals.malformed
+
+  echoln("Rows\t" + show(totals.rows))
+  echoln("Columns\t" + show(width))
+  echoln("Malformed rows\t" + show(totals.malformed))
+  totals.first match {
+    case None => ()
+    case Some(bad) => {
+      echoln("First malformed line\t" + show(bad.line))
+      echoln("Fields on that line\t" + show(bad.width))
+    }
+  }
+  echoln("\nColumn\tEmpty\tNon-empty\tMin chars\tMax chars\tIntegers\tSum")
+  let rec print_columns(i: Int32): Unit @ Console =
+    if i == width then () else {
+      print_column(Array.get(names, i), Array.get(columns, i), valid)
+      print_columns(i + 1)
+    }
+  print_columns(0)
+}
+
+main()
