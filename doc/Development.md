@@ -126,7 +126,7 @@ Rust 側の定数名は対応する大文字である。
 ファイル間では相対 import を使い、利用側のプログラムにはリポジトリの直下から `--import-path lib` を渡す。
 関数、引数、変数の名前は Scala に対応する名前があれば `snake_case` に直す。
 
-[利用側の試験](../tests/stdlib/)と[入力の集計例](../examples/line_stats.kel)は `rustkeleut/` で `cargo test --locked -p keleut-cli --test stdlib_cmd` を実行すると試せる。
+`rustkeleut/` で `cargo test --locked -p keleut-cli --test stdlib_cmd` を実行すると、[利用側の試験](../tests/stdlib/)に加え、[行の集計例](../examples/line_stats.kel)と [tsvstat](../examples/tsvstat.md) を試せる。
 `KELEUT_DIKTOR` を指定すると、Diktor の直接実行と KIR 経由の結果、両ライタが作る KIR も照合する。
 標準入力を変更したときは `diktor/test/stdin.t`、配布した WasmGC の起動スクリプト、対話中の先読みと出力の順序も確認する。
 

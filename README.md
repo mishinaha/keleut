@@ -44,6 +44,19 @@ printf '雪\n青い空💡\n' | rustkeleut/target/release/keleut run --import-pa
 文字列は UTF-8 で保持し、`String.length` は Unicode スカラー値、`String.byte_length` はバイトを数えます。
 この例は行末の LF と CRLF を集計から除きます。
 
+## TSV の空欄や列数の違いを調べる
+
+[tsvstat](examples/tsvstat.kel) は先頭行を列名として、標準入力を 1 行ずつ集計します。
+たとえば、適合試験の索引で `flags` が空の行を数えるには、次のコマンドを実行します。
+
+```sh
+rustkeleut/target/release/keleut run --import-path lib examples/tsvstat.kel < rustkeleut/conformance/corpus/index.tsv
+```
+
+`flags` 行の `Empty` が空欄の数です。
+列数が合わない行は `Malformed rows` に数え、列ごとの集計から除きます。
+文字数や整数の合計については [tsvstat の使い方](examples/tsvstat.md)を参照してください。
+
 ## 可変状態を閉じ、処理を再開する例
 
 次のプログラムは、リストの正の数だけを足します。
