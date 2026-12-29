@@ -1,0 +1,14 @@
+from "std/cli" import App
+from "std/cli" import Console
+from "std/cli" import Sys
+
+let write_args(stream: Console.PrintStream, args: Array[String]): Unit @ Console = {
+  stream.print("args:\u0000")
+  Array.each(args, fn(s) => stream.println("[" + s + "]"))
+}
+
+let args = App.args()
+write_args(Console.out, args)
+write_args(Console.err, App.args())
+Sys.exit(Array.length(args))
+__panic("unreachable")

@@ -27,6 +27,7 @@ KIR に変換した後や WasmGC の[配布物](CLI.md#wasmgc-で実行配布す
 | [std/list](../lib/std/list.kel) | `List` | 連結リストを作り、先頭からたどる |
 | [std/option](../lib/std/option.kel) | `Option` | 値がある場合だけ関数を呼ぶ |
 | [std/io](../lib/std/io.kel) | `StdIn`、`Source` | 標準入力やメモリ上のデータを行単位で処理する |
+| [std/cli](../lib/std/cli.kel) | `App`、`Console`、`Sys` | 起動時の引数を読み、出力先と終了コードを選ぶ |
 | [std/string_builder](../lib/std/string_builder.kel) | `StringBuilder` | 多数の文字列を順に連結する |
 | [std/utf8](../lib/std/utf8.kel) | `Utf8` | バイト列から 1 文字ずつ読み出す |
 
@@ -245,3 +246,46 @@ run h {
 `Utf8.read_text(input, stop_at_lf)` は 1 行または残り全体を読み、`#Text(s)`、`#Eof`、`#InvalidUtf8(byte)`、`#IoError` で知らせる。
 文字の途中での EOF、最短でない符号化、サロゲート、U+10FFFF を超える値は全て不正な UTF-8 になる。
 不正なデータを調べる用途では、変換前のバイトを残しておくとよい。
+
+## プログラムの引数と終了コード
+
+コマンドの結果を別のプログラムに渡すときは、結果を標準出力に、使い方やエラーを標準エラーに書き分ける。
+たとえば、次のプログラムを `greet.kel` に保存すると、引数が一つのときだけ挨拶を標準出力に書く。
+
+```keleut
+from "std/cli" import App
+from "std/cli" import Console
+from "std/cli" import Sys
+
+let args = App.args()
+if Array.length(args) == 1 then
+  Console.out.println("こんにちは、" + Array.get(args, 0) + "さん")
+else {
+  Console.err.println("usage: greet NAME")
+  Sys.exit(64)
+}
+```
+
+```sh
+rustkeleut/target/release/keleut run --import-path lib greet.kel -- '青い 空'
+```
+
+この例では `こんにちは、青い 空さん` と表示し、終了コードは 0 になる。
+引数の個数が違うと、標準出力には何も書かず、標準エラーに `usage: greet NAME` と表示して 64 で終わる。
+
+| 呼び出し | 結果と動作 |
+| --- | --- |
+| `App.args()` | 起動時の引数を渡された順に `Array[String]` で返す。引数がなければ空配列を返す |
+| `Console.out.print(s)`、`Console.out.println(s)` | `String` を標準出力に書く。`echo(s)`、`echoln(s)` と同じ |
+| `Console.err.print(s)`、`Console.err.println(s)` | それまでの標準出力を書き出してから、`String` を標準エラーに書く |
+| `Sys.exit(status)` | `Int32` の下位 8 ビットを終了コードに指定して実行を終える。たとえば `Sys.exit(-1)` は 255 になる |
+
+`Console.out` と `Console.err` はどちらも `Console.PrintStream` 型の値なので、出力先を引数で選べる。
+`print` は文字列をそのまま書き、`println` は末尾に LF を一つ足す。
+表の呼び出しにはエフェクト `Console` が必要である。
+`Sys.exit` は呼び出し元に戻らないので、`String` や `Option[A]` を返す関数のエラー分岐にも書ける。
+巻き戻し時の `cancel` 節は実行する（[LangSpec](LangSpec.md) §13.6、§15.5）。
+
+名前は Scala の [App.args](https://www.scala-lang.org/api/2.13.16/scala/App.html)、[Console.out と Console.err](https://www.scala-lang.org/files/archive/api/2.13.x/scala/Console%24.html)、[sys.exit](https://scala-lang.org/api/2.13.x/scala/sys/index.html) に合わせた。
+Keleut ではモジュール名を大文字で始め、引数の取得は引数なしの関数呼び出し `App.args()` と書く。
+ソース、KIR、WasmGC 配布物での引数の渡し方は [CLI の手引き](CLI.md#プログラムに引数を渡す)を参照する。

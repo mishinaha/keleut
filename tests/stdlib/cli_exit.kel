@@ -1,0 +1,17 @@
+from "std/cli" import App
+from "std/cli" import Console
+from "std/cli" import Sys
+
+let outer(): Unit @ Console = Console.err.println("outer")
+let inner(): Unit @ Console = {
+  Console.err.println("inner")
+  Sys.exit(7)
+}
+let work(): Unit @ Console = {
+  with _ = finally_(outer)
+  with _ = finally_(inner)
+  echo("body")
+  Sys.exit(Array.length(App.args()))
+}
+work()
+__panic("unreachable")

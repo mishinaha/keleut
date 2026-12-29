@@ -10,6 +10,8 @@ const KELEUT: &str = env!("CARGO_BIN_EXE_keleut");
 const STATS: &str = "examples/line_stats.kel";
 const TSVSTAT: &str = "examples/tsvstat.kel";
 const STDIN: &str = "tests/stdlib/stdin.kel";
+const CLI: &str = "tests/stdlib/cli.kel";
+const CLI_EXIT: &str = "tests/stdlib/cli_exit.kel";
 const FRONT: &[&str] = &["--strict-exhaustive", "--import-path", "lib"];
 
 fn root() -> &'static Path {
@@ -163,6 +165,14 @@ fn 手引きの例をそのまま実行できる() {
         let out = feed(&mut cmd, input.as_bytes());
         check(&cmd, out, 0, output, "");
     }
+    let (greet, _) = examples.next().unwrap().split_once("\n```").unwrap();
+    std::fs::write(&file, greet).unwrap();
+    let mut cmd = Command::new(KELEUT);
+    cmd.current_dir(root()).arg("run").args(FRONT).arg(&file);
+    let out = cmd.output().unwrap();
+    check(&cmd, out, 64, "", "usage: greet NAME\n");
+    let out = cmd.args(["--", "青い 空"]).output().unwrap();
+    check(&cmd, out, 0, "こんにちは、青い 空さん\n", "");
     assert!(
         examples.next().is_none(),
         "手引きの新しい例の期待値が必要です"
@@ -179,6 +189,8 @@ fn import_を含むライブラリの_kir_が一致する() {
     for source in [
         STATS,
         TSVSTAT,
+        CLI,
+        CLI_EXIT,
         STDIN,
         "tests/stdlib/collections.kel",
         "tests/stdlib/string.kel",
@@ -205,6 +217,200 @@ fn import_を含むライブラリの_kir_が一致する() {
             std::fs::read(&file).unwrap() == out.stdout,
             "{source}: KIR が違う"
         );
+    }
+}
+
+// プログラム名を含めず、順序、空文字列、改行、処理系のオプションに見える引数を保つ。
+// 2 回取得した配列から標準出力と標準エラーに同じ内容を書き、要素数を終了コードにする。
+fn check_args(cmd: &mut Command, args: &[&str]) {
+    let mut text = String::from("args:\0");
+    for arg in args {
+        text.push_str(&format!("[{arg}]\n"));
+    }
+    let out = cmd.args(args).output().unwrap();
+    check(cmd, out, (args.len() & 255) as i32, &text, &text);
+}
+
+const ARGS: &[&str] = &[
+    "",
+    "a b",
+    "雪💡\n",
+    "--",
+    "--help",
+    "--backend",
+    "jit",
+    "f.kirt",
+];
+
+#[test]
+fn 引数と両方の出力を各実行系で保つ() {
+    for mut cmd in commands(CLI) {
+        check_args(&mut cmd, &[]);
+        check_args(cmd.arg("--"), ARGS);
+    }
+    // 64 KiB の境界が UTF-8 の文字の途中に来る。
+    let long = "a".repeat(65535) + "💡雪";
+    for mut cmd in commands(CLI) {
+        check_args(cmd.arg("--"), &[&long]);
+    }
+}
+
+#[test]
+fn 終了コードが_0_でも内側から後始末し_後始末中の終了を抑制する() {
+    for mut cmd in commands(CLI_EXIT) {
+        // 引数を配列に移す途中で GC が起きても個数を保ち、256 は下位 8 ビットの 0 になる。
+        cmd.arg("--").args(std::iter::repeat_n("雪", 256));
+        let out = cmd.output().unwrap();
+        let log = "inner\ncancel 節で例外が抑制されました: Sys.exit(7)\nouter\n";
+        check(&cmd, out, 0, "body", log);
+        let out = cmd.arg("💡").output().unwrap();
+        check(&cmd, out, 1, "body", log);
+    }
+}
+
+#[test]
+fn node_自身の終了コード_1_はプログラムが指定した_1_と区別する() {
+    let mut cmd = Command::new(KELEUT);
+    cmd.current_dir(root())
+        .env("KELEUT_NODE", "false")
+        .args(["run", "--backend", "wasm"])
+        .args(FRONT)
+        .arg(CLI_EXIT)
+        .args(["--", "雪"]);
+    let out = cmd.output().unwrap();
+    check(
+        &cmd,
+        out,
+        70,
+        "",
+        "keleut: 内部エラー: node が終了コード 1 で終了しました\n",
+    );
+}
+
+#[test]
+fn 保存した_kir_と別のフロントエンドでも実行時の引数が渡る() {
+    let dir = Scratch::new("args-kir");
+    for ext in ["kir", "kirt"] {
+        let file = dir.0.join(format!("cli.{ext}"));
+        let mut emit = Command::new(KELEUT);
+        emit.current_dir(root()).arg("emit-kir").args(FRONT);
+        if ext == "kirt" {
+            emit.arg("--text");
+        }
+        let out = emit.arg("-o").arg(&file).arg(CLI).output().unwrap();
+        check(&emit, out, 0, "", "");
+        let mut run = Command::new(KELEUT);
+        run.current_dir(&dir.0).arg("run").arg(&file).arg("--");
+        check_args(&mut run, ARGS);
+        if ext == "kir"
+            && let Some(d) = std::env::var_os("KELEUT_DIKTOR")
+        {
+            let mut dk = Command::new(d);
+            dk.arg("--run-ir").arg(&file).arg("--");
+            check_args(&mut dk, ARGS);
+        }
+    }
+    if std::env::var_os("KELEUT_DIKTOR").is_some() {
+        let mut cmd = Command::new(KELEUT);
+        cmd.current_dir(root())
+            .args(["run", "--frontend", "diktor"])
+            .args(FRONT)
+            .arg(CLI)
+            .arg("--");
+        check_args(&mut cmd, ARGS);
+    }
+}
+
+#[test]
+fn 不正な_utf8_の引数を実行前に拒否する() {
+    use std::os::unix::ffi::OsStrExt;
+    for mut cmd in commands(CLI) {
+        let out = cmd
+            .arg("--")
+            .arg(std::ffi::OsStr::from_bytes(b"\xff"))
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(64), "{cmd:?}: {out:?}");
+        assert!(out.stdout.is_empty(), "{cmd:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("UTF-8"),
+            "{cmd:?}: {out:?}"
+        );
+    }
+}
+
+// 処理系の初期化より前に記述子を閉じる。
+fn with_redirect(cmd: &Command, script: &str) -> Output {
+    Command::new("sh")
+        .current_dir(cmd.get_current_dir().unwrap())
+        .args(["-c", script, "sh"])
+        .arg(cmd.get_program())
+        .args(cmd.get_args())
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn 標準入出力と標準エラーを閉じたときは書き込みか読み取りで失敗する() {
+    for cmd in commands(CLI) {
+        let out = with_redirect(&cmd, r#"exec "$@" 2>&-"#);
+        check(&cmd, out, 74, "args:\0", "");
+    }
+    for cmd in commands(TSVSTAT) {
+        let out = with_redirect(&cmd, r#"exec "$@" <&-"#);
+        check(&cmd, out, 74, "", "tsvstat: 1 行目で標準入力を読めません\n");
+    }
+    let dir = Scratch::new("args-out");
+    let file = dir.0.join("exit.kel");
+    std::fs::write(
+        &file,
+        "from \"std/cli\" import Sys\necho(\"abc\")\nSys.exit(42)\n",
+    )
+    .unwrap();
+    for cmd in commands(file.to_str().unwrap()) {
+        let out = with_redirect(&cmd, r#"exec "$@" >&-"#);
+        assert_eq!(out.status.code(), Some(74), "{cmd:?}: {out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("標準出力"),
+            "{cmd:?}: {out:?}"
+        );
+    }
+}
+
+#[test]
+fn 配布物の引数には区切りが要らない() {
+    if !have_node("node".as_ref()) {
+        return;
+    }
+    let dir = Scratch::new("wasm-args");
+    let mut build = Command::new(KELEUT);
+    build
+        .current_dir(root())
+        .args(["build", "--target", "wasm", "-o"])
+        .arg(&dir.0)
+        .args(FRONT)
+        .arg(CLI);
+    let out = build.output().unwrap();
+    check(&build, out, 0, "", "");
+    let mut run = Command::new(dir.0.join("run"));
+    run.current_dir(&dir.0).env("KELEUT_STDERR_CLOSED", "1");
+    let out = with_redirect(&run, r#"exec "$@" 2>&-"#);
+    check(&run, out, 74, "args:\0", "");
+    check_args(&mut run, ARGS);
+    let mut node = Command::new("node");
+    node.current_dir(&dir.0).arg("main.mjs");
+    check_args(&mut node, &["--help", "--", "雪", "\u{fffd}", ""]);
+    if cfg!(target_os = "linux") && std::fs::read("/proc/self/cmdline").is_ok() {
+        use std::os::unix::ffi::OsStrExt;
+        for mut cmd in [run, node] {
+            // 正しい U+FFFD と、Node が置き換えた不正なバイトを区別する。
+            let out = cmd
+                .arg(std::ffi::OsStr::from_bytes(b"\xf0\x9f\x92"))
+                .arg("")
+                .output()
+                .unwrap();
+            check(&cmd, out, 64, "", "keleut: argument is not valid UTF-8\n");
+        }
     }
 }
 
@@ -383,15 +589,33 @@ fn tsvstat_は整数への変換失敗と合計の桁あふれを区別する() 
 }
 
 #[test]
+fn tsvstat_は引数を調べてから入力を読む() {
+    let usage = "usage: tsvstat [-h | --help] < input.tsv\n";
+    let help =
+        format!("{usage}標準入力の UTF-8 の TSV を読み、先頭行を列名として列ごとに集計します。\n");
+    for args in [&["--help"][..], &["-h"], &["--help", "x"], &["--no-such"]] {
+        for mut cmd in commands(TSVSTAT) {
+            cmd.arg("--").args(args);
+            let out = feed(&mut cmd, b"\xff");
+            if matches!(args, ["-h" | "--help"]) {
+                check(&cmd, out, 0, &help, "");
+            } else {
+                check(&cmd, out, 64, "", usage);
+            }
+        }
+    }
+}
+
+#[test]
 fn tsvstat_は不正な_utf8_で途中の集計を出力しない() {
     for mut cmd in commands(TSVSTAT) {
         let out = feed(&mut cmd, b"# a\t\xff");
         check(
             &cmd,
             out,
-            3,
+            65,
             "",
-            "実行時エラー: panic: 1 行目のバイト位置 4 で UTF-8 が不正です\n",
+            "tsvstat: 1 行目のバイト位置 4 で UTF-8 が不正です\n",
         );
         let out = feed(
             &mut cmd,
@@ -400,9 +624,9 @@ fn tsvstat_は不正な_utf8_で途中の集計を出力しない() {
         check(
             &cmd,
             out,
-            3,
+            65,
             "",
-            "実行時エラー: panic: 4 行目のバイト位置 4 で UTF-8 が不正です\n",
+            "tsvstat: 4 行目のバイト位置 4 で UTF-8 が不正です\n",
         );
     }
 }
