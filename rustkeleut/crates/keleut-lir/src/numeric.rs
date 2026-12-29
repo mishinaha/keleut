@@ -480,7 +480,7 @@ mod tests {
                 "Int64" => Rep::I64,
                 "Float64" => Rep::F64,
                 "String" => Rep::Str,
-                "Array[A]" => Rep::Any,
+                "Array[A]" | "Array[String]" | "Unit" => Rep::Any,
                 _ => panic!("表にない型名: {name}"),
             }
         }
@@ -491,7 +491,7 @@ mod tests {
                 by_name(Abi::for_prim(name), name).unwrap_or_else(|| panic!("実装がない: {name}"));
             let (arg_reps, ret_rep) = sig(p);
             let want_args: Vec<Rep> = args.iter().map(|a| rep(a)).collect();
-            // 返り値が型パラメータのシグネチャ(`__panic`)は、結果の Rep が Any である。
+            // 返り値が型パラメータのシグネチャ(`__panic`、`__exit`)は、結果の Rep が Any である。
             let want_ret = ret.map_or(Rep::Any, rep);
             assert_eq!((arg_reps, ret_rep), (want_args, want_ret), "{name}");
         }
