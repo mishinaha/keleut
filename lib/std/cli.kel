@@ -1,0 +1,22 @@
+// 起動した処理系のオプションと入力ファイル名は引数に含めない。
+pub module App {
+  pub let args(): Array[String] @ Console = __app_args()
+}
+
+pub module Console {
+  pub type PrintStream = {
+    print: (String) => Unit @ Console,
+    println: (String) => Unit @ Console,
+  }
+
+  pub let out: PrintStream = {print = echo, println = echoln}
+  pub let err: PrintStream = {
+    print = __stderr_write,
+    println = fn(s) => __stderr_write(s + "\n"),
+  }
+}
+
+pub module Sys {
+  // 評価を再開しないため、どの型を要求する位置でも使える。
+  pub let exit[A](status: Int32): A @ Console = __exit(status)
+}
