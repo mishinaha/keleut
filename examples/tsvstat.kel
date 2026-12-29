@@ -1,14 +1,22 @@
 // keleut run --import-path lib examples/tsvstat.kel < rustkeleut/conformance/corpus/index.tsv
+from "std/cli" import App
+from "std/cli" import Console
+from "std/cli" import Sys
 from "std/io" import StdIn
 from "std/string" import String
 from "std/array" import Array
+
+let fail[A](status: Int32, message: String): A @ Console = {
+  Console.err.println("tsvstat: " + message)
+  Sys.exit(status)
+}
 
 let read_line(line: Int64): Option[String] @ Console = StdIn.read_line() match {
   case #Line(s) => Some(s)
   case #Eof => None
   case #InvalidUtf8(byte) =>
-    __panic(show(line) + " 行目のバイト位置 " + show(byte) + " で UTF-8 が不正です")
-  case #IoError => __panic(show(line) + " 行目で標準入力を読めません")
+    fail(65, show(line) + " 行目のバイト位置 " + show(byte) + " で UTF-8 が不正です")
+  case #IoError => fail(74, show(line) + " 行目で標準入力を読めません")
 }
 
 // 末尾のタブの後ろにも空の列がある。空行は空欄 1 個の行として扱う。
@@ -117,7 +125,7 @@ let print_column(name: String, col: Column, valid: Int64): Unit @ Console = {
   echoln(display_name(name) + "\t" + counts + "\t" + lengths + "\t" + ratio + "\t" + sum)
 }
 
-let main(): Unit @ Console = {
+let report(): Unit @ Console = {
   let names = read_header()
   let width = Array.length(names)
   let (totals, columns) = summarize(width)
@@ -142,4 +150,18 @@ let main(): Unit @ Console = {
   print_columns(0)
 }
 
-main()
+let usage = "usage: tsvstat [-h | --help] < input.tsv"
+
+let is_help(arg: String): Boolean @ {} = arg == "-h" || arg == "--help"
+
+let main(args: Array[String]): Unit @ Console =
+  if Array.is_empty(args) then report()
+  else if Array.length(args) == 1 && is_help(Array.get(args, 0)) then {
+    Console.out.println(usage)
+    Console.out.println("標準入力の UTF-8 の TSV を読み、先頭行を列名として列ごとに集計します。")
+  } else {
+    Console.err.println(usage)
+    Sys.exit(64)
+  }
+
+main(App.args())
