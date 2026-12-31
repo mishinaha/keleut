@@ -1,0 +1,46 @@
+// tsvstat の処理をどこまで行うかを選ぶ。測定用の各入力は 2^31 バイト未満。
+// 集計例と同じ標準ライブラリを使い、ヘッダーも含めて処理した個数を出力する。
+from "std/cli" import App
+from "std/cli" import Sys
+from "std/io" import Source
+from "std/io" import StdIn
+from "std/utf8" import Utf8
+from "std/string" import String
+from "std/array" import Array
+
+let read_byte = Source.stdin()
+
+let rec bytes(n: Int32): Int32 @ Console = {
+  let b = read_byte()
+  if b == -1 then n
+  else if b < 0 then Sys.exit(74)
+  else bytes(n + 1)
+}
+
+let rec decode(n: Int32): Int32 @ Console = Utf8.read(read_byte) match {
+  case #Eof => n
+  case #IoError => Sys.exit(74)
+  case #InvalidUtf8 => Sys.exit(65)
+  case #CodePoint(_) => decode(n + 1)
+}
+
+let rec lines(split: Boolean, n: Int32): Int32 @ Console = StdIn.read_line() match {
+  case #Eof => n
+  case #IoError => Sys.exit(74)
+  case #InvalidUtf8(_) => Sys.exit(65)
+  case #Line(s) => {
+    let width = if split then Array.length(String.split_with_limit(s, "\t", -1)) else 1
+    lines(split, n + width)
+  }
+}
+
+let count(stage: String): Int32 @ Console =
+  if stage == "bytes" then bytes(0)
+  else if stage == "decode" then decode(0)
+  else if stage == "lines" then lines(false, 0)
+  else if stage == "split" then lines(true, 0)
+  else Sys.exit(64)
+
+let args = App.args()
+if Array.length(args) == 1 then echoln(show(count(Array.get(args, 0))))
+else Sys.exit(64)

@@ -24,6 +24,7 @@ import tsvstat_dist as dist  # noqa: E402
 import inputs  # noqa: E402
 
 MODES = ("kel", "kir", "jit", "interp", "static", "wasm", "python", "ocaml", "rust")
+STAGES = ("bytes", "decode", "lines", "split")
 ENV = {"PATH": os.environ["PATH"], "LC_ALL": "C.UTF-8"}
 TIMEOUT = 180
 
@@ -45,7 +46,7 @@ def build(work, opts):
     k = opts.keleut
     dist.build(work, argparse.Namespace(keleut=k, diktor=opts.diktor, interp=None, static="static" in opts.modes))
     kir = work / "tsvstat-kir/tsvstat.kir"
-    return {
+    commands = {
         "kel": [k, "run", "--import-path", "lib", dist.ENTRY],
         "kir": [k, "run", kir],
         "jit": [k, "run", "--tier", "jit-only", kir],
@@ -57,6 +58,21 @@ def build(work, opts):
         "rust": [work / "rs"],
         "diktor": [opts.diktor, "--run-ir", kir],
     }
+    if opts.stages:
+        src = work / "tsvstat-source"
+        stages = work / "stages.kir"
+        shutil.copyfile(HERE / "stages.kel", src / "stages.kel")
+        subprocess.run([k, "emit-kir", "--import-path", "lib", "-o", stages, "stages.kel"],
+                       cwd=src, env=ENV, check=True)
+        for stage in STAGES:
+            commands[stage] = [k, "run", stages, "--", stage]
+    return commands
+
+
+def stage_counts(data):
+    """段階を分けたときはヘッダーや列数の合わない行も数える。"""
+    lines = data.count(b"\n") + int(bool(data) and not data.endswith(b"\n"))
+    return dict(bytes=len(data), decode=len(data.decode()), lines=lines, split=lines + data.count(b"\t"))
 
 
 def command(commands, mode, args):
@@ -191,22 +207,26 @@ def measure(work, commands, opts, tests, case):
         # 既知の例で検査済みの Rust 版を基準にし、全回の出力を照合する。
         with path.open("rb") as stdin:
             expected = subprocess.check_output(commands["rust"], stdin=stdin, env=ENV, timeout=TIMEOUT)
+    outputs = dict.fromkeys(opts.modes, expected)
+    if opts.stages and case != "help":
+        for stage, n in stage_counts(path.read_bytes()).items():
+            outputs[stage] = f"{n}\n".encode()
     size = path.stat().st_size
     print(f"{case} ({size:,} B)", flush=True)
     samples = []
     repeat = opts.startup_repeat if case in ("help", "empty") else opts.repeat
     for kind, count in [("warmup", 1), ("run", repeat), ("gc", opts.gc_repeat)]:
-        modes = [m for m in opts.modes if kind != "gc" or m != "rust"]
+        modes = [m for m in outputs if kind != "gc" or m != "rust"]
         if not modes or not count:
             continue
         for i in range(count):
             for mode in modes:
-                stats = run_one(work, command(commands, mode, args), mode, path, expected, kind == "gc")
+                stats = run_one(work, command(commands, mode, args), mode, path, outputs[mode], kind == "gc")
                 if kind != "warmup":
                     samples.append(dict(case=case, mode=mode, kind=kind, run=i + 1, **stats))
             modes.append(modes.pop(0))
         print(f"  {kind} × {count}", flush=True)
-    rows = [summarize(case, m, size, samples) for m in opts.modes]
+    rows = [summarize(case, m, size, samples) for m in outputs]
     for r in rows:
         print(f"  {r['mode']:7} {r['ms']:10.3f} ms  {r['rss_mib']:7.2f} MiB  "
               f"{r['mib_s'] or '-'} MiB/s  GC {r['gc_ms'] if r['gc_ms'] is not None else '-'} ms")
@@ -227,6 +247,7 @@ def main():
     ap.add_argument("--diktor", type=Path, help="KIR の生成結果と実行結果を Diktor とも照合する")
     ap.add_argument("--modes", default=",".join(MODES), help="実行方法をコンマで区切る")
     ap.add_argument("--cases", default=",".join(inputs.CASES), help="入力名をコンマで区切る")
+    ap.add_argument("--stages", action="store_true", help="KIR で読み取り、復号、行の組み立て、列の分割も測る")
     ap.add_argument("--check-only", action="store_true", help="仕様例の照合まで実行する")
     ap.add_argument("--repeat", type=int, default=9, help="通常の測定回数")
     ap.add_argument("--startup-repeat", type=int, default=27, help="help と empty の測定回数")
@@ -276,6 +297,10 @@ def main():
         if opts.diktor:
             modes.append("diktor")
         check(commands, work / "tsvstat-source", modes, tests)
+        if opts.stages:
+            data = tests["sample"][1]
+            for stage, n in stage_counts(data).items():
+                check(commands, work / "tsvstat-source", [stage], {"sample": ([], data, 0, f"{n}\n", "")})
         if opts.check_only:
             return
         if opts.out:
@@ -283,7 +308,7 @@ def main():
         rows, samples = [], []
         meta = dict(versions=versions, start=datetime.datetime.now().astimezone().isoformat(),
                     modes=opts.modes, cases=opts.cases, repeat=opts.repeat, startup_repeat=opts.startup_repeat,
-                    gc_repeat=opts.gc_repeat, sha256={})
+                    gc_repeat=opts.gc_repeat, stages=opts.stages, sha256={})
         for case in opts.cases:
             summary, raw = measure(work, commands, opts, tests, case)
             rows.extend(summary)
