@@ -334,23 +334,81 @@ pub module String {
     __string_sub(s, start, right(n) - start)
   }
 
-  // 区切りはリテラル。limit が 0 なら末尾の空欄を捨て、負なら残す。
-  // 正なら最大で limit 個に分け、残りを最後の要素にまとめる。
-  pub let split_with_limit(s: String, separator: String, limit: Int32): Array[String] @ {} = {
+  // フィールドの終端を、区切りを含まないバイト位置で返す。最終欄では文字列の長さを返す。
+  // 1 バイトの区切りは UTF-8 の継続バイトと一致しないので、接頭辞の表を作らず直接探せる。
+  let field_end(s: String, separator: String): (Int32) => Int32 @ {} = {
     let n = byte_length(s)
     let m = byte_length(separator)
-    let next = finder(s, separator)
-    let rec loop(start: Int32, count: Int32, acc: List[String]): List[String] @ {} =
-      if start == n || (limit > 0 && count == limit - 1) then
-        Cons(__string_sub(s, start, n - start), acc)
-      else {
-        let i = if m == 0 then start + width(s, start) else next(start, false)
-        if i < 0 || i == n then Cons(__string_sub(s, start, n - start), acc)
-        else loop(i + m, count + 1, Cons(__string_sub(s, start, i - start), acc))
+    if m == 1 then {
+      let b = __string_byte_at(separator, 0)
+      let rec next(i: Int32): Int32 @ {} =
+        if i == n || __string_byte_at(s, i) == b then i else next(i + 1)
+      next
+    } else if m == 0 then
+      fn(start) => if start == n then n else start + width(s, start)
+    else {
+      let next = finder(s, separator)
+      fn(start) => {
+        let i = next(start, false)
+        if i < 0 then n else i
       }
-    let fields = loop(0, 0, Nil)
-    let kept = if limit == 0 && n > 0 then List.drop_while(fields, is_empty) else fields
-    List.to_array(List.reverse(kept))
+    }
+  }
+
+  // 1 バイトの区切りでは、次の終端を探す関数を欄ごとに呼ばず、1 回の走査で位置を書き込む。
+  // 最後の欄は __string_byte_at が -1 を返すところで終わる。
+  let rec scan_byte[h: Region](s: String, separator: Int32, ends: MutableArray[h, Int32],
+                               capacity: Int32, i: Int32, index: Int32): Int32 @ Heap[h] = {
+    let b = __string_byte_at(s, i)
+    if b < 0 || b == separator then {
+      if index < capacity then MutableArray.set(ends, index, i) else ()
+      if b < 0 then index + 1 else scan_byte(s, separator, ends, capacity, i + 1, index + 1)
+    } else scan_byte(s, separator, ends, capacity, i + 1, index)
+  }
+
+  // split_with_limit(s, separator, -1) と同じ欄を数える。配列が短くても総数を返す。
+  pub let split_byte_offsets[h: Region](s: String, separator: String, ends: MutableArray[h, Int32]): Int32 @ Heap[h] = {
+    let capacity = MutableArray.length(ends)
+    let m = byte_length(separator)
+    if m == 1 then scan_byte(s, __string_byte_at(separator, 0), ends, capacity, 0, 0)
+    else {
+      let n = byte_length(s)
+      let next = field_end(s, separator)
+      let rec loop(start: Int32, index: Int32): Int32 @ Heap[h] = {
+        let end = next(start)
+        if index < capacity then MutableArray.set(ends, index, end) else ()
+        if end == n then index + 1 else loop(end + m, index + 1)
+      }
+      loop(0, 0)
+    }
+  }
+
+  // 区切りはリテラル。limit が 0 なら末尾の空欄を捨て、負なら残す。
+  // 正なら最大で limit 個に分け、残りを最後の要素にまとめる。
+  // 必要な個数を数えて配列を作り、残す部分だけを切り出す。
+  pub let split_with_limit(s: String, separator: String, limit: Int32): Array[String] @ {} = run h {
+    let n = byte_length(s)
+    let m = byte_length(separator)
+    let next = field_end(s, separator)
+    let rec count(start: Int32, index: Int32, kept: Int32): Int32 @ {} =
+      if limit > 0 && index == limit - 1 then limit else {
+        let end = next(start)
+        let size = if limit == 0 && n > 0 && start == end then kept else index + 1
+        if end == n then size else count(end + m, index + 1, size)
+      }
+    let size = count(0, 0, 0)
+    let fields = MutableArray.new(size, "")
+    let rec fill(start: Int32, index: Int32): Unit @ Heap[h] =
+      if index == size then () else {
+        let end = if limit != 0 && index == size - 1 then n else next(start)
+        if start < end then {
+          let part = if start == 0 && end == n then s else __string_sub(s, start, end - start)
+          MutableArray.set(fields, index, part)
+        } else ()
+        fill(end + m, index + 1)
+      }
+    fill(0, 0)
+    MutableArray.freeze(fields)
   }
 
   pub let split(s: String, separator: String): Array[String] @ {} = split_with_limit(s, separator, 0)
