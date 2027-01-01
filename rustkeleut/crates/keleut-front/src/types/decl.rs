@@ -503,7 +503,7 @@ impl Tc {
         Ok(())
     }
 
-    fn instance_head(&mut self, i: &InstanceDecl) -> R<(super::Oid, super::Oid, usize)> {
+    pub(super) fn instance_head(&mut self, i: &InstanceDecl) -> R<(super::Oid, super::Oid, usize)> {
         let co = self.intern(&i.class);
         let cls = self.resolve_class(co);
         let head = match i.args.as_slice() {
@@ -1197,13 +1197,13 @@ impl Tc {
     /// 宣言の並びを処理する(Diktor の `process_decls`)。
     pub(crate) fn process_decls(
         &mut self,
-        toplevel_extra: &[String],
+        allowed: &[&str],
         env: &Env,
         decls: &[Decl],
         emit: Emit,
     ) -> R<Env> {
         self.note_decl_names("", decls);
-        let eff0 = self.toplevel_eff(toplevel_extra);
+        let eff0 = self.toplevel_eff(allowed);
         // パス 1a: 型の名前、型構成子と型エイリアスのカインド、エフェクトの名前を登録する。
         // newtype と型エイリアスの型パラメータのカインドは、パラメータに書いた形だけで、ここで決まる。
         // パス 1a が終わると、すべての型構成子とエイリアスのカインドが決まっているので、
@@ -1693,7 +1693,7 @@ impl Tc {
     pub(crate) fn check_prelude(&mut self, prelude: &[Decl]) -> R<Env> {
         self.d.in_prelude = true;
         let env0 = self.initial_env();
-        let r = self.process_decls(&[], &env0, prelude, Emit::None);
+        let r = self.process_decls(super::elab_bind::TOP_EFFECTS, &env0, prelude, Emit::None);
         self.d.in_prelude = false;
         r
     }
@@ -1709,7 +1709,7 @@ impl Tc {
         } else {
             Emit::Warnings(unit)
         };
-        let r = self.process_decls(&[], env, decls, emit);
+        let r = self.process_decls(super::elab_bind::TOP_EFFECTS, env, decls, emit);
         self.d.current_unit = saved;
         r
     }

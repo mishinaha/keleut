@@ -7,6 +7,7 @@
 //! `OPTIONS` は次のとおりである。
 //!
 //! - `--no-prelude`、`--prelude PATH`、`--strict-exhaustive`: Diktor の同名のオプションと同じ。
+//! - `--interface` は公開表と初期化の行を出す。`--json` を併用すると機械可読な形式で出す。
 //! - `--type-details` を付けると、行変数を省略せず、一般化と共有の区別、カインド、最初の制約の位置を出力する。
 //! - `--quiet` を付けると、型と制約の説明を省き、警告とエラーだけを標準エラーに出力する。
 //! - `--max-nest N`: 構文解析で作る木の深さの上限(既定は 200,000)。
@@ -31,13 +32,18 @@ use keleut_front::types::OutLine;
 use keleut_front::types::check::{
     CheckOptions, Stop, check_limits, check_program_with_details, on_check_stack, render_line,
 };
+use keleut_front::types::interface::check_interface;
 use keleut_front::types::load::StdFs;
+
+mod interface;
 use std::io::Write;
 
 /// `keleut check` の使い方の説明(usage)である。
 pub const USAGE: &str = "\
 usage: keleut check [OPTIONS] FILE...
 options:
+  --interface            list exports, imports, instances and initialization effects
+  --json                 print the interface as JSON (requires --interface)
   --type-details         show all effect rows, variable kinds and generalization
   --no-prelude           do not load the prelude
   --prelude PATH         use PATH as the prelude
@@ -51,6 +57,8 @@ options:
 
 struct Options {
     type_details: bool,
+    interface: bool,
+    json: bool,
     check: CheckOptions,
     strict: bool,
     quiet: bool,
@@ -63,6 +71,8 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut stack = None;
     let mut no_prelude = false;
     let mut type_details = false;
+    let mut interface = false;
+    let mut json = false;
     let mut prelude = None;
     let mut strict = false;
     let mut quiet = false;
@@ -73,6 +83,8 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
         match a {
             "--no-prelude" => no_prelude = true,
             "--type-details" => type_details = true,
+            "--interface" => interface = true,
+            "--json" => json = true,
             "--strict-exhaustive" => strict = true,
             "--quiet" => quiet = true,
             "--prelude" => {
@@ -112,9 +124,17 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
     if files.is_empty() {
         return Err("no input files".to_string());
     }
+    if json && !interface {
+        return Err("--json requires --interface".into());
+    }
+    if interface && (type_details || quiet) {
+        return Err("--interface cannot be combined with --type-details or --quiet".into());
+    }
     let limits = check_limits(max_nest, stack)?;
     Ok(Options {
         type_details,
+        interface,
+        json,
         check: CheckOptions {
             no_prelude,
             prelude,
@@ -139,14 +159,18 @@ fn eprintln_now(s: &str) {
 fn run_check(o: &Options) -> u8 {
     // 型検査を済ませたプログラム(型検査の文脈と木)は解放せずに、プロセスが終了するまで残す。
     // 大きい入力では、数十万個のノードと表の解放にかかる時間が、型検査の時間の 1 割近くになるからである。
-    let r = check_program_with_details(&o.check, &mut StdFs, o.type_details).map(|mut c| {
-        let out = std::mem::take(&mut c.output);
-        std::mem::forget(c);
-        out
-    });
+    let r = if o.interface {
+        check_interface(&o.check, &mut StdFs)
+    } else {
+        check_program_with_details(&o.check, &mut StdFs, o.type_details).map(|mut c| {
+            let out = std::mem::take(&mut c.output);
+            std::mem::forget(c);
+            (out, None)
+        })
+    };
     // 型検査の間に確保に失敗してグローバルアロケータが予備領域を使っていたら、型を表示する行を書く前に、`処理系の限度` の行を書いて終了する(`keleut_rt::alloc::conv_checkpoint`)。
     keleut_rt::alloc::conv_checkpoint(keleut_rt::alloc::Stage::Check);
-    let out = match r {
+    let (out, api) = match r {
         Ok(out) => out,
         Err(Stop::Input(m)) => {
             eprintln_now(&format!("keleut: ファイルを開けません: {m}"));
@@ -171,7 +195,7 @@ fn run_check(o: &Options) -> u8 {
     }
     let mut stdout = Vec::new();
     for l in &out.lines {
-        if o.quiet {
+        if o.quiet || o.interface {
             if let OutLine::Warning(_) = l {
                 eprintln_now(&render_line(l));
             }
@@ -189,7 +213,7 @@ fn run_check(o: &Options) -> u8 {
             }
         }
         Some(e) => {
-            if o.quiet {
+            if o.quiet || o.interface {
                 eprintln_now(&e.render());
             } else {
                 stdout.extend_from_slice(e.render().as_bytes());
@@ -198,6 +222,12 @@ fn run_check(o: &Options) -> u8 {
             e.exit
         }
     };
+    if let Some(api) = api
+        && code == 0
+    {
+        stdout = interface::render(&api, o.json).into_bytes();
+        keleut_rt::alloc::conv_checkpoint(keleut_rt::alloc::Stage::Check);
+    }
     if !stdout.is_empty() {
         let mut so = std::io::stdout().lock();
         let r = match stdout_closed() {

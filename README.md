@@ -34,6 +34,7 @@ WasmGC の実行には Node 26.9.0 以上を使います。
 ## 標準入力から行数と文字数を数える
 
 [行の集計例](examples/line_stats.kel)は `Source.fold_lines` で標準入力を読み、各行の文字数とバイト数を集計します。
+[公開関数の型と定義位置](doc/CLI.md#ファイルを使う側から見える型を調べる)は `rustkeleut/target/release/keleut check --interface lib/std/io.kel` で確認できます。
 [標準ライブラリ](doc/StandardLibrary.md)のモジュールを使うときは `--import-path lib` を指定します。
 
 ```sh

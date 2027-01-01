@@ -31,6 +31,7 @@ pub mod emit;
 mod exhaust;
 mod flatten;
 pub mod fx;
+pub mod interface;
 pub mod load;
 pub mod pmap;
 pub mod session;

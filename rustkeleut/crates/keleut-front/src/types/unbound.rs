@@ -124,7 +124,7 @@ impl Tc {
         let (Some(x), ExpKind::Ident(li)) = (&env.nonrec_name, &f.kind) else {
             return;
         };
-        if li.0.len() != 1 || li.0[0] != &**x {
+        if li.0.len() != 1 || li.0[0] != **x {
             return;
         }
         let name = self.ident_name(env, li);

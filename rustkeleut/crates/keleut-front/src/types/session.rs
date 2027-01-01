@@ -792,7 +792,7 @@ impl Tc {
         self.start_input();
         let saved = self.d.current_unit;
         self.d.current_unit = ROOT_UNIT;
-        let r = self.process_decls(&["Print".to_string()], env, decls, Emit::All);
+        let r = self.process_decls(&["Console", "Blocking", "Print"], env, decls, Emit::All);
         self.d.current_unit = saved;
         r
     }
@@ -802,7 +802,7 @@ impl Tc {
     /// Diktor の `type_of_expr` に対応し、対話的な実行の `:type` が使う。
     pub(crate) fn type_of_expr(&mut self, env: &Env, e: &crate::ast::Exp) -> R<Ty> {
         self.start_input();
-        let eff0 = self.toplevel_eff(&["Print".to_string()]);
+        let eff0 = self.toplevel_eff(&["Console", "Blocking", "Print"]);
         let mark = self.class_mark();
         let t = self.with_deferral(Deferral::Always, |tc| -> R<Ty> {
             let t = tc.elab_exp(env, 1, eff0, e)?;

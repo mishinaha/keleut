@@ -7,6 +7,7 @@
 //! 型クラスは型と別の名前空間にあるので、型やラベルとは別の表で数える。
 
 use super::fx::{HashMap, HashSet};
+use super::interface::{Names, Parameter, Signature};
 use super::unify::is_data_row;
 use super::{Fail, KView, Kind, Oid, R, TVar, Tc, Ty, TyNode, VarInfo, guard};
 
@@ -21,6 +22,8 @@ type Variables = Vec<(Role, String, Kind, Oid)>;
 pub(super) type FreeVars = Vec<(String, Kind, Oid)>;
 
 struct St<'a> {
+    public: Option<&'a Names>,
+    hidden: bool,
     /// 詳細表示のときだけ、名前を初めて割り当てた順に変数を記録する。
     variables: Option<&'a mut Variables>,
     seen: HashMap<String, Vec<Oid>>,
@@ -34,6 +37,37 @@ struct St<'a> {
     arrow_count: usize,
     row_count: usize,
     rigid_count: usize,
+}
+
+impl<'a> St<'a> {
+    fn new(variables: Option<&'a mut Variables>, public: Option<&'a Names>) -> Self {
+        Self {
+            public,
+            hidden: false,
+            variables,
+            seen: HashMap::default(),
+            regions: HashSet::default(),
+            uses: HashMap::default(),
+            names: HashMap::default(),
+            constrained: Vec::new(),
+            star_count: 0,
+            region_count: 0,
+            arrow_count: 0,
+            row_count: 0,
+            rigid_count: 0,
+        }
+    }
+
+    fn name(&mut self, tc: &Tc, n: Oid, class: bool) -> String {
+        if let Some(names) = self.public {
+            if let Some(name) = names.get(tc, n, class) {
+                return name;
+            }
+            self.hidden = true;
+            return String::new();
+        }
+        tc.show_con_name(&self.seen, n)
+    }
 }
 
 fn pick(pool: &str, i: usize) -> String {
@@ -232,9 +266,9 @@ impl Tc {
                 TVar::Rigid(i) => self.show_rigid_name(st, &i),
                 TVar::Link(t) => self.show_go(st, t)?,
             },
-            TyNode::Con(n, args) if args.is_empty() => self.show_con_name(&st.seen, n),
+            TyNode::Con(n, args) if args.is_empty() => st.name(self, n, false),
             TyNode::Con(n, args) => {
-                let head = self.show_con_name(&st.seen, n);
+                let head = st.name(self, n, false);
                 let mut parts = Vec::new();
                 let mut ks = self.con_param_kinds(n);
                 for a in args.iter() {
@@ -366,9 +400,9 @@ impl Tc {
         for (l, t) in &fields {
             // 引数を省略できない `Heap` だけは、ユニットの引数も `Heap[{}]` と書く。
             if self.show_is_unit(*t) && *l != self.eff_heap {
-                parts.push(self.show_con_name(&st.seen, *l));
+                parts.push(st.name(self, *l, false));
             } else {
-                let head = self.show_con_name(&st.seen, *l);
+                let head = st.name(self, *l, false);
                 let s = self.show_go(st, *t)?;
                 parts.push(format!("{head}[{s}]"));
             }
@@ -414,19 +448,7 @@ impl Tc {
         ts: &[Ty],
         variables: Option<&mut Variables>,
     ) -> R<(Vec<String>, String)> {
-        let mut st = St {
-            variables,
-            seen: HashMap::default(),
-            regions: HashSet::default(),
-            uses: HashMap::default(),
-            names: HashMap::default(),
-            constrained: Vec::new(),
-            star_count: 0,
-            region_count: 0,
-            arrow_count: 0,
-            row_count: 0,
-            rigid_count: 0,
-        };
+        let mut st = St::new(variables, None);
         for &t in ts {
             self.show_collect(&mut st, false, t)?;
         }
@@ -460,6 +482,52 @@ impl Tc {
             format!("[{}] ", parts.join(", "))
         };
         Ok((strs, ctx))
+    }
+
+    /// 公開するシグネチャでは、型の本体にも制約にも呼び出し側で使える名前を選ぶ。
+    /// コンストラクタのフィールドを並べるときは型変数の割り当てを共有する。
+    pub(super) fn public_signature(&mut self, names: &Names, ts: &[Ty]) -> R<Signature> {
+        let mut vars = Vec::new();
+        let mut st = St::new(Some(&mut vars), Some(names));
+        for &t in ts {
+            self.show_collect(&mut st, false, t)?;
+        }
+        let mut types = Vec::new();
+        for &t in ts {
+            types.push(self.show_go(&mut st, t)?);
+        }
+        let mut constraints = HashMap::default();
+        for (n, cls) in std::mem::take(&mut st.constrained) {
+            let mut cs: Vec<_> = cls.iter().map(|&c| st.name(self, c, true)).collect();
+            cs.sort();
+            constraints.insert(n, cs);
+        }
+        let hidden = st.hidden;
+        let mut params = Vec::new();
+        let mut shared = false;
+        for (role, name, k, _) in vars {
+            if role != Role::Generalized {
+                shared = true;
+                continue;
+            }
+            params.push(Parameter {
+                kind: self.show_kind(k)?,
+                constraints: constraints.remove(&name).unwrap_or_default(),
+                name,
+            });
+        }
+        let note = if hidden {
+            Some("型または制約を指す公開名がありません。公開エイリアスか import を追加してください")
+        } else if shared {
+            Some("共有中の変数が残っています。定義に型または行の注釈を補ってください")
+        } else {
+            None
+        };
+        Ok(Signature {
+            types,
+            params,
+            note,
+        })
     }
 
     /// 型 1 つを文字列にする(Diktor の `Show.show`)。

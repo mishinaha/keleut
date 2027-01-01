@@ -23,6 +23,9 @@ enum PreShape {
 /// スコーレム定数の並び。各項目は、型パラメータの名前、型、セルの組である。
 pub(crate) type Rigids = Vec<(String, Ty, Cell)>;
 
+/// 通常のファイルの初期化で使用できるエフェクト（LangSpec §13.7）。
+pub(super) const TOP_EFFECTS: &[&str] = &["Console", "Blocking"];
+
 impl Tc {
     fn method_param_tys(&mut self, lvl: i32, expected: Option<Vec<Ty>>, params: &[Pat]) -> Vec<Ty> {
         let fresh: Vec<Ty> = params.iter().map(|_| self.new_var(lvl)).collect();
@@ -890,10 +893,8 @@ impl Tc {
     }
 
     /// トップレベルで起こせるエフェクトの行を返す(Diktor の `toplevel_eff` に対応する)。
-    /// `Console`、`Blocking`、`extra` の名前のうち、組み込みかプレリュードが登録したエフェクトだけを入れる。
-    pub(crate) fn toplevel_eff(&mut self, extra: &[String]) -> Ty {
-        let mut names: Vec<String> = vec!["Console".into(), "Blocking".into()];
-        names.extend(extra.iter().cloned());
+    /// `names` のうち、組み込みかプレリュードが登録したエフェクトだけを入れる。
+    pub(crate) fn toplevel_eff(&mut self, names: &[&str]) -> Ty {
         let mut acc = self.row_empty;
         for n in names.iter().rev() {
             let o = self.intern(n);

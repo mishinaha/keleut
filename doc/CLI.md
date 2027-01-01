@@ -24,6 +24,7 @@ Keleut は全ファイルの型検査を終えてから依存順に初期化す�
 | RustKeleut | Diktor | 出力 |
 | --- | --- | --- |
 | `keleut check FILE.kel` | `diktor --type-check FILE.kel` | 型、警告、エラー |
+| `keleut check --interface FILE.kel` | | 公開宣言と初期化の行。`--json` を併用できる |
 | `keleut dump tokens FILE.kel` | `diktor --dump-tokens FILE.kel` | 行番号を含むトークン列 |
 | `keleut dump ast FILE.kel` | `diktor --dump-ast FILE.kel` | 脱糖した構文木 |
 | `keleut emit-kir -o OUT.kir FILE.kel` | `diktor --emit-ir OUT.kir FILE.kel` | バイナリ KIR |
@@ -55,6 +56,55 @@ Diktor の構文木評価と KIR 評価を比べるには次のようにする�
 "$d" --via-ir "$src"
 KELEUT_DIKTOR="$d" "$k" run --frontend diktor --backend interp "$src"
 ```
+
+### ファイルを使う側から見える型を調べる
+
+RustKeleut の `check --interface` は、起点のファイルから import できる宣言と定義位置を示す。
+たとえば、配列の関数を使う前に次のように調べられる。
+
+```sh
+"$k" check --interface lib/std/array.kel
+"$k" check --interface --json lib/std/array.kel > "$out/array.json"
+```
+
+`Array.foreach` の行から、次のように関数型を転記できる。
+`R1` は `EffectRow` の変数であり、引数 `f` を呼ぶときに使う行を呼び出し側に伝える。
+
+```keleut
+from "std/array" import Array
+let each[A, R1: EffectRow](): ((Array[A], (A) => {} @ R1) => {} @ R1) @ {} =
+  Array.foreach
+```
+
+型パラメータの名前は、型に現れる順に付け直す。
+型エイリアスは展開するが、非公開の名目的な型を同じ型引数で指す公開名があれば、その名前で示す。
+コンストラクタの行には、フィールドと構築結果を書く。
+コンストラクタ自体は関数の値として渡せない（[LangSpec](LangSpec.md) §10.2）。
+操作の型には、操作の要求と応答を書く（§13.2）。
+
+JSON の `version` は 1 で、次の配列がある。
+
+| キー | 内容 |
+| --- | --- |
+| `imports` | 起点に書いた import のパス、取り込む名前、解決先、位置。実装内部でしか使わない import も含む |
+| `exports` | 起点の公開名 `name`、種類 `kind`、定義位置 `location`、型パラメータ `parameters`、その表記 `binders`、型や定義 `signature`、転記できない理由 `note` |
+| `instances` | 読み込んだソースが定義するインスタンスのクラス、対象、前提、宣言位置、依存関係。標準環境のものは除く |
+| `initialization` | 初期化順のファイル、依存関係、値の初期化式や式文の有無 `has_initializer`、型検査に必要な行のラベル `effects` |
+
+`parameters` の要素には `name`、`kind`、`constraints` がある。
+`signature` は型を添えない宣言や、型に公開名のない部分や共有中の変数が残る場合に `null` になる。
+後者では `note` と `location` を手掛かりに宣言を直せる。
+`relation` は起点を `root`、直接の依存を `direct`、間接の依存を `indirect` と示す。
+同じファイルに複数の経路で到達するときは、直接の依存を優先する。
+
+初期化の行は通常の検査に加えて、空の行、`Console`、`Blocking` の順に、そのファイルの検査に通る最初の行を探して求める。
+どれでも通らないときは両方のラベルを示す。
+関数を定義しただけなら、その関数を呼ぶための行は初期化に含めない。
+式の値によってどの操作が実際に起こるかや、初期化の成否は分からない。
+
+`--interface` の診断は標準エラーに出し、成功時にだけ標準出力に一覧を書く。
+`--quiet`、`--type-details` とは併用できない。
+`--json` には `--interface` が必要である。
 
 ## プログラムに引数を渡す
 

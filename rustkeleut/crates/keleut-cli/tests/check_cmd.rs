@@ -294,3 +294,161 @@ fn import_の検索パスと開けない_import_先() {
     assert_eq!(r.status.code(), Some(64));
     std::fs::remove_dir_all(&d).unwrap();
 }
+
+#[test]
+fn 公開表に見える最後の値を選びファイルの外で使える型を返す() {
+    let dir = scratch("interface");
+    let src = dir.join("api.kel");
+    std::fs::write(
+        &src,
+        r#"
+newtype Secret[A] = Hide(A)
+pub type Box[A] = Secret[A]
+pub let box[A](x: A): Box[A] @ {} = Hide(x)
+pub module M { pub let v: Int32 = 0 }
+module M { pub let internal: Int32 = 1 }
+pub module M {
+  pub let v: String = "ok"
+  let v: Int32 = 2
+  pub let call[A: Show, E](x: A, f: (String) => Unit @ E): Unit @ E = f(show(x))
+}
+pub type class Visit[F[_]] { val visit[A]: (F[A]) => Unit @ {} }
+pub newtype Ticket[A] = Pass(value: A) | Reject
+pub effect Trace = { report: (String) => Unit }
+"#,
+    )
+    .unwrap();
+    let file = src.to_str().unwrap();
+    let r = keleut(&["check", "--interface", file]);
+    assert_eq!(r.status.code(), Some(0), "{r:?}");
+    let text = String::from_utf8(r.stdout).unwrap();
+    assert!(text.contains("let box[A] : (A) => Box[A] @ {}"));
+    assert!(text.contains("let M.v : String"));
+    assert_eq!(text.matches("let M.v").count(), 1);
+    assert!(text.contains("method Visit.visit[F[_]: Visit, A] : (F[A]) => {} @ {}"));
+    assert!(text.contains("constructor Pass[A] : (value: A) => Ticket[A]"));
+    assert!(text.contains("operation Trace.report : (String) => {}  //"));
+    let json = keleut(&["check", "--interface", "--json", file]);
+    let api: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(api["version"], 1);
+    for secret in ["Hide", "Secret", "internal"] {
+        assert!(!text.contains(secret) && !api.to_string().contains(secret));
+    }
+    let call = api["exports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["name"] == "M.call")
+        .unwrap();
+    assert_eq!(call["parameters"][0]["constraints"][0], "Show");
+    assert_eq!(call["parameters"][1]["kind"], "EffectRow");
+    assert!(
+        call["location"]
+            .as_str()
+            .unwrap()
+            .ends_with("api.kel:10:11")
+    );
+    let client = dir.join("use.kel");
+    let copy = format!(
+        "from \"./api\" import M\nlet copy{}(): ({}) @ {{}} = M.call\n",
+        call["binders"].as_str().unwrap(),
+        call["signature"].as_str().unwrap()
+    );
+    std::fs::write(&client, copy).unwrap();
+    let r = keleut(&["check", client.to_str().unwrap()]);
+    assert_eq!(r.status.code(), Some(0), "{r:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn 起点と依存の初期化を実行せずに必要な行とインスタンスを示す() {
+    let dir = scratch("interface-init");
+    std::fs::write(
+        dir.join("lib.kel"),
+        r#"
+pub type class Label[T] { val label: (T) => String @ {} }
+type instance Label[Int32] { let label(n) = show(n) }
+echoln("do not execute")
+"#,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("middle.kel"),
+        r#"
+from "./lib" import Label
+pub newtype Count(Int32)
+extern "C" let sqrt(x: Float64): Float64 @ Blocking
+let y = sqrt(16.0)
+"#,
+    )
+    .unwrap();
+    let p = dir.join("entry.kel");
+    std::fs::write(
+        &p,
+        r#"
+from "./middle" import Count
+from "./middle" import Count
+pub let pure: Count = Count(2)
+pub let log(): Unit @ Console = echoln("called")
+"#,
+    )
+    .unwrap();
+    let r = keleut(&["check", "--interface", "--json", p.to_str().unwrap()]);
+    assert_eq!(r.status.code(), Some(0), "{r:?}");
+    assert!(r.stderr.is_empty());
+    let api: serde_json::Value = serde_json::from_slice(&r.stdout).unwrap();
+    assert_eq!(api["exports"].as_array().unwrap().len(), 2);
+    assert_eq!(api["imports"][0]["names"][0], "Count");
+    assert_eq!(api["instances"].as_array().unwrap().len(), 1);
+    assert_eq!(api["instances"][0]["relation"], "indirect");
+    assert_eq!(api["instances"][0]["class"], "Label");
+    let init = api["initialization"].as_array().unwrap();
+    assert_eq!(init.len(), 3);
+    for (i, (relation, effects)) in [
+        ("indirect", vec!["Console"]),
+        ("direct", vec!["Blocking"]),
+        ("root", vec![]),
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert_eq!(init[i]["relation"], *relation);
+        assert_eq!(init[i]["effects"], serde_json::json!(effects));
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn 公開名を持たない型や失敗した検査の結果を注釈として出さない() {
+    let dir = scratch("interface-errors");
+    let p = dir.join("broken.kel");
+    let file = p.to_str().unwrap();
+    std::fs::write(
+        &p,
+        "newtype Private(Int32)\npub let n: Private = Private(1)\n",
+    )
+    .unwrap();
+    let r = keleut(&["check", "--interface", "--json", file]);
+    let api: serde_json::Value = serde_json::from_slice(&r.stdout).unwrap();
+    let item = &api["exports"][0];
+    assert!(item["signature"].is_null() && item["note"].as_str().unwrap().contains("公開名"));
+    std::fs::write(&p, "pub let n: Int32 = 3\nmissing\n").unwrap();
+    let r = keleut(&["check", "--interface", "--json", file]);
+    assert_eq!(r.status.code(), Some(1));
+    assert!(r.stdout.is_empty());
+    assert!(
+        String::from_utf8(r.stderr)
+            .unwrap()
+            .contains("未束縛の変数: missing")
+    );
+    for args in [
+        vec!["--json"],
+        vec!["--interface", "--quiet"],
+        vec!["--interface", "--type-details"],
+    ] {
+        let r = keleut(&[&["check"][..], &args, &[file]].concat());
+        assert_eq!(r.status.code(), Some(64));
+        assert!(r.stdout.is_empty());
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}

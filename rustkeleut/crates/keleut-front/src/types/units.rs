@@ -111,7 +111,7 @@ pub(crate) enum PubEntry {
 /// `modules` は `pub` の有無によらない module の名前の並びで、`M.x` の `M` が module でないことを診断するために使う。
 #[derive(Clone, Debug, Default)]
 pub(crate) struct UnitTable {
-    pubs: Vec<(String, PubEntry)>,
+    pub(super) pubs: Vec<(String, PubEntry)>,
     all: Vec<String>,
     modules: Vec<String>,
 }

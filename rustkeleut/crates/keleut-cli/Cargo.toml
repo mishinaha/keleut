@@ -19,6 +19,7 @@ keleut-rt = { path = "../keleut-rt" }
 keleut-rtcore = { path = "../keleut-rtcore" }
 keleut-wasm = { path = "../keleut-wasm" }
 kir = { path = "../kir" }
+serde_json = "1"
 
 [dev-dependencies]
 # Diktor の出力と比べる試験が、`<値>` のレコードのフィールドを並べ替えてから比べるために使う(計画 261104-1 の 5.2 節)。

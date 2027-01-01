@@ -7,6 +7,7 @@
 
 use super::decls::{ROOT_UNIT, STD_UNIT};
 use super::fx::HashMap;
+use super::interface::Capture;
 use super::load::{LoadError, Loaded, SourceFs, UnitKeyError, load_units, unit_keys};
 use super::units::{Bind, PubEntry, UnitTable, import_claims, skeleton};
 use super::{Fail, OutLine, Tc, UnitId};
@@ -352,6 +353,15 @@ pub fn check_program_with_details(
     fs: &mut dyn SourceFs,
     type_details: bool,
 ) -> Result<Checked, Stop> {
+    check_program_inner(opts, fs, type_details, None)
+}
+
+pub(super) fn check_program_inner(
+    opts: &CheckOptions,
+    fs: &mut dyn SourceFs,
+    type_details: bool,
+    capture: Option<&mut Capture>,
+) -> Result<Checked, Stop> {
     let mut cx = Ctx::new(opts.max_nest);
     let mut files = Files::new();
     let mut tc = Tc::new();
@@ -458,7 +468,7 @@ pub fn check_program_with_details(
     tc.start_program();
     tc.shared.files = std::rc::Rc::new(files.clone());
     let mut units: Vec<Vec<Decl>> = Vec::new();
-    let r = check_units(&mut tc, &prelude_flat, &loaded, inputs, &mut units);
+    let r = check_units(&mut tc, &prelude_flat, &loaded, inputs, &mut units, capture);
     let lines = std::mem::take(&mut tc.current_out);
     let output = match r {
         Ok(()) => CheckOutput {
@@ -490,6 +500,7 @@ fn check_units(
     loaded: &Loaded,
     inputs: Vec<UnitIn>,
     flat: &mut Vec<Vec<Decl>>,
+    mut capture: Option<&mut Capture>,
 ) -> Result<(), Fail> {
     let mut tables: HashMap<UnitId, UnitTable> = HashMap::default();
     // すべての単位の宣言の名前を、どの単位を処理するよりも前に、型変数の表示名に使わない綴りの集合に入れる。
@@ -522,21 +533,35 @@ fn check_units(
             .collect();
         // 宣言の骨組みは `skeleton` が作る。
         // 宣言の位置、ノードの番号、名前、`pub` の有無など、公開表の作成と衝突の検査に使う情報をコピーしたものである。
-        // 起点でない単位の公開表を作るときと、import した名前との衝突を検査するときにだけ使う。
-        let skel = if unit != ROOT_UNIT || !seen.is_empty() {
+        // インターフェースを出すときは、起点にも import 先と同じ公開表を作る。
+        let skel = if unit != ROOT_UNIT || !seen.is_empty() || capture.is_some() {
             skeleton(&su.decls)
         } else {
             Vec::new()
         };
+        if unit == ROOT_UNIT
+            && let Some(c) = &mut capture
+        {
+            c.root(&su.decls, &su.imports);
+        }
         let decls = tc.flatten_modules(&imported_types, unit, su.decls)?;
         Tc::check_own_clashes(&seen, &skel)?;
         let env = tc.apply_imports(unit, &env_std, &binds);
+        if let Some(c) = &mut capture {
+            c.initializer(tc, unit, &env, &decls);
+            if unit == ROOT_UNIT {
+                c.binds = binds;
+            }
+        }
         let env2 = tc.check_unit(unit, &env, &decls)?;
-        if unit != ROOT_UNIT {
+        if unit != ROOT_UNIT || capture.is_some() {
             let t = tc.public_table(unit, &env2, &skel);
             tables.insert(unit, t);
         }
         flat.push(decls);
+    }
+    if let Some(c) = capture {
+        c.tables = tables;
     }
     Ok(())
 }
