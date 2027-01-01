@@ -111,6 +111,29 @@ expect("split delimiter only", Array.length(String.split("..", ".")), 0)
 expect("split empty separator", Array.to_list(String.split("a雪💡", "")), String.to_list("a雪💡"))
 expect("split chars limit", Array.mk_string(String.split_with_limit("a雪💡", "", 2), "|"), "a|雪💡")
 
+expect("split trailing", Array.mk_string(String.split("\t雪\t\t空\t\t", "\t"), "|"), "|雪||空")
+expect("split NUL", Array.mk_string(String.split_with_limit("雪\u0000💡\u0000", "\u0000", -1), "|"), "雪|💡|")
+expect("split limit one", Array.to_list(String.split_with_limit("a.b.", ".", 1)), Cons("a.b.", Nil))
+expect("split limit tail", Array.mk_string(String.split_with_limit("a.b.", ".", 2), "|"), "a|b.")
+expect("split last empty", Array.mk_string(String.split_with_limit("a.", ".", 2), "|"), "a|")
+expect("split negative", Array.length(String.split_with_limit("..", ".", -2147483648)), 3)
+expect("split empty both", Array.to_list(String.split("", "")), Cons("", Nil))
+expect("split many bytes", Array.mk_string(String.split("雪💡💡", "💡"), "|"), "雪")
+
+let offsets(s: String, sep: String, size: Int32): (Int32, List[Int32]) @ {} = run h {
+  let ends = MutableArray.new(size, -1)
+  let count = String.split_byte_offsets(s, sep, ends)
+  (count, Array.to_list(MutableArray.freeze(ends)))
+}
+expect("offsets empty", offsets("", "\t", 2), (1, Cons(0, Cons(-1, Nil))))
+expect("offsets zero capacity", offsets("\t\t", "\t", 0), (3, Nil))
+expect("offsets UTF-8", offsets("雪\t\t💡\t", "\t", 4),
+  (4, Cons(3, Cons(4, Cons(9, Cons(10, Nil))))))
+expect("offsets short", offsets("x\ty\tz", "\t", 2), (3, Cons(1, Cons(3, Nil))))
+expect("offsets multi", offsets("a雪b雪", "雪", 3), (3, Cons(1, Cons(5, Cons(8, Nil)))))
+expect("offsets chars", offsets("雪💡a", "", 3), (3, Cons(3, Cons(7, Cons(8, Nil)))))
+expect("offsets overlap", offsets("ababa", "aba", 2), (2, Cons(0, Cons(5, Nil))))
+
 let roundtrip(s: String): Unit @ {} =
   expect("round trip", String.from_utf8(String.get_bytes(s)), Some(s))
 roundtrip("")
