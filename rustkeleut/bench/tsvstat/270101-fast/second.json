@@ -1,0 +1,37 @@
+{
+  "versions": {
+    "system": "Linux 6.18.58.1-microsoft-standard-WSL2 x86_64",
+    "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
+    "logical_cpus": 32,
+    "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25) (Arch Linux rust 1:1.100.1-2)",
+    "keleut": "keleut 0.1.0\nbackends: interp jit wasm"
+  },
+  "start": "2027-01-01T12:41:46.142116+09:00",
+  "modes": [
+    "kir"
+  ],
+  "cases": [
+    "mixed",
+    "large",
+    "ascii",
+    "utf8",
+    "numbers",
+    "wide",
+    "long"
+  ],
+  "repeat": 9,
+  "startup_repeat": 27,
+  "gc_repeat": 3,
+  "stages": true,
+  "sha256": {
+    "mixed": "9155e454656b2fd27cafb46c0907156ea270e66c53efe07f03bf82c3eab4413b",
+    "large": "407b2e277e891a42f0fe4687abe02d39cfc2dd7760ba708ffa3126c39304ec56",
+    "ascii": "40ca85ae697f549c2e62b0b89c5e69203758bbf26ee43093cbb5eb477eb07394",
+    "utf8": "3567c91661ae8629bf0f8568c0eb8ecd3a034e5cc2eee3b915648ae0ed19c0cb",
+    "numbers": "91f37bcd9620809dc9ba4f0560b580e5e8719650c45cfe77493bc136d13dc6f8",
+    "wide": "6dc0e9f6735bcd3fbad961651ade576aa452a8b1f6fb814a542f65f10e403f9c",
+    "long": "19a120a1a737661603b1be199bebd3464851be3cddb1312a69f4339474b62f05"
+  },
+  "end": "2027-01-01T12:43:18.877183+09:00"
+}
