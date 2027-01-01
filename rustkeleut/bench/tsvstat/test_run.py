@@ -1,5 +1,8 @@
 """測定結果と処理系ごとの GC の記録の読み方を検査する。"""
 
+import csv
+from pathlib import Path
+import tempfile
 import unittest
 
 import run
@@ -30,6 +33,15 @@ class Measurement(unittest.TestCase):
         row = run.summarize("help", "rust", 0, [sample])
         self.assertEqual((row["gc_runs"], row["gc_ms"], row["mib_s"]), (0, None, None))
         self.assertEqual(row["p10_ms"], row["p90_ms"])
+
+    def test_without_ocaml_or_gc_still_has_every_column(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.csv"
+            run.save_csv(path, [dict(mode="rust", wall_ns=1000)], run.RUN_FIELDS)
+            with path.open(encoding="utf-8", newline="") as f:
+                row, = csv.DictReader(f)
+        self.assertEqual(row["wall_ns"], "1000")
+        self.assertEqual((row["events"], row["gc_ns"], row["major_slices"]), ("", "", ""))
 
     def test_v8_records_and_stdout(self):
         out, stats = run.v8_events(

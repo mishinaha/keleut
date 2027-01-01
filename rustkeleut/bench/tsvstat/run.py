@@ -27,6 +27,9 @@ MODES = ("kel", "kir", "jit", "interp", "static", "wasm", "python", "ocaml", "ru
 STAGES = ("bytes", "decode", "lines", "split")
 ENV = {"PATH": os.environ["PATH"], "LC_ALL": "C.UTF-8"}
 TIMEOUT = 180
+# 測定する処理系や GC 統計の有無によらず、後で同じ列を参照できるようにする。
+RUN_FIELDS = ("case", "mode", "kind", "run", "wall_ns", "user_us", "sys_us", "rss_kib",
+              "events", "gc_ns", "major_slices")
 
 
 def build(work, opts):
@@ -233,8 +236,9 @@ def measure(work, commands, opts, tests, case):
     return rows, samples
 
 
-def save_csv(path, records):
-    fields = list(dict.fromkeys(k for row in records for k in row))
+def save_csv(path, records, fields=None):
+    if fields is None:
+        fields = records[0].keys()
     with path.open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fields, lineterminator="\n")
         writer.writeheader()
@@ -317,7 +321,7 @@ def main():
                 meta["end"] = datetime.datetime.now().astimezone().isoformat()
                 with (work / f"{case}.tsv").open("rb") as f:
                     meta["sha256"][case] = hashlib.file_digest(f, "sha256").hexdigest()
-                save_csv(opts.out / "runs.csv", samples)
+                save_csv(opts.out / "runs.csv", samples, RUN_FIELDS)
                 save_csv(opts.out / "summary.csv", rows)
                 (opts.out / "environment.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
