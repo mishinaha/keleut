@@ -755,38 +755,106 @@ function runProgram(dir, META, exit, args, exitFd) {
   const input = new Uint8Array(8192);
   let pos = 0;
   let end = 0;
+  function copyChunk(bytes, off) {
+    const part = bytes.subarray(off, off + STAGE);
+    new Uint8Array(mem.buffer, stage, part.length).set(part);
+    return part.length;
+  }
+
+  function flushBeforeRead() {
+    const e = out.flush();
+    if (e === null) return 0;
+    const id = nextMsg++;
+    msgs.set(id, { kind: K_IO, text: enc.encode(e) });
+    return id;
+  }
+
+  // バイト読み取りと行読み取りで入力位置を共有する。値があれば 0、
+  // EOF なら -1、入力の失敗なら -2 を返す。
+  function fillInput() {
+    if (stdinClosed) return -2;
+    let waits = 0;
+    while (pos === end) {
+      try {
+        end = fs.readSync(0, input, 0, input.length, null);
+        pos = 0;
+        if (end === 0) return -1;
+      } catch (err) {
+        if (err.code === 'EINTR') continue;
+        if (err.code === 'EAGAIN') {
+          sleepMs(Math.min(++waits, 50));
+          continue;
+        }
+        return -2;
+      }
+    }
+    return 0;
+  }
+
+  // 行の長さ(または負の状態)、不正な文字の先頭位置、出力失敗の診断番号を返す。
+  // UTF-8 の継続バイトは Utf8.read と同じ範囲で検査し、不正が確定した時点で止める。
+  // 改行を待たずに失敗を返せるので、パイプでも次の読み取りの分を消費しない。
+  let line = new Uint8Array(256);
+  let lineLength = 0;
+  function readLine(max) {
+    const msg = flushBeforeRead();
+    if (msg !== 0) return [0, 0, msg];
+    lineLength = 0;
+    let start = 0;
+    let more = 0;
+    let low = 0x80;
+    let high = 0xbf;
+    for (;;) {
+      const status = fillInput();
+      if (status === -2) return [-2, 0, 0];
+      if (status === -1) {
+        if (more !== 0) return [-3, start, 0];
+        return [lineLength || -1, 0, 0];
+      }
+      while (pos < end) {
+        const b = input[pos++];
+        if (more !== 0) {
+          if (b < low || b > high) return [-3, start, 0];
+          --more;
+          low = 0x80;
+          high = 0xbf;
+        } else if (b === 10) {
+          if (lineLength > 0 && line[lineLength - 1] === 13) --lineLength;
+          return [lineLength, 0, 0];
+        } else if (b >= 0x80) {
+          if (b < 0xc2 || b > 0xf4) return [-3, lineLength, 0];
+          start = lineLength;
+          more = b < 0xe0 ? 1 : b < 0xf0 ? 2 : 3;
+          if (b === 0xe0) low = 0xa0;
+          if (b === 0xed) high = 0x9f;
+          if (b === 0xf0) low = 0x90;
+          if (b === 0xf4) high = 0x8f;
+        }
+        // 末尾の CR を 1 バイト余分に許す。上限超過は Wasm 側でメモリ不足として扱う。
+        if (lineLength > max) return [max + 1, 0, 0];
+        if (lineLength === line.length) {
+          const bigger = new Uint8Array(Math.min(max + 1, line.length * 2));
+          bigger.set(line);
+          line = bigger;
+        }
+        line[lineLength++] = b;
+      }
+    }
+  }
+
   const host = {
     arg_count() { return argv.length; },
     arg_len(i) { return argv[i].length; },
-    arg_chunk(i, off) {
-      const part = argv[i].subarray(off, off + STAGE);
-      new Uint8Array(mem.buffer, stage, part.length).set(part);
-      return part.length;
-    },
+    arg_chunk(i, off) { return copyChunk(argv[i], off); },
     stdin_byte() {
-      const e = out.flush();
-      if (e !== null) {
-        const id = nextMsg++;
-        msgs.set(id, { kind: K_IO, text: enc.encode(e) });
-        return [0, id];
-      }
-      if (stdinClosed) return [-2, 0];
-      let waits = 0;
-      while (pos === end) {
-        try {
-          end = fs.readSync(0, input, 0, input.length, null);
-          pos = 0;
-          if (end === 0) return [-1, 0];
-        } catch (err) {
-          if (err.code === 'EINTR') continue;
-          if (err.code === 'EAGAIN') {
-            sleepMs(Math.min(++waits, 50));
-            continue;
-          }
-          return [-2, 0];
-        }
-      }
-      return [input[pos++], 0];
+      const msg = flushBeforeRead();
+      if (msg !== 0) return [0, msg];
+      const status = fillInput();
+      return [status || input[pos++], 0];
+    },
+    stdin_line: readLine,
+    stdin_chunk(off) {
+      return copyChunk(line.subarray(0, lineLength), off);
     },
     // more が 0 でなければ、続きの断片がある。断片をためておき、最後の断片が来たらまとめて 1 度に書く。
     write(ptr, len, more, stderr) {

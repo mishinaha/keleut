@@ -1404,6 +1404,24 @@ pub unsafe extern "C" fn krt_str_from_code_point(
     alloc_with(ctx, me, sp, |it, _| it.rt.str_from_code_point(n as i32))
 }
 
+/// `stdin_line` を実行する。
+///
+/// # Safety
+///
+/// 事前条件は [`krt_prep`] と同じである。
+pub unsafe extern "C" fn krt_stdin_line(
+    ctx: *mut NativeCtx,
+    me: u64,
+    sp: u64,
+    line: u64,
+    eof: u64,
+    invalid: u64,
+    error: u64,
+) -> u64 {
+    let labels = [line, eof, invalid, error].map(|l| LabelId(l as u32));
+    alloc_with(ctx, me, sp, |it, _| it.rt.stdin_line(labels))
+}
+
 /// `app_args` を実行する。
 ///
 /// # Safety
@@ -1990,6 +2008,7 @@ pub fn helper_symbols() -> Vec<(&'static str, usize)> {
         ),
         ("krt_app_args", krt_app_args as *const () as usize),
         ("krt_stdin_byte", krt_stdin_byte as *const () as usize),
+        ("krt_stdin_line", krt_stdin_line as *const () as usize),
         ("krt_show", krt_show as *const () as usize),
         ("krt_ctor_new", krt_ctor_new as *const () as usize),
         ("krt_variant_new", krt_variant_new as *const () as usize),

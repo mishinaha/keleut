@@ -165,7 +165,7 @@ pub(crate) fn builtin_inline(b: &mut Builder, name: &str, args: &[Reg]) -> Optio
 }
 
 /// 引数をすべて受け取ってプリミティブ `p` を実行する関数の本体を組み立てる。
-pub(crate) fn prim_body(p: Prim) -> Builder {
+pub(crate) fn prim_body(prog: &mut crate::lower::Prog<'_>, p: Prim) -> Builder {
     let mut b = Builder::new();
     crate::depth::enter(&mut b);
     let (reps, res) = numeric::sig(p);
@@ -180,7 +180,7 @@ pub(crate) fn prim_body(p: Prim) -> Builder {
             regs.push(r);
         }
     }
-    if let Some(r) = numeric::emit(&mut b, p, &regs) {
+    if let Some(r) = numeric::emit(prog, &mut b, p, &regs) {
         let out = if res == Rep::Any {
             r
         } else {

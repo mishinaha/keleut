@@ -71,6 +71,7 @@ declare i64 @krt_str_concat(ptr, i64, i64, i64, i64) nounwind
 declare i64 @krt_str_byte(ptr, i64, i64) nounwind
 declare i64 @krt_str_from_code_point(ptr, i64, i64, i64) nounwind
 declare i64 @krt_stdin_byte(ptr) nounwind
+declare i64 @krt_stdin_line(ptr, i64, i64, i64, i64, i64, i64) nounwind
 declare i64 @krt_str_sub(ptr, i64, i64, i64, i64, i64) nounwind
 declare i64 @krt_show(ptr, i64, i64, i64, i64) nounwind
 declare i64 @krt_ctor_new(ptr, i64, i64, i64, i64, i64) nounwind
@@ -1249,6 +1250,16 @@ impl Gen<'_> {
                 let r = self.t();
                 self.line(format!(
                     "{r} = call i64 @krt_app_args(ptr %ctx, i64 %fpos, i64 {sp})"
+                ));
+                self.check_zero(&r);
+                self.set(*dst, &r);
+            }
+            Inst::StdinLine { dst, labels } => {
+                let sp = self.safepoint(bi, ii)?;
+                let [line, eof, invalid, error] = labels.map(|l| l.0);
+                let r = self.t();
+                self.line(format!(
+                    "{r} = call i64 @krt_stdin_line(ptr %ctx, i64 %fpos, i64 {sp}, i64 {line}, i64 {eof}, i64 {invalid}, i64 {error})"
                 ));
                 self.check_zero(&r);
                 self.set(*dst, &r);

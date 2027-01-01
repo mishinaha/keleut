@@ -415,6 +415,8 @@ pub enum Inst {
     StrFromCodePoint { dst: Reg, a: Reg },
     /// 標準出力をフラッシュして標準入力から 1 バイト読む。EOF は -1、読み取りエラーは -2。
     StdinByte { dst: Reg },
+    /// 標準入力から UTF-8 の行を読む。ラベルは Line、Eof、InvalidUtf8、IoError の順。
+    StdinLine { dst: Reg, labels: [LabelId; 4] },
     /// 実行時のプログラム引数を不変配列にして返す。
     AppArgs { dst: Reg },
     /// 部分文字列。
@@ -1099,6 +1101,7 @@ impl Inst {
             | StrByte { dst, .. }
             | StrFromCodePoint { dst, .. }
             | StdinByte { dst }
+            | StdinLine { dst, .. }
             | AppArgs { dst }
             | StrSub { dst, .. }
             | Show { dst, .. }
@@ -1168,6 +1171,7 @@ impl Inst {
         match self {
             Const { .. }
             | StdinByte { .. }
+            | StdinLine { .. }
             | AppArgs { .. }
             | EnvGet { .. }
             | DepthEnter
@@ -1318,6 +1322,7 @@ impl Inst {
             StrConcat { .. }
             | StrSub { .. }
             | StrFromCodePoint { .. }
+            | StdinLine { .. }
             | AppArgs { .. }
             | Show { .. }
             | VariantNew { .. }

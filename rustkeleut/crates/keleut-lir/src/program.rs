@@ -356,7 +356,7 @@ pub(crate) fn extend_program(
             }
             Extra::EachLoop => func_of(sym, kind, yields, 0, wrappers::each_loop_body(me)),
             Extra::Extern(p) | Extra::BuiltinMethod(p) => {
-                func_of(sym, kind, yields, 0, wrappers::prim_body(p))
+                func_of(sym, kind, yields, 0, wrappers::prim_body(&mut prog, p))
             }
             Extra::Init(u) => lower_init(&mut prog, u),
             Extra::RtHandle => func_of(sym, kind, yields, 0, crate::effect::rt_handle_body(me)),

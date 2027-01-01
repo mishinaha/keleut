@@ -1729,6 +1729,14 @@ impl<'a, 'p> Tr<'a, 'p> {
                 self.fb.i().call(h);
                 self.check_set(*dst);
             }
+            StdinLine { dst, labels } => {
+                let h = self.cg.func(FKey::H(H::StdinLine));
+                for label in labels {
+                    self.fb.i().i32_const(label.0 as i32);
+                }
+                self.fb.i().call(h);
+                self.check_set(*dst);
+            }
             StdinByte { dst } => {
                 // 第 1 の結果は入力の値。出力のフラッシュが失敗したときだけ
                 // 第 2 の結果に診断の番号が入る。Console.write と同じように伝播する。

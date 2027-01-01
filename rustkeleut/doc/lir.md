@@ -91,8 +91,8 @@ KIR の操作表が持つのは、操作の名前、引数の個数、`never` �
 
 - プレリュードの `Console` の操作 `write` の型が `(String) => {}` であること(埋め込みのプレリュードは `(String) => Unit` と書く)。
   対話的な実行がランタイムで処理する、プレリュードの `Print` の操作 `print` の型も、同じ `(String) => {}` と照合する。
-- `extern "prim"` の宣言のうち、実装名が IRSpec 付録 A.5 の 55 個のどれかであるものの、引数と返り値の型。
-  `__stdin_read_byte`、`__app_args`、`__stderr_write`、`__exit` はプレリュードの `@ Console` も照合する。
+- `extern "prim"` の宣言のうち、実装名が IRSpec 付録 A.5 の 56 個のどれかであるものの、引数と返り値の型。
+  `__stdin_read_byte`、`__stdin_read_line`、`__app_args`、`__stderr_write`、`__exit` はプレリュードの `@ Console` も照合する。
   プレリュードの宣言にも、`--no-prelude` を付けたユーザのファイルの宣言にも行う。
 - `extern "C"` の宣言のうち、実装名が IRSpec 付録 A.5 の 5 個のどれかであるものの、引数と返り値の型。
 - 予約型名(`Boolean`、`Int32`、`Int64`、`Float64`、`String`)を再宣言していないこと。
@@ -176,7 +176,7 @@ LangSpec §18.3 により、ラベルの順は結果に影響しない。
 - メモリを確保する命令。GC を実行してもヒープを拡張できないときに、メモリ不足(IRSpec 付録 B の 19 番)になる。
   長さを受け取る確保(`marray_new`、文字列を作る命令)は、長さが `N_alloc_max = 2^26` を超えるときもメモリ不足になる(IRSpec 11.6 節)。
 - `depth_check` と `depth_push`。上限を超えると `depth_limit` の実行時エラーになる。
-- `console_write`、`stderr_write`、`stdin_byte`。標準出力か標準エラーへの書き込みに失敗すると出力エラー(終了コード 74)になる。
+- `console_write`、`stderr_write`、`stdin_byte`、`stdin_line`。標準出力か標準エラーへの書き込みに失敗すると出力エラー(終了コード 74)になる。
 - エフェクトの命令のうち、`handler_find`(どのハンドラも処理しない操作)、`perform`(`p + 1` が上限を超えたときの `depth_limit` と、候補がないときの実行時エラー 9)、`cont_check`(16.5 節)、`cont_resume`(値スタックを拡張できないときのメモリ不足。16.4 節)。
   `call_clause` は、深さ `h + 1` が上限を超えたら、節を呼ばずに状態ワードに `ERROR` を設定し、番兵を結果に書く(状態ワードと番兵は 16.1 節)。
   エフェクトの終端命令 `tail_call_clause` も、候補がなければ実行時エラー 9 になる。
@@ -394,7 +394,7 @@ GC はルートの集合のスロットのワードだけを読むので、ボ�
 | 2 パターンの照合 | `ctor_tag`、`ctor_field`、`variant_tag`、`variant_payload`、`rec_get`、`rec_has`、`rec_field`、`rec_restrict`、比較、`branch`、`error`(3 番、4 番) |
 | 3 A 正規化 | 式の各構文の命令(3 節以降の各節)、`const`、`move`、`jump`、`return` |
 | 4 Rep とボックス化 | `box`、`unbox` |
-| 5 辞書の定数化 | プリミティブの命令(整数、浮動小数点数、文字列、空配列、`stdin_byte`、`app_args`、`stderr_write`、`show`)、`move`(`Show[String]`)、`inst_is_init`、`bool.not`(初期化の検査)、`inst_get_value`、`call_method`、`tail_call_method`、`method_new`、`dict_inst`、`dict_record`、`dict_variant` |
+| 5 辞書の定数化 | プリミティブの命令(整数、浮動小数点数、文字列、空配列、`stdin_byte`、`stdin_line`、`app_args`、`stderr_write`、`show`)、`move`(`Show[String]`)、`inst_is_init`、`bool.not`(初期化の検査)、`inst_get_value`、`call_method`、`tail_call_method`、`method_new`、`dict_inst`、`dict_record`、`dict_variant` |
 | 6 レコードのシェイプ | `rec_new`、`rec_get`、`rec_extend`、`rec_field`、`rec_restrict`、`rec_update` |
 | 7 数値の検査 | `f64.is_nan`、`f64.trunc`、比較、`bool.eq`、`bool.not`、`str.len`、`str.byte`、`i32.sub`、`i32.add`、`branch`、`error`(10〜13 番、15 番、16 番、21 番) |
 | 8 エフェクト | エフェクトの命令(`handler_new`、`handler_find`、`handlers_get`、`perform`、`cont_check`、`cont_hr`)、ハンドラ式の本体と各節の関数の値を作る `closure_new`、`$rt_handle` を呼ぶ `call_direct` と `tail_call_direct`、操作節の関数の入口の `unbox`、`i32.lt`、`branch`、エフェクトの終端命令(`clause_value`、`clause_matched`、`tail_resume`、`tail_call_clause`)。`$rt_handle` の本体(16 節) |
@@ -1077,6 +1077,19 @@ flush に失敗したら入力を読まず、`console_write` と同じ出力エ�
 パス 5 が `__stdin_read_byte` に使う。
 GC は起こさない。
 呼び出しは入力を消費するので、結果を使わない場合も削除や順序の変更はできない。
+
+### `stdin_line`
+
+`r = stdin_line line eof invalid error` は標準出力を flush し、UTF-8 の 1 行を読んで、結果のヴァリアントを `r`（`any`）に置く。
+パス 5 が `extern text` の `__stdin_read_line` に使う。
+オペランドは順に `Line`、`Eof`、`InvalidUtf8`、`IoError` のラベル番号である。
+ペイロードはそれぞれ行の文字列、Unit、不正な文字の先頭のバイト位置（`Int32`）、Unit である。
+読み取り位置を `stdin_byte` と共有し、出力の失敗も同じように扱う。
+改行とエラー時の消費範囲は言語仕様 §16.4 に従う。入力を消費するので削除や順序の変更はできない。
+
+文字列とヴァリアントの確保で GC が起こりうるため、安全点を置く。
+ヴァリアントの確保が終わるまで文字列をルートに残す。
+WasmGC ではホストが行を読み、長い行は引数と同じ受け渡し用のバッファを使って複数回に分けてコピーする。
 
 ### `stderr_write`
 

@@ -2519,6 +2519,12 @@ impl<'p> Interp<'p> {
                     put!(1, args.0);
                     st.pc += 2;
                 }
+                STDIN_LINE => {
+                    let labels = [2, 3, 4, 5].map(|i| LabelId(a(i)));
+                    let r = self.rt.stdin_line(labels)?;
+                    put!(1, r.0);
+                    st.pc += 6;
+                }
                 STDIN_BYTE => {
                     let x = self.rt.stdin_byte()?;
                     put!(1, x as u64);

@@ -337,6 +337,29 @@ impl<'p> Rt<'p> {
         Ok(crate::input::read_byte())
     }
 
+    /// 標準入力から 1 行読み、結果のヴァリアントを作る。バイト読み取りと REPL の
+    /// 先読みが失われないよう、同じ標準入力のロックを行単位で取る。
+    pub fn stdin_line(&mut self, [line, eof, invalid, error]: [LabelId; 4]) -> Result<Word, Stop> {
+        use crate::input::{self, Line};
+        self.out.flush()?;
+        let result = if input::stdin_closed() {
+            Line::IoError
+        } else {
+            input::read_line(&mut std::io::stdin().lock(), |s| self.new_str(s))?
+        };
+        match result {
+            Line::Text(s) => {
+                let mark = self.roots.push(s.0);
+                let v = self.variant_new(line, s);
+                self.roots.truncate(mark);
+                v
+            }
+            Line::Eof => self.variant_new(eof, Word::UNIT),
+            Line::InvalidUtf8(i) => self.variant_new(invalid, Word::i32(i)),
+            Line::IoError => self.variant_new(error, Word::UNIT),
+        }
+    }
+
     /// 2 つの文字列を連結した文字列を作る。
     pub fn str_concat(&mut self, a: Word, b: Word) -> Result<Word, Stop> {
         let (la, lb) = (self.str_bytes(a).len(), self.str_bytes(b).len());

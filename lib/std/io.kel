@@ -63,7 +63,9 @@ pub module Source {
 }
 
 pub module StdIn {
-  pub let read_line(): Source.Line @ Console = Source.read_line(Source.stdin())
+  // 標準入力では改行までの UTF-8 をまとめて検査する。Source.stdin と読み取り位置を共有する。
+  extern "prim" let __stdin_read_line(): #Line(String) | #Eof | #InvalidUtf8(Int32) | #IoError @ Console
+  pub let read_line(): Source.Line @ Console = __stdin_read_line()
 
   // 数字の誤り、UTF-8 の誤り、読み取り失敗、EOF を呼び出し元で別々に処理できる。
   pub type Number[A] = #Value(A) | #Eof | #InvalidNumber(String) | #InvalidUtf8(Int32) | #IoError

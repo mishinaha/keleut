@@ -1103,7 +1103,7 @@ impl<'p, 'k> Low<'p, 'k> {
             .zip(reps.iter())
             .map(|(&v, &r)| self.coerce(v, r))
             .collect();
-        let r = numeric::emit(&mut self.b, p, &regs)?;
+        let r = numeric::emit(self.p, &mut self.b, p, &regs)?;
         let v = V { reg: r, rep: res };
         self.finish(Some(v), tail)
     }

@@ -49,6 +49,8 @@ pub(crate) enum Prim {
     ArrayEmpty,
     /// 標準入力を 1 バイト読む。
     StdinByte,
+    /// 標準入力から UTF-8 の行を読む。
+    StdinLine,
     /// プログラム引数を文字列の配列にする。
     AppArgs,
     /// 標準出力を先に書き出してから標準エラーへ書く。
@@ -73,6 +75,9 @@ pub(crate) enum Prim {
 pub(crate) fn by_name(abi: Abi, name: &str) -> Option<Prim> {
     use CmpOp::*;
     use IntTy::*;
+    if abi == Abi::Text {
+        return (name == "__stdin_read_line").then_some(Prim::StdinLine);
+    }
     if abi == Abi::Cli {
         return Some(match name {
             "__app_args" => Prim::AppArgs,
@@ -195,7 +200,7 @@ pub(crate) fn sig(p: Prim) -> (Vec<Rep>, Rep) {
         Prim::StrSub { .. } => (vec![Str, I32, I32], Str),
         Prim::StrByte => (vec![Str, I32], I32),
         Prim::StrFromCodePoint => (vec![I32], Str),
-        Prim::ArrayEmpty | Prim::AppArgs => (vec![], Any),
+        Prim::ArrayEmpty | Prim::StdinLine | Prim::AppArgs => (vec![], Any),
         Prim::StderrWrite => (vec![Str], Any),
         Prim::Exit => (vec![I32], Any),
         Prim::StdinByte => (vec![], I32),
@@ -221,12 +226,22 @@ const MINUS_TWO_63: u64 = 0xc3e0_0000_0000_0000;
 ///
 /// `args` は、[`sig`] が返す Rep を持つレジスタでなければならない。
 /// 値を返さないプリミティブ(`__panic`、`__exit`)では、ブロックを終えて `None` を返す。
-pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
+pub(crate) fn emit(
+    prog: &mut crate::lower::Prog<'_>,
+    b: &mut Builder,
+    p: Prim,
+    args: &[Reg],
+) -> Option<Reg> {
     let (_, res) = sig(p);
     let dst = b.reg(res);
     let a = match p {
         Prim::AppArgs => {
             b.emit(Inst::AppArgs { dst });
+            return Some(dst);
+        }
+        Prim::StdinLine => {
+            let labels = ["Line", "Eof", "InvalidUtf8", "IoError"].map(|l| prog.label(l));
+            b.emit(Inst::StdinLine { dst, labels });
             return Some(dst);
         }
         Prim::StdinByte => {
@@ -300,7 +315,7 @@ pub(crate) fn emit(b: &mut Builder, p: Prim, args: &[Reg]) -> Option<Reg> {
             b: args[1],
         },
         Prim::StrLen => Inst::StrLen { dst, a },
-        Prim::StdinByte | Prim::ArrayEmpty | Prim::AppArgs => unreachable!(),
+        Prim::StdinByte | Prim::ArrayEmpty | Prim::StdinLine | Prim::AppArgs => unreachable!(),
         Prim::StderrWrite => Inst::StderrWrite { dst, s: a },
         Prim::StrByte => Inst::StrByte {
             dst,
@@ -480,7 +495,10 @@ mod tests {
                 "Int64" => Rep::I64,
                 "Float64" => Rep::F64,
                 "String" => Rep::Str,
-                "Array[A]" | "Array[String]" | "Unit" => Rep::Any,
+                "Array[A]"
+                | "Array[String]"
+                | "Unit"
+                | "#Line(String) | #Eof | #InvalidUtf8(Int32) | #IoError" => Rep::Any,
                 _ => panic!("表にない型名: {name}"),
             }
         }

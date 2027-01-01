@@ -123,6 +123,7 @@ pub mod op {
     pub const STDIN_BYTE: u8 = 90;
     pub const APP_ARGS: u8 = 91;
     pub const STDERR_WRITE: u8 = 92;
+    pub const STDIN_LINE: u8 = 93;
 }
 
 /// 再開点の表の項目の種類([`ResumeEntry::kind`] の値)。
@@ -604,6 +605,13 @@ fn encode_inst(e: &mut Enc<'_>, rt: &Rt<'_>, inst: &Inst, rp: Option<u32>) -> Re
             e.op(APP_ARGS, 0);
             e.r(*dst);
         }
+        Inst::StdinLine { dst, labels } => {
+            e.op(STDIN_LINE, 0);
+            e.r(*dst);
+            for label in labels {
+                e.w(label.0);
+            }
+        }
         Inst::StdinByte { dst } => {
             e.op(STDIN_BYTE, 0);
             e.r(*dst);
@@ -1069,6 +1077,7 @@ pub fn inst_len(w: &[u32], pc: usize) -> usize {
         | CLOSURE_SET_CAP | INST_SET_VALUE | INST_GET_VALUE | ARRAY_GET | MARRAY_NEW
         | MARRAY_SET | BRANCH => 4,
         STR_SUB | REC_EXTEND | REC_FIELD | REC_HAS | REC_UPDATE => 5,
+        STDIN_LINE => 6,
         CTOR_NEW => 5 + at(4),
         REC_NEW | CLOSURE_NEW | DICT_INST => 4 + at(3),
         DICT_RECORD | DICT_VARIANT => 3 + 2 * at(2),
@@ -1125,6 +1134,7 @@ fn op_name(op: u8) -> &'static str {
         STR_BYTE => "str.byte",
         STR_FROM_CODE_POINT => "str.from_code_point",
         STDIN_BYTE => "stdin_byte",
+        STDIN_LINE => "stdin_line",
         APP_ARGS => "app_args",
         STDERR_WRITE => "stderr_write",
         STR_SUB => "str.sub",

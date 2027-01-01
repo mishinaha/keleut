@@ -170,6 +170,9 @@ echoln(StringBuilder.result(base)) // 雪
 ## 標準入力を 1 行ずつ読む
 
 `StdIn.read_line()` は `Console` を使う。
+標準入力では UTF-8 をまとめて検査して 1 行の文字列を作る。
+`Source.read_line(Source.stdin())` と同じ結果を返し、先読みしたバイトは `Source.stdin()` や REPL と共有する。
+標準入力とほかの入力元の両方を扱う関数は、従来どおり `Source.read_line` を使える。
 入力を待つ前に標準出力のバッファを書き出すので、改行のないプロンプトも入力する前に読める。
 
 ```keleut

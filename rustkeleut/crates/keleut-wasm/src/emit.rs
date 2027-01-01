@@ -211,8 +211,10 @@ pub mod imp {
     pub const ARG_COUNT: u32 = 17;
     pub const ARG_LEN: u32 = 18;
     pub const ARG_CHUNK: u32 = 19;
+    pub const STDIN_LINE: u32 = 20;
+    pub const STDIN_CHUNK: u32 = 21;
     /// import する関数の個数。
-    pub const COUNT: u32 = 20;
+    pub const COUNT: u32 = 22;
 }
 
 /// import するグローバルの番号。
@@ -258,6 +260,8 @@ fn imports() -> Vec<(&'static str, &'static str, Vec<ValType>, Vec<ValType>)> {
         ("host", "arg_count", vec![], vec![I32]),
         ("host", "arg_len", vec![I32], vec![I32]),
         ("host", "arg_chunk", vec![I32, I32], vec![I32]),
+        ("host", "stdin_line", vec![I32], vec![I32, I32, I32]),
+        ("host", "stdin_chunk", vec![I32], vec![I32]),
     ]
 }
 

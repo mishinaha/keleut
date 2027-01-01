@@ -250,6 +250,12 @@ impl Cx<'_> {
                 self.is(*dst, Str)?;
             }
             StdinByte { dst } => self.is(*dst, I32)?,
+            StdinLine { dst, labels } => {
+                self.is(*dst, Any)?;
+                for l in labels {
+                    self.label(*l)?;
+                }
+            }
             AppArgs { dst } => self.is(*dst, Any)?,
             StrSub { dst, s, pos, len } => {
                 self.all(&[*dst, *s], Str)?;

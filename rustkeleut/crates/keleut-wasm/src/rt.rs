@@ -35,7 +35,7 @@
 //! 対象の命令の全体は [`crate::check::forbidden`] が決める。
 //! 補助関数の外にこれらの命令がないことは、[`crate::check`] の trap の検査が確かめる。
 //! 補助関数は、先に添字や長さを検査してから命令を使う。
-//! 実行時に決まる長さを `N_alloc_max` と比較する補助関数は、文字列の連結(`StrConcat`)、`MutableArray` の生成(`MArrayNew`)、プログラム引数の取得(`AppArgs`)で、長さが超えていればメモリ不足の `ERROR` を設定する。
+//! 実行時に決まる長さを `N_alloc_max` と比較する補助関数は、文字列の連結(`StrConcat`)、`MutableArray` の生成(`MArrayNew`)、プログラム引数の取得(`AppArgs`)、標準入力の行読み取り(`StdinLine`)で、長さが超えていればメモリ不足の `ERROR` を設定する。
 //! `AnyArrNew`、`I32ArrNew`、`StrNewData` は長さを検査しない。呼び出し元が渡す長さは、コード生成のときに決まる定数だからである。
 //! シェイプ表を拡張する `host.shapes_grow` が失敗したとき(ホストが線形メモリを拡張できないとき)も、メモリ不足の `ERROR` を設定する。
 //! 文字列をホストに渡す `Write` と `SOut` は、起動時にホストが確保した `STAGE` バイトの受け渡し用のバッファに、断片ごとにコピーする。
@@ -75,6 +75,7 @@ pub enum H {
     MArrayNew,
     Freeze,
     AppArgs,
+    StdinLine,
     Write,
     SOut,
     RecGet,
@@ -189,6 +190,7 @@ pub fn sig(cg: &mut Cg, h: H) -> (Vec<ValType>, Vec<ValType>, bool) {
         MArrayNew => (vec![I32, EQ], vec![rv(true, t.mutarr)], true),
         Freeze => (vec![arr], vec![rv(false, t.immarr)], true),
         AppArgs => (vec![], vec![rv(true, t.immarr)], true),
+        StdinLine => (vec![I32; 4], vec![rv(true, t.variant)], true),
         Write => (vec![s, I32], vec![I32], true),
         SOut => (vec![EQ, I32], vec![I32], true),
         RecGet | CtorField => (vec![EQ, I32], vec![EQ], false),
@@ -325,6 +327,54 @@ fn for_range(fb: &mut Fb, i: u32, n: u32, body: impl FnOnce(&mut Fb)) {
         .br(0)
         .end()
         .end();
+}
+
+/// スタック上の長さで文字列を作り、ホストから内容を取り出す。
+/// `arg` があればプログラム引数、なければ直前に読み込んだ行が対象である。
+/// 空文字列なら断片の取り出しは不要である。
+fn copy_host_string(fb: &mut Fb, str_ty: u32, ptr: u32, n: u32, arg: Option<u32>) {
+    let s = fb.local(rv(true, str_ty));
+    let off = fb.local(I32);
+    let c = fb.local(I32);
+    let i = fb.local(I32);
+    fb.i()
+        .array_new_default(str_ty)
+        .local_set(s)
+        .i32_const(0)
+        .local_set(off)
+        .block(BlockType::Empty)
+        .loop_(BlockType::Empty)
+        .local_get(off)
+        .local_get(n)
+        .i32_ge_u()
+        .br_if(1);
+    if let Some(arg) = arg {
+        fb.i().local_get(arg).local_get(off).call(imp::ARG_CHUNK);
+    } else {
+        fb.i().local_get(off).call(imp::STDIN_CHUNK);
+    }
+    fb.i().local_set(c);
+    for_range(fb, i, c, |fb| {
+        fb.i()
+            .local_get(s)
+            .local_get(off)
+            .local_get(i)
+            .i32_add()
+            .local_get(ptr)
+            .local_get(i)
+            .i32_add()
+            .i32_load8_u(MEM8)
+            .array_set(str_ty);
+    });
+    fb.i()
+        .local_get(off)
+        .local_get(c)
+        .i32_add()
+        .local_set(off)
+        .br(0)
+        .end()
+        .end()
+        .local_get(s);
 }
 
 fn gen_h(cg: &mut Cg, h: H) -> Function {
@@ -826,10 +876,6 @@ fn gen_h(cg: &mut Cg, h: H) -> Function {
             let ptr = fb.local(I32);
             let arg = fb.local(I32);
             let n = fb.local(I32);
-            let s = fb.local(rv(true, t.str_));
-            let off = fb.local(I32);
-            let c = fb.local(I32);
-            let i = fb.local(I32);
             let check_len = |fb: &mut Fb, len| {
                 fb.i()
                     .local_tee(len)
@@ -851,49 +897,71 @@ fn gen_h(cg: &mut Cg, h: H) -> Function {
                 .call(imp::BUF)
                 .local_set(ptr);
             for_range(&mut fb, arg, count, |fb| {
-                fb.i().local_get(arg).call(imp::ARG_LEN);
-                check_len(fb, n);
                 fb.i()
-                    .array_new_default(t.str_)
-                    .local_set(s)
-                    .i32_const(0)
-                    .local_set(off)
-                    .block(BlockType::Empty)
-                    .loop_(BlockType::Empty)
-                    .local_get(off)
-                    .local_get(n)
-                    .i32_ge_u()
-                    .br_if(1)
-                    .local_get(arg)
-                    .local_get(off)
-                    .call(imp::ARG_CHUNK)
-                    .local_set(c);
-                for_range(fb, i, c, |fb| {
-                    fb.i()
-                        .local_get(s)
-                        .local_get(off)
-                        .local_get(i)
-                        .i32_add()
-                        .local_get(ptr)
-                        .local_get(i)
-                        .i32_add()
-                        .i32_load8_u(MEM8)
-                        .array_set(t.str_);
-                });
-                fb.i()
-                    .local_get(off)
-                    .local_get(c)
-                    .i32_add()
-                    .local_set(off)
-                    .br(0)
-                    .end()
-                    .end()
                     .local_get(res)
                     .local_get(arg)
-                    .local_get(s)
-                    .array_set(t.immarr);
+                    .local_get(arg)
+                    .call(imp::ARG_LEN);
+                check_len(fb, n);
+                copy_host_string(fb, t.str_, ptr, n, Some(arg));
+                fb.i().array_set(t.immarr);
             });
             fb.i().local_get(res);
+        }
+        StdinLine => {
+            let oom = cg.func(FKey::H(RaiseOom));
+            let box_i32 = cg.func(FKey::H(BoxI32));
+            let n = fb.local(I32);
+            let at = fb.local(I32);
+            let msg = fb.local(I32);
+            let ptr = fb.local(I32);
+            // ホストから長さまたは状態、誤りの位置、出力失敗の診断番号が返る。
+            fb.i()
+                .i32_const(N_ALLOC_MAX)
+                .call(imp::STDIN_LINE)
+                .local_set(msg)
+                .local_set(at)
+                .local_set(n)
+                .local_get(msg)
+                .if_(BlockType::Empty)
+                .local_get(msg)
+                .global_set(g.p_msg)
+                .i32_const(pk::ERROR)
+                .global_set(g.p_kind)
+                .ref_null(ht(t.variant))
+                .return_()
+                .end();
+            // ラベルは引数の先頭から Line、Eof、InvalidUtf8、IoError の順。
+            for (status, label) in [(-1, 1), (-2, 3), (-3, 2)] {
+                fb.i()
+                    .local_get(n)
+                    .i32_const(status)
+                    .i32_eq()
+                    .if_(BlockType::Empty)
+                    .local_get(label);
+                if status == -3 {
+                    fb.i().local_get(at).call(box_i32);
+                } else {
+                    fb.i().global_get(g.unit);
+                }
+                fb.i().struct_new(t.variant).return_().end();
+            }
+            fb.i()
+                .local_get(n)
+                .i32_const(N_ALLOC_MAX)
+                .i32_gt_u()
+                .if_(BlockType::Empty)
+                .call(oom)
+                .ref_null(ht(t.variant))
+                .return_()
+                .end()
+                .i32_const(STAGE)
+                .call(imp::BUF)
+                .local_set(ptr)
+                .local_get(0)
+                .local_get(n);
+            copy_host_string(&mut fb, t.str_, ptr, n, None);
+            fb.i().struct_new(t.variant);
         }
         Write | SOut => {
             // 文字列は、受け渡し用のバッファに断片ごとにコピーする。バッファは `STAGE` バイトで、起動時にホストが確保する。
