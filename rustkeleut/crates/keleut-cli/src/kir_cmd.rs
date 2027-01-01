@@ -400,7 +400,8 @@ mod tests {
         assert_eq!(n("class "), 9);
         assert_eq!(n("method "), 44);
         assert_eq!(n("value "), 12);
-        assert_eq!(n("prim "), 55);
+        assert_eq!(n("prim "), 56);
+        assert!(t.lines().any(|line| line == "prim __stdin_read_line"));
         assert_eq!(n("c "), 5);
         // 型の順に並べるので、Eq の Boolean は Int32 より前に来る。
         let eq: Vec<&str> = t.lines().filter(|l| l.starts_with("method Eq ")).collect();
