@@ -116,6 +116,8 @@ cmp diktor/lib/prelude.kel rustkeleut/crates/keleut-front/src/types/prelude.kel
 ユーザーの `--no-prelude` と `--prelude` でも検査する。
 `Console.write` と `Print.print` の型、予約した基本型名、操作の先頭の矢印に付く `@` の拒否も確かめる。
 Diktor の既知名の表はプレリュードの検査だけでは欠落を検出できない。
+プリミティブを追加したら `diktor --dump-ir-tables` と `keleut kir tables` を照合する。
+[表の内訳](../rustkeleut/crates/keleut-cli/src/kir_cmd.rs)、[表全体の行数](../rustkeleut/crates/keleut-cli/tests/kir_cmd.rs)、[Diktor の期待値](../diktor/test/ir_tables.t)も確認する。
 
 値を持たない型を調べる `max_steps` と `max_key_nodes` は操作節の受理にも影響する。
 メモ化の `memo_max`、`memo_size_max`、`memo_seen_max`、`memo_free`、`memo_share`、`memo_work_max` は検索の費用と保持量に関わる。
