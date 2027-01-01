@@ -51,33 +51,37 @@ let add_integer(sum: Option[Int64], x: Int64): Option[Int64] @ {} = sum match {
   case Some(n) => Some(n + x)
 }
 
-let add_field(col: Column, s: String): Column @ {} =
-  if String.is_empty(s) then col else {
-    let length = String.length(s)
-    let (integers, sum) = String.to_long_option(s) match {
-      case None => (col.integers, col.sum)
-      case Some(x) => (col.integers + 1i64, add_integer(col.sum, x))
-    }
-    {
-      non_empty = col.non_empty + 1i64,
-      min_chars = if col.non_empty == 0i64 || length < col.min_chars then length else col.min_chars,
-      max_chars = if length > col.max_chars then length else col.max_chars,
-      integers, sum,
-    }
+let add_field(col: Column, s: String): Column @ {} = {
+  let length = String.length(s)
+  let (integers, sum) = String.to_long_option(s) match {
+    case None => (col.integers, col.sum)
+    case Some(x) => (col.integers + 1i64, add_integer(col.sum, x))
   }
+  {
+    non_empty = col.non_empty + 1i64,
+    min_chars = if col.non_empty == 0i64 || length < col.min_chars then length else col.min_chars,
+    max_chars = if length > col.max_chars then length else col.max_chars,
+    integers, sum,
+  }
+}
 
 type Mismatch = {line: Int64, width: Int32}
 type Totals = {rows: Int64, malformed: Int64, first: Option[Mismatch]}
 
 let summarize(width: Int32): (Totals, Array[Column]) @ Console = run h {
   let columns = MutableArray.new(width, empty_column)
+  let ends = MutableArray.new(width, 0)
 
   // 列数を確かめてから行全体を集計する。同じ名前の列も位置で区別する。
-  let rec add_row(row: Array[String], i: Int32): Unit @ Heap[h] =
+  // タブは 1 バイト。空欄の数は最後に有効行数から引いて求める。
+  let rec add_row(s: String, i: Int32, start: Int32): Unit @ Heap[h] =
     if i == width then () else {
-      let col = MutableArray.get(columns, i)
-      MutableArray.set(columns, i, add_field(col, Array.get(row, i)))
-      add_row(row, i + 1)
+      let end = MutableArray.get(ends, i)
+      if start < end then {
+        let col = MutableArray.get(columns, i)
+        MutableArray.set(columns, i, add_field(col, __string_sub(s, start, end - start)))
+      } else ()
+      add_row(s, i + 1, end + 1)
     }
 
   let rec loop(rows: Int64, malformed: Int64, first: Option[Mismatch]): Totals @ {Console, Heap[h]} = {
@@ -85,10 +89,9 @@ let summarize(width: Int32): (Totals, Array[Column]) @ Console = run h {
     read_line(line) match {
       case None => {rows, malformed, first}
       case Some(s) => {
-        let row = fields(s)
-        let n = Array.length(row)
+        let n = String.split_byte_offsets(s, "\t", ends)
         if n == width then {
-          add_row(row, 0)
+          add_row(s, 0, 0)
           loop(rows + 1i64, malformed, first)
         } else {
           let bad = if malformed == 0i64 then Some({line, width = n}) else first
