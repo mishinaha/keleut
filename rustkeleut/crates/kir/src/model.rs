@@ -145,11 +145,13 @@ pub enum Abi {
     Std,
     /// KIR 1.2 の `extern cli`。必須機能ビット 1 を使う。
     Cli,
+    /// KIR 1.3 の `extern text`。必須機能ビット 2 を使う。
+    Text,
 }
 
 impl Abi {
     /// すべての ABI を、バイナリの番号の順に並べたもの。
-    pub const ALL: [Abi; 4] = [Abi::Prim, Abi::C, Abi::Std, Abi::Cli];
+    pub const ALL: [Abi; 5] = [Abi::Prim, Abi::C, Abi::Std, Abi::Cli, Abi::Text];
 
     /// この ABI の使用を知らせる必須機能ビットを返す。
     pub(crate) fn feature(self) -> u32 {
@@ -157,6 +159,7 @@ impl Abi {
             Abi::Prim | Abi::C => 0,
             Abi::Std => 1,
             Abi::Cli => 2,
+            Abi::Text => 4,
         }
     }
 
@@ -165,14 +168,15 @@ impl Abi {
         let allowed = match minor {
             0 => 0,
             1 => 1,
-            _ => 3,
+            2 => 3,
+            _ => 7,
         };
         features & !allowed == 0
     }
 
     /// ヘッダと宣言で使用の有無が異なる ABI を返す。
     pub(crate) fn mismatch(features: u32, required: u32) -> Option<Self> {
-        [Abi::Std, Abi::Cli]
+        Abi::ALL
             .into_iter()
             .find(|a| (features ^ required) & a.feature() != 0)
     }
@@ -187,6 +191,7 @@ impl Abi {
             | "__array_empty"
             | "__stdin_read_byte" => Abi::Std,
             "__app_args" | "__stderr_write" | "__exit" => Abi::Cli,
+            "__stdin_read_line" => Abi::Text,
             _ => Abi::Prim,
         }
     }
@@ -198,6 +203,7 @@ impl Abi {
             Abi::C => "C",
             Abi::Std => "std",
             Abi::Cli => "cli",
+            Abi::Text => "text",
         }
     }
 
@@ -872,7 +878,7 @@ pub(crate) fn global_features(globals: &[Global]) -> u32 {
 ///
 /// リーダは、ファイルのメジャーバージョンだけをこの値と比較し、マイナーバージョンは問わない(IRSpec 14 節)。
 /// マイナーバージョンで追加できるのは、スキップできるセクションと、必須機能ビットを立てたときだけ使える新しい命令に限られるからである。
-pub const VERSION: (u16, u16) = (1, 2);
+pub const VERSION: (u16, u16) = (1, 3);
 
 /// シンボルが属する単位のキーを返す。
 ///

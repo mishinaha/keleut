@@ -1311,7 +1311,7 @@ pub type PrimSignature = (&'static [&'static str], Option<&'static str>);
 /// そこで、この表にある実装名を束縛する `extern "prim"` の宣言は、引数と返り値の型をこの表と照合する。
 /// `__array_empty` の返り値だけは、制約のない型パラメータを要素型に持つ配列である。
 /// 表の名前の集合は `kir::builtins::PRIMS` と同じである。
-/// 並びは同梱のプレリュードの宣言の順で、同梱のプレリュードは、すべての名前をこの表のとおりの型で宣言する。
+/// プレリュードの宣言の後に、標準ライブラリの `std/io` が宣言する行の読み取りを置く。
 pub const PRIM_KNOWN_SIGNATURES: &[(&str, &[&str], Option<&str>)] = &[
     ("__int32_add", &["Int32", "Int32"], Some("Int32")),
     ("__int32_sub", &["Int32", "Int32"], Some("Int32")),
@@ -1372,6 +1372,11 @@ pub const PRIM_KNOWN_SIGNATURES: &[(&str, &[&str], Option<&str>)] = &[
     ("__app_args", &[], Some("Array[String]")),
     ("__stderr_write", &["String"], Some("Unit")),
     ("__exit", &["Int32"], None),
+    (
+        "__stdin_read_line",
+        &[],
+        Some("#Line(String) | #Eof | #InvalidUtf8(Int32) | #IoError"),
+    ),
 ];
 
 /// 診断に書く、シグネチャの表記を返す(Diktor の `show_prim_known_signature` に対応する)。

@@ -560,8 +560,8 @@ mod tests {
             .iter()
             .map(|(n, _, _)| *n)
             .collect();
-        assert_eq!(names.len(), 55);
-        // 表は同梱のプレリュードの宣言の順、KIR の表は IRSpec の付録の順なので、並べ替えてから比べる。
+        assert_eq!(names.len(), 56);
+        // 表はプレリュードと標準ライブラリの宣言の順、KIR の表は IRSpec の付録の順なので、並べ替えてから比べる。
         let mut names = names;
         names.sort_unstable();
         let mut prims = kir::builtins::PRIMS.to_vec();
@@ -569,11 +569,12 @@ mod tests {
         assert_eq!(names, prims);
     }
 
-    /// 埋め込んだプレリュードの `extern "prim"` の宣言が、既知名のシグネチャの表と 1 対 1 に対応することを確かめる。
+    /// プレリュードと `std/io` の `extern "prim"` の宣言が、既知名のシグネチャの表と 1 対 1 に対応することを確かめる。
     #[test]
-    fn プレリュードの_extern_は既知名の表のとおりに宣言する() {
+    fn プレリュードと標準ライブラリの_extern_は既知名の表のとおりに宣言する() {
         let mut decls = Vec::new();
-        for l in PRELUDE.lines() {
+        let io = include_str!("../../../../../lib/std/io.kel");
+        for l in PRELUDE.lines().chain(io.lines()).map(str::trim_start) {
             let Some(r) = l.strip_prefix("extern \"prim\" let ") else {
                 continue;
             };
@@ -592,9 +593,8 @@ mod tests {
                     .collect()
             };
             let ret = match name {
-                "__stdin_read_byte" | "__app_args" | "__stderr_write" | "__exit" => {
-                    ret.strip_suffix(" @ Console").unwrap()
-                }
+                "__stdin_read_byte" | "__stdin_read_line" | "__app_args" | "__stderr_write"
+                | "__exit" => ret.strip_suffix(" @ Console").unwrap(),
                 "__array_empty" | "__string_byte_at" | "__string_from_code_point" => {
                     ret.strip_suffix(" @ {}").unwrap()
                 }

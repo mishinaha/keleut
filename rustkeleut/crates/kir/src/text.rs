@@ -1963,7 +1963,7 @@ impl Parser<'_> {
             let kind = match k {
                 0 => GlobalKind::Builtin,
                 1 => {
-                    let abi = Abi::ALL[self.word_of("ABI", &["prim", "C", "std", "cli"])?];
+                    let abi = Abi::ALL[self.word_of("ABI", &Abi::ALL.map(Abi::name))?];
                     let name = self.sym()?;
                     if abi.feature() != 0 && Abi::for_prim(&name) != abi {
                         return self.fail(format!("extern {} の実装名が不正です", abi.name()));

@@ -174,6 +174,39 @@ impl Tc {
         })
     }
 
+    fn is_unit(&mut self, ty: Ty) -> bool {
+        let t = self.repr(ty);
+        let TyNode::Record(row) = *self.node_ref(t) else {
+            return false;
+        };
+        let row = self.repr(row);
+        matches!(self.node_ref(row), TyNode::RowEmpty)
+    }
+
+    /// 行の読み取り結果が、指定した 4 通りだけを持つ閉じたヴァリアントか調べる。
+    fn is_stdin_line(&mut self, ty: Ty) -> bool {
+        let t = self.repr(ty);
+        let TyNode::Variant(row) = *self.node_ref(t) else {
+            return false;
+        };
+        let (mut fields, tail) = self.row_fields(row);
+        if !matches!(self.node_ref(tail), TyNode::RowEmpty) {
+            return false;
+        }
+        self.sort_row_fields(&mut fields);
+        let &[(e, u), (i, pos), (err, v), (l, s)] = fields.as_slice() else {
+            return false;
+        };
+        e == self.intern("Eof")
+            && i == self.intern("InvalidUtf8")
+            && err == self.intern("IoError")
+            && l == self.intern("Line")
+            && self.is_unit(u)
+            && self.is_con0(pos, self.o_int32)
+            && self.is_unit(v)
+            && self.is_con0(s, self.o_string)
+    }
+
     /// 型 `ty` が、`String` の引数を 1 つ取り、空の閉じたレコード(Unit)を返す矢印型なら真を返す。
     /// 矢印の行は見ない。
     fn is_string_to_unit(&mut self, ty: Ty) -> bool {
@@ -181,12 +214,7 @@ impl Tc {
         let TyNode::Arrow(p, r, _) = *self.node_ref(t) else {
             return false;
         };
-        let r = self.repr(r);
-        let TyNode::Record(rr) = *self.node_ref(r) else {
-            return false;
-        };
-        let rr = self.repr(rr);
-        if !matches!(self.node_ref(rr), TyNode::RowEmpty) {
+        if !self.is_unit(r) {
             return false;
         }
         let p = self.repr(p);
@@ -1569,15 +1597,8 @@ impl Tc {
                                     _ => false,
                                 }
                             }
-                            Some("Unit") => {
-                                let r = self.repr(ret_ty);
-                                if let TyNode::Record(row) = *self.node_ref(r) {
-                                    let row = self.repr(row);
-                                    matches!(self.node_ref(row), TyNode::RowEmpty)
-                                } else {
-                                    false
-                                }
-                            }
+                            Some("Unit") => self.is_unit(ret_ty),
+                            Some(_) if ex.prim == "__stdin_read_line" => self.is_stdin_line(ret_ty),
                             Some(n) => {
                                 let c = self.intern(n);
                                 self.is_con0(ret_ty, c)
@@ -1592,7 +1613,11 @@ impl Tc {
                     }
                     if matches!(
                         ex.prim.as_str(),
-                        "__stdin_read_byte" | "__app_args" | "__stderr_write" | "__exit"
+                        "__stdin_read_byte"
+                            | "__stdin_read_line"
+                            | "__app_args"
+                            | "__stderr_write"
+                            | "__exit"
                     ) {
                         let console = self.intern("Console");
                         let eff = self.repr(fn_eff);
