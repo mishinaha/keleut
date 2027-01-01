@@ -10,6 +10,7 @@ const KELEUT: &str = env!("CARGO_BIN_EXE_keleut");
 const STATS: &str = "examples/line_stats.kel";
 const TSVSTAT: &str = "examples/tsvstat.kel";
 const STDIN: &str = "tests/stdlib/stdin.kel";
+const LINE_READER: &str = "tests/stdlib/line_reader.kel";
 const CLI: &str = "tests/stdlib/cli.kel";
 const CLI_EXIT: &str = "tests/stdlib/cli_exit.kel";
 const FRONT: &[&str] = &["--strict-exhaustive", "--import-path", "lib"];
@@ -192,6 +193,7 @@ fn import_を含むライブラリの_kir_が一致する() {
         CLI,
         CLI_EXIT,
         STDIN,
+        LINE_READER,
         "tests/stdlib/collections.kel",
         "tests/stdlib/string.kel",
         "tests/stdlib/io.kel",
@@ -510,6 +512,31 @@ fn 入力する前にプロンプトが届き_複数回読める() {
         }
         drop(stdin);
         check(&cmd, child.wait_with_output().unwrap(), 0, output, "");
+    }
+}
+
+#[test]
+fn 行とバイトを交互に読み_不正な文字の直後から再開できる() {
+    // 入力の 8 KiB、Wasm の受け渡しの 64 KiB をまたぐ。
+    let mut input = vec![b'a'; 8191];
+    input.extend_from_slice("💡".as_bytes());
+    input.extend_from_slice(&[0xe0, 0x80, b'X']);
+    input.extend_from_slice(&[b'b'; 65535]);
+    input.extend_from_slice("雪\r\n\n\0\n".as_bytes());
+    input.extend_from_slice(&[
+        0xc0, b'A', 0xed, 0xa0, b'B', 0xf0, 0x8f, b'C', 0xf4, 0x90, b'D', 0xf1, 0x80, 0x80, b'\n',
+        b'E', b'Y', 0xf0, 0x9f,
+    ]);
+    let expected = concat!(
+        "invalid 8195 next 88\n65538:雪\n0:\n1:\0\n",
+        "invalid 0 next 65\ninvalid 0 next 66\ninvalid 0 next 67\n",
+        "invalid 0 next 68\ninvalid 0 next 69\ninvalid 1 next -1\neof\n",
+    );
+    for mut cmd in commands(LINE_READER) {
+        let out = feed(&mut cmd, &input);
+        check(&cmd, out, 0, expected, "");
+        let out = feed(&mut cmd, b"a\r\r\nb\r");
+        check(&cmd, out, 0, "2:\r\n2:\r\neof\n", "");
     }
 }
 

@@ -1,0 +1,8 @@
+let read = __stdin_read_line
+let rec copy(): Unit @ Console = read() match {
+  case #Line(s) => { perform Console.write(s); perform Console.write("\n"); copy() }
+  case #Eof => ()
+  case #InvalidUtf8(_) => { perform Console.write("invalid\n"); copy() }
+  case #IoError => perform Console.write("error\n")
+}
+copy()

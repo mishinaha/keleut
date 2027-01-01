@@ -36,7 +36,7 @@
 | 21 | §15.1 | パターンの `M.C` に、式に書くコンストラクタの修飾の規則を適用する | `ctor_qual.t`、`visibility.t`、`import.t` |
 | 22 | §13.5、§13.6、§15.5 | 末尾の `resume` で節の情報を捨てた後、継続を置くメモリが不足した場合も、再開前のエラーの規則に従って後始末を行う | [oom_cmd.rs](../crates/keleut-cli/tests/oom_cmd.rs) |
 | 23 | §4.4、§16.4 | リテラル、連結、切り出し、バイト配列と標準入力からの変換で、常に正しい UTF-8 の `String` を作る。文字の途中で区切った断片も調べる | `string_bytes.t`、[文字列](../../tests/stdlib/string.kel)、[入力](../../tests/stdlib/io.kel)、[stdlib_cmd.rs](../crates/keleut-cli/tests/stdlib_cmd.rs) |
-| 24 | §6.6、§13.7、§16.4、§18.5 | 空配列の要素の多相性と標準入力の `Console` を宣言時に検査する。関数値を通した読み取りと、対話中の失敗の後の読み取り位置も確かめる | `builtin_sig.t`、`stdin.t`、[コレクション](../../tests/stdlib/collections.kel) |
+| 24 | §6.6、§13.7、§16.4、§18.5 | 空配列の要素の多相性、標準入力の `Console`、行の読み取り結果の型 を宣言時に検査する。関数値を通した読み取りと、対話中の失敗の後の読み取り位置も確かめる | `builtin_sig.t`、`stdin.t`、[KIR 1.3](kir-fixtures/1.3/fixtures.t)、[コレクション](../../tests/stdlib/collections.kel) |
 | 25 | §6.6、§13.6、§13.7、§15.5、§16.4、§18.1〜§18.4 | プログラム引数、標準エラー、明示的な終了の型と `Console` を宣言時に検査する。ソース、KIR、配布物で引数と出力先を区別し、指定した終了コードと `cancel` 節の抑制を照合する | `builtin_sig.t`、`cli.t`、[引数と出力先](../../tests/stdlib/cli.kel)、[stdlib_cmd.rs](../crates/keleut-cli/tests/stdlib_cmd.rs)、[KIR 1.2](kir-fixtures/1.2/fixtures.t) |
 
 - 1、2 の `gen_single.t` は 9 か所、8 種の型、4 通りの書き方、型とパターンのラベル順の 4 通りを組み合わせる。

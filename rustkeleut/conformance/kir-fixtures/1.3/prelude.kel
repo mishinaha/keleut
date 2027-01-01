@@ -1,0 +1,3 @@
+type Unit = {}
+effect Console = { write: (String) => Unit }
+extern "prim" let __stdin_read_line(): #Line(String) | #Eof | #InvalidUtf8(Int32) | #IoError @ Console

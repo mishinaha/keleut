@@ -1,0 +1,20 @@
+from "std/io" import Source
+from "std/io" import StdIn
+from "std/string" import String
+
+// 不正な文字の直後の 1 バイトを別の読み取り方で確かめる。
+// 長い行では末尾の 1 文字だけを書き出す。
+let byte = Source.stdin()
+let rec loop(): Unit @ Console = StdIn.read_line() match {
+  case #Line(s) => {
+    echoln(show(String.byte_length(s)) + ":" + String.take_right(s, 1))
+    loop()
+  }
+  case #InvalidUtf8(i) => {
+    echoln("invalid " + show(i) + " next " + show(byte()))
+    loop()
+  }
+  case #IoError => echoln("error")
+  case #Eof => echoln("eof")
+}
+loop()

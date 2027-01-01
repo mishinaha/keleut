@@ -42,16 +42,26 @@ Diktor `ab7a39d` で `1.2/` から次のコマンドを実行して作った。
 diktor --prelude prelude.kel --emit-ir cli.kir --emit-ir-text cli.kirt cli.kel
 ```
 
+## 1.3
+
+`1.3/line.kel` は行を読み取り、入力の終わりまで標準出力に書き出す。
+`1.3/prelude.kel` にある外部関数は `__stdin_read_line` だけなので、必須機能ビット 2 だけが立つ。
+Diktor `4092e80` で `1.3/` から次のコマンドを実行して作った。
+
+```sh
+diktor --prelude prelude.kel --emit-ir line.kir --emit-ir-text line.kirt line.kel
+```
+
 ## 確かめ方
 
-`1.0/fixtures.t`、`1.1/fixtures.t`、`1.2/fixtures.t` で各版の標本を確かめる。
+`1.0/fixtures.t`、`1.1/fixtures.t`、`1.2/fixtures.t`、`1.3/fixtures.t` で各版の標本を確かめる。
 
 - 各フィクスチャが `keleut kir verify` に通る。
 - `.kir` と `.kirt` を、`keleut kir dis` と `keleut kir asm` で相互に変換できる。
 - 各 `.kir` を実行した結果が期待出力と一致する。
 - `1.0/fixtures.t` では、マイナーバージョンを 1 にしてスキップできるセクションを追加したファイルを実行できる。
 - `1.1/fixtures.t` では、`extern std` と必須機能ビットが一致しないファイルと、未知の `std` の実装名を拒否する。
-- `1.2/fixtures.t` では `extern cli` についても版、ビット、実装名を照合し、旧版の同名の `extern prim` は未実装のままであることを確かめる。
+- `1.2/fixtures.t` では `extern cli`、`1.3/fixtures.t` では `extern text` についても版、ビット、実装名を照合し、旧版の同名の `extern prim` は未実装のままであることを確かめる。
 
 `kconform --suite all` は、ペア `dk`、`dk-ir`、`kf`、`x-ir` で `keleut run FILE.kir` を `diktor --run-ir` に渡すので、Diktor のリーダも同じフィクスチャを読む。
 `kconform kir-roundtrip` は、コーパスを確かめた後に、このディレクトリの下のすべての `.kir` を `diktor --run-ir` と `keleut run` で実行して出力を比較し、すべての `.kir` と `.kirt` を `keleut kir verify` で検証する。
