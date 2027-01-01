@@ -16,7 +16,7 @@ pub module String {
 
   pub let is_char_boundary(s: String, index: Int32): Boolean @ {} = {
     let b = __string_byte_at(s, index)
-    index == byte_length(s) || (b >= 0 && (b < 128 || b >= 192))
+    if b < 0 then index == __string_length(s) else b < 128 || b >= 192
   }
 
   pub let slice_bytes(s: String, start: Int32, until: Int32): Option[String] @ {} =
@@ -64,13 +64,20 @@ pub module String {
     else if i == byte_length(s) then (if clamp then i else -1)
     else advance(s, i + width(s, i), n - 1, clamp)
 
-  let char_count(s: String, n: Int32): Int32 @ {} = {
-    let rec loop(i: Int32, count: Int32): Int32 @ {} =
-      if i == n then count else loop(i + width(s, i), count + 1)
-    loop(0, 0)
-  }
+  // 正しい UTF-8 で両端が文字境界なら、継続バイトを除いた個数が文字数になる。
+  let rec count_chars(s: String, i: Int32, until: Int32, count: Int32): Int32 @ {} =
+    if i == until then count else {
+      let b = __string_byte_at(s, i)
+      let next = if b >= 128 && b < 192 then count else count + 1
+      count_chars(s, i + 1, until, next)
+    }
 
-  pub let length(s: String): Int32 @ {} = char_count(s, byte_length(s))
+  pub let length(s: String): Int32 @ {} = count_chars(s, 0, byte_length(s), 0)
+
+  pub let byte_slice_length(s: String, start: Int32, until: Int32): Int32 @ {} =
+    if start <= until && is_char_boundary(s, start) && is_char_boundary(s, until)
+    then count_chars(s, start, until, 0)
+    else __panic("String.byte_slice_length: 範囲または文字境界が不正です")
 
   pub let lift(s: String, index: Int32): Option[String] @ {} = {
     let i = advance(s, 0, index, true)
@@ -296,7 +303,7 @@ pub module String {
 
   let index(s: String, part: String, last: Boolean): Int32 @ {} = {
     let pos = finder(s, part)(0, last)
-    if pos < 0 then -1 else char_count(s, pos)
+    if pos < 0 then -1 else count_chars(s, 0, pos, 0)
   }
 
   pub let index_of(s: String, part: String): Int32 @ {} = index(s, part, false)
@@ -413,25 +420,48 @@ pub module String {
 
   pub let split(s: String, separator: String): Array[String] @ {} = split_with_limit(s, separator, 0)
 
-  // 符号に続く 10 進数字を読む。負の側で累積すれば最小値も表現できる。
-  // 各桁で乗算と減算の前に範囲を検査し、折り返す前に失敗する。
-  pub let to_long_option(s: String): Option[Int64] @ {} = {
-    let n = byte_length(s)
-    let first = __string_byte_at(s, 0)
-    let negative = first == 45
-    let start = if negative || first == 43 then 1 else 0
-    let limit = if negative then -9223372036854775808i64 else -9223372036854775807i64
-    let rec loop(i: Int32, acc: Int64): Option[Int64] @ {} =
-      if i == n then Some(if negative then acc else -acc) else {
-        let digit = __string_byte_at(s, i) - 48
-        if digit < 0 || digit > 9 || acc < limit / 10i64 then None else {
-          let shifted = acc * 10i64
-          let value = __i32_to_i64(digit)
-          if shifted < limit + value then None else loop(i + 1, shifted - value)
-        }
+  // 9 桁以下なら 0〜999999999 に収まる。桁ごとの累積値には Int32 を使い、
+  // 数字以外のバイトを読んだ場合だけ -1 を返す。
+  let rec small_digits(s: String, i: Int32, until: Int32, acc: Int32): Int32 @ {} =
+    if i == until then acc else {
+      let digit = __string_byte_at(s, i) - 48
+      if digit < 0 || digit > 9 then -1 else small_digits(s, i + 1, until, acc * 10 + digit)
+    }
+
+  // 先頭の 1〜9 桁を読んだ後、9 桁ずつ加える。負の側で累積すれば最小値も表せる。
+  // 各組について乗算と減算の前に範囲を確かめる。
+  let rec more_digits(s: String, i: Int32, until: Int32, negative: Boolean, acc: Int64): Option[Int64] @ {} =
+    if i == until then Some(if negative then acc else -acc) else {
+      let limit = if negative then -9223372036854775808i64 else -9223372036854775807i64
+      let base = 1000000000i64
+      let group = small_digits(s, i, i + 9, 0)
+      if group < 0 || acc < limit / base then None else {
+        let shifted = acc * base
+        let value = __i32_to_i64(group)
+        if shifted < limit + value then None else more_digits(s, i + 9, until, negative, shifted - value)
       }
-    if start >= n then None else loop(start, 0i64)
-  }
+    }
+
+  // 成功するのは符号と 10 進数字だけなので、文字の途中で始まるか終わる区間も必ず失敗する。
+  pub let byte_slice_to_long_option(s: String, start: Int32, until: Int32): Option[Int64] @ {} =
+    if start < 0 || start >= until || until > __string_length(s) then None else {
+      let first = __string_byte_at(s, start)
+      let negative = first == 45
+      let signed = negative || first == 43
+      let begin = if signed then start + 1 else start
+      if begin == until || (!signed && (first < 48 || first > 57)) then None else {
+        let n = until - begin
+        // 残りの桁数が 9 の倍数になる位置を最初の区切りにする。
+        let end = if n <= 9 then until else begin + 1 + (n - 1) % 9
+        let group = small_digits(s, begin, end, 0)
+        if group < 0 then None
+        else if end == until then Some(__i32_to_i64(if negative then -group else group))
+        else more_digits(s, end, until, negative, __i32_to_i64(-group))
+      }
+    }
+
+  pub let to_long_option(s: String): Option[Int64] @ {} =
+    byte_slice_to_long_option(s, 0, byte_length(s))
 
   pub let to_int_option(s: String): Option[Int32] @ {} = to_long_option(s) match {
     case Some(n) if n >= -2147483648i64 && n <= 2147483647i64 => Some(__i64_to_i32(n))

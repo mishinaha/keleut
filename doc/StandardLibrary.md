@@ -68,6 +68,7 @@ echoln(show(String.length("e\u0301")))         // 2
 | 文字単位で切り出す | `slice(s, start, until)` は範囲を切り詰め、逆順なら空文字列を返す。`substring(s, start, until)` は範囲外と逆順を実行時エラーにする |
 | バイト単位で調べる | `byte_at(s, i)` の結果は `Some(0〜255)` か `None`。`is_char_boundary(s, i)` は文字の先頭と末尾で真になる |
 | バイト単位で切り出す | `slice_bytes(s, start, until)` は両端が文字境界で昇順なら `Some(部分文字列)`、それ以外は `None` を返す。両端が同じ文字境界なら `Some("")` になる |
+| バイト区間を調べる | `byte_slice_length(s, start, until)` は区間の文字数を返す。範囲外、逆順、文字の途中での区切りは実行時エラーになる |
 | バイト列と変換する | `get_bytes(s)` は `Array[Int32]` を返す。`from_utf8(bytes)` は各要素が 0〜255 で全体が正しい UTF-8 なら `Some(s)`、それ以外は `None` を返す |
 | 部分文字列を探す | `contains`、`starts_with`、`ends_with` は真偽値を返す。`index_of` と `last_index_of` は最初と最後の一致の文字位置を返し、なければ −1 を返す。空文字列は全ての文字境界に一致する |
 | 文字列を組み立てる | `concat(a, b)` は `a + b` と同じ。`strip_prefix` と `strip_suffix` は一致する部分を 1 回だけ除く。`trim` は両端の U+0020 以下の文字を除く |
@@ -100,6 +101,11 @@ echoln(show(String.length("e\u0301")))         // 2
 先頭の `+` または `-` は省略でき、その後に 1 桁以上の ASCII の十進数字が必要である。
 空白や桁区切りを含む場合と範囲外では `None` を返す。
 `to_int` と `to_long` は変換できないと実行時エラーになる。
+
+`byte_slice_to_long_option(s, start, until)` はバイト位置で指定した区間だけを `to_long_option` と同じ規則で読む。
+空の区間、範囲外、逆順、文字の途中での区切りには `None` を返す。
+たとえば `"雪+42💡"` の位置 3 から位置 6 の手前までを指定すると `Some(42i64)` になる。
+この関数と `byte_slice_length` は元の文字列から直接読み取るので、欄ごとに短い文字列を作らずに済む。
 
 ## 配列とリスト
 
