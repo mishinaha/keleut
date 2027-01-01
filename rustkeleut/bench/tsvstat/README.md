@@ -1,6 +1,6 @@
 # tsvstat の性能を測る
 
-[測定結果と考察](../../../examples/tsvstat-perf.md)の表は、[run.py](run.py) で各コマンドを起動して作った。
+[最初の性能比較](../../../examples/tsvstat-perf.md)と[入力と集計を改善した後の測定](../../../examples/tsvstat-fast.md)では、[run.py](run.py) で各コマンドを起動した。
 [集計の規則](../../../examples/tsvstat.md)を変えたときは、時間を比べる前に 4 言語の結果が一致するか確かめる。
 
 ## 実行する
@@ -46,6 +46,29 @@ python3 "$bench/run.py" --modes kir --stages --cases mixed,large,ascii,utf8,numb
 `split` と `offsets` はどちらもヘッダーと列数の合わない行を含めた全フィールド数を出力する。
 スクリプトは入力から各個数を求め、毎回の出力と照合する。
 `help` は入力を読まないので、段階ごとの測定を省く。
+
+## 改善の途中の版を測る
+
+行の読み取りを変えてから 3 回目の測定まで、RustKeleut と Diktor の実装は同じである。
+`5dcb0dbc` でビルドした実行ファイルを用意すれば、標準ライブラリ、集計例、測定プログラムを入れ替えて比較できる。
+次の例では、作業ツリーのファイルを変更せず、各版を一時ディレクトリに展開する。
+
+```sh
+set -eu
+work=$(mktemp -d)
+for rev in 49e48779 b85d1334 5dcb0dbc
+do
+  mkdir "$work/$rev"
+  git archive "$rev" lib examples/tsvstat.kel rustkeleut/bench rustkeleut/conformance/corpus/index.tsv |
+    tar -x -C "$work/$rev"
+  python3 -B "$work/$rev/rustkeleut/bench/tsvstat/run.py" \
+    --keleut rustkeleut/target/release/keleut --diktor diktor/_build/install/default/bin/diktor \
+    --modes kir --stages --cases mixed,large,ascii,utf8,numbers,wide,long --out "$work/$rev/result"
+done
+```
+
+最初の版には `offsets` がない。
+[入力のハッシュ](270101-fast/stages.json)を確認してから、各版の `result/summary.csv` で同じ入力、同じ処理の行を比べる。
 
 ## 実行方法
 
@@ -93,9 +116,22 @@ OS のファイルキャッシュは消去しない。
 | `runs.csv` | 予備実行を除く各回の値。`kind` 列の `run` は通常の実行、`gc` は GC 統計を有効にした実行。`run` 列はそれぞれの通し番号 |
 | `summary.csv` | 入力と実行方法ごとの集計。時間の単位は ms、メモリの単位は MiB |
 
-[2027 年 1 月 1 日の記録](270101/)では、全方式の `summary.csv` と `environment.json` をそのまま保存した。
+[最初の測定](270101/)と[改善後の測定](270101-fast/)では、全方式の `summary.csv` と `environment.json` をそのまま保存した。
 段階別の測定の同じ 2 ファイルは `stages.csv`、`stages.json` とした。
+改善の途中でも 2 回同じ方法で測り、行の読み取りを変えた時点の集計と環境を `first.csv`、`first.json`、欄の終点を記録するようにした時点を `second.csv`、`second.json` に保存した。
 `heap.csv` は[確保量を調べる実験](#keleut-のヒープで確保した量を別に調べる)で作った。
+
+[起動時間の追加測定](270101-fast/startup.csv)では、`run.py` の `measure` に次の 5 通りの `keleut run tsvstat.kir` を渡した。
+`kir_bytes` は実行した KIR ファイルのバイト数である。
+`help` と `empty` は 27 回、`index` は 9 回ずつ測り、GC の統計は取らなかった。
+
+| `mode` | `keleut` の版 | 集計例と標準ライブラリの版 |
+| --- | --- | --- |
+| `old` | `32dbae88` | `32dbae88` |
+| `base` | `5dcb0dbc` | `32dbae88` |
+| `first` | `5dcb0dbc` | `49e48779` |
+| `second` | `5dcb0dbc` | `b85d1334` |
+| `final` | `5dcb0dbc` | `5dcb0dbc` |
 
 - `runs.csv` の `wall_ns` は経過時間（ns）、`user_us` と `sys_us` はユーザーとカーネルの CPU 時間（µs）である。
   `gc_ns` は各処理系で得た時間を ns に換算した値で、元の計測精度は処理系によって異なる。
@@ -131,14 +167,14 @@ OS のファイルキャッシュは消去しない。
 1 ワードは 8 バイトで、小さいオブジェクトは割り当てたセルの大きさで数える。
 JIT の機械語、実行スタック、ヒープの管理表などは含まない。
 
-次の例は、測定時点のソースを一時ディレクトリに展開し、そこでだけ記録用の出力を加える。
+次の例は、改善後のソースを一時ディレクトリに展開し、そこでだけ記録用の出力を加える。
 このビルドでは時間や最大 RSS を測らない。
 `heap` 行の 2 列目が前回からの確保量、3 列目が回収直後に生きている量、`tail` 行の 2 列目が終了までの残りである。
 中断した GC が 0 回で、`heap` の行数が GC の回数と等しい場合に使う。
 
 ```sh
 tmp=$(mktemp -d)
-git archive 74b14e1c rustkeleut lib examples/tsvstat.kel | tar -x -C "$tmp"
+git archive 5dcb0dbc rustkeleut lib examples/tsvstat.kel | tar -x -C "$tmp"
 (
   set -eu
   cd "$tmp"
@@ -158,7 +194,7 @@ git archive 74b14e1c rustkeleut lib examples/tsvstat.kel | tar -x -C "$tmp"
   "$k" emit-kir --import-path lib -o tsvstat.kir examples/tsvstat.kel
   PYTHONPATH=rustkeleut/bench:rustkeleut/bench/tsvstat python3 -B -c \
     'from pathlib import Path; from inputs import generate; generate("mixed", Path("data.tsv"))'
-  for stage in bytes decode lines split kir
+  for stage in bytes decode lines split offsets kir
   do
     if [ "$stage" = kir ]; then set -- tsvstat.kir; else set -- stages.kir -- "$stage"; fi
     KELEUT_GC_STATS=1 "$k" run "$@" < data.tsv > "$stage.out" 2> "$stage.log"
@@ -179,6 +215,10 @@ git archive 74b14e1c rustkeleut lib examples/tsvstat.kel | tar -x -C "$tmp"
 回収がなかった場合は `-` とする。
 入力を替えるには `generate` の `"mixed"` を `"large"` などに替える。
 
-[heap.csv](270101/heap.csv) には各 3 回で一致した値を 1 行にまとめた。
+[最初の記録](270101/heap.csv)と[改善後の記録](270101-fast/heap.csv)には各 3 回で一致した値を 1 行にまとめた。
+後者には `step` 列を加えた。`first` は `49e48779`、`second` は `b85d1334`、`final` は `5dcb0dbc` のソースを使う。
+3 版で処理系のコードは同じなので、上でビルドした `keleut` に各版の KIR を渡せる。
+変更前は `74b14e1c` で処理系からビルドする。変更前と `first` の測定項目に `offsets` はない。
+
 `allocated_bytes` は累計の確保量、`tail_bytes` はそのうち最後の GC から終了までの分、`max_live_bytes` は各回収直後の生存量の最大値である。
 いずれも単位はバイトである。

@@ -59,7 +59,8 @@ rustkeleut/target/release/keleut run --import-path lib examples/tsvstat.kel < ru
 最初の `--` が [プログラムに渡す引数](doc/CLI.md#プログラムに引数を渡す) の区切りです。
 文字数や整数の合計については [tsvstat の使い方](examples/tsvstat.md)を参照してください。
 [配布方法の比較](examples/tsvstat-dist.md)では、受け取る人が使える処理系や Node の有無に応じて、どのファイルを渡すとよいかを説明します。
-[性能の比較](examples/tsvstat-perf.md)では、Keleut、Python、OCaml、Rust で同じ表を集計し、起動時間、処理速度、最大メモリ使用量、GC の時間を測りました。
+Keleut、Python、OCaml、Rust で同じ表を集計し、[起動時間、処理速度、最大メモリ使用量、GC の時間](examples/tsvstat-perf.md)を比べました。
+[改善後の測定](examples/tsvstat-fast.md)では、行の読み取りと列の集計に加えた変更の効果を確認できます。
 
 ## 可変状態を閉じ、処理を再開する例
 
