@@ -34,11 +34,31 @@ let rec lines(split: Boolean, n: Int32): Int32 @ Console = StdIn.read_line() mat
   }
 }
 
+// ヘッダーの幅だけ配列を用意し、データ行では欄の位置を上書きする。
+// 列数が合わずに集計から除く行も、split と同じく全欄を数える。
+let offsets(): Int32 @ Console = StdIn.read_line() match {
+  case #Eof => 0
+  case #IoError => Sys.exit(74)
+  case #InvalidUtf8(_) => Sys.exit(65)
+  case #Line(header) => run h {
+    let width = Array.length(String.split_with_limit(header, "\t", -1))
+    let ends = MutableArray.new(width, 0)
+    let rec loop(n: Int32): Int32 @ {Console, Heap[h]} = StdIn.read_line() match {
+      case #Eof => n
+      case #IoError => Sys.exit(74)
+      case #InvalidUtf8(_) => Sys.exit(65)
+      case #Line(s) => loop(n + String.split_byte_offsets(s, "\t", ends))
+    }
+    loop(width)
+  }
+}
+
 let count(stage: String): Int32 @ Console =
   if stage == "bytes" then bytes(0)
   else if stage == "decode" then decode(0)
   else if stage == "lines" then lines(false, 0)
   else if stage == "split" then lines(true, 0)
+  else if stage == "offsets" then offsets()
   else Sys.exit(64)
 
 let args = App.args()

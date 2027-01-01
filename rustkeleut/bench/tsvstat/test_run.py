@@ -62,7 +62,7 @@ class Measurement(unittest.TestCase):
     def test_stage_counts(self):
         self.assertEqual(run.stage_counts(b""), dict.fromkeys(run.STAGES, 0))
         data = "a\tb\r\n雪\t💡\t\n\nz".encode()
-        self.assertEqual(run.stage_counts(data), dict(bytes=17, decode=12, lines=4, split=7))
+        self.assertEqual(run.stage_counts(data), dict(bytes=17, decode=12, lines=4, split=7, offsets=7))
         self.assertEqual(run.stage_counts(data + b"\n")["lines"], 4)
 
 

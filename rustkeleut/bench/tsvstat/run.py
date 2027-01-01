@@ -24,7 +24,7 @@ import tsvstat_dist as dist  # noqa: E402
 import inputs  # noqa: E402
 
 MODES = ("kel", "kir", "jit", "interp", "static", "wasm", "python", "ocaml", "rust")
-STAGES = ("bytes", "decode", "lines", "split")
+STAGES = ("bytes", "decode", "lines", "split", "offsets")
 ENV = {"PATH": os.environ["PATH"], "LC_ALL": "C.UTF-8"}
 TIMEOUT = 180
 # 測定する処理系や GC 統計の有無によらず、後で同じ列を参照できるようにする。
@@ -75,7 +75,8 @@ def build(work, opts):
 def stage_counts(data):
     """段階を分けたときはヘッダーや列数の合わない行も数える。"""
     lines = data.count(b"\n") + int(bool(data) and not data.endswith(b"\n"))
-    return dict(bytes=len(data), decode=len(data.decode()), lines=lines, split=lines + data.count(b"\t"))
+    fields = lines + data.count(b"\t")
+    return dict(bytes=len(data), decode=len(data.decode()), lines=lines, split=fields, offsets=fields)
 
 
 def command(commands, mode, args):

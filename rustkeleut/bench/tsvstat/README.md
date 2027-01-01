@@ -42,7 +42,8 @@ python3 "$bench/run.py" --modes kir --stages --cases mixed,large,ascii,utf8,numb
 
 `--stages` を指定すると、[stages.kel](stages.kel) から作った 1 個の KIR に、どこまで処理するかを引数で渡す。
 `bytes` はバイト数、`decode` は改行を含めた Unicode スカラー値の個数、`lines` は行数、`split` は各行をタブで分割したフィールド数の合計を出力する。
-これらはヘッダーと列数の合わない行も含める。
+`offsets` は最初の行で列数を調べ、残りの行では `String.split_byte_offsets` でフィールドの終端を同じ可変配列に記録する。
+`split` と `offsets` はどちらもヘッダーと列数の合わない行を含めた全フィールド数を出力する。
 スクリプトは入力から各個数を求め、毎回の出力と照合する。
 `help` は入力を読まないので、段階ごとの測定を省く。
 
