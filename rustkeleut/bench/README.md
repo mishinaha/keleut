@@ -1,6 +1,7 @@
 # bench
 
-RustKeleut のバックエンドと Diktor の実行時間を測るツールである。
+RustKeleut のバックエンドと Diktor の実行時間を測る。
+TSV の集計例では、ほかの言語で書いたプログラムとも比較する。
 既定の JIT 設定は `--tier threshold=1000` である。
 [初期開発のまとめ](../../doc/log/261228-1-early.md#性能をどう判断するか)に、起動時間と末尾の `resume` を比較した例がある。
 既定値を決めたときの測定は、親リポジトリの直下で `git show 20bb7deb:doc/log/261028-1-m93.md` として読める。
@@ -14,6 +15,7 @@ RustKeleut のバックエンドと Diktor の実行時間を測るツールで�
 | `corpus.py` | `conformance/corpus/` の小さなプログラムをすべて実行し、経過時間の合計を設定ごとに出す |
 | `tsvstat_dist.py` | [tsvstat の配布物](../../examples/tsvstat-dist.md)を作成して別のパスに展開し、実行結果と容量を調べる。`--repeat` で起動から終了までの時間も測る |
 | `tsvstat_embed.rs` | `tsvstat_dist.py --static` で使う単一ファイルの試作。x86_64 Linux 用に KIR を埋め込み、インタプリタを静的にリンクする |
+| [tsvstat/](tsvstat/README.md) | Keleut と同じ表を Python、OCaml、Rust で集計し、[起動時間、スループット、最大 RSS、GC の時間](../../examples/tsvstat-perf.md)を比べる |
 
 ## プログラム
 

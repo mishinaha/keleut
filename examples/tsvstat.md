@@ -18,6 +18,7 @@ rustkeleut/target/release/keleut run --import-path lib examples/tsvstat.kel -- -
 ```
 
 別の環境でも使う場合は、[配布方法の比較](tsvstat-dist.md)に、KIR や WasmGC に変換して渡す手順と、実行ファイル 1 個にまとめた試作の結果がある。
+入力の大きさや列数によって所要時間とメモリ使用量がどう変わるかは、[Python、OCaml、Rust との比較](tsvstat-perf.md)で確認できる。
 
 ## 列数の違う行を見つける
 
