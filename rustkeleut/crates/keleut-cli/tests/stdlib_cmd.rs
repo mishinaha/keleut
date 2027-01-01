@@ -116,6 +116,22 @@ from "std/array" import Array"#;
         ),
         ("String.char_at(\"雪\", -1)", "String.char_at: 範囲外です"),
         (
+            "String.byte_slice_length(\"雪\", 1, 3)",
+            "String.byte_slice_length: 範囲または文字境界が不正です",
+        ),
+        (
+            "String.byte_slice_length(\"雪\", 0, 2)",
+            "String.byte_slice_length: 範囲または文字境界が不正です",
+        ),
+        (
+            "String.byte_slice_length(\"雪\", 3, 0)",
+            "String.byte_slice_length: 範囲または文字境界が不正です",
+        ),
+        (
+            "String.byte_slice_length(\"雪\", 0, 4)",
+            "String.byte_slice_length: 範囲または文字境界が不正です",
+        ),
+        (
             "String.to_int(\"2147483648\")",
             "String.to_int: Int32 に変換できません",
         ),
