@@ -1,0 +1,1 @@
+pub let go(x: Int32): Int32 @ {} = x

@@ -111,7 +111,13 @@ impl Tc {
         let hmark = self.hole_mark();
         let dmark = self.deferred_mark();
         let rigids = self.make_rigids(None, lvl, &b.tparams)?;
-        let env_ty = env.with_types(&rigids);
+        let mut env_ty = env.with_types(&rigids);
+        if self.type_details
+            && super::unbound::binds_function(b)
+            && let PatKind::Var(x) = &b.name.kind
+        {
+            env_ty.nonrec_name = x.rsplit('.').next().map(Rc::from);
+        }
         let fn_ty = match &b.params {
             Some(params) => {
                 let mut seen = Vec::new();
@@ -201,7 +207,9 @@ impl Tc {
                 self.check_tparam_kinds(&rigids)?;
                 self.finish_binding_dicts(b.meta.id, gen_, &rigids, hmark, fn_ty)?;
                 match &b.name.kind {
-                    PatKind::Var(x) => Ok(env.add_local(x, fn_ty)),
+                    PatKind::Var(x) => {
+                        Ok(env.add_local(x, fn_ty, self.type_details.then_some(b.name.meta.span)))
+                    }
                     _ => Ok(env.clone()),
                 }
             }
@@ -482,7 +490,7 @@ impl Tc {
                 e = if top {
                     tc.add_top(&e, x, *t, GRef::Decl(b.meta.id, x.clone()))
                 } else {
-                    e.add_local(x, *t)
+                    e.add_local(x, *t, tc.type_details.then_some(b.name.meta.span))
                 };
             }
             e
@@ -914,6 +922,8 @@ impl Tc {
             param_kinds: super::pmap::PMap::new(),
             resume_ty: None,
             no_resume: None,
+            local_sites: super::pmap::PMap::new(),
+            nonrec_name: None,
             tops,
         }
     }

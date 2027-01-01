@@ -1,0 +1,13 @@
+let sum(x: Int32): Int32 @ {} = 100
+module M {
+  pub let sum(x: Int32): Int32 @ {} = if x == 0 then 0 else x + sum(x - 1)
+  pub let rec total(x: Int32): Int32 @ {} = if x == 0 then 0 else x + total(x - 1)
+  pub let show(x: Int32): String @ {} = show(x)
+}
+let f() = {
+  let n(x) = x
+  let n(x) = n(x)
+  let n(n) = n(42)
+  n(fn(x) => x)
+}
+echoln(show(M.sum(3)))

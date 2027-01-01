@@ -5,7 +5,7 @@
 //! まだ処理していない宣言の名前と、処理中の宣言の名前を覚えておく。
 //! 名前の解決には使わず、型も持たない。
 
-use super::elab::pat_var_names;
+use super::elab::{pat_bindings, pat_var_names};
 use super::fx::HashMap;
 use super::{Env, GRef, Oid, R, Tc, Ty, terr};
 use crate::ast::{Decl, DeclKind, ExpKind, LetBinding, PatKind};
@@ -30,11 +30,12 @@ pub(crate) struct LaterDecls {
     current: Vec<String>,
     /// 処理中の宣言が関数の束縛なら真。
     current_is_fn: bool,
+    pub(super) notes: Vec<String>,
 }
 
 /// 関数の束縛(関数束縛か、右辺が無名関数の値束縛)なら真を返す。
 /// `let rec` の右辺に書ける形と同じである。
-fn binds_function(b: &LetBinding) -> bool {
+pub(super) fn binds_function(b: &LetBinding) -> bool {
     matches!(b.name.kind, PatKind::Var(_))
         && (b.params.is_some() || matches!(b.body.kind, ExpKind::Lambda(_)))
 }
@@ -61,6 +62,33 @@ impl Tc {
     pub(super) fn collect_later_decls(&mut self, decls: &[Decl]) {
         self.later = LaterDecls::default();
         for node in decls.iter().rev() {
+            if self.type_details {
+                let mut site = |b: &LetBinding| {
+                    for (x, loc) in pat_bindings(&b.name) {
+                        self.d
+                            .value_sites
+                            .insert(GRef::Decl(b.meta.id, x.to_string()), loc);
+                    }
+                };
+                match &node.kind {
+                    DeclKind::Let(b) => site(b),
+                    DeclKind::LetRec(bs) => bs.iter().for_each(site),
+                    DeclKind::Extern(ex) => {
+                        self.d
+                            .value_sites
+                            .insert(GRef::Decl(node.meta.id, ex.name.clone()), node.meta.span);
+                    }
+                    DeclKind::Class(c) => {
+                        for v in &c.vals {
+                            self.d.value_sites.insert(
+                                GRef::Method(format!("{}.{}", c.name, v.name)),
+                                v.ty.meta.span,
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+            }
             let module = self.d.decl_module.get(&node.meta.id);
             for (x, is_fn, is_pub) in declared_values(node) {
                 let d = LaterDecl {
@@ -76,6 +104,7 @@ impl Tc {
     /// 宣言 1 つの処理を始める(Diktor の `enter_decl`)。
     /// その宣言の名前を、まだ処理していない宣言から除き、処理中の宣言として記録する。
     pub(super) fn enter_decl(&mut self, node: &Decl) {
+        self.later.notes.clear();
         let values = declared_values(node);
         for (x, _, _) in &values {
             if let Some(v) = self.later.later.get_mut(x) {
@@ -87,6 +116,33 @@ impl Tc {
         }
         self.later.current_is_fn = !values.is_empty() && values.iter().all(|(_, f, _)| *f);
         self.later.current = values.into_iter().map(|(x, _, _)| x).collect();
+    }
+
+    /// `rec` のない関数の本体で外側の同名の関数を呼ぶとき、解決先を示す。
+    /// 引数やパターンで名前を隠すと `add_local` が候補を消す。修飾した呼び出しは除く。
+    pub(super) fn note_outer_call(&mut self, env: &Env, f: &crate::ast::Exp) {
+        let (Some(x), ExpKind::Ident(li)) = (&env.nonrec_name, &f.kind) else {
+            return;
+        };
+        if li.0.len() != 1 || li.0[0] != &**x {
+            return;
+        }
+        let name = self.ident_name(env, li);
+        let (target, loc) = match env.tops.get(name.as_str()) {
+            Some(GRef::Builtin(y)) => (y.as_str(), None),
+            Some(g @ (GRef::Decl(_, y) | GRef::Method(y))) => {
+                (super::display(y), self.d.value_sites.get(g))
+            }
+            None => (name.as_str(), env.local_sites.get(name.as_str())),
+        };
+        let site = loc.map_or_else(
+            || "組み込み".to_string(),
+            |s| self.shared.files.show(s.start),
+        );
+        let here = self.shared.files.show(f.meta.span.start);
+        self.later.notes.push(format!(
+            "  {here} の {x} は外側の {target} ({site}) を呼びます。自分を呼ぶには let rec を使ってください。"
+        ));
     }
 
     /// 未束縛の変数 `name`(ソースに書いた綴り)の型エラーを返す(Diktor の `unbound_value`)。

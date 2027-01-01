@@ -252,11 +252,17 @@ pub(crate) fn outer_eff_written(b: &LetBinding) -> bool {
 
 impl Env {
     /// ローカルの束縛を追加した環境を返す(Diktor の `add_local` に対応する)。
-    pub(crate) fn add_local(&self, x: &str, t: Ty) -> Env {
+    pub(crate) fn add_local(&self, x: &str, t: Ty, loc: Option<Span>) -> Env {
         let mut e = self.clone();
         e.values = e.values.add(Rc::from(x), t);
         e.shared = e.shared.remove(x);
         e.tops = e.tops.remove(x);
+        if let Some(loc) = loc {
+            e.local_sites = e.local_sites.add(Rc::from(x), loc);
+            if e.nonrec_name.as_deref() == Some(x) {
+                e.nonrec_name = None;
+            }
+        }
         e
     }
 
@@ -2090,7 +2096,7 @@ impl Tc {
                     terr(format!("同じパターン内で変数 {x} が重複しています"))
                 } else {
                     seen.push(x.clone());
-                    Ok(env.add_local(x, expected))
+                    Ok(env.add_local(x, expected, self.type_details.then_some(p.meta.span)))
                 }
             }
             PatKind::Annot(sub, te) => {
@@ -2499,6 +2505,7 @@ impl Tc {
             }
             ExpKind::Apply(f, arg) => {
                 let tf = self.elab_exp(env, level, eff, f)?;
+                self.note_outer_call(env, f);
                 let tf = self.open_closed_arrow(level, tf)?;
                 let tr = self.new_var(level);
                 let pvar = self.new_var(level);

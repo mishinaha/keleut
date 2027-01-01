@@ -1,0 +1,4 @@
+from "./origin" import go
+module M {
+  let go = fn(n) => go(n)
+}

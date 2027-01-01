@@ -1366,6 +1366,8 @@ impl Tc {
         let constraints = self.drain_shared();
         if emit == Emit::All {
             self.current_out
+                .extend(self.later.notes.drain(..).map(OutLine::Constraint));
+            self.current_out
                 .extend(constraints.into_iter().map(OutLine::Constraint));
         }
         match emit {

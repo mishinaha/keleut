@@ -2156,6 +2156,9 @@ type_details/0001-mixed.kel	type_details.t:9
 type_details/0002-reverse.kel	type_details.t:39	
 type_details/0003-kinds.kel	type_details.t:55	
 type_details/0004-rows.kel	type_details.t:74	
+type_details/0005-outer.kel	type_details.t:225	
+type_details/0006-origin.kel	type_details.t:255	?
+type_details/0007-use.kel	type_details.t:258	
 type_parens/0001-group.kel	type_parens.t:4	
 type_parens/0002-outer.kel	type_parens.t:31	
 typecheck/0001-basics.kel	typecheck.t:6	--no-prelude

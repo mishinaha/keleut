@@ -463,6 +463,8 @@ pub struct Env {
     pub(crate) param_kinds: PMap<Rc<str>, Kind>,
     pub(crate) resume_ty: Option<(Ty, Ty)>,
     pub(crate) no_resume: Option<elab::NoResume>,
+    pub(crate) local_sites: PMap<Rc<str>, Span>,
+    pub(crate) nonrec_name: Option<Rc<str>>,
     pub(crate) tops: PMap<Rc<str>, GRef>,
 }
 

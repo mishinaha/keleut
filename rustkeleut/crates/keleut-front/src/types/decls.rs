@@ -98,6 +98,8 @@ pub struct Decls {
     pub current_module: Option<String>,
     pub current_unit: UnitId,
     pub unit_paths: JMap<UnitId, String>,
+    /// 詳細表示の参照先には、import したときも元の宣言の位置を使う。
+    pub value_sites: JMap<GRef, crate::pos::Span>,
     pub decl_unit: JMap<NodeId, UnitId>,
     pub unit_synonyms: JMap<(UnitId, Oid), Oid>,
     pub unit_ctors: JMap<(UnitId, Oid), Oid>,
@@ -153,6 +155,7 @@ macro_rules! each_table {
         $self.reserved_type_names.$op();
         $self.unit_paths.$op();
         $self.decl_unit.$op();
+        $self.value_sites.$op();
         $self.unit_synonyms.$op();
         $self.unit_ctors.$op();
         $self.unit_classes.$op();
