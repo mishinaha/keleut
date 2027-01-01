@@ -20,14 +20,12 @@ let read_line(line: Int64): Option[String] @ Console = StdIn.read_line() match {
 }
 
 // 末尾のタブの後ろにも空の列がある。空行は空欄 1 個の行として扱う。
-let fields(line: String): Array[String] @ {} = String.split_with_limit(line, "\t", -1)
-
 let read_header(): Array[String] @ Console = read_line(1i64) match {
   case None => Array.empty()
   case Some(s) => {
     // index.tsv のように列名の前に「# 」を置く形式も受け付ける。
     let header = String.strip_prefix(s, "\uFEFF")
-    fields(String.strip_prefix(header, "# "))
+    String.split_with_limit(String.strip_prefix(header, "# "), "\t", -1)
   }
 }
 
@@ -39,10 +37,6 @@ type Column = {
   sum: Option[Int64],
 }
 
-let empty_column: Column = {
-  non_empty = 0i64, min_chars = 0, max_chars = 0, integers = 0i64, sum = Some(0i64),
-}
-
 // 途中で一度でも合計が Int64 の範囲を超えたら、件数だけを数え続ける。
 let add_integer(sum: Option[Int64], x: Int64): Option[Int64] @ {} = sum match {
   case None => None
@@ -51,25 +45,16 @@ let add_integer(sum: Option[Int64], x: Int64): Option[Int64] @ {} = sum match {
   case Some(n) => Some(n + x)
 }
 
-let add_field(col: Column, s: String): Column @ {} = {
-  let length = String.length(s)
-  let (integers, sum) = String.to_long_option(s) match {
-    case None => (col.integers, col.sum)
-    case Some(x) => (col.integers + 1i64, add_integer(col.sum, x))
-  }
-  {
-    non_empty = col.non_empty + 1i64,
-    min_chars = if col.non_empty == 0i64 || length < col.min_chars then length else col.min_chars,
-    max_chars = if length > col.max_chars then length else col.max_chars,
-    integers, sum,
-  }
-}
-
 type Mismatch = {line: Int64, width: Int32}
 type Totals = {rows: Int64, malformed: Int64, first: Option[Mismatch]}
 
 let summarize(width: Int32): (Totals, Array[Column]) @ Console = run h {
-  let columns = MutableArray.new(width, empty_column)
+  // 統計量ごとに 1 個の配列を確保し、Column は集計の最後に列ごとに作る。
+  let non_empty = MutableArray.new(width, 0i64)
+  let min_chars = MutableArray.new(width, 0)
+  let max_chars = MutableArray.new(width, 0)
+  let integers = MutableArray.new(width, 0i64)
+  let sums = MutableArray.new(width, Some(0i64))
   let ends = MutableArray.new(width, 0)
 
   // 列数を確かめてから行全体を集計する。同じ名前の列も位置で区別する。
@@ -78,8 +63,21 @@ let summarize(width: Int32): (Totals, Array[Column]) @ Console = run h {
     if i == width then () else {
       let end = MutableArray.get(ends, i)
       if start < end then {
-        let col = MutableArray.get(columns, i)
-        MutableArray.set(columns, i, add_field(col, __string_sub(s, start, end - start)))
+        // 変換に成功した欄は ASCII の符号と数字だけなので、バイト数と文字数が等しい。
+        let length = String.byte_slice_to_long_option(s, start, end) match {
+          case None => String.byte_slice_length(s, start, end)
+          case Some(x) => {
+            MutableArray.set(integers, i, MutableArray.get(integers, i) + 1i64)
+            MutableArray.set(sums, i, add_integer(MutableArray.get(sums, i), x))
+            end - start
+          }
+        }
+        let n = MutableArray.get(non_empty, i)
+        if n == 0i64 || length < MutableArray.get(min_chars, i)
+        then MutableArray.set(min_chars, i, length) else ()
+        if length > MutableArray.get(max_chars, i)
+        then MutableArray.set(max_chars, i, length) else ()
+        MutableArray.set(non_empty, i, n + 1i64)
       } else ()
       add_row(s, i + 1, end + 1)
     }
@@ -102,7 +100,15 @@ let summarize(width: Int32): (Totals, Array[Column]) @ Console = run h {
   }
   let totals = if width == 0 then {rows = 0i64, malformed = 0i64, first = None}
                else loop(0i64, 0i64, None)
-  (totals, MutableArray.freeze(columns))
+
+  let result(i: Int32): Column @ Heap[h] = {
+    non_empty = MutableArray.get(non_empty, i),
+    min_chars = MutableArray.get(min_chars, i),
+    max_chars = MutableArray.get(max_chars, i),
+    integers = MutableArray.get(integers, i),
+    sum = MutableArray.get(sums, i),
+  }
+  (totals, Array.tabulate(width, result))
 }
 
 // 列名に含まれる制御文字を端末へそのまま書き出さない。
