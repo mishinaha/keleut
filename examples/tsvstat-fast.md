@@ -128,6 +128,11 @@ GC の時間は 342 ms 短縮したが、集計全体の短縮は約 3,174 ms �
 | OCaml | 7.8 | 49.1 | 192.6 | 102.15 | 5.41 | 0.67 |
 | Rust | 2.7 | 16.1 | 61.3 | 320.86 | 1.93 | — |
 
+`--help` と空入力を除く 9 入力について、Keleut の実行方法ごとに[変更前](../rustkeleut/bench/tsvstat/270101/summary.csv)と[変更後](../rustkeleut/bench/tsvstat/270101-fast/summary.csv)を比較した。
+9 入力と 6 方式を組み合わせた 54 通りすべてで、変更後の経過時間の 90 パーセンタイルが変更前の 10 パーセンタイルを下回った。
+スループットの伸びが最も小さかったのは、索引を `jit-only` で集計した場合の 1.15 倍だった。
+最も大きかったのは「大」を既定の KIR で集計した場合の 6.58 倍だった。
+
 16,384 行では Python 版の方が速く、131,072 行と 524,288 行では KIR の既定設定とソースからの実行が Python 版を上回った。
 最大の表では KIR の既定設定で毎秒約 93 万行を処理した。
 KIR のスループットは Python 版の 1.72 倍だった。
@@ -212,6 +217,7 @@ Diktor と RustKeleut が書いた KIR も一致した。
 
 | 対象 | 親リポジトリ | 集計 | 環境と入力 |
 | --- | --- | --- | --- |
+| 変更前の 9 方式、11 入力 | `303a949d` | [summary.csv](../rustkeleut/bench/tsvstat/270101/summary.csv) | [environment.json](../rustkeleut/bench/tsvstat/270101/environment.json) |
 | 変更前の段階別測定 | `74b14e1c` | [stages.csv](../rustkeleut/bench/tsvstat/270101/stages.csv) | [stages.json](../rustkeleut/bench/tsvstat/270101/stages.json) |
 | 1. 行の読み取り | `49e48779` | [first.csv](../rustkeleut/bench/tsvstat/270101-fast/first.csv) | [first.json](../rustkeleut/bench/tsvstat/270101-fast/first.json) |
 | 2. 欄の終点を記録 | `b85d1334` | [second.csv](../rustkeleut/bench/tsvstat/270101-fast/second.csv) | [second.json](../rustkeleut/bench/tsvstat/270101-fast/second.json) |
