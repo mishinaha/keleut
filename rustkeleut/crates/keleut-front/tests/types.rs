@@ -303,14 +303,14 @@ fn 名前で書けないコンストラクタは反例に示さない() {
         "let g(p: (Option[Meter.T], Boolean)): Int32 = p match { case (None, _) => 1 case (_, true) => 2 }\n",
     );
     let out = concat!(
-        "Meter.zero : Meter.Rep\n",
-        "Meter.inside : ((Meter.Rep, Boolean)) => Int32 @ {}\n",
+        "Meter.zero : Meter.T\n",
+        "Meter.inside : ((Meter.T, Boolean)) => Int32 @ {}\n",
         "⚠ match が非網羅的です。たとえば (Zero, false) が漏れています\n",
-        "Other.o : ((Meter.Rep, Boolean)) => Int32 @ {}\n",
+        "Other.o : ((Meter.T, Boolean)) => Int32 @ {}\n",
         "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
-        "f : (Meter.Rep) => Int32\n",
+        "f : (Meter.T) => Int32\n",
         "⚠ match が非網羅的です。たとえば _ が漏れています\n",
-        "g : ((Option[Meter.Rep], Boolean)) => Int32\n",
+        "g : ((Option[Meter.T], Boolean)) => Int32\n",
         "⚠ match が非網羅的です。たとえば (Some(_), false) が漏れています\n",
     );
     assert_eq!(check(&[("p.kel", src)], false), (out.to_string(), 0));
@@ -332,7 +332,7 @@ fn 名前で書けないコンストラクタは反例に示さない() {
     );
     let out = concat!(
         "⚠ lib.kel: match が非網羅的です。たとえば (Zero, false) が漏れています\n",
-        "g : ((Rep, Boolean)) => Int32\n",
+        "g : ((T, Boolean)) => Int32\n",
         "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
         "h : Int32\n",
         "⚠ match が非網羅的です。たとえば (_, false) が漏れています\n",
