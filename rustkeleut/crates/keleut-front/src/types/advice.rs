@@ -5,7 +5,7 @@
 //! 候補の検証は普通の型検査で行う。プログラムは実行しない。
 
 use super::fx::HashMap;
-use super::{Emit, Env, Fail, Tc, Ty, TyNode, display};
+use super::{Emit, Env, Fail, KView, TVar, Tc, Ty, TyNode, display};
 use crate::actions::Ctx;
 use crate::ast::{Decl, DeclKind, LetBinding, Pat, PatKind, TypeExp, TypeExpKind};
 use crate::pos::{Files, Span};
@@ -229,41 +229,72 @@ fn parse_type(text: &str) -> Option<TypeExp> {
 }
 
 impl Tc {
-    /// レコードのフィールドや高階関数の内側も含め、純粋な関数を渡せるか試す。
-    /// 型のコピーに使うノード数を制限し、元の型変数には書き込まない。
-    fn pure_functions(&mut self, t: Ty) -> Option<String> {
-        fn visit(tc: &mut Tc, t: Ty, budget: &mut usize, arrow: &mut bool) -> Option<Ty> {
+    /// 判明したラベルを残し、未確定の行の末尾だけを閉じる。値の型やリージョンは推測しない。
+    /// 関数については純粋な引数も試す。共有した型を展開するので、表示する前に大きさを制限する。
+    fn annotation(&mut self, t: Ty, pure: bool) -> Option<String> {
+        fn visit(
+            tc: &mut Tc,
+            t: Ty,
+            pure: bool,
+            budget: &mut usize,
+            arrow: &mut bool,
+        ) -> Option<Ty> {
             *budget = budget.checked_sub(1)?;
             let t = tc.repr(t);
             Some(match tc.node(t) {
-                TyNode::Arrow(p, r, _) => {
-                    *arrow = true;
-                    let p = visit(tc, p, budget, arrow)?;
-                    let r = visit(tc, r, budget, arrow)?;
-                    tc.arrow(p, r, tc.row_empty)
-                }
-                TyNode::Record(row) => {
-                    let (fields, _) = tc.row_fields(row);
-                    if fields.len() > *budget {
+                TyNode::Var(v) => {
+                    let TVar::Unbound(i) = tc.cell(v) else {
+                        return None;
+                    };
+                    if !matches!(
+                        tc.kview(i.vkind),
+                        KView::EffRow | KView::RecordRow | KView::VariantRow
+                    ) {
                         return None;
                     }
-                    let mut row = tc.row_empty;
-                    for (label, ty) in fields.into_iter().rev() {
-                        let f = visit(tc, ty, budget, arrow)?;
-                        row = tc.extend(label, f, row);
-                    }
+                    tc.row_empty
+                }
+                TyNode::App(..) => return None,
+                TyNode::Con(c, args) => {
+                    let args = args
+                        .iter()
+                        .map(|&a| visit(tc, a, pure, budget, arrow))
+                        .collect::<Option<_>>()?;
+                    tc.con(c, args)
+                }
+                TyNode::Arrow(p, r, eff) => {
+                    *arrow = true;
+                    let p = visit(tc, p, pure, budget, arrow)?;
+                    let r = visit(tc, r, pure, budget, arrow)?;
+                    let eff = if pure {
+                        tc.row_empty
+                    } else {
+                        visit(tc, eff, pure, budget, arrow)?
+                    };
+                    tc.arrow(p, r, eff)
+                }
+                TyNode::Record(row) => {
+                    let row = visit(tc, row, pure, budget, arrow)?;
                     tc.record(row)
                 }
-                _ => t,
+                TyNode::Variant(row) => {
+                    let row = visit(tc, row, pure, budget, arrow)?;
+                    tc.variant(row)
+                }
+                TyNode::RowEmpty => t,
+                TyNode::RowExtend(label, field, tail) => {
+                    let field = visit(tc, field, pure, budget, arrow)?;
+                    let tail = visit(tc, tail, pure, budget, arrow)?;
+                    tc.extend(label, field, tail)
+                }
             })
         }
         let mut arrow = false;
-        let copy = visit(self, t, &mut 64, &mut arrow)?;
-        if arrow {
-            self.annotation_text(copy)
-        } else {
-            None
+        let copy = visit(self, t, pure, &mut 64, &mut arrow)?;
+        if pure && !arrow {
+            return None;
         }
+        self.annotation_text(copy)
     }
 
     fn candidates(&mut self, target: Target, b: &Binder) -> Vec<String> {
@@ -273,28 +304,21 @@ impl Tc {
         {
             // ほかの本体から制約が付くこともある。純粋な行、判明したラベルの順で試す。
             let mut texts = vec!["{}".to_owned()];
-            let (fields, _) = self.row_fields(eff);
-            if !fields.is_empty() && fields.len() <= 64 {
-                let mut row = self.row_empty;
-                for (label, f) in fields.into_iter().rev() {
-                    row = self.extend(label, f, row);
-                }
-                texts.extend(self.annotation_text(row));
-            }
+            texts.extend(self.annotation(eff, false).filter(|s| s != "{}"));
             return texts;
         }
         if matches!(self.node(t), TyNode::Arrow(..) | TyNode::Record(_)) {
-            let pure = self.pure_functions(t);
+            let pure = self.annotation(t, true);
             let exact =
                 if matches!(target, Target::Rows) && matches!(self.node(t), TyNode::Record(_)) {
                     None
                 } else {
-                    self.annotation_text(t)
+                    self.annotation(t, false)
                 };
             let second = exact.filter(|s| Some(s) != pure.as_ref());
             pure.into_iter().chain(second).collect()
         } else if matches!(target, Target::Weak(_) | Target::Recursive) {
-            self.annotation_text(t).into_iter().collect()
+            self.annotation(t, false).into_iter().collect()
         } else {
             Vec::new()
         }

@@ -1156,7 +1156,7 @@ impl Tc {
                                         _ => None,
                                     };
                                     if let Some(value) = value {
-                                        msg.push_str(&format!("\n  show に渡す前に、引数の要素型を決めてください。\n  例（要素が Int32 の場合）: let value: {name}[Int32] = {value} を宣言し、show(value) を使います。"));
+                                        msg.push_str(&format!("\n  Show のインスタンスを選ぶには、{name} の要素型を決めてください。\n  例（要素が Int32 の場合）: let value: {name}[Int32] = {value} と宣言し、引数に value を渡します。"));
                                     }
                                 }
                                 break;
