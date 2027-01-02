@@ -1,0 +1,4 @@
+effect A = { read: () => Unit }
+newtype Once(() => Unit @ A)
+let mk(): (() => Unit @ {A, A}) @ {} = fn() => perform read()
+let b = Once(mk())

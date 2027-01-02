@@ -1,0 +1,8 @@
+newtype Reader = Reader(value: Int32, read: () => Int32 @ Console)
+let mark(): Int32 @ Console = { echoln("mark"); 4 }
+let make(): (() => Int32 @ {}) @ Console = { echoln("make"); fn() => 3 }
+let use(r: Reader): Int32 @ Console = r match { case Reader(x, f) => x + f() + f() }
+let first = Reader(mark(), make())
+let second = Reader(read = make(), value = mark())
+echoln(show(use(first)))
+echoln(show(use(second)))

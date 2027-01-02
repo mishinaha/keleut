@@ -1,0 +1,3 @@
+let loud(): Unit @ Console = echoln("no")
+let make(): (() => Unit @ {}) @ {} = fn() => ()
+let f: () => Unit @ {} = if true then make() else loud

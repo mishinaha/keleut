@@ -144,9 +144,8 @@ impl Tc {
                     Some(t) => self.elab_value_type(&env_ty, lvl, "返り値の型注釈", t)?,
                     None => self.new_var(lvl),
                 };
-                let body_ty = self.elab_exp(&env2, lvl, fn_eff, &b.body)?;
-                let sub = self.subsume_closed(lvl, body_ty, ret_ty)?;
-                match self.unify(ret_ty, sub) {
+                let body_ty = self.elab_body(&env2, lvl, fn_eff, &b.body, ret_ty)?;
+                match self.unify(ret_ty, body_ty) {
                     Err(Fail::Type(msg)) if b.ret.is_some() => {
                         return terr(format!("注釈された返り値型を満たしません({msg})"));
                     }
@@ -175,8 +174,7 @@ impl Tc {
                         }
                     }
                 };
-                let body_ty = self.elab_exp(&env_ty, lvl, eff, &b.body)?;
-                let body_ty = self.subsume_closed(lvl, body_ty, vty)?;
+                let body_ty = self.elab_body(&env_ty, lvl, eff, &b.body, vty)?;
                 if b.is_pub && !outer_eff_written(b) {
                     self.unify_pub_value_annot(vty, body_ty, &|msg| {
                         Fail::Type(format!("注釈された型を満たしません({msg})"))
@@ -404,12 +402,10 @@ impl Tc {
                 self.last_rigid_clash = None;
                 let r = (|| -> R<()> {
                     if let Some(fun) = &sigs[i] {
-                        let body = self.elab_exp(scope, lvl, fun.eff, &b.body)?;
-                        let sub = self.subsume_closed(lvl, body, fun.ret)?;
+                        let sub = self.elab_body(scope, lvl, fun.eff, &b.body, fun.ret)?;
                         self.unify(fun.ret, sub)?;
                     } else {
-                        let body = self.elab_exp(scope, lvl, eff, &b.body)?;
-                        let sub = self.subsume_closed(lvl, body, pre)?;
+                        let sub = self.elab_body(scope, lvl, eff, &b.body, pre)?;
                         if b.is_pub && !outer_eff_written(b) {
                             self.unify_pub_value_annot(pre, sub, &Fail::Type)?;
                         } else {

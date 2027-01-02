@@ -1,0 +1,10 @@
+effect Select = { run_one: (() => Int32 @ Console) => () => Int32 @ Console }
+let mk(): (() => Int32 @ {}) @ {} = fn() => 7
+let loud(): Int32 @ Console = { echoln("loud"); 8 }
+let use(b: Boolean): Int32 @ {Select, Console} = {
+  let k = perform run_one(if b then mk() else loud)
+  k()
+}
+echoln(show(use(true) handle {
+  case run_one(f) => resume(if f() == 7 then mk() else loud)
+}))

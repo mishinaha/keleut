@@ -1,0 +1,2 @@
+let wider[h](cell: Ref[h, () => Unit @ Console]): Unit @ Heap[h] = Ref.set(cell, fn() => echoln("no"))
+let bad[h](cell: Ref[h, () => Unit @ {}]): Unit @ Heap[h] = wider(cell)

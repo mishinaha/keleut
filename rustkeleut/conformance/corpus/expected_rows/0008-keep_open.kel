@@ -1,0 +1,2 @@
+newtype Box(() => Unit @ Console)
+let wrap[E](f: () => Unit @ E): Box @ {} = Box(f)

@@ -1,0 +1,7 @@
+newtype Pair[A] = Pair(A, A)
+let pure(): (() => Int32 @ {}) @ {} = fn() => 1
+let noisy(): Int32 @ Console = { echoln("noisy"); 2 }
+let pick[A](a: A, b: A): A @ {} = a
+let use(pair: Pair[() => Int32 @ Console]): Int32 @ Console = pair match { case Pair(f, g) => f() + g() }
+echoln(show(use(Pair(pure(), noisy)) + use(Pair(noisy, pure()))))
+echoln(show(pick(pure(), noisy)() + pick(noisy, pure())()))

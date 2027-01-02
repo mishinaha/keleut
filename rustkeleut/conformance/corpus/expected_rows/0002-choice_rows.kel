@@ -1,0 +1,14 @@
+type Callback = () => Int32 @ Console
+newtype Box(Callback)
+let make(): (() => Int32 @ {}) @ {} = fn() => 42
+let noisy(): Int32 @ Console = { echoln("noisy"); 2 }
+let use(f: Callback): Int32 @ Console = f()
+let call(b: Box): Int32 @ Console = b match { case Box(f) => use(f) }
+let choose(b: Boolean): Callback @ {} = if b then make() else noisy
+let by_case(b: Boolean): Callback @ {} = b match { case true => noisy case false => make() }
+let field: {get: Callback} = {get = if false then noisy else make()}
+let nested: () => Callback @ {} = fn() => { let x = true; if x then make() else noisy }
+let direct: Callback = { (); make() }
+let rec again(n: Int32): Callback @ {} = if n == 0 then make() else again(n - 1)
+echoln(show(use(choose(true)) + by_case(false)() + field.get() + nested()() + direct() + again(1)()))
+echoln(show(call(Box(if false then noisy else make())) + use(if true then make() else noisy)))

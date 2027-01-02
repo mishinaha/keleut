@@ -1,0 +1,2 @@
+let wider[h](a: MutableArray[h, () => Unit @ Console]): Unit @ Heap[h] = MutableArray.set(a, 0, fn() => echoln("no"))
+let bad[h](a: MutableArray[h, () => Unit @ {}]): Unit @ Heap[h] = wider(a)

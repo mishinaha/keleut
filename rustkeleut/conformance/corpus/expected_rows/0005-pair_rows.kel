@@ -1,0 +1,12 @@
+newtype Pair[A] = Pair(A, A)
+let mk(): (() => Int32 @ {}) @ {} = fn() => 1
+let noisy(): Int32 @ Console = { echoln("noisy"); 2 }
+let mk2(): (() => Int32 @ Console) @ {} = noisy
+let a = Pair({f = mk()}, {f = noisy})
+let b = Pair({f = noisy}, {f = mk()})
+let c = Pair(fn() => mk(), fn() => noisy)
+let d = Pair(fn() => noisy, fn() => mk())
+let e = Pair(fn() => mk(), mk2)
+let f = Pair(mk2, fn() => mk())
+let g = Pair((1, mk()), (1, noisy))
+let h = Pair((1, noisy), (1, mk()))

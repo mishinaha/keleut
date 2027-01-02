@@ -17,6 +17,9 @@ use crate::ast::{
 use crate::pos::Span;
 use std::rc::Rc;
 
+/// 値を渡す位置の期待型と、操作の引数や `resume` の行が合わなかったときの補足。
+type Target<'a> = (Ty, Option<&'a str>);
+
 /// `resume` を書けない理由を表す(Diktor の `no_resume` に対応する)。
 #[derive(Clone, Copy, Debug)]
 pub enum NoResume {
@@ -472,11 +475,14 @@ impl Tc {
         Ok(())
     }
 
-    /// 期待型 `expected` が矢印型なら、`ty` の閉じたエフェクト行を開く(Diktor の `subsume_closed` に対応する)。
-    pub(crate) fn subsume_closed(&mut self, level: i32, ty: Ty, expected: Ty) -> R<Ty> {
+    /// 最も外側の閉じた行だけを開く。引数の期待型がまだ変数なら、ほかの引数の制約も受け付ける。
+    fn subsume_closed(&mut self, level: i32, ty: Ty, expected: Ty) -> R<Ty> {
         let e = self.repr(expected);
         match self.node_ref(e) {
             TyNode::Arrow(..) => self.open_closed_arrow(level, ty),
+            TyNode::Var(r) if matches!(self.cell(*r), TVar::Unbound(_)) => {
+                self.open_closed_arrow(level, ty)
+            }
             _ => Ok(ty),
         }
     }
@@ -2409,10 +2415,21 @@ impl Tc {
 
     /// 式を精緻化し、その型を返す(Diktor の `elab_exp` に対応する)。
     pub(crate) fn elab_exp(&mut self, env: &Env, level: i32, eff: Ty, node: &Exp) -> R<Ty> {
+        self.elab_exp_hint(None, env, level, eff, node)
+    }
+
+    fn elab_exp_hint(
+        &mut self,
+        target: Option<Target<'_>>,
+        env: &Env,
+        level: i32,
+        eff: Ty,
+        node: &Exp,
+    ) -> R<Ty> {
         guard()?;
         let mark = self.deferred_mark();
         let previous = self.shared.position.replace(node.meta.span.start);
-        let r = self.elab_exp_inner(env, level, eff, node);
+        let r = self.elab_exp_inner(target, env, level, eff, node);
         self.shared.position = previous;
         let t = self.at_from(mark, node.meta.span, r)?;
         let t = match node.kind {
@@ -2483,7 +2500,27 @@ impl Tc {
         }
     }
 
-    fn elab_exp_inner(&mut self, env: &Env, level: i32, eff: Ty, node: &Exp) -> R<Ty> {
+    fn elab_exp_inner(
+        &mut self,
+        target: Option<Target<'_>>,
+        env: &Env,
+        level: i32,
+        eff: Ty,
+        node: &Exp,
+    ) -> R<Ty> {
+        // 実引数に直接書いたラムダの返り値とレコードの要素にも、未確定の期待型を渡す。
+        let element = |tc: &mut Self, scope: &Env, eff: Ty, body: &Exp| match target {
+            Some((_, note)) => {
+                let expected = tc.new_var(level);
+                tc.elab_towards(note, scope, level, eff, body, expected)
+            }
+            None => tc.elab_exp(scope, level, eff, body),
+        };
+        // ブロックの値を与える式だけが、外側に書かれた型を引き継ぐ。
+        let tail = |tc: &mut Self, scope: &Env, body: &Exp| match target {
+            Some((expected, note)) => tc.elab_towards(note, scope, level, eff, body, expected),
+            None => tc.elab_exp(scope, level, eff, body),
+        };
         match &node.kind {
             ExpKind::Bool(_) => Ok(self.t_boolean),
             ExpKind::Text(_) => Ok(self.t_string),
@@ -2534,7 +2571,7 @@ impl Tc {
                     env2 = self.elab_pat(&env2, level, &mut seen, *t, p)?;
                 }
                 let body_eff = self.new_eff_var(level);
-                let tr = self.elab_exp(&env2, level, body_eff, &l.body)?;
+                let tr = element(self, &env2, body_eff, &l.body)?;
                 for (p, t) in l.params.iter().zip(param_tys.iter()) {
                     if !irrefutable_pat(p) {
                         self.ex_queue(vec![(p.clone(), false)], *t);
@@ -2604,9 +2641,9 @@ impl Tc {
             }
             ExpKind::RecordEmpty => Ok(self.t_unit),
             ExpKind::RecordExtend(rest, l, v) => {
-                let tv = self.elab_exp(env, level, eff, v)?;
+                let tv = element(self, env, eff, v)?;
                 let rest_row = self.new_record_row_var(level);
-                let trest = self.elab_exp(env, level, eff, rest)?;
+                let trest = element(self, env, eff, rest)?;
                 // 残りの型がすでにレコード型なら、行変数と単一化せず、その行をそのまま使う。
                 // 単一化のたびに行を末尾までたどると、リテラルの型検査の時間がフィールドの個数の 2 乗に比例する。
                 // 省けるのは、行の中に `level` より深い単一化変数やスコーレム定数が残っていないからである。
@@ -2628,7 +2665,7 @@ impl Tc {
             ExpKind::RecordExtend0(rest) => {
                 // フィールドが 0 個の拡張も、`extends` の右にレコードを求める(LangSpec §7.2)。
                 // 型は右の式の型そのものである。
-                let trest = self.elab_exp(env, level, eff, rest)?;
+                let trest = element(self, env, eff, rest)?;
                 let trest = self.repr(trest);
                 match self.node(trest) {
                     TyNode::Record(_) => Ok(trest),
@@ -2687,23 +2724,23 @@ impl Tc {
                 for s in init {
                     self.elab_exp(env, level, eff, s)?;
                 }
-                self.elab_exp(env, level, eff, last)
+                tail(self, env, last)
             }
             ExpKind::Let(b, body) => {
                 check_dup_tparams(&b.tparams)?;
                 let env2 = self.elab_binding(None, env, level, eff, b)?;
-                self.elab_exp(&env2, level, eff, body)
+                tail(self, &env2, body)
             }
             ExpKind::LetRec(bs, body) => {
                 for b in bs {
                     check_dup_tparams(&b.tparams)?;
                 }
                 let env2 = self.elab_rec_bindings(false, &|_, _| Ok(None), env, level, eff, bs)?;
-                self.elab_exp(&env2, level, eff, body)
+                tail(self, &env2, body)
             }
             ExpKind::Match(scrut, clauses) => {
                 let tscrut = self.elab_exp(env, level, eff, scrut)?;
-                let tres = self.new_var(level);
+                let tres = target.map_or_else(|| self.new_var(level), |(t, _)| t);
                 for c in clauses {
                     let mut seen = Vec::new();
                     let env2 = self.elab_pat(env, level, &mut seen, tscrut, &c.pat)?;
@@ -2712,8 +2749,12 @@ impl Tc {
                         let b = self.t_boolean;
                         self.unify(tg, b)?;
                     }
-                    let tb = self.elab_exp(&env2, level, eff, &c.body)?;
-                    self.unify(tb, tres)?;
+                    if let Some((_, note)) = target {
+                        self.elab_check(note, &env2, level, eff, &c.body, tres)?;
+                    } else {
+                        let tb = self.elab_exp(&env2, level, eff, &c.body)?;
+                        self.unify(tb, tres)?;
+                    }
                 }
                 let rows = clauses
                     .iter()
@@ -2892,11 +2933,11 @@ impl Tc {
         }
         for (ai, (_, e)) in args.iter().enumerate() {
             let f = &ct.ct_fields[arg_to_field[ai]];
+            let fty = self.subst_params(level, &subst, f.fi_ty)?;
             let ety = match eff {
-                Some(eff) => self.elab_exp(env, level, eff, e)?,
+                Some(eff) => self.elab_towards(None, env, level, eff, e, fty)?,
                 None => return bug("elab_construct: 引数つきなのに eff がない"),
             };
-            let fty = self.subst_params(level, &subst, f.fi_ty)?;
             self.unify_with(None, ety, fty, |tc, rows, msg| {
                 let Some((actual, expected)) = rows else { return Ok(msg) };
                 let (actual, expected) = tc.show_pair(actual, expected)?;
@@ -2930,7 +2971,7 @@ impl Tc {
         self.at_from(mark, node.meta.span, r)
     }
 
-    fn elab_check_fallback(
+    fn elab_check_inner(
         &mut self,
         row_note: Option<&str>,
         env: &Env,
@@ -2939,8 +2980,10 @@ impl Tc {
         node: &Exp,
         expected: Ty,
     ) -> R<()> {
-        let t0 = self.elab_exp(env, level, eff, node)?;
-        let ty = self.subsume_closed(level, t0, expected)?;
+        let ty = self.elab_towards(row_note, env, level, eff, node, expected)?;
+        if ty == expected {
+            return Ok(());
+        }
         let re = self.repr(expected);
         let rt = self.repr(ty);
         if let (Some(note), TyNode::Arrow(p1, r1, e1), TyNode::Arrow(p2, r2, e2)) =
@@ -2958,7 +3001,27 @@ impl Tc {
         self.unify(ty, expected)
     }
 
-    fn elab_check_inner(
+    /// 束縛では書いた型が関数かレコードのときに期待型を渡す。
+    pub(super) fn elab_body(
+        &mut self,
+        env: &Env,
+        level: i32,
+        eff: Ty,
+        node: &Exp,
+        expected: Ty,
+    ) -> R<Ty> {
+        let r = self.repr(expected);
+        match self.node_ref(r) {
+            TyNode::Arrow(..) | TyNode::Record(_) => {
+                self.elab_towards(None, env, level, eff, node, expected)
+            }
+            _ => self.elab_exp(env, level, eff, node),
+        }
+    }
+
+    /// 期待型をラムダ、レコード、ブロック、分岐へ渡し、式を一度だけ精緻化する。
+    /// 呼び出し元で、最も外側の型を位置に合った診断とともに単一化する。
+    fn elab_towards(
         &mut self,
         row_note: Option<&str>,
         env: &Env,
@@ -2966,8 +3029,20 @@ impl Tc {
         eff: Ty,
         node: &Exp,
         expected: Ty,
-    ) -> R<()> {
+    ) -> R<Ty> {
+        guard()?;
         let re = self.repr(expected);
+        let fallback = |tc: &mut Self| {
+            let target = match tc.node_ref(re) {
+                TyNode::Arrow(..) | TyNode::Record(_) => Some((expected, row_note)),
+                TyNode::Var(r) if matches!(tc.cell(*r), TVar::Unbound(_)) => {
+                    Some((expected, row_note))
+                }
+                _ => None,
+            };
+            let t = tc.elab_exp_hint(target, env, level, eff, node)?;
+            tc.subsume_closed(level, t, expected)
+        };
         match (&node.kind, self.node(re)) {
             (ExpKind::Lambda(l), TyNode::Arrow(pexp, rexp, eexp)) => {
                 let rp = self.repr(pexp);
@@ -2990,12 +3065,12 @@ impl Tc {
                                     self.ex_queue(vec![(p.clone(), false)], *t);
                                 }
                             }
-                            Ok(())
+                            Ok(expected)
                         } else {
-                            self.elab_check_fallback(row_note, env, level, eff, node, expected)
+                            fallback(self)
                         }
                     }
-                    _ => self.elab_check_fallback(row_note, env, level, eff, node, expected),
+                    _ => fallback(self),
                 }
             }
             (ExpKind::RecordExtend(rest, l, v), TyNode::Record(row)) => {
@@ -3005,20 +3080,20 @@ impl Tc {
                         self.set_ty(node.meta.id, expected);
                         self.elab_check(row_note, env, level, eff, v, fty)?;
                         let rr = self.record(rest_row);
-                        self.elab_check(row_note, env, level, eff, rest, rr)
+                        self.elab_check(row_note, env, level, eff, rest, rr)?;
+                        Ok(expected)
                     }
-                    Err(Fail::Type(_)) => {
-                        self.elab_check_fallback(row_note, env, level, eff, node, expected)
-                    }
+                    Err(Fail::Type(_)) => fallback(self),
                     Err(e) => Err(e),
                 }
             }
             (ExpKind::RecordExtend0(rest), TyNode::Record(_)) => {
                 // 期待型がレコードなら、右の式がレコードであることは期待型との検査が確かめるので、期待型をそのまま右の式へ渡す。
                 self.set_ty(node.meta.id, expected);
-                self.elab_check(row_note, env, level, eff, rest, expected)
+                self.elab_check(row_note, env, level, eff, rest, expected)?;
+                Ok(expected)
             }
-            _ => self.elab_check_fallback(row_note, env, level, eff, node, expected),
+            _ => fallback(self),
         }
     }
 

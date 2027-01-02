@@ -1,0 +1,3 @@
+newtype Box[h: Region, k: Region](() => Unit @ {Heap[h], Heap[k], Console})
+let keep[h, k](f: () => Unit @ {Heap[h], Heap[k]}): Box[h, k] @ {} = Box(f)
+let swap[h, k](f: () => Unit @ {Heap[k], Heap[h]}): Box[h, k] @ {} = Box(f)
