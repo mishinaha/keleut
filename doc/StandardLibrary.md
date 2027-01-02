@@ -250,6 +250,25 @@ echoln(StringBuilder.result(full)) // 雪だるま
 echoln(StringBuilder.result(base)) // 雪
 ```
 
+`StringBuilder` は型エイリアスのため、利用側が定義した型クラスでも、`type instance Label[StringBuilder]` とは書けない（[LangSpec](LangSpec.md) §12.2）。
+文字列にするだけなら `StringBuilder.result` を呼べばよい。
+型クラスを要求する関数に渡すときは、利用側で定義した `newtype` で包み、その型のインスタンスを宣言する。
+
+```keleut
+from "std/string_builder" import StringBuilder
+
+type class Label[A] { val text: (A) => String @ {} }
+newtype LocalBuilder(StringBuilder)
+type instance Label[LocalBuilder] {
+  let text(b) = b match {
+    case LocalBuilder(value) => "builder " + StringBuilder.result(value)
+  }
+}
+
+let buf = StringBuilder.append(StringBuilder.empty(), "7")
+echoln(Label.text(LocalBuilder(buf))) // builder 7
+```
+
 ## 標準入力を 1 行ずつ読む
 
 `StdIn.read_line()` は `Console` を使う。

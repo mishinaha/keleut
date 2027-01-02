@@ -20,5 +20,10 @@ KIR を 1.0 に凍結したときに、見出しの版(バイナリの位置 4�
 現在の `Parser` の動作は [sample_examples.t](../../../../../diktor/test/sample_examples.t) で検査する。
 
 `sample` と `import_020` のほかは、単位の `paths` がファイル名だけになる場所で書き出した。
-Diktor の書き手を変えたときは、同じ引数で書き出し直し、差分を確かめてから入れ替える。
+Diktor の書き手を変えたときは、現在も型検査に通る入力を同じ引数で別の場所に書き出し、固定標本と比較する。
 `src/ir_emit_001.kel` は範囲外の数値リテラルを含むので、いまの Diktor は型エラーにする。`ir_emit_001.kir` と `ir_emit_001.kirt` は、範囲外のリテラルを受理していた版の Diktor が書いた KIR であり、書き出し直せない。
+
+`src/ir_emit_009.kel` は、公開する `extern "prim"` のエフェクト行を省けたときの入力である。
+現在は [LangSpec §15.2](../../../../../doc/LangSpec.md) により、4 行目の `pub extern` に行が必要である。
+[ir_emit.t](../../../../../diktor/test/ir_emit.t) の `ext.kel` では、`__no_such[E: EffectRow](x: Int32): Int32 @ E` と書いて、参照のたびに行を具体化する。
+当時のソースと KIR の組はそのまま残す。
