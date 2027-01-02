@@ -324,6 +324,8 @@ pub effect Trace = { report: (String) => Unit }
 type PrivateThunk = () => Unit
 pub type Thunk = PrivateThunk
 pub let install(k: Thunk): Unit @ {} = k()
+pub type Reply = #Value({line: Int32, byte: Int32}) | #Eof
+pub let finish(): Reply @ {} = #Eof
 "#,
     )
     .unwrap();
@@ -338,10 +340,28 @@ pub let install(k: Thunk): Unit @ {} = k()
     assert!(text.contains("constructor Pass[A] : (value: A) => Ticket[A]"));
     assert!(text.contains("operation Trace.report : (String) => {}  //"));
     assert!(text.contains("type Thunk = () => {} @ {}"));
+    assert!(text.contains("type Reply = #Value({line: Int32, byte: Int32}) | #Eof"));
     assert!(text.contains("let install : (() => {} @ {}) => {} @ {}"));
     let json = keleut(&["check", "--interface", "--json", file]);
     let api: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
     assert_eq!(api["version"], 1);
+    let finish = api["exports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["name"] == "finish")
+        .unwrap();
+    assert_eq!(
+        finish["signature"],
+        "() => #Value({line: Int32, byte: Int32}) | #Eof @ {}"
+    );
+    let r = keleut(&["check", "--type-details", file]);
+    assert_eq!(r.status.code(), Some(0), "{r:?}");
+    assert!(
+        String::from_utf8(r.stdout)
+            .unwrap()
+            .contains("finish : () => #Eof | #Value({byte: Int32, line: Int32}) @ {}")
+    );
     for secret in ["Hide", "Secret", "internal", "PrivateThunk"] {
         assert!(!text.contains(secret) && !api.to_string().contains(secret));
     }
