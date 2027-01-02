@@ -24,7 +24,7 @@ pub(super) type FreeVars = Vec<(String, Kind, Oid)>;
 struct St<'a> {
     public: Option<&'a Names>,
     hidden: bool,
-    /// 詳細表示のときだけ、名前を初めて割り当てた順に変数を記録する。
+    /// 詳細表示と公開シグネチャでは、名前を初めて割り当てた順に変数を記録する。
     variables: Option<&'a mut Variables>,
     seen: HashMap<String, Vec<Oid>>,
     regions: HashSet<Oid>,
@@ -259,7 +259,8 @@ impl Tc {
     /// 詳細表示ではラベル順に型変数へ番号を振る。同じラベルどうしの順は保つ。
     fn display_fields(&mut self, st: &St<'_>, row: Ty) -> (Vec<(Oid, Ty)>, Ty) {
         let (mut fields, tail) = self.row_fields(row);
-        if st.variables.is_some() {
+        // 公開シグネチャは型パラメータの収集にも variables を使う。従来のラベル順を保つ。
+        if st.variables.is_some() && st.public.is_none() {
             self.sort_row_fields(&mut fields);
         }
         (fields, tail)

@@ -183,7 +183,7 @@ rustkeleut/target/release/keleut check --type-details diktor/test/sample/stubs.k
 diktor/_build/install/default/bin/diktor --type-check --type-details diktor/test/sample/stubs.kel doc/sample.kel
 ```
 
-`with_timeout` の型では、引数の関数の行 `{Deadline, Async extends R1}` と `with_timeout` 自身の行 `{Async extends R1}` に同じ `R1` が現れます。
+`with_timeout` の型では、引数の関数の行 `{Async, Deadline extends R1}` と `with_timeout` 自身の行 `{Async extends R1}` に同じ `R1` が現れます。
 末尾の `[一般化 A (Type), R1 (EffectRow)]` から、呼び出しごとに結果の型 `A` と追加のエフェクトの行 `R1` を選べると分かります。
 
 §9 の `Parser` はそのまま実行できます。
