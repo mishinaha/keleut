@@ -1,0 +1,92 @@
+from "std/array" import Array
+from "std/vec" import {Size, Index, Vec}
+import "std/vec" as V
+from "std/tsv_row" import TsvRow
+
+let expect[A: Eq](name: String, actual: A, expected: A): Unit @ {} =
+  if actual == expected then () else __panic(name)
+
+let require[A](x: Option[A]): A @ {} = x match {
+  case Some(value) => value
+  case None => __panic("expected Some")
+}
+
+let absent[A](x: Option[A]): Unit @ {} = x match {
+  case None => ()
+  case Some(_) => __panic("expected None")
+}
+
+// 長さ、検査の境界、別の配列や別の型の要素にも使える同じ長さの添字。
+let verify_size[N](size: Size[N], n: Int32): Unit @ {} = {
+  expect("size", Size.to_int(size), n)
+  let v = require(Vec.from_array(size, Array.range(0, n)))
+  expect("length", Vec.length(v), n)
+  absent(Vec.from_array(size, Array.range(0, n + 1)))
+  absent(Index.from_int(size, -1))
+  absent(Index.from_int(size, n))
+  absent(Index.from_int(size, 2147483647))
+  if n == 0 then () else {
+    absent(Vec.from_array(size, Array.range(0, n - 1)))
+    let first = require(Index.from_int(size, 0))
+    let last = require(Index.from_int(size, n - 1))
+    expect("first", Vec.apply(v, first), 0)
+    expect("last", Vec.apply(v, last), n - 1)
+    expect("index", Index.to_int(last), n - 1)
+    let changed = Vec.updated(v, last, 42)
+    expect("updated", Array.get(Vec.to_array(changed), n - 1), 42)
+    expect("unchanged", Vec.apply(v, last), n - 1)
+  }
+}
+verify_size(Size.zero, 0)
+verify_size(Size.one, 1)
+verify_size(Size.two, 2)
+verify_size(Size.three, 3)
+verify_size(Size.four, 4)
+
+let xs: V.Vec[V.Size.Three, Int32] = require(Vec.from_array(Size.three, Array.range(10, 13)))
+let last: Index[Size.Three] = require(V.Index.from_int(V.Size.three, 2))
+expect("third", Vec.apply(xs, last), 12)
+let strings = Vec.map(xs, fn(x) => show(x))
+let pairs = Vec.zip(xs, strings)
+expect("zip", Vec.apply(pairs, last), (12, "12"))
+let changes(): Unit @ {} = run h {
+  let log = Ref.new("")
+  let mapped = Vec.map(xs, fn(x) => { Ref.set(log, Ref.get(log) + show(x)); x + 1 })
+  expect("map order", Ref.get(log), "101112")
+  expect("map result", Vec.apply(mapped, last), 13)
+}
+changes()
+
+// 幅の違う行から検査済みの値は作れない。重複する列名、空欄、UTF-8 を保つ。
+let names = TsvRow.split("名\t値\t値")
+let parse(header: Array[String], line: String): TsvRow @ {} = TsvRow.parse(header, line) match {
+  case #Ok(row) => row
+  case #WidthMismatch(_) => __panic("unexpected width")
+}
+let mismatch(line: String, width: Int32): Unit @ {} = TsvRow.parse(names, line) match {
+  case #Ok(_) => __panic("width mismatch")
+  case #WidthMismatch(m) => {
+    expect("expected", m.expected, 3)
+    expect("actual", m.actual, width)
+  }
+}
+let saved = parse(names, "雪\t💡\t")
+mismatch("", 1)
+mismatch("x\t", 2)
+mismatch("x\t\t\t", 4)
+let next = parse(names, "\t\t末")
+expect("length", TsvRow.length(saved), 3)
+expect("start", TsvRow.lift(next, 0), Some(("名", "")))
+expect("end", TsvRow.lift(next, 2), Some(("値", "末")))
+expect("previous", TsvRow.lift(saved, 2), Some(("値", "")))
+expect("negative", TsvRow.lift(saved, -1), None)
+expect("past end", TsvRow.lift(saved, 3), None)
+expect("empty", TsvRow.lift(parse(TsvRow.split(""), ""), 0), Some(("", "")))
+let values(row: TsvRow): String @ {} = run h {
+  let log = Ref.new("")
+  TsvRow.foreach(row, fn(name, field) => Ref.set(log, Ref.get(log) + name + "=" + field + ";"))
+  Ref.get(log)
+}
+expect("saved", values(saved), "名=雪;値=💡;値=;")
+expect("next", values(next), "名=;値=;値=末;")
+echoln("checked ok")

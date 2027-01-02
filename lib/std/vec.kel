@@ -1,0 +1,65 @@
+from "./array" import Array
+
+// 長さと型の対応はここで決める。任意の整数から利用側が選んだ Size[N] は作れない。
+pub module Size {
+  pub newtype Zero
+  pub newtype One
+  pub newtype Two
+  pub newtype Three
+  pub newtype Four
+
+  newtype Width[N] = Count(Int32)
+  pub type Size[N] = Width[N]
+
+  pub let zero: Size[Zero] = Count(0)
+  pub let one: Size[One] = Count(1)
+  pub let two: Size[Two] = Count(2)
+  pub let three: Size[Three] = Count(3)
+  pub let four: Size[Four] = Count(4)
+
+  pub let to_int[N](size: Size[N]): Int32 @ {} = {
+    let Count(n) = size
+    n
+  }
+}
+
+pub module Index {
+  newtype Position[N] = Offset(Int32)
+  pub type Index[N] = Position[N]
+
+  pub let from_int[N](size: Size[N], i: Int32): Option[Index[N]] @ {} =
+    if i >= 0 && i < Size.to_int(size) then Some(Offset(i)) else None
+
+  pub let to_int[N](index: Index[N]): Int32 @ {} = {
+    let Offset(i) = index
+    i
+  }
+}
+
+// N が同じ配列と添字だけを組み合わせる。長さを変える操作には元の Array を使う。
+pub module Vec {
+  newtype Storage[N, A] = Packed(Array[A])
+  pub type Vec[N, A] = Storage[N, A]
+
+  pub let from_array[N, A](size: Size[N], xs: Array[A]): Option[Vec[N, A]] @ {} =
+    if Array.length(xs) == Size.to_int(size) then Some(Packed(xs)) else None
+
+  pub let to_array[N, A](xs: Vec[N, A]): Array[A] @ {} = {
+    let Packed(data) = xs
+    data
+  }
+
+  pub let length[N, A](xs: Vec[N, A]): Int32 @ {} = Array.length(to_array(xs))
+
+  pub let apply[N, A](xs: Vec[N, A], index: Index[N]): A @ {} =
+    Array.get(to_array(xs), Index.to_int(index))
+
+  pub let updated[N, A](xs: Vec[N, A], index: Index[N], elem: A): Vec[N, A] @ {} =
+    Packed(Array.updated(to_array(xs), Index.to_int(index), elem))
+
+  pub let map[N, A, B, E](xs: Vec[N, A], f: (A) => B @ E): Vec[N, B] @ E =
+    Packed(Array.map(to_array(xs), f))
+
+  pub let zip[N, A, B](xs: Vec[N, A], ys: Vec[N, B]): Vec[N, (A, B)] @ {} =
+    Packed(Array.zip(to_array(xs), to_array(ys)))
+}

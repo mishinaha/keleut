@@ -94,10 +94,144 @@ fn feed(cmd: &mut Command, data: &[u8]) -> Output {
 
 #[test]
 fn 公開した関数を空の入力と長い入力で試す() {
-    for name in ["collections", "string", "io"] {
+    for name in ["collections", "string", "io", "checked"] {
         for mut cmd in commands(&format!("tests/stdlib/{name}.kel")) {
             let out = cmd.output().unwrap();
             check(&cmd, out, 0, &format!("{name} ok\n"), "");
+        }
+    }
+}
+
+fn check_sources(file: &Path) -> Vec<Output> {
+    let mut keleut = Command::new(KELEUT);
+    keleut.arg("check");
+    let mut commands = vec![keleut];
+    if let Some(diktor) = std::env::var_os("KELEUT_DIKTOR") {
+        let mut cmd = Command::new(diktor);
+        cmd.arg("--type-check");
+        commands.push(cmd);
+    }
+    commands
+        .iter_mut()
+        .map(|cmd| {
+            cmd.current_dir(root())
+                .args(FRONT)
+                .arg(file)
+                .output()
+                .unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn 検査済みの配列と添字は長さを取り違えず表現も外から作れない() {
+    let dir = Scratch::new("length");
+    let file = dir.0.join("use.kel");
+    let imports = r#"from "std/vec" import {Size, Index, Vec}
+from "std/tsv_row" import TsvRow"#;
+    for (source, first, second) in [
+        (
+            r#"let bad(xs: Vec[Size.Three, String], i: Index[Size.Two]): String = Vec.apply(xs, i)"#,
+            "Size.Three",
+            "Size.Two",
+        ),
+        (
+            r#"let bad(xs: Vec[Size.Two, String], ys: Vec[Size.Three, Int32]) = Vec.zip(xs, ys)"#,
+            "Size.Three",
+            "Size.Two",
+        ),
+        (
+            r#"let fake: Size[Size.Three] = Size.two"#,
+            "Size.Three",
+            "Size.Two",
+        ),
+        (
+            r#"let fake: Size[Size.Three] = Size.Count(2)"#,
+            "未知のコンストラクタ",
+            "Size.Count",
+        ),
+        (
+            r#"let fake: Index[Size.Three] = Index.Offset(3)"#,
+            "未知のコンストラクタ",
+            "Index.Offset",
+        ),
+        (
+            r#"let fake: Vec[Size.Three, String] = Vec.Packed(TsvRow.split("x"))"#,
+            "未知のコンストラクタ",
+            "Vec.Packed",
+        ),
+        (
+            r#"let bad(xs: Vec[Size.Three, String]) = { let Vec.Packed(raw) = xs; raw }"#,
+            "未知のコンストラクタ",
+            "Vec.Packed",
+        ),
+        (
+            r#"let fake: TsvRow = TsvRow.Checked(TsvRow.split("a"), TsvRow.split("x\ty"))"#,
+            "未知のコンストラクタ",
+            "TsvRow.Checked",
+        ),
+        (
+            r#"let wrong: Size.Width[Size.Three] = Size.three"#,
+            "未知の型",
+            "Size.Width",
+        ),
+        (
+            r#"module Size { pub let wrong: Size[Three] = Count(2) }"#,
+            "Size",
+            "import した名前と同じ",
+        ),
+    ] {
+        std::fs::write(&file, format!("{imports}\n{source}\n")).unwrap();
+        for out in check_sources(&file) {
+            assert_eq!(out.status.code(), Some(1), "{source} {out:?}");
+            let msg = String::from_utf8(out.stdout).unwrap();
+            assert!(
+                msg.contains(first) && msg.contains(second),
+                "{source}\n{msg}"
+            );
+        }
+    }
+}
+
+#[test]
+fn 標準ライブラリの公開値の型を別ファイルの公開宣言に転記できる() {
+    let dir = Scratch::new("signatures");
+    let file = dir.0.join("copy.kel");
+    for entry in std::fs::read_dir(root().join("lib/std")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|ext| ext != "kel") {
+            continue;
+        }
+        let name = path.file_stem().unwrap().to_str().unwrap();
+        let out = Command::new(KELEUT)
+            .current_dir(root())
+            .args(["check", "--interface", "--json"])
+            .args(FRONT)
+            .arg(&path)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{name} {out:?}");
+        let api: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let exports = api["exports"].as_array().unwrap();
+        let modules = exports
+            .iter()
+            .filter(|e| e["kind"] == "module")
+            .map(|e| e["name"].as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut source = format!("from \"std/{name}\" import {{ {modules} }}\n");
+        for (i, item) in exports.iter().filter(|e| e["kind"] == "let").enumerate() {
+            assert!(item["note"].is_null(), "{item}");
+            let value = item["name"].as_str().unwrap();
+            let params = item["binders"].as_str().unwrap();
+            let ty = item["signature"].as_str().unwrap();
+            source.push_str(&format!(
+                "pub let copy{i}{params}(): ({ty}) @ {{}} = {value}\n"
+            ));
+        }
+        std::fs::write(&file, &source).unwrap();
+        for out in check_sources(&file) {
+            assert!(out.status.success(), "{name} {out:?}\n{source}");
         }
     }
 }
@@ -217,6 +351,8 @@ fn 手引きの例をそのまま実行できる() {
     for (input, output) in [
         ("", "2\n7\n💡\n128161\n雪\nNone\n2\n"),
         ("", "1 + 20 + 3\n24\n"),
+        ("", "番号12\n"),
+        ("", "名=雪\n値=2\n値=\n列数は 2、必要な列数は 3\n"),
         ("", "雪だるま\n雪\n"),
         ("雪\n", "名前は？ こんにちは、雪さん\n"),
         ("", "2\n"),
@@ -260,6 +396,7 @@ fn import_を含むライブラリの_kir_が一致する() {
         STDIN,
         LINE_READER,
         "tests/stdlib/collections.kel",
+        "tests/stdlib/checked.kel",
         "tests/stdlib/string.kel",
         "tests/stdlib/io.kel",
     ] {

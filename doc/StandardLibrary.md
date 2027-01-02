@@ -25,6 +25,8 @@ KIR に変換した後や WasmGC の[配布物](CLI.md#wasmgc-で実行配布す
 | [std/string](../lib/std/string.kel) | `String` | UTF-8 の文字列を切り出す、探す、変換する |
 | [std/array](../lib/std/array.kel) | `Array` | 不変配列を作り、添字で要素を読む。更新した結果は新しい配列で受け取る |
 | [std/list](../lib/std/list.kel) | `List` | 連結リストを作り、先頭からたどる |
+| [std/vec](../lib/std/vec.kel) | `Size`、`Vec`、`Index` | 検査した配列と添字を同じ長さの型で使う（試作） |
+| [std/tsv_row](../lib/std/tsv_row.kel) | `TsvRow` | 列数が合った行の列名と値を組にして使う（試作） |
 | [std/option](../lib/std/option.kel) | `Option` | 値がある場合だけ関数を呼ぶ |
 | [std/io](../lib/std/io.kel) | `StdIn`、`Source` | 標準入力やメモリ上のデータを行単位で処理する |
 | [std/cli](../lib/std/cli.kel) | `App`、`Console`、`Sys` | 起動時の引数を読み、出力先と終了コードを選ぶ |
@@ -160,6 +162,67 @@ echoln(show(List.fold_left(values, 0, fn(z, x) => z + x))) // 24
 先頭から条件を調べるには `take_while`、`drop_while`、`span`、集計には `fold_left`、`fold_right`、`foreach`、`count` を使う。
 `find`、`exists`、`forall`、`filter`、`filter_not`、`map`、`reverse`、`to_list`、`to_array` では、要素は 1 文字の `String` である。
 `String.map` は関数が返した文字列を順に連結する。
+
+## 長さを検査した配列と添字
+
+[std/vec](../lib/std/vec.kel) は、決まった長さの配列を何度も使う場合の試作である。
+たとえば 3 要素の配列に対する添字を一度検査すれば、要素の型が違っても、別の 3 要素の配列に使える。
+
+```keleut
+from "std/vec" import {Size, Vec, Index}
+from "std/array" import Array
+
+let numbers = Vec.from_array(Size.three, Array.range(10, 13))
+let position = Index.from_int(Size.three, 2)
+(numbers, position) match {
+  case (Some(xs), Some(i)) => {
+    let labels = Vec.map(xs, fn(n) => "番号" + show(n))
+    echoln(Vec.apply(labels, i))  // 番号12
+  }
+  case _ => echoln("配列の長さか添字が不正です")
+}
+```
+
+- `Size.three` の型は `Size[Size.Three]` である。試作では `zero`、`one`、`two`、`three`、`four` を用意した。
+  `Size.to_int` で長さ、`Index.to_int` で添字を `Int32` として取り出せる。
+- `Vec.from_array(size, xs)` は長さが違えば `None`、`Index.from_int(size, i)` は `i` が負か長さ以上なら `None` を返す。
+  長さ 0 の配列は作れるが、それに使える添字はない。
+- `Vec.apply(xs, i)` と `Vec.updated(xs, i, elem)` は `Vec[N, A]` と `Index[N]` を受け取る。
+  上の例で `position` だけを `Index.from_int(Size.two, 1)` に替えると、1 はどちらの配列にも収まるが、`Size.Two` と `Size.Three` が一致せず型エラーになる。
+- `updated` と `map` は長さを保つ。`Vec.zip(xs, ys)` は同じ長さの配列同士を組にする。
+  `Vec.length` は長さを返す。長さを変える処理には `Vec.to_array` で元の不変配列を取り出して使う。
+
+型検査で確かめるのは、長さを表す型 `N` の一致である。
+整数値と `N` の対応や、長さと範囲の検査はライブラリが受け持つ。
+内部のコンストラクタは非公開である。任意の整数から利用者の指定した `Size[N]` を作る関数は用意しない。
+実行時の配列アクセスには `Array.get` の範囲検査が残る。
+
+## 列数を検査した TSV の行
+
+[std/tsv_row](../lib/std/tsv_row.kel) は、入力を読むまで列数が分からない場合の試作である。
+`TsvRow.split` にヘッダーを渡し、データの各行を `TsvRow.parse` で検査する。
+引数の文字列からは、あらかじめ行末の LF や CRLF を除いておく。引用符やエスケープは解釈しない。
+
+```keleut
+from "std/tsv_row" import TsvRow
+
+let names = TsvRow.split("名\t値\t値")
+let display(line: String): Unit @ Console = TsvRow.parse(names, line) match {
+  case #Ok(row) => TsvRow.foreach(row, fn(name, value) => echoln(name + "=" + value))
+  case #WidthMismatch(m) => echoln("列数は " + show(m.actual) + "、必要な列数は " + show(m.expected))
+}
+display("雪\t2\t")
+display("雨\t1")
+```
+
+最初の行は `名=雪`、`値=2`、`値=` の順に 1 行ずつ表示する。
+同名の列も位置で区別し、末尾の空欄を残す。空行は空欄 1 個と数える。
+次の行は `列数は 2、必要な列数は 3` と表示する。列の過不足があるとき、検査済みの行は返らない。
+
+`TsvRow.length(row)` は列数、`TsvRow.lift(row, i)` は 0 から数えた位置の列名と値を `Some((name, value))` で返す。範囲外なら `None` になる。
+`foreach` は列名と値を左から順にコールバックへ渡す。
+列名と値は不変配列に保持するので、次の行を読み終えた後も使える。
+値を残さずその場で集計する [tsvstat](../examples/tsvstat.kel) では、各欄の文字列を作らずに済む `String.split_byte_offsets` と作業配列を使っている。
 
 ## Option と StringBuilder
 

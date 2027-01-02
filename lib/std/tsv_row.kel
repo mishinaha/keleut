@@ -1,0 +1,42 @@
+from "./string" import String
+from "./array" import Array
+
+// 列名と各欄の値を位置で対応付ける。両方を不変配列で残すので、次の行を読んでも使える。
+pub module TsvRow {
+  newtype Data = Checked(Array[String], Array[String])
+  pub type TsvRow = Data
+
+  // ヘッダーにもデータにも同じ分割を使う。空行は空欄 1 個、末尾のタブも 1 欄を区切る。
+  pub let split(line: String): Array[String] @ {} =
+    String.split_with_limit(line, "\t", -1)
+
+  pub let parse(names: Array[String], line: String): #Ok(TsvRow) | #WidthMismatch({expected: Int32, actual: Int32}) @ {} = {
+    let fields = split(line)
+    let expected = Array.length(names)
+    let actual = Array.length(fields)
+    if expected == actual then #Ok(Checked(names, fields))
+    else #WidthMismatch({expected, actual})
+  }
+
+  pub let length(row: TsvRow): Int32 @ {} = {
+    let Checked(names, _) = row
+    Array.length(names)
+  }
+
+  pub let lift(row: TsvRow, i: Int32): Option[(String, String)] @ {} = {
+    let Checked(names, fields) = row
+    if Array.is_defined_at(names, i) then Some((Array.get(names, i), Array.get(fields, i)))
+    else None
+  }
+
+  pub let foreach[E](row: TsvRow, f: (String, String) => Unit @ E): Unit @ E = {
+    let Checked(names, fields) = row
+    let n = Array.length(names)
+    let rec loop(i: Int32): Unit @ E =
+      if i == n then () else {
+        f(Array.get(names, i), Array.get(fields, i))
+        loop(i + 1)
+      }
+    loop(0)
+  }
+}

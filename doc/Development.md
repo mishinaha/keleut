@@ -134,6 +134,8 @@ Rust 側の定数名は対応する大文字である。
 `KELEUT_DIKTOR` を指定すると、Diktor の直接実行と KIR 経由の結果、両ライタが作る KIR も照合する。
 標準入力を変更したときは `diktor/test/stdin.t`、配布した WasmGC の起動スクリプト、対話中の先読みと出力の順序も確認する。
 プログラム引数、標準エラー、終了処理を変えたときは `diktor/test/cli.t` と `stdlib_cmd` で、引数の区切り、出力先、終了コード、`cancel` 節、配布物の動作を比べる。
+`stdlib_cmd` は [配列の長さと TSV の列数の試験](../tests/stdlib/checked.kel) を各実行系で実行する。
+また、`lib/std/` の各モジュールの公開値について、`check --interface --json` から得た型を別ファイルの公開宣言に写して型検査する。
 `kconform` の `shim.rs` では、`--` の後のプログラム引数を実行時だけ渡す。
 
 ### KIR、LIR、実行系
