@@ -258,7 +258,7 @@ impl Env {
 impl Tc {
     /// グローバルの束縛を追加した環境を返す(Diktor の `add_top` に対応する)。
     pub(crate) fn add_top(&mut self, env: &Env, x: &str, t: Ty, g: GRef) -> Env {
-        self.top_types.insert(g.clone(), super::TopType::new(t));
+        self.top_types.insert(g.clone(), t);
         let mut e = env.clone();
         e.values = e.values.add(Rc::from(x), t);
         e.shared = e.shared.remove(x);
@@ -2084,37 +2084,39 @@ impl Tc {
         Ok(())
     }
 
-    pub(crate) fn has_constrained_unbound(&mut self, t: Ty) -> R<bool> {
+    /// 単一化変数が残るか。式文の一般化を決めるときだけ、数値以外の制約があるものに絞る。
+    pub(super) fn has_unbound(&mut self, t: Ty, constrained: bool) -> R<bool> {
         guard()?;
         let t = self.repr(t);
         Ok(match self.node(t) {
             TyNode::Var(v) => match self.cell(v) {
                 TVar::Unbound(i) => {
-                    !i.vcls.iter().any(|c| self.is_predicate(*c))
-                        && i.vcls.iter().any(|c| !self.is_predicate(*c))
+                    !constrained
+                        || !i.vcls.iter().any(|c| self.is_predicate(*c))
+                            && i.vcls.iter().any(|c| !self.is_predicate(*c))
                 }
                 _ => false,
             },
             TyNode::Con(_, args) => {
                 for a in args.iter() {
-                    if self.has_constrained_unbound(*a)? {
+                    if self.has_unbound(*a, constrained)? {
                         return Ok(true);
                     }
                 }
                 false
             }
             TyNode::App(f, a) => {
-                self.has_constrained_unbound(f)? || self.has_constrained_unbound(a)?
+                self.has_unbound(f, constrained)? || self.has_unbound(a, constrained)?
             }
             TyNode::Arrow(p, r, e) => {
-                self.has_constrained_unbound(p)?
-                    || self.has_constrained_unbound(r)?
-                    || self.has_constrained_unbound(e)?
+                self.has_unbound(p, constrained)?
+                    || self.has_unbound(r, constrained)?
+                    || self.has_unbound(e, constrained)?
             }
-            TyNode::Record(row) | TyNode::Variant(row) => self.has_constrained_unbound(row)?,
+            TyNode::Record(row) | TyNode::Variant(row) => self.has_unbound(row, constrained)?,
             TyNode::RowEmpty => false,
             TyNode::RowExtend(_, f, rest) => {
-                self.has_constrained_unbound(f)? || self.has_constrained_unbound(rest)?
+                self.has_unbound(f, constrained)? || self.has_unbound(rest, constrained)?
             }
         })
     }

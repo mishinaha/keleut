@@ -17,7 +17,7 @@
 //! 型検査のコンテキストは、入力の前にマークを取り(`Tc::snapshot`)、入力を捨てるときにマークの時点に戻す。
 //! 入力の数とともに大きくなる表(型、セル、穴、木の注釈、宣言表、名前の表など)は、マークの後の書き換えの記録を使って戻す。
 //! 入力ごとに初期状態に戻す小さなフィールドだけは、マークを取るときにコピーしておき、そのコピーから戻す。
-//! そのため、捨てた入力の宣言、束縛、インスタンスと、一般化しなかった束縛の型変数に決めた型は、後の入力から見えない。
+//! そのため、捨てた入力の宣言、束縛、インスタンスは、後の入力から見えない。
 //! ただし、通し番号と名前の表は Diktor が戻さないので、マークの時点に戻しても、捨てた入力の後の状態を残す(`Session::restore`)。
 //! KIR のライタの名前の表も、同じようにマークを取って入力の前に戻す。
 //! 一方、実行した単位は、入力を捨てるときもプログラムに残す。
@@ -415,18 +415,13 @@ impl Session {
     /// エラーを返すときは、ライタが途中まで追加した項目を取り除き、ライタの表を元に戻してある。
     fn prepare(&mut self, flat: &[Decl], program: &mut kir::Program) -> R<(Vec<Shown>, Layouts)> {
         // 束縛ごとの (表示名, 型, グローバルを引くキー, 式文なら真)。
-        type Item = (String, super::TopType, (crate::ast::NodeId, String), bool);
+        type Item = (String, Ty, (crate::ast::NodeId, String), bool);
         let mut items: Vec<Item> = Vec::new();
         for d in flat {
             match &d.kind {
                 DeclKind::Exp(e) => {
                     let t = self.tc.get_ty(e.meta.id)?;
-                    items.push((
-                        "_".to_string(),
-                        super::TopType::new(t),
-                        (d.meta.id, "$it".to_string()),
-                        true,
-                    ));
+                    items.push(("_".to_string(), t, (d.meta.id, "$it".to_string()), true));
                 }
                 DeclKind::Let(b) => {
                     for x in pat_var_names(&b.name) {
@@ -463,12 +458,8 @@ impl Session {
             nodes: vec![Layout::Any],
         };
         let mut memo: HashMap<String, usize> = HashMap::default();
-        for (x, top, key, is_exp) in items {
-            let t = top.ty;
-            let text = match top.initial {
-                Some(s) => s.to_string(),
-                None => self.tc.show_type(t, !is_exp)?,
-            };
+        for (x, t, key, is_exp) in items {
+            let text = self.tc.show_type(t, !is_exp)?;
             let label = format!("{} : {text}", super::display(&x));
             let unit_exp = is_exp && {
                 let r = self.tc.repr(t);

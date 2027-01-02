@@ -551,6 +551,10 @@ impl Tc {
         if !self.type_details {
             return Ok((self.show(t)?, Vec::new()));
         }
+        self.details(t, binding)
+    }
+
+    pub(super) fn details(&mut self, t: Ty, binding: bool) -> R<(String, FreeVars)> {
         let mut vars = Vec::new();
         let (strs, ctx) = self
             .show_all(&[t], Some(&mut vars))

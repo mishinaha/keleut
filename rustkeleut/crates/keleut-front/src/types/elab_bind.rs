@@ -92,7 +92,7 @@ impl Tc {
         let r = self.elab_binding_inner(expected_params, env, level, eff, b);
         self.shared.leave_binding(previous);
         let env = self.at_from(mark, b.meta.span, r)?;
-        Ok(self.watch_binding(env, b))
+        self.watch_binding(env, b)
     }
 
     fn elab_binding_inner(
@@ -448,7 +448,7 @@ impl Tc {
         }
         let mut result = bind_names(self, env, &names);
         for b in bs {
-            result = self.watch_binding(result, b);
+            result = self.watch_binding(result, b)?;
         }
         Ok(result)
     }

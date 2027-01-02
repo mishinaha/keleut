@@ -1091,34 +1091,28 @@ impl Tc {
         Ok(())
     }
 
-    fn show_binding_line(&mut self, env: &mut Env, b: &LetBinding, emit: Emit) -> R<()> {
-        // プレリュードでは出力を省くが、詳細表示の :type で参照する束縛時の型は残す。
-        let names = if self.type_details {
-            super::elab::pat_bindings(&b.name)
-        } else if emit != Emit::None
-            && let PatKind::Var(x) = &b.name.kind
-        {
-            vec![(x.as_str(), b.name.meta.span)]
-        } else {
-            return Ok(());
-        };
-        for (x, bound) in names {
-            let Some(t) = env.values.get(x).copied() else {
+    fn show_binding_line(&mut self, env: &Env, b: &LetBinding, emit: Emit) -> R<()> {
+        // 捨てる成分以外は詳細表示の有無や import によらず、既定化後に検査する。
+        for (x, bound) in super::elab::pat_bindings(&b.name) {
+            let Some(&t) = env.values.get(x) else {
                 continue;
             };
-            // 起点でない単位でも、Diktor と同じく型を文字列にする。
-            // 型の表示が上限を超えたときの診断を、Diktor と同じにするためである。
-            let (s, free) = self.describe_type(t, true)?;
-            if !free.is_empty() {
-                let text: Rc<str> = Rc::from(s.as_str());
-                if let Some(top) = self.top_types.get_mut(&GRef::Decl(b.meta.id, x.to_owned())) {
-                    top.initial = Some(text.clone());
-                }
-                self.remember_binding(env, x, bound.start, text, free);
+            if self.has_unbound(t, false)? {
+                let ty = self.details(t, false)?.0;
+                return Err(Fail::TypeAt(
+                    bound,
+                    format!(
+                        "{} に型注釈が必要です(この宣言の中で型を決めてください。LangSpec §6.2)\n  推論した型: {ty}",
+                        display(x)
+                    ),
+                ));
             }
-            if emit == Emit::All {
-                self.current_out
-                    .push(OutLine::Binding(format!("{} : {s}", display(x))));
+            if self.type_details || emit != Emit::None && matches!(b.name.kind, PatKind::Var(_)) {
+                let s = self.show_type(t, true)?;
+                if emit == Emit::All {
+                    self.current_out
+                        .push(OutLine::Binding(format!("{} : {s}", display(x))));
+                }
             }
         }
         Ok(())
@@ -1299,16 +1293,6 @@ impl Tc {
             }
             Ok(env)
         })?;
-        if let Some(h) = self.unsolved_holes_oldest_first().first().copied() {
-            let hd = self.hole(h).clone();
-            return Err(Fail::TypeAt(
-                hd.h_loc.unwrap_or_default(),
-                format!(
-                    "曖昧な制約: {} を満たす型が決まりません(一般化しない束縛か式文の型変数です。注釈で型を決めてください)",
-                    self.display_of(hd.h_cls)
-                ),
-            ));
-        }
         Ok(env)
     }
 
@@ -1323,6 +1307,12 @@ impl Tc {
             tc.default_numerics()?;
             tc.check_number_ranges()?;
             tc.solve_holes_at(0, &[])?;
+            if let Some(h) = tc.unsolved_holes_oldest_first().first().copied() {
+                let hd = tc.hole(h).clone();
+                return Err(Fail::TypeAt(hd.h_loc.unwrap_or_default(), format!(
+                    "曖昧な制約: {} を満たす型が決まりません(この宣言か式文の中で型注釈を追加してください。LangSpec §6.2)",
+                    tc.display_of(hd.h_cls))));
+            }
             tc.opened_rows.clear();
             Ok(env2)
         });
@@ -1398,7 +1388,7 @@ impl Tc {
                 for x in pat_var_names(&b.name) {
                     let g = GRef::Decl(b.meta.id, x.clone());
                     if let Some(t) = env3.values.get(x.as_str()).copied() {
-                        self.top_types.insert(g.clone(), super::TopType::new(t));
+                        self.top_types.insert(g.clone(), t);
                     }
                     env3.tops = env3.tops.add(Rc::from(x.as_str()), g);
                 }
@@ -1407,11 +1397,11 @@ impl Tc {
                 self.settle_deferred(Deferral::Never, 0)?;
                 self.check_ambiguity(true, 0, &[bt])?;
                 self.default_numerics()?;
-                self.show_binding_line(&mut env3, b, emit)?;
+                self.show_binding_line(&env3, b, emit)?;
                 Ok(env3)
             }
             DeclKind::LetRec(bs) => {
-                let mut env2 = self.elab_rec_bindings(true, &|_, _| Ok(None), env, 0, eff0, bs)?;
+                let env2 = self.elab_rec_bindings(true, &|_, _| Ok(None), env, 0, eff0, bs)?;
                 let mut tys = Vec::new();
                 for b in bs {
                     tys.push(self.get_ty(b.meta.id)?);
@@ -1420,7 +1410,7 @@ impl Tc {
                 self.check_ambiguity(true, 0, &tys)?;
                 self.default_numerics()?;
                 for b in bs {
-                    self.show_binding_line(&mut env2, b, emit)?;
+                    self.show_binding_line(&env2, b, emit)?;
                 }
                 Ok(env2)
             }
@@ -1434,7 +1424,7 @@ impl Tc {
                     self.warn(w);
                 }
                 self.settle_deferred(Deferral::Never, 0)?;
-                if value && self.has_constrained_unbound(t)? {
+                if value && self.has_unbound(t, true)? {
                     self.check_ambiguity(false, 0, &[t])?;
                     self.generalize(0, t)?;
                     let dps = self.dkeys_of(t)?;

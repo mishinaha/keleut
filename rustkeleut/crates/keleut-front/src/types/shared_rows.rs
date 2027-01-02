@@ -6,29 +6,18 @@
 //! 永続マップなので REPL は入力前の根を保存すればよい。
 
 use super::elab::pat_bindings;
-use super::{Env, KView, Oid, R, TVar, Tc, Ty, TyNode, display, pmap::PMap, show::FreeVars};
+use super::{Env, KView, Oid, R, TVar, Tc, Ty, TyNode, display, pmap::PMap};
 use crate::ast::{Exp, ExpKind, LetBinding, PatKind};
 use crate::pos::{Files, Pos, Span};
 use std::rc::Rc;
 
 #[derive(Clone)]
-struct Origin {
+pub(super) struct Origin {
     id: Oid,
     name: Rc<str>,
     bound: Pos,
     variable: Option<Rc<str>>,
     kind: KView,
-}
-
-struct Initial {
-    text: Rc<str>,
-    rows: Vec<Origin>,
-}
-
-#[derive(Clone, Default)]
-pub(super) struct Sharing {
-    outer: Option<Origin>,
-    initial: Option<Rc<Initial>>,
 }
 
 #[derive(Clone)]
@@ -92,20 +81,7 @@ impl SharedRows {
     ) -> Origin {
         let name = display(x);
         if let Some(group) = self.pending.get(&id) {
-            let o = &group.head;
-            if o.variable.is_some()
-                || variable.is_none()
-                || o.name.as_ref() != name
-                || o.bound != bound
-            {
-                return o.clone();
-            }
-            // 外側の矢印を追跡し始めた直後に、詳細表示で付けた名前が分かった。
-            let mut group = group.clone();
-            group.head.variable = variable.map(Rc::from);
-            let origin = group.head.clone();
-            self.pending = self.pending.add(id, group);
-            return origin;
+            return group.head.clone();
         }
         let origin = Origin {
             id,
@@ -156,11 +132,20 @@ impl SharedRows {
 
 impl Tc {
     /// 一般化の後、外側の矢印に残った行変数の追跡を始める。呼び出しの診断に使う。
-    pub(super) fn watch_binding(&mut self, mut env: Env, b: &LetBinding) -> Env {
+    pub(super) fn watch_binding(&mut self, mut env: Env, b: &LetBinding) -> R<Env> {
         for (x, bound) in pat_bindings(&b.name) {
             let Some(&t) = env.values.get(x) else {
                 continue;
             };
+            if self.type_details && self.has_unbound(t, false)? {
+                // 詳細表示では局所名の型の中にあるデータの行も追う。
+                for (var, k, id) in self.details(t, true)?.1 {
+                    let kind = self.kview(k);
+                    if matches!(kind, KView::EffRow | KView::RecordRow | KView::VariantRow) {
+                        self.shared.watch(id, x, bound.start, kind, Some(var));
+                    }
+                }
+            }
             let t = self.repr(t);
             let TyNode::Arrow(_, _, eff) = self.node(t) else {
                 continue;
@@ -173,36 +158,9 @@ impl Tc {
             };
             let id = i.vid;
             let outer = self.shared.watch(id, x, bound.start, KView::EffRow, None);
-            env.shared = env.shared.add(
-                Rc::from(x),
-                Sharing {
-                    outer: Some(outer),
-                    initial: None,
-                },
-            );
+            env.shared = env.shared.add(Rc::from(x), outer);
         }
-        env
-    }
-
-    /// 詳細表示では、出力した名前と同じ名前で、入れ子の位置にある行変数やデータの行変数も追う。
-    pub(super) fn remember_binding(
-        &mut self,
-        env: &mut Env,
-        x: &str,
-        bound: Pos,
-        text: Rc<str>,
-        free: FreeVars,
-    ) {
-        let mut rows = Vec::new();
-        for (var, k, id) in free {
-            let kind = self.kview(k);
-            if matches!(kind, KView::EffRow | KView::RecordRow | KView::VariantRow) {
-                rows.push(self.shared.watch(id, x, bound, kind, Some(var)));
-            }
-        }
-        let mut info = env.shared.get(x).cloned().unwrap_or_default();
-        info.initial = Some(Rc::new(Initial { text, rows }));
-        env.shared = env.shared.add(Rc::from(x), info);
+        Ok(env)
     }
 
     /// 単一化か行の書き換えで単一化変数のリンクが決まった。
@@ -275,10 +233,13 @@ impl Tc {
             return None;
         };
         let name = self.ident_name(env, li);
-        self.describe_first(env.shared.get(name.as_str())?.outer.as_ref()?)
+        self.describe_first(env.shared.get(name.as_str())?)
     }
 
     pub(super) fn drain_shared(&mut self) -> Vec<String> {
+        self.shared.pending = PMap::new();
+        self.shared.next = PMap::new();
+        self.shared.decided = PMap::new();
         std::mem::take(&mut self.shared.events)
             .iter()
             .map(|(o, first)| {
@@ -296,7 +257,7 @@ impl Tc {
             .collect()
     }
 
-    /// 単独の名前では、参照時に具体化して行を開いた型と、束縛時と現在の環境にある型を示す。
+    /// 単独の名前では、参照時に具体化して行を開いた型と、束縛時の型を示す。
     pub(super) fn show_query(&mut self, env: &Env, e: &Exp, t: Ty) -> R<String> {
         let result = self.show_type(t, false)?;
         if self.type_details
@@ -305,25 +266,8 @@ impl Tc {
             let name = self.ident_name(env, li);
             if let Some(&scheme) = env.values.get(name.as_str()) {
                 let current = self.show_type(scheme, true)?;
-                let info = env.shared.get(name.as_str());
-                let (initial, rows) = match info.and_then(|i| i.initial.as_deref()) {
-                    Some(i) => (i.text.as_ref(), i.rows.as_slice()),
-                    None => (
-                        current.as_str(),
-                        info.and_then(|i| i.outer.as_ref())
-                            .map_or(&[][..], std::slice::from_ref),
-                    ),
-                };
                 let x = display(&name);
-                let mut lines = vec![
-                    format!("参照時 {x} : {result}"),
-                    format!("束縛時 {x} : {initial}"),
-                ];
-                if initial != current {
-                    lines.push(format!("現在の束縛 {x} : {current}"));
-                }
-                lines.extend(rows.iter().filter_map(|o| self.describe_first(o)));
-                return Ok(lines.join("\n"));
+                return Ok(format!("参照時 {x} : {result}\n束縛時 {x} : {current}"));
             }
         }
         Ok(result)

@@ -414,7 +414,6 @@ pub struct Tc {
     deferred_seq: i64,
     /// まだ決まらない型への制約を保留してよい範囲。
     pub(crate) deferral: unify::Deferral,
-    pub(crate) decl_hole_floor: Oid,
     pub(crate) premise_origins: HashMap<DKey, (Ty, Oid)>,
     hole_seq: i64,
     pub(crate) last_rigid_clash: Option<(Ty, Ty)>,
@@ -423,8 +422,8 @@ pub struct Tc {
     /// 型を出力するときに行変数を省略せず、変数の区別とカインドを示す。
     pub(crate) type_details: bool,
     shared: shared_rows::SharedRows,
-    /// 宣言ごとの型と、同じ REPL 入力の途中で型が決まっても束縛時の型を表示するための文字列。
-    top_types: HashMap<GRef, TopType>,
+    /// 同名の再束縛を区別して公開表と REPL の表示から引く、宣言ごとの型。
+    top_types: HashMap<GRef, Ty>,
     /// まだ処理していない値の宣言と、処理中の宣言の名前。未束縛の変数の診断だけに使う。
     pub(crate) later: unbound::LaterDecls,
     pub(crate) warnings: Vec<String>,
@@ -440,23 +439,11 @@ pub struct Tc {
     pub(crate) ex: Box<exhaust::State>,
 }
 
-#[derive(Clone)]
-struct TopType {
-    ty: Ty,
-    initial: Option<Rc<str>>,
-}
-
-impl TopType {
-    fn new(ty: Ty) -> Self {
-        Self { ty, initial: None }
-    }
-}
-
 /// 精緻化の環境である(Diktor の `Elab.env`)。
 #[derive(Clone)]
 pub struct Env {
     pub(crate) values: PMap<Rc<str>, Ty>,
-    shared: PMap<Rc<str>, shared_rows::Sharing>,
+    shared: PMap<Rc<str>, shared_rows::Origin>,
     pub(crate) types: PMap<Rc<str>, Ty>,
     /// 束縛子にカインドの注釈を書けない型パラメータ(クラスパラメータとインスタンスの型パラメータ)の型と、
     /// そのカインドの決まり方を述べる文の並びである(Diktor の `kind_fixed`)。新しいものが先頭にある。
@@ -534,7 +521,6 @@ impl Tc {
             unlocated: Vec::new(),
             deferred_seq: 0,
             deferral: unify::Deferral::Never,
-            decl_hole_floor: 0,
             premise_origins: HashMap::default(),
             hole_seq: 0,
             last_rigid_clash: None,

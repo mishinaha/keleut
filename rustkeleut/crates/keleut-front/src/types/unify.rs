@@ -913,11 +913,7 @@ impl Tc {
         let holes = self.holes.clone();
         for (_, h) in holes {
             let hd = self.hole(h).clone();
-            if hd.h_id > self.decl_hole_floor
-                && hd.h_sol.is_none()
-                && hd.h_cls == c
-                && self.ty_is_cell(hd.h_ty, v)
-            {
+            if hd.h_sol.is_none() && hd.h_cls == c && self.ty_is_cell(hd.h_ty, v) {
                 return hd.h_loc;
             }
         }
@@ -1042,7 +1038,6 @@ impl Tc {
     /// `Integral` の付いた変数は `Int32` に、`Fractional` の付いた変数は `Float64` に決める。
     /// 一覧を古い順にたどるので、既定化の失敗が 2 つ以上あるときは、先に作った変数の失敗を報告する。
     /// 終わりに、`class_vars` とリテラルの位置の記録を空にする。
-    /// あわせて `decl_hole_floor` を新しい番号に進め、これより前に作った穴を、既定化の失敗を報告する位置の候補から外す。
     pub(crate) fn default_numerics(&mut self) -> R<()> {
         let vs: Vec<Cell> = self.class_vars.iter().map(|(_, v)| *v).collect();
         for v in vs {
@@ -1058,7 +1053,6 @@ impl Tc {
         }
         self.class_vars.clear();
         self.literal_origins.clear();
-        self.decl_hole_floor = self.new_oid();
         Ok(())
     }
 
@@ -1132,10 +1126,7 @@ impl Tc {
                     let holes = self.holes.clone();
                     for (_, h) in holes {
                         let hd = self.hole(h).clone();
-                        if hd.h_id > self.decl_hole_floor
-                            && hd.h_sol.is_none()
-                            && i.vcls.contains(&hd.h_cls)
-                        {
+                        if hd.h_sol.is_none() && i.vcls.contains(&hd.h_cls) {
                             let mut vs = HashSet::default();
                             self.collect_vars(hd.h_ty, &mut vs)?;
                             if vs.contains(&i.vid) {
@@ -1674,12 +1665,10 @@ impl Tc {
     /// 単一化の状態を初期の状態に戻す(Diktor の `Unify.reset`)。
     ///
     /// 制約の付いた型変数の一覧、リテラルの位置の記録、元の要求の表、保留した制約と辞書の穴の一覧を空にする。
-    /// あわせて `decl_hole_floor` を新しい番号に進め、これより前に作った穴を、既定化の失敗を報告する位置の候補から外す。
     /// 通し番号は戻さない。
     pub(crate) fn unify_reset(&mut self) {
         self.class_vars.clear();
         self.literal_origins.clear();
-        self.decl_hole_floor = self.new_oid();
         self.premise_origins.clear();
         self.deferred.clear();
         self.unlocated.clear();
