@@ -21,7 +21,7 @@ fn scratch(tag: &str) -> PathBuf {
 }
 
 #[test]
-fn 詳細表示は共有する行の制約元をファイルをまたいで示す() {
+fn 後のファイルでの使用箇所から注釈の候補を示す() {
     let d = scratch("details");
     let a = d.join("base.kel");
     let b = d.join("use.kel");
@@ -45,16 +45,21 @@ fn 詳細表示は共有する行の制約元をファイルをまたいで示�
     assert!(normal.stderr.is_empty() && detail.stderr.is_empty() && quiet.stdout.is_empty());
     let normal = String::from_utf8(normal.stdout).unwrap();
     let detail = String::from_utf8(detail.stdout).unwrap();
-    assert!(normal.contains("fresh : () => {}\nf : () => {}\n"));
+    assert!(normal.contains("fresh : () => {}\n"));
     assert!(detail.contains("fresh : () => {} @ R1  [一般化 R1 (EffectRow)]"));
-    assert!(detail.contains("f : () => {} @ _R1  [共有 _R1 (EffectRow)]"));
-    assert!(detail.contains("f の _R1 に最初の制約「Console を含む行」"));
+    assert!(!detail.contains("\nf : "));
+    assert!(detail.contains("推論した型: () => {} @ _R1  [未確定 _R1 (EffectRow)]"));
     let diagnostic = &detail[detail.find("! ").unwrap()..];
-    assert!(diagnostic.starts_with(&format!("! {b}:2:27: 型エラー")));
-    assert!(diagnostic.contains(&format!("{a}:3:5 で束縛した f")));
-    assert!(diagnostic.contains(&format!("{b}:1:32(logged)")));
-    assert!(normal.ends_with(diagnostic));
+    assert!(diagnostic.starts_with(&format!("! {a}:3:5: 型エラー")));
+    assert!(normal.contains("の宣言に f: () => Unit @ {} と書けます。"));
+    assert!(diagnostic.contains(&format!("f の使用箇所: {b}:1:32、{b}:2:27")));
+    assert!(!normal.contains("使用箇所"));
     assert_eq!(quiet.stderr, diagnostic.as_bytes());
+
+    let src = std::fs::read_to_string(a).unwrap();
+    std::fs::write(a, src.replace("let f =", "let f: () => Unit @ {} =")).unwrap();
+    let fixed = keleut(&["check", "--type-details", a, b]);
+    assert_eq!(fixed.status.code(), Some(0), "{fixed:?}");
     let _ = std::fs::remove_dir_all(d);
 }
 
@@ -65,6 +70,7 @@ fn 詳細表示で結び付いた行の制約元を各束縛に一度だけ出�
     std::fs::write(
         &path,
         "let relay[A](x: A): A = x\n\
+         let main() = {\n\
          let a = relay(fn() => ())\n\
          let b = relay(fn() => ())\n\
          let c = relay(fn() => ())\n\
@@ -72,7 +78,7 @@ fn 詳細表示で結び付いた行の制約元を各束縛に一度だけ出�
          let left() = { a(); b() }\n\
          let right() = { c(); d() }\n\
          let join() = { right(); left() }\n\
-         let close(): Unit @ {} = join()\n",
+         let close(): Unit @ {} = join()\nclose()\n}\n",
     )
     .unwrap();
     let r = keleut(&["check", "--type-details", path.to_str().unwrap()]);
@@ -81,7 +87,7 @@ fn 詳細表示で結び付いた行の制約元を各束縛に一度だけ出�
     // 別々に作った 2 組をつなぐ。途中の変数は新しい制約元にならない。
     assert_eq!(out.matches("最初の制約").count(), 4);
     for name in ["a", "b", "c", "d"] {
-        let note = format!("join.kel:9:26(close) で {name} の _R1 に最初の制約「空の行 @ {{}}」");
+        let note = format!("join.kel:10:26(close) で {name} の _R1 に最初の制約「空の行 @ {{}}」");
         assert!(out.contains(&note), "{out}");
     }
     let _ = std::fs::remove_dir_all(d);

@@ -532,8 +532,9 @@ fn closures_src(nv: usize, nk: usize, depth: u64) -> String {
         let ps: Vec<String> = (0..k).map(|i| format!("x{i}: Int32")).collect();
         let ps = ps.join(", ");
         // if の値にすることで、直接呼び出しではなく関数値の呼び出しにする。
+        let args = vec!["Int32"; k].join(", ");
         s.push_str(&format!(
-            "let k{k} = if true then fn({ps}) => x0 else fn({ps}) => x0\n"
+            "let k{k}: ({args}) => Int32 @ {{}} = if true then fn({ps}) => x0 else fn({ps}) => x0\n"
         ));
     }
     s.push_str("let rec f(n: Int32): Int32 = if n == 0 then 0 else {\n");

@@ -1,0 +1,6 @@
+let a(f) = { f(#K); f(#L(1i64)); () }
+let b(f) = { f(#L(1i64)); f(#K); () }
+let fields(r) = (r.z, r.a)
+let fields2(r) = { let x = r.a; (r.z, x) }
+let pair(p: (Int64, String)) = p
+let heap[H: Region, G: Region](x: Ref[H, Int32], y: Ref[G, Int32]): Int32 @ {Heap[G], Heap[H]} = 0

@@ -7,5 +7,8 @@ let f(q) = {
   let y = same(q, mk())
   x
 }
-let (l2, l3) = f(fn() => "q")
-echoln((l3() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })
+let main() = {
+  let (l2, l3) = f(fn() => "q")
+  echoln((l3() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })
+}
+main()

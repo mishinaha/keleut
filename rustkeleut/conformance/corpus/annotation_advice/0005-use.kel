@@ -1,0 +1,4 @@
+let call_pure(f: () => Unit @ {}): Unit @ {} = f()
+let both[E](f: () => Unit @ E, g: () => Unit @ E): Unit @ E = { f(); g() }
+let use(p, q) = { both(p, q); call_pure(p); () }
+use(fn() => (), fn() => echoln("ok"))

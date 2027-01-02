@@ -153,12 +153,12 @@ fn 基本の型と別名() {
 
 #[test]
 fn 行多相と型変数の名前() {
-    let src = "let getx = fn(r) => r.x + 1\nlet fst2[A, R](t: {_item: A extends R}): A = t._0\nlet swap[A, B](p: (A, B)): (B, A) = (p._1, p._0)\nlet update = fn(p) => {p with x = 1.5}\nlet fma[A: Add + Mul](x: A, y: A, z: A): A = x * y + z\nlet weak = (fn(x) => x)(fn(y) => y)\n";
+    let src = "let getx = fn(r) => r.x + 1\nlet fst2[A, R](t: {_item: A extends R}): A = t._0\nlet swap[A, B](p: (A, B)): (B, A) = (p._1, p._0)\nlet update = fn(p) => {p with x = 1.5}\nlet fma[A: Add + Mul](x: A, y: A, z: A): A = x * y + z;\n(fn(x) => x)(fn(y) => y)\n";
     let (out, code) = check(&[("rows.kel", src)], true);
     assert_eq!(code, 0);
     assert_eq!(
         out,
-        "getx : ({x: Int32 extends R1}) => Int32\nfst2 : ({_item: A extends R1}) => A\nswap : ((A, B)) => (B, A)\nupdate : ({x: A extends R1}) => {x: Float64 extends R1}\nfma : [A: Add + Mul] (A, A, A) => A\nweak : (_A) => _A\n"
+        "getx : ({x: Int32 extends R1}) => Int32\nfst2 : ({_item: A extends R1}) => A\nswap : ((A, B)) => (B, A)\nupdate : ({x: A extends R1}) => {x: Float64 extends R1}\nfma : [A: Add + Mul] (A, A, A) => A\n_ : (_A) => _A\n"
     );
 }
 
@@ -167,10 +167,10 @@ fn 型変数の表示名は宣言された名前を避ける() {
     // newtype、型エイリアス、エフェクト、型クラスの名前と、module の中の型の名前の成分を避ける。
     // 飛ばした候補の番号は使わず、宣言が後ろにあっても避ける。
     // 型を宣言しない module の名前(G)は避けない。弱い変数は、下線を除いた部分で避ける。
-    let src = "let before(x) = x\nnewtype A = MkA(Int32)\nnewtype B = MkB(Int32)\nnewtype A1 = MkA1(Int32)\nnewtype F[X] = MkF(X)\neffect R1 = { tick: () => {} }\ntype class C[T] { val c: (T) => T }\nmodule M { pub newtype D = MkD(Int32)\n let id(x) = x }\nmodule G { pub let v: Int32 = 1 }\nlet six(a, b, c, d, e, f) = (a, b, c, d, e, f)\nlet g[K[_], X](x: K[X]): K[X] = x\nlet ap(f) = f()\nlet getx(r) = r.x + 1\nlet k[T: C](x: T, y: A): T = x\nlet weak = (fn(x) => x)(fn(y) => y)\n";
+    let src = "let before(x) = x\nnewtype A = MkA(Int32)\nnewtype B = MkB(Int32)\nnewtype A1 = MkA1(Int32)\nnewtype F[X] = MkF(X)\neffect R1 = { tick: () => {} }\ntype class C[T] { val c: (T) => T }\nmodule M { pub newtype D = MkD(Int32)\n let id(x) = x }\nmodule G { pub let v: Int32 = 1 }\nlet six(a, b, c, d, e, f) = (a, b, c, d, e, f)\nlet g[K[_], X](x: K[X]): K[X] = x\nlet ap(f) = f()\nlet getx(r) = r.x + 1\nlet k[T: C](x: T, y: A): T = x;\n(fn(x) => x)(fn(y) => y)\n";
     expect(
         src,
-        "before : (E) => E\nM.id : (E) => E\nG.v : Int32\nsix : (E, B1, C1, D1, E1, A2) => (E, B1, C1, D1, E1, A2)\ng : (G[E]) => G[E]\nap : (() => E @ R2) => E @ R2\ngetx : ({x: Int32 extends R2}) => Int32\nk : [E: C] (E, A) => E\nweak : (_E) => _E\n",
+        "before : (E) => E\nM.id : (E) => E\nG.v : Int32\nsix : (E, B1, C1, D1, E1, A2) => (E, B1, C1, D1, E1, A2)\ng : (G[E]) => G[E]\nap : (() => E @ R2) => E @ R2\ngetx : ({x: Int32 extends R2}) => Int32\nk : [E: C] (E, A) => E\n_ : (_E) => _E\n",
         0,
     );
     // import される側のファイルが宣言する名前は、import していなくても、pub でなくても避ける。

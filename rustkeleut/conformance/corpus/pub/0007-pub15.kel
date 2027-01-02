@@ -1,2 +1,2 @@
-let (helper, k) = (fn(x: Int32) => x, 0)
+let (helper, k): ((Int32) => Int32 @ {}, Int32) = (fn(x: Int32) => x, 0)
 pub let go(n: Int32): Int32 @ {} = helper(n)

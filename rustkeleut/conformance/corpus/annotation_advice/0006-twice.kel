@@ -1,0 +1,3 @@
+let use(f: () => Int32 @ {}, g: () => Int32 @ Console) = f() + g()
+let twice(p) = use(p, p)
+echoln(show(twice(fn() => 21)))

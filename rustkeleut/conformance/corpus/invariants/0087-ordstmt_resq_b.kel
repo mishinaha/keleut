@@ -7,5 +7,8 @@ let f(q) = {
   let x = (fn() => { q(); perform B.op() }, fn() => { q(); perform B.op() })
   x
 }
-let (l2, l3) = f(fn() => "q")
-echoln((l3() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })
+let main() = {
+  let (l2, l3) = f(fn() => "q")
+  echoln((l3() handle { case A.op() => resume("A") }) handle { case B.op() => resume("B") })
+}
+main()

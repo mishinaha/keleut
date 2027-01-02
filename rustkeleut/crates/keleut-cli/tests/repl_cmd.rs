@@ -65,13 +65,13 @@ fn 詳細表示で問い合わせと取り消した入力の制約を残さな�
     let (out, code) = repl(
         &["--type-details"],
         "let relay[A](x: A): A = x\n\
-         let f = relay(fn() => ())\n\
+         let f: () => Unit @ {} = relay(fn() => ())\n\
          :type f()\n\
          let rejected = { f(); 1i32 + \"x\" }\n\
          let failed = { f(); 1 / 0 }\n\
          :type f\n\
-         let via() = f()\n\
-         let logged(): Unit @ Console = via()\n\
+         let f = relay(None); let x: Option[String] = f\n\
+         let logged(): Unit @ Console = f()\n\
          :type f\n\
          let silent(): Unit @ {} = f()\n\
          :reset\n\
@@ -80,23 +80,22 @@ fn 詳細表示で問い合わせと取り消した入力の制約を残さな�
     );
     assert_eq!(code, Some(0), "{out}");
     assert!(out.contains("型が一致しません: Int32 と String\n実行時エラー: ゼロ除算です"));
-    assert!(out.contains("参照時 f : () => {} @ _R1  [未確定 _R1 (EffectRow)]"));
-    assert_eq!(out.matches("束縛時 f : () => {} @ _R1").count(), 2);
-    assert_eq!(out.matches("最初の制約").count(), 1);
-    assert!(out.contains("<stdin>:8:32(logged) で f の _R1 に最初の制約"));
-    assert!(out.contains("参照時 f : () => {} @ {Console extends R1}"));
-    assert!(out.contains("現在の束縛 f : () => {} @ {Console}\n"));
-    assert!(out.contains("! <stdin>:10:27: 型エラー: ラベル Console"));
+    assert_eq!(out.matches("参照時 f : () => {} @ R1  [一般化").count(), 2);
+    assert_eq!(out.matches("束縛時 f : () => {} @ {}").count(), 2);
+    assert_eq!(out.matches("最初の制約").count(), 0);
+    assert!(out.contains("修正候補（再検査済み）: <stdin>:7:5 の宣言に f: Option[String]"));
+    assert!(out.contains("logged : () => {} @ {Console} = <fn>"));
+    assert!(out.contains("silent : () => {} @ {} = <fn>"));
     assert!(
         out.ends_with("未束縛の変数: f\nagain : () => {} @ R1  [一般化 R1 (EffectRow)] = <fn>\n")
     );
 }
 
 #[test]
-fn 型エラーの入力は単一化の結果も戻る() {
+fn 型エラーの入力は名前の束縛も戻る() {
     check(
-        "let id[A](x: A): A = x\nlet f = id(fn(y) => y)\nlet g = f(1); let bad = 1 + \"a\"\nf(\"a\")\ng\n",
-        "id : (A) => A = <fn>\nf : (_A) => _A = <fn>\n\
+        "let id[A](x: A): A = x\nlet f = fn(y) => y\nlet g = f(1); let bad = 1 + \"a\"\nf(\"a\")\ng\n",
+        "id : (A) => A = <fn>\nf : (A) => A = <fn>\n\
          ! <stdin>:3:25: 型エラー: String は Integral のインスタンスではありません\n\
          _ : String = \"a\"\n! <stdin>:5:1: 型エラー: 未束縛の変数: g\n",
     );
@@ -190,7 +189,7 @@ fn 値の中の関数が未解決の辞書を使うと再束縛を取り消す()
 
 #[test]
 fn show_自身が未解決の辞書を使うと入力を取り消す() {
-    // idf(Token) は一般化しない。Token 自体には辞書が要らず、Show の前提だけが未解決になる。
+    // 束縛には型を確定する必要がある。式文では、表示用の Show の前提だけが未解決になる。
     check(
         "type class Default[A] { val make: () => A }\n\
          type instance Default[Int32] { let make() = 42 }\n\
@@ -198,13 +197,16 @@ fn show_自身が未解決の辞書を使うと入力を取り消す() {
          type instance[A: Default] Show[Marker[_]] { let show(x) = { let y: A = make(); \"ok\" } }\n\
          let idf[A](x: A): A = x\n\
          let v = idf(Token)\n\
+         let v = 17; Token\n\
          let fixed: Marker[Int32] = Token\n\
          v\n\
          42\n",
         "idf : (A) => A = <fn>\n\
+         ! <stdin>:6:5: 型エラー: v の型が決まりません。この宣言に型注釈が必要です(LangSpec §6.2)\n  推論した型: Marker[_A]\n\
+         v : Int32 = 17\n\
          実行時エラー: 型の決まっていない制約の辞書を使いました\n\
          fixed : Marker[Int32] = ok\n\
-         ! <stdin>:8:1: 型エラー: 未束縛の変数: v\n\
+         ! <stdin>:9:1: 型エラー: 未束縛の変数: v\n\
          _ : Int32 = 42\n",
     );
 }
@@ -381,7 +383,7 @@ fn repl_err(args: &[&str], input: &str) -> (String, String, Option<i32>) {
 fn 詳細表示はプレリュードで束縛した時点の型を覚えている() {
     let path = temp_file(
         "repl_prelude_shared.kel",
-        "let relay[A](x: A): A = x\nlet f = relay(fn(x) => x)\n",
+        "let relay[A](x: A): A = x\nlet f: ({}) => {} @ {} = relay(fn(x) => x)\n",
     );
     let (out, err, code) = repl_err(
         &["--prelude", &path, "--type-details"],
@@ -390,10 +392,12 @@ fn 詳細表示はプレリュードで束縛した時点の型を覚えてい�
     assert_eq!(code, Some(0), "{err}");
     assert!(err.is_empty());
     assert!(out.starts_with("silent : () => {} @ {} = <fn>\n"));
-    assert_eq!(out.matches("束縛時 f : (_A) => _A @ _R1").count(), 2);
-    assert_eq!(out.matches("現在の束縛 f : ({}) => {} @ {}").count(), 1);
-    assert!(out.contains(&format!("{path}:2:5 で束縛した f の行変数 _R1")));
-    assert!(out.contains("参照時 f : (_A) => _A @ _R1  [未確定"));
+    assert_eq!(out.matches("束縛時 f : ({}) => {} @ {}").count(), 2);
+    assert_eq!(
+        out.matches("参照時 f : ({}) => {} @ R1  [一般化").count(),
+        2
+    );
+    assert!(!out.contains("最初の制約"));
 }
 
 /// プレリュードの初期化はセッションの開始時に実行する。

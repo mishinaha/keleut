@@ -1,0 +1,4 @@
+let empty[A](): List[A] = { echoln("empty"); Nil }
+let xs = empty()
+let names = Cons("Alice", xs)
+echoln(show(names))

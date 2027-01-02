@@ -1,0 +1,3 @@
+let rec id[T](x: T): T = x
+and f() = { id(1); id(true) }
+echoln(show(f()))

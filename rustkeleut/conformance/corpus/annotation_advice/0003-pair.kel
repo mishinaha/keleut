@@ -1,0 +1,4 @@
+let relay[A](x: A): A = x
+let (a, b) = relay((1, None))
+let z: Option[String] = b
+echoln(show(a) + show(z))
