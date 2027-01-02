@@ -139,7 +139,9 @@ impl Tc {
                     Some(t) => self.elab_value_type(&env_ty, lvl, "返り値の型注釈", t)?,
                     None => self.new_var(lvl),
                 };
-                let body_ty = self.elab_body(&env2, lvl, fn_eff, &b.body, ret_ty)?;
+                let body_ty = self.with_rows(RowScope::Body, lvl, |tc, level| {
+                    tc.elab_body(&env2, level, fn_eff, &b.body, ret_ty)
+                })?;
                 match self.unify(ret_ty, body_ty) {
                     Err(Fail::Type(msg)) if b.ret.is_some() => {
                         return terr(format!("注釈された返り値型を満たしません({msg})"));

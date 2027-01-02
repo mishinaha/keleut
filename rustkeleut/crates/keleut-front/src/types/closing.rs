@@ -1,4 +1,4 @@
-//! 再帰群の本体や 1 回の呼び出しの実引数にまたがって推論する行を、すべての検査の後に閉じる。
+//! 名前の有効範囲、再帰群、呼び出しの実引数で共有する行を、その範囲の検査後に閉じる。
 //!
 //! たとえば未注釈の `p.go` に `@ {}` を要求した後に `@ Console` を要求しても、
 //! 使用時に行を開く規則で後者だけを通してはならない。
@@ -12,11 +12,15 @@ use crate::pos::Span;
 pub(super) enum RowScope {
     RecGroup,
     Arguments,
+    Body,
 }
 
 impl RowScope {
     pub(super) fn failure(self, loc: Option<Span>, mut msg: String) -> Fail {
         msg.push_str(match self {
+            Self::Body => {
+                "(推論中の関数の行は本体の中で共有します。引数か値の型に行を明記してください。LangSpec §13.2)"
+            }
             Self::RecGroup => {
                 "(再帰群で推論中の行は群全体で共有します。関数や引数の型に行を明記してください。LangSpec §6.3)"
             }

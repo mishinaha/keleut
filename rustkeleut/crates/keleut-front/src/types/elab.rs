@@ -1839,7 +1839,8 @@ impl Tc {
             PatKind::Annot(sub, te) => {
                 let t = self.elab_value_type(env, level, "型注釈", te)?;
                 self.unify(expected, t)?;
-                self.elab_pat(env, level, seen, expected, sub)
+                // 照合対象の行を推論中でも、注釈に書いた行はこの名前で使える。
+                self.elab_pat(env, level, seen, t, sub)
             }
             PatKind::Bool(_) => {
                 let b = self.t_boolean;
@@ -2216,7 +2217,7 @@ impl Tc {
         node: &Exp,
     ) -> R<Ty> {
         // 実引数に直接書いたラムダの返り値とレコードの要素にも、未確定の期待型を渡す。
-        let element = |tc: &mut Self, scope: &Env, eff: Ty, body: &Exp| match target {
+        let element = |tc: &mut Self, level: i32, scope: &Env, eff: Ty, body: &Exp| match target {
             Some((_, note)) => {
                 let expected = tc.new_var(level);
                 tc.elab_towards(note, scope, level, eff, body, expected)
@@ -2224,7 +2225,7 @@ impl Tc {
             None => tc.elab_exp(scope, level, eff, body),
         };
         // ブロックの値を与える式だけが、外側に書かれた型を引き継ぐ。
-        let tail = |tc: &mut Self, scope: &Env, body: &Exp| match target {
+        let tail = |tc: &mut Self, level: i32, scope: &Env, body: &Exp| match target {
             Some((expected, note)) => tc.elab_towards(note, scope, level, eff, body, expected),
             None => tc.elab_exp(scope, level, eff, body),
         };
@@ -2278,7 +2279,9 @@ impl Tc {
                     env2 = self.elab_pat(&env2, level, &mut seen, *t, p)?;
                 }
                 let body_eff = self.new_eff_var(level);
-                let tr = element(self, &env2, body_eff, &l.body)?;
+                let tr = self.with_rows(RowScope::Body, level, |tc, level| {
+                    element(tc, level, &env2, body_eff, &l.body)
+                })?;
                 for (p, t) in l.params.iter().zip(param_tys.iter()) {
                     if !irrefutable_pat(p) {
                         self.ex_queue(vec![(p.clone(), false)], *t);
@@ -2344,9 +2347,9 @@ impl Tc {
             }
             ExpKind::RecordEmpty => Ok(self.t_unit),
             ExpKind::RecordExtend(rest, l, v) => {
-                let tv = element(self, env, eff, v)?;
+                let tv = element(self, level, env, eff, v)?;
                 let rest_row = self.new_record_row_var(level);
-                let trest = element(self, env, eff, rest)?;
+                let trest = element(self, level, env, eff, rest)?;
                 // 残りの型がすでにレコード型なら、行変数と単一化せず、その行をそのまま使う。
                 // 単一化のたびに行を末尾までたどると、リテラルの型検査の時間がフィールドの個数の 2 乗に比例する。
                 // 省けるのは、行の中に `level` より深い単一化変数やスコーレム定数が残っていないからである。
@@ -2368,7 +2371,7 @@ impl Tc {
             ExpKind::RecordExtend0(rest) => {
                 // フィールドが 0 個の拡張も、`extends` の右にレコードを求める(LangSpec §7.2)。
                 // 型は右の式の型そのものである。
-                let trest = element(self, env, eff, rest)?;
+                let trest = element(self, level, env, eff, rest)?;
                 let trest = self.repr(trest);
                 match self.node(trest) {
                     TyNode::Record(_) => Ok(trest),
@@ -2427,44 +2430,56 @@ impl Tc {
                 for s in init {
                     self.elab_exp(env, level, eff, s)?;
                 }
-                tail(self, env, last)
+                tail(self, level, env, last)
             }
             ExpKind::Let(b, body) => {
                 check_dup_tparams(&b.tparams)?;
                 let env2 = self.elab_binding(None, env, level, eff, b)?;
-                tail(self, &env2, body)
+                // 一般化しない変数だけを、束縛から後続の文まで共有する。
+                match &b.name.kind {
+                    PatKind::Wildcard => tail(self, level, &env2, body),
+                    PatKind::Var(_) if b.params.is_some() || is_value(&b.body) => {
+                        tail(self, level, &env2, body)
+                    }
+                    _ => self.with_rows(RowScope::Body, level, |tc, level| {
+                        tail(tc, level, &env2, body)
+                    }),
+                }
             }
             ExpKind::LetRec(bs, body) => {
                 for b in bs {
                     check_dup_tparams(&b.tparams)?;
                 }
                 let env2 = self.elab_rec_bindings(false, &|_, _| Ok(None), env, level, eff, bs)?;
-                tail(self, &env2, body)
+                tail(self, level, &env2, body)
             }
             ExpKind::Match(scrut, clauses) => {
                 let tscrut = self.elab_exp(env, level, eff, scrut)?;
+                self.lower_levels(self.class_mark(), level, tscrut)?;
                 let tres = target.map_or_else(|| self.new_var(level), |(t, _)| t);
-                for c in clauses {
-                    let mut seen = Vec::new();
-                    let env2 = self.elab_pat(env, level, &mut seen, tscrut, &c.pat)?;
-                    if let Some(g) = &c.guard {
-                        let tg = self.elab_exp(&env2, level, eff, g)?;
-                        let b = self.t_boolean;
-                        self.unify(tg, b)?;
+                self.with_rows(RowScope::Body, level, |tc, inner| {
+                    for c in clauses {
+                        let mut seen = Vec::new();
+                        let env2 = tc.elab_pat(env, inner, &mut seen, tscrut, &c.pat)?;
+                        if let Some(g) = &c.guard {
+                            let tg = tc.elab_exp(&env2, inner, eff, g)?;
+                            let b = tc.t_boolean;
+                            tc.unify(tg, b)?;
+                        }
+                        if let Some((_, note)) = target {
+                            tc.elab_check(note, &env2, inner, eff, &c.body, tres)?;
+                        } else {
+                            let tb = tc.elab_exp(&env2, inner, eff, &c.body)?;
+                            tc.unify(tb, tres)?;
+                        }
                     }
-                    if let Some((_, note)) = target {
-                        self.elab_check(note, &env2, level, eff, &c.body, tres)?;
-                    } else {
-                        let tb = self.elab_exp(&env2, level, eff, &c.body)?;
-                        self.unify(tb, tres)?;
-                    }
-                }
-                let rows = clauses
-                    .iter()
-                    .map(|c| (c.pat.clone(), c.guard.is_some()))
-                    .collect();
-                self.ex_queue(rows, tscrut);
-                Ok(tres)
+                    let rows = clauses
+                        .iter()
+                        .map(|c| (c.pat.clone(), c.guard.is_some()))
+                        .collect();
+                    tc.ex_queue(rows, tscrut);
+                    Ok(tres)
+                })
             }
             ExpKind::Construct(li, args) => {
                 let args: Vec<(Option<String>, &Exp)> =
@@ -2764,7 +2779,9 @@ impl Tc {
                                 env2 = self.elab_pat(&env2, level, &mut seen, *t, p)?;
                             }
                             self.set_ty(node.meta.id, expected);
-                            self.elab_check(row_note, &env2, level, eexp, &l.body, rexp)?;
+                            self.with_rows(RowScope::Body, level, |tc, level| {
+                                tc.elab_check(row_note, &env2, level, eexp, &l.body, rexp)
+                            })?;
                             for (p, (_, t)) in l.params.iter().zip(fields.iter()) {
                                 if !irrefutable_pat(p) {
                                     self.ex_queue(vec![(p.clone(), false)], *t);
@@ -3268,69 +3285,72 @@ impl Tc {
         let u = self.t_unit;
         let beff = self.extend(target, u, eff);
         let body_ty = self.elab_exp(env, level, beff, body)?;
+        self.lower_levels(self.class_mark(), level, body_ty)?;
         let tres = self.new_var(level);
-        match rets.as_slice() {
-            [(p, c)] => {
-                self.set_resolved(c.meta.id, Resolved::ReturnClause);
+        self.with_rows(RowScope::Body, level, |tc, inner| {
+            match rets.as_slice() {
+                [(p, c)] => {
+                    tc.set_resolved(c.meta.id, Resolved::ReturnClause);
+                    if let Some(g) = &c.guard {
+                        return Err(Fail::TypeAt(
+                            g.meta.span,
+                            "return 節にガードは書けません".into(),
+                        ));
+                    }
+                    let mut seen = Vec::new();
+                    let mut env1 = env.clone();
+                    env1.resume_ty = None;
+                    env1.no_resume = Some(NoResume::ReturnClause);
+                    let env2 = tc.elab_pat(&env1, inner, &mut seen, body_ty, p)?;
+                    let tb = tc.elab_exp(&env2, inner, eff, &c.body)?;
+                    tc.unify(tb, tres)?;
+                    if !irrefutable_pat(p) {
+                        tc.ex_queue(vec![((*p).clone(), false)], body_ty);
+                    }
+                }
+                _ => tc.unify(body_ty, tres)?,
+            }
+            if let [c] = cancels.as_slice() {
+                tc.set_resolved(c.meta.id, Resolved::CancelClause);
                 if let Some(g) = &c.guard {
                     return Err(Fail::TypeAt(
                         g.meta.span,
-                        "return 節にガードは書けません".into(),
+                        "cancel 節にガードは書けません".into(),
                     ));
                 }
-                let mut seen = Vec::new();
-                let mut env1 = env.clone();
-                env1.resume_ty = None;
-                env1.no_resume = Some(NoResume::ReturnClause);
-                let env2 = self.elab_pat(&env1, level, &mut seen, body_ty, p)?;
-                let tb = self.elab_exp(&env2, level, eff, &c.body)?;
-                self.unify(tb, tres)?;
-                if !irrefutable_pat(p) {
-                    self.ex_queue(vec![((*p).clone(), false)], body_ty);
+                let mut env2 = env.clone();
+                env2.resume_ty = None;
+                env2.no_resume = Some(NoResume::CancelClause);
+                let tb = tc.elab_exp(&env2, inner, eff, &c.body)?;
+                let u = tc.t_unit;
+                tc.unify(tb, u)?;
+            }
+            for oc in &op_clauses {
+                if let Some(g) = &oc.c.guard {
+                    let mut eg = oc.env2.clone();
+                    eg.resume_ty = None;
+                    eg.no_resume = Some(NoResume::Guard);
+                    let tg = tc.elab_exp(&eg, inner, eff, g)?;
+                    let b = tc.t_boolean;
+                    tc.unify(tg, b)?;
                 }
+                let never = tc.is_never(oc.op_ret);
+                let mut e2 = oc.env2.clone();
+                if never {
+                    e2.resume_ty = None;
+                    e2.no_resume = Some(NoResume::NeverClause(oc.op));
+                } else {
+                    e2.resume_ty = Some((oc.op_ret, tres));
+                    e2.no_resume = None;
+                }
+                if !never {
+                    tc.check_resume_static(false, &oc.c.body)?;
+                }
+                let tb = tc.elab_exp(&e2, inner, eff, &oc.c.body)?;
+                tc.unify(tb, tres)?;
             }
-            _ => self.unify(body_ty, tres)?,
-        }
-        if let [c] = cancels.as_slice() {
-            self.set_resolved(c.meta.id, Resolved::CancelClause);
-            if let Some(g) = &c.guard {
-                return Err(Fail::TypeAt(
-                    g.meta.span,
-                    "cancel 節にガードは書けません".into(),
-                ));
-            }
-            let mut env2 = env.clone();
-            env2.resume_ty = None;
-            env2.no_resume = Some(NoResume::CancelClause);
-            let tb = self.elab_exp(&env2, level, eff, &c.body)?;
-            let u = self.t_unit;
-            self.unify(tb, u)?;
-        }
-        for oc in &op_clauses {
-            if let Some(g) = &oc.c.guard {
-                let mut eg = oc.env2.clone();
-                eg.resume_ty = None;
-                eg.no_resume = Some(NoResume::Guard);
-                let tg = self.elab_exp(&eg, level, eff, g)?;
-                let b = self.t_boolean;
-                self.unify(tg, b)?;
-            }
-            let never = self.is_never(oc.op_ret);
-            let mut e2 = oc.env2.clone();
-            if never {
-                e2.resume_ty = None;
-                e2.no_resume = Some(NoResume::NeverClause(oc.op));
-            } else {
-                e2.resume_ty = Some((oc.op_ret, tres));
-                e2.no_resume = None;
-            }
-            if !never {
-                self.check_resume_static(false, &oc.c.body)?;
-            }
-            let tb = self.elab_exp(&e2, level, eff, &oc.c.body)?;
-            self.unify(tb, tres)?;
-        }
-        Ok(tres)
+            Ok(tres)
+        })
     }
 
     /// 組み込みの型クラス `cls` のメソッド `m` の型を返す(Diktor の `method_scheme` に対応する)。
