@@ -550,7 +550,7 @@ impl Tc {
         Ok(format!("{ctx}{}", strs[0]))
     }
 
-    /// 束縛と式の型を表示する。束縛に残った単一化変数は以後の使用箇所で共有する。
+    /// 束縛と式の型を表示する。局所名に残った単一化変数は同じ宣言の中の使用箇所で共有する。
     /// 式だけを調べるときは、後で使うとは限らないので「未確定」と表示する。
     pub(crate) fn show_type(&mut self, t: Ty, binding: bool) -> R<String> {
         self.describe_type(t, binding).map(|(text, _)| text)

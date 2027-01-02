@@ -2313,7 +2313,10 @@ impl Tc {
                                 format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。LangSpec §13.2)")
                             }
                             Some(_) if tc.repr_is_empty(eff) => {
-                                let call = match &f.kind { ExpKind::Ident(li) => show_long_id(li), _ => "この関数".to_owned() };
+                                let call = match &f.kind {
+                                    ExpKind::Ident(li) => show_long_id(li),
+                                    _ => "この関数".to_owned(),
+                                };
                                 format!("{msg}(@ {{}} が必要な位置で {call} を呼んでいます。呼び出し側でエフェクトを許可するか、ここで処理してください。LangSpec §13.2)")
                             },
                             _ => msg,

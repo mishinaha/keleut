@@ -204,13 +204,6 @@ impl Advice {
     }
 }
 
-pub(super) fn eligible(node: &Decl) -> bool {
-    matches!(
-        node.kind,
-        DeclKind::Let(_) | DeclKind::LetRec(_) | DeclKind::Exp(_)
-    )
-}
-
 fn parse_type(text: &str) -> Option<TypeExp> {
     let src = format!("let value: {text} = ()");
     let mut input = super::check::parse_unit(
@@ -402,7 +395,7 @@ impl Tc {
         };
         let end = nodes
             .iter()
-            .position(|d| !eligible(d))
+            .position(|d| !super::decl::is_term(d))
             .unwrap_or(nodes.len());
         let nodes = &nodes[..end];
         let edits = self.probe(

@@ -1681,13 +1681,12 @@ impl Tc {
         Ok(())
     }
 
-    /// 一覧 `holes` にある解けていない穴を、古い順に返す(Diktor の `List.rev (unsolved_holes ())`)。
-    pub(crate) fn unsolved_holes_oldest_first(&self) -> Vec<HoleId> {
+    /// 解けていない辞書の穴のうち、最初に作ったものを返す。
+    pub(crate) fn first_unsolved_hole(&self) -> Option<HoleId> {
         self.holes
             .iter()
-            .filter(|(_, h)| self.hole(*h).h_sol.is_none())
             .map(|(_, h)| *h)
-            .collect()
+            .find(|&h| self.hole(h).h_sol.is_none())
     }
 
     /// 単一化の状態を初期の状態に戻す(Diktor の `Unify.reset`)。

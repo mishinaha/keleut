@@ -1,7 +1,7 @@
 //! 宣言の精緻化と、宣言の並びの処理である
 //! (Diktor の elab.ml の §11.31〜§11.41 と §11.43。§11.42 に当たる処理は flatten.rs にある)。
 
-use super::advice::{Target, eligible};
+use super::advice::Target;
 use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo};
 use super::elab::{
     INSTANCE_PARAM_KIND_NOTE, check_dup_tparams, class_param_kind_note, pat_var_names, show_long_id,
@@ -18,6 +18,14 @@ use crate::ast::{
     TypeExpKind, TypeParam,
 };
 use std::rc::Rc;
+
+/// 値束縛、再帰群、式文は各分岐で既定化する。宣言表を変更しないので注釈を補って再検査できる。
+pub(super) fn is_term(node: &Decl) -> bool {
+    matches!(
+        node.kind,
+        DeclKind::Let(_) | DeclKind::LetRec(_) | DeclKind::Exp(_)
+    )
+}
 
 /// クラスのメソッド 1 つについて、後で実行する検査に使うデータである(メソッドの名前、型、メソッドの型パラメータ)。
 type ClassCheck = (String, Ty, Vec<(String, Ty)>);
@@ -1107,7 +1115,7 @@ impl Tc {
         Ok(())
     }
 
-    fn show_binding_line(&mut self, env: &Env, b: &LetBinding, emit: Emit) -> R<()> {
+    fn finish_binding(&mut self, env: &Env, b: &LetBinding, emit: Emit) -> R<()> {
         // 捨てる成分以外は詳細表示の有無や import によらず、既定化後に検査する。
         let names = super::elab::pat_bindings(&b.name);
         for &(x, bound) in &names {
@@ -1355,7 +1363,7 @@ impl Tc {
                 tc.advice.partial_signature = false;
                 match tc.step(&env, eff0, node, emit) {
                     Ok(next) => env = next,
-                    Err(error) if eligible(node) => {
+                    Err(error) if is_term(node) => {
                         let (target, initial, from) = if let Some(span) = tc.advice.weak {
                             (Target::Weak(span), &env, i)
                         } else if tc.advice.effect_conflict {
@@ -1369,7 +1377,7 @@ impl Tc {
                     }
                     Err(error) => return Err(error),
                 }
-                if !eligible(node) {
+                if !is_term(node) {
                     base = env.clone();
                     start = i + 1;
                 }
@@ -1386,19 +1394,21 @@ impl Tc {
         self.enter_decl(node);
         let r = self.with_decl_scope(node.meta.id, |tc| -> R<Env> {
             let env2 = tc.step_inner(env, eff0, node, emit)?;
-            if !eligible(node) {
+            if !is_term(node) {
                 tc.settle_deferred(Deferral::Never, 0)?;
                 tc.default_numerics()?;
             }
             if !tc.advice.finding_type() {
-            tc.check_number_ranges()?;
-            tc.solve_holes_at(0, &[])?;
-            if let Some(h) = tc.unsolved_holes_oldest_first().first().copied() {
-                let hd = tc.hole(h).clone();
-                return Err(Fail::TypeAt(hd.h_loc.unwrap_or_default(), format!(
-                    "曖昧な制約: {} を満たす型が決まりません(この宣言か式文の中で型注釈を追加してください。LangSpec §6.2)",
-                    tc.display_of(hd.h_cls))));
-            }
+                tc.check_number_ranges()?;
+                tc.solve_holes_at(0, &[])?;
+                if let Some(h) = tc.first_unsolved_hole() {
+                    let hd = tc.hole(h);
+                    let name = tc.display_of(hd.h_cls);
+                    return Err(Fail::TypeAt(
+                        hd.h_loc.unwrap_or_default(),
+                        format!("曖昧な制約: {name} を満たす型が決まりません(この宣言か式文の中で型注釈を追加してください。LangSpec §6.2)"),
+                    ));
+                }
             }
             tc.opened_rows.clear();
             Ok(env2)
@@ -1483,7 +1493,7 @@ impl Tc {
                 // 判定が型変数に新しい制約を付けることがあるので、曖昧性検査、既定化、型の表示より前に行う。
                 self.settle_deferred(Deferral::Never, 0)?;
                 self.decide(&[bt])?;
-                self.show_binding_line(&env3, b, emit)?;
+                self.finish_binding(&env3, b, emit)?;
                 Ok(env3)
             }
             DeclKind::LetRec(bs) => {
@@ -1495,7 +1505,7 @@ impl Tc {
                 self.settle_deferred(Deferral::Never, 0)?;
                 self.decide(&tys)?;
                 for b in bs {
-                    self.show_binding_line(&env2, b, emit)?;
+                    self.finish_binding(&env2, b, emit)?;
                 }
                 Ok(env2)
             }
