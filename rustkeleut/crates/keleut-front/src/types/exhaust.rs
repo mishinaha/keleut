@@ -336,6 +336,15 @@ pub struct Entry {
     unit: UnitId,
 }
 
+/// 一般化する前に決める型と、外側の束縛でも使う型を区別する。
+/// 同じパターンに両方が現れたら、前者だけを閉じ、警告は外側まで待つ。
+struct Boundary<'a> {
+    level: i32,
+    tys: &'a [Ty],
+    generalize: bool,
+    deferred: bool,
+}
+
 // ---- OCaml の数値の読み取り ----
 
 /// `nbits` ビットの整数を、OCaml の `parse_intnat`(`Int32.of_string` と `Int64.of_string` の実装)と同じ規則で読む。
@@ -731,11 +740,15 @@ impl Tc {
         }
     }
 
-    fn close_row(&mut self, ty: Ty) -> R<()> {
+    fn close_row(&mut self, ty: Ty, scope: &mut Boundary<'_>) -> R<()> {
         let ty = self.repr(ty);
         if let TyNode::Variant(row) = self.node(ty)
             && let Some(tv) = self.row_tail_var(row)
         {
+            if self.postpone(tv, scope)? {
+                scope.deferred = true;
+                return Ok(());
+            }
             let t = self.tvar(tv);
             let e = self.row_empty;
             self.unify(t, e)?;
@@ -761,31 +774,36 @@ impl Tc {
     ///
     /// ある列の行を閉じるかどうかは、ほかの列のパターンで節を絞り込まずに決める。
     /// 絞り込むと、列の順序、つまり型に書いたフィールドの順序で、型が変わるからである(LangSpec §11.2、§18.3)。
-    fn close_variant_rows(&mut self, rows: &[Vec<IPat>], tys: &[Ty]) -> R<()> {
+    fn close_variant_rows(
+        &mut self,
+        rows: &[Vec<IPat>],
+        tys: &[Ty],
+        scope: &mut Boundary<'_>,
+    ) -> R<()> {
         for (i, &ty) in tys.iter().enumerate() {
             let col: Vec<Vec<IPat>> = rows
                 .iter()
                 .filter_map(|r| r.get(i).map(|p| vec![p.clone()]))
                 .collect();
-            self.close_column(&col, ty)?;
+            self.close_column(&col, ty, scope)?;
         }
         Ok(())
     }
 
     /// 1 列の行列 `col` の型の行を、ワイルドカードの行がなければ閉じ、コンストラクタの中の列もたどる。
-    fn close_column(&mut self, col: &[Vec<IPat>], ty: Ty) -> R<()> {
+    fn close_column(&mut self, col: &[Vec<IPat>], ty: Ty, scope: &mut Boundary<'_>) -> R<()> {
         guard()?;
         let ty0 = self.repr(ty);
         let has_default = col.iter().any(|r| matches!(r.first(), Some(IPat::Wild)));
         let roots = self.roots_of(col, ty0);
         if !has_default && !roots.is_empty() {
-            self.close_row(ty0)?;
+            self.close_row(ty0, scope)?;
         }
         let ty = self.repr(ty0);
         for c in &roots {
             let sp = self.specialize(c, col);
             let ts = self.sub_types(c, ty)?;
-            self.close_variant_rows(&sp, &ts)?;
+            self.close_variant_rows(&sp, &ts, scope)?;
         }
         Ok(())
     }
@@ -1223,29 +1241,24 @@ impl Tc {
         });
     }
 
-    fn empty_open_scrutinee(&mut self, e: &Entry) -> Option<i32> {
+    fn empty_open_scrutinee(&mut self, e: &Entry) -> Option<(Cell2, i32)> {
         if !e.rows.is_empty() {
             return None;
         }
         let t = self.repr(e.ty);
-        match self.var_cell(t).map(|c| self.cell(c).clone()) {
-            Some(TVar::Unbound(i)) if i.vcls.is_empty() => Some(i.vlevel),
+        let c = self.var_cell(t)?;
+        match self.cell(c) {
+            TVar::Unbound(i) if i.vcls.is_empty() => Some((c, i.vlevel)),
             _ => None,
         }
     }
 
-    fn settle_empty(&mut self, e: &Entry) -> R<()> {
-        if self.empty_open_scrutinee(e).is_some() {
-            let t = self.repr(e.ty);
-            if self.var_cell(t).is_some() {
-                let n = self.t_never;
-                match self.unify(t, n) {
-                    Err(Fail::Type(_)) | Ok(()) => {}
-                    Err(e) => return Err(e),
-                }
-            }
+    fn settle_empty(&mut self, v: Cell2) -> R<()> {
+        let t = self.tvar(v);
+        match self.unify(t, self.t_never) {
+            Err(Fail::Type(_)) | Ok(()) => Ok(()),
+            Err(e) => Err(e),
         }
-        Ok(())
     }
 
     fn undetermined(&mut self, ty: Ty) -> bool {
@@ -1465,21 +1478,21 @@ impl Tc {
     /// 外側の束縛まで遅らせた項目は、別の宣言の検査で調べることがあるので、調べる時点の module と単位は使わない。
     /// 結果の表は項目ごとに作り、検査が終わったら外す。
     /// 操作節の判定([`Self::ex_op_clause_total`])は 1 行の行列しか調べないので、表を置かない。
-    fn check_entry(&mut self, e: &Entry) -> R<Vec<String>> {
+    fn check_entry(&mut self, e: &Entry, scope: &mut Boundary<'_>) -> R<Vec<String>> {
         let cm = std::mem::replace(&mut self.d.current_module, e.module.clone());
         let cu = std::mem::replace(&mut self.d.current_unit, e.unit);
         self.ex.memos = Memos {
             missing: Some(Memo::new()),
             ..Memos::default()
         };
-        let r = self.check_entry_here(e);
+        let r = self.check_entry_here(e, scope);
         self.ex.memos = Memos::default();
         self.d.current_module = cm;
         self.d.current_unit = cu;
         r
     }
 
-    fn check_entry_here(&mut self, e: &Entry) -> R<Vec<String>> {
+    fn check_entry_here(&mut self, e: &Entry, scope: &mut Boundary<'_>) -> R<Vec<String>> {
         let mut out = Vec::new();
         let mut all: Vec<(Vec<IPat>, bool)> = Vec::new();
         for (p, g) in &e.rows {
@@ -1491,7 +1504,10 @@ impl Tc {
             .map(|(r, _)| r.clone())
             .collect();
         let tys = [e.ty];
-        self.close_variant_rows(&unguarded, &tys)?;
+        self.close_variant_rows(&unguarded, &tys, scope)?;
+        if scope.deferred {
+            return Ok(Vec::new());
+        }
         let single = e.rows.len() == 1;
         if single && !self.inhabited(e.ty)? {
             return Ok(Vec::new());
@@ -1553,52 +1569,62 @@ impl Tc {
         })
     }
 
-    /// 検査キューの項目を検査して、警告を返す(Diktor の `Exhaust.drain`)。
-    /// 節のない `match` で照合対象の型がまだ未束縛の型変数である項目は、外側の束縛の検査まで遅らせるために検査キューに残すことがある。
-    pub(crate) fn ex_drain(&mut self, level: i32, tys: &[Ty], gen_: bool) -> R<Vec<String>> {
-        let entries = std::mem::take(&mut self.ex.pending);
-        let mut later = Vec::new();
-        let mut now = Vec::new();
-        for e in entries {
-            let defer = match self.empty_open_scrutinee(&e) {
-                None => false,
-                Some(l) => level > 0 && (l <= level || (self.entry_visible(&e, tys)? && !gen_)),
-            };
-            if defer {
-                later.push(e);
-            } else {
-                now.push(e);
-            }
-        }
-        self.ex.pending = later;
-        for e in &now {
-            if let Some(l) = self.empty_open_scrutinee(e)
+    /// 束縛の入口から追加した項目だけを調べ、外側と共有する行と空の `match` を保留する。
+    /// 無関係な `let` で行を閉じたり、そのたびに保留中の項目を走査したりしない。
+    pub(crate) fn ex_drain(
+        &mut self,
+        since: usize,
+        level: i32,
+        tys: &[Ty],
+        gen_: bool,
+    ) -> R<Vec<String>> {
+        let entries = self.ex.pending.split_off(since);
+        let mut scope = Boundary {
+            level,
+            tys,
+            generalize: gen_,
+            deferred: false,
+        };
+        for e in &entries {
+            if let Some((v, l)) = self.empty_open_scrutinee(e)
                 && l > level
-                && !self.entry_visible(e, tys)?
+                && !self.ex_visible(v, tys)?
             {
-                self.settle_empty(e)?;
+                self.settle_empty(v)?;
             }
         }
         let mut out = Vec::new();
-        for e in &now {
-            out.extend(self.check_entry(e)?);
+        for e in entries {
+            scope.deferred = false;
+            if let Some((v, _)) = self.empty_open_scrutinee(&e)
+                && self.postpone(v, &scope)?
+            {
+                scope.deferred = true;
+            } else {
+                out.extend(self.check_entry(&e, &mut scope)?);
+            }
+            if scope.deferred {
+                self.ex.pending.push(e);
+            }
         }
         Ok(out)
     }
 
-    fn entry_visible(&mut self, e: &Entry, tys: &[Ty]) -> R<bool> {
-        let t = self.repr(e.ty);
-        match self.var_cell(t) {
-            Some(r) => {
-                for &ty in tys {
-                    if self.mentions_var(r, ty)? {
-                        return Ok(true);
-                    }
-                }
-                Ok(false)
+    fn postpone(&mut self, v: Cell2, scope: &Boundary<'_>) -> R<bool> {
+        let TVar::Unbound(i) = self.cell(v) else {
+            return Ok(false);
+        };
+        Ok(scope.level > 0
+            && (i.vlevel <= scope.level || (!scope.generalize && self.ex_visible(v, scope.tys)?)))
+    }
+
+    fn ex_visible(&mut self, v: Cell2, tys: &[Ty]) -> R<bool> {
+        for &t in tys {
+            if self.mentions_var(v, t)? {
+                return Ok(true);
             }
-            None => Ok(false),
         }
+        Ok(false)
     }
 
     /// 操作節の引数のパターンの並び `pats` が、どんな引数にも一致するなら真を返す

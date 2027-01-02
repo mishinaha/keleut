@@ -797,7 +797,7 @@ impl Tc {
         let mark = self.class_mark();
         let t = self.with_deferral(Deferral::Always, |tc| -> R<Ty> {
             let t = tc.elab_exp(env, 1, eff0, e)?;
-            for w in tc.ex_drain(0, &[t], true)? {
+            for w in tc.ex_drain(0, 0, &[t], true)? {
                 tc.warn(w);
             }
             tc.settle_deferred(Deferral::Never, 0)?;

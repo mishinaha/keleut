@@ -871,6 +871,7 @@ inference_order/0001-both.kel	inference_order.t:6
 inference_order/0002-local.kel	inference_order.t:36	
 inference_order/0003-number.kel	inference_order.t:79	
 inference_order/0004-sorted.kel	inference_order.t:92	
+inference_order/0005-variants.kel	inference_order.t:112	
 instance_fn_only/0001-ifo1.kel	instance_fn_only.t:7	
 instance_fn_only/0002-ifo2.kel	instance_fn_only.t:22	
 instance_fn_only/0003-ifo3.kel	instance_fn_only.t:34	

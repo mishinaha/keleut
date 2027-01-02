@@ -115,6 +115,7 @@ impl Tc {
         let mark = self.class_mark();
         let hmark = self.hole_mark();
         let dmark = self.deferred_mark();
+        let emark = self.ex.pending.len();
         let rigids = self.make_rigids(None, lvl, &b.tparams)?;
         let mut env_ty = env.with_types(&rigids);
         if self.type_details
@@ -174,7 +175,7 @@ impl Tc {
         self.advice.pattern(b, fn_ty);
         match &b.name.kind {
             PatKind::Var(_) | PatKind::Wildcard => {
-                let ws = self.ex_drain(level, &[fn_ty], gen_)?;
+                let ws = self.ex_drain(emark, level, &[fn_ty], gen_)?;
                 for w in ws {
                     self.warn(w);
                 }
@@ -209,7 +210,7 @@ impl Tc {
                 let mut seen = Vec::new();
                 let env2 = self.elab_pat(env, level, &mut seen, fn_ty, &b.name)?;
                 self.ex_queue(vec![(b.name.clone(), false)], fn_ty);
-                let ws = self.ex_drain(level, &[fn_ty], false)?;
+                let ws = self.ex_drain(emark, level, &[fn_ty], false)?;
                 for w in ws {
                     self.warn(w);
                 }
@@ -237,6 +238,7 @@ impl Tc {
     ) -> R<Env> {
         guard()?;
         let dmark = self.deferred_mark();
+        let emark = self.ex.pending.len();
         // 再帰群の束縛は同時に束縛するので、同じ名前を 2 回束縛できない。位置は、2 回目の束縛の名前にする。
         for (k, b) in bs.iter().enumerate() {
             if let PatKind::Var(x) = &b.name.kind
@@ -414,7 +416,7 @@ impl Tc {
             }
         }
         let tys: Vec<Ty> = names.iter().map(|(_, t)| *t).collect();
-        let ws = self.ex_drain(level, &tys, true)?;
+        let ws = self.ex_drain(emark, level, &tys, true)?;
         for w in ws {
             self.warn(w);
         }

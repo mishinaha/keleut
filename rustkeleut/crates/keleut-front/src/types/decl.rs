@@ -1500,7 +1500,7 @@ impl Tc {
                 let mark = self.class_mark();
                 let value = super::elab::is_value(e);
                 let t = self.elab_exp(env, if value { 1 } else { 0 }, eff0, e)?;
-                let ws = self.ex_drain(0, &[t], true)?;
+                let ws = self.ex_drain(0, 0, &[t], true)?;
                 for w in ws {
                     self.warn(w);
                 }

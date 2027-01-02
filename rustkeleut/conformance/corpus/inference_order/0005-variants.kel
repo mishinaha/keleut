@@ -1,0 +1,18 @@
+let first(x) = { let s = x match { case #A => 1 }; let z: #A | #B = x; s }
+let last(x) = { let z: #A | #B = x; let s = x match { case #A => 1 }; s }
+let mixed(x) = { let g(y) = (x, y) match { case (#A, #Inner) => 1 }; let z: #A | #B = x; g }
+let mixed2(x) = { let z: #A | #B = x; let g(y) = (x, y) match { case (#A, #Inner) => 1 }; g }
+let between(x) = { x match { case #A => 1 }; let z = 1; let y: #A | #B = x; z }
+let inner(x) = { let g() = x match { case #A => 1 }; let z: #A | #B = x; g() }
+let rec f(x) = { let s = x match { case #A => 1 }; g(x); s }
+and g(z: #A | #B) = ()
+let local() = {
+  let id(x) = x
+  let x = id(#A)
+  let first = x match { case #A => true }
+  let second: #A | #B = x
+  (first, second)
+}
+let eq_after(x) = { let s = x match { case #A => 1 }; let eq = x == x; eq }
+let eq_before(x) = { let eq = x == x; let s = x match { case #A => 1 }; eq }
+echoln(show(first(#A) + last(#A) + mixed(#A)(#Inner) + mixed2(#A)(#Inner)))
