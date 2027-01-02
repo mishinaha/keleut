@@ -1,0 +1,10 @@
+let call_pure(f: () => Unit @ {}): Unit @ {} = f()
+let both[E](f: () => Unit @ E, g: () => Unit @ E): Unit @ E = { f(); g() }
+let first(p, q) = { call_pure(p); both(p, q); () }
+let last(p, q) = { both(p, q); call_pure(p); () }
+let a = fn(p, q) => { call_pure(p); both(p, q); () }
+let b = fn(p, q) => { both(p, q); call_pure(p); () }
+let c(p: () => Unit @ {}, q) = { call_pure(p); both(p, q); () }
+let d(p: () => Unit @ {}, q) = { both(p, q); call_pure(p); () }
+c(fn() => (), fn() => echoln("c"))
+d(fn() => (), fn() => echoln("d"))

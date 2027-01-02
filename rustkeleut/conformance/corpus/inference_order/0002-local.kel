@@ -1,0 +1,24 @@
+let idf[A](x: A): A = x
+let a() = {
+  let r = idf(fn(y) => y)
+  let x = idf(None)
+  let n = r(2147483647) + 1
+  let s = show(x)
+  let b: Int64 = r(2)
+  let z: Option[Int32] = x
+  (n, s)
+}
+let b() = {
+  let r = idf(fn(y) => y)
+  let x = idf(None)
+  let z: Option[Int32] = x
+  let b: Int64 = r(2)
+  let s = show(x)
+  let n = r(2147483647) + 1
+  (n, s)
+}
+let display(n, s) = echoln(show(n) + s)
+let (x, s) = a()
+let (y, t) = b()
+display(x, s)
+display(y, t)

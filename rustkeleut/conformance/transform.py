@@ -30,7 +30,8 @@ CMD は、後ろに .kel のパスを付けて動かすコマンドである。
 結果の比べ方
   fresh、perm、pun では、前が受理されれば、後も受理され、標準出力と終了コードが同じである。
   label、label1、base、alias では、逆向きも変換なので、受理されるかどうかも、標準出力と終了コードも同じである。
-  swap と rec では、前も後も受理されれば、標準出力と終了コードが同じである。
+  swap と rec では受理、標準出力、終了コードに加え、受理された名前ごとの型を --type-details で比べる。
+  CMD は Diktor または「keleut run」の形式で指定する。
   base と alias の前は、使わないエイリアスの宣言を足したプログラムである。宣言を足すことは §18.4 の変換ではないからである。
   終了コードが 0、1、3 のどれでもない結果(構文エラー、内部エラーなど)は、前と後が同じでも違いに数える。
   ただし、変換する前のコーパスのプログラムが同じ終了コードで終わり、それが 2(構文エラー)か 4(未実装の構文)のときは、
@@ -50,18 +51,14 @@ alias が作るエイリアスには、置き換える式を書いた位置か�
   リージョンの位置の式と、カインドを 1 つに決められない式は、置き換えない。
 
 §18 の保証の外の検査
-  診断と警告のメッセージは、評価の結果に含まれない(§18)。次の 3 つは §18 の違反ではないが、
+  診断と警告のメッセージは、評価の結果に含まれない(§18)。次の 2 つは §18 の違反ではないが、
   型検査が書いた順に依存する箇所の手掛かりになるので、違いと同じく、組を残して終了コード 1 で終わる。
   診断が違う    label、label1、base の、前も後も拒否される組で、標準エラーの診断を比べる。
                 ファイル名と位置を除き、base のエイリアスの名前を基本型に戻し、行ごとに単語を整列して比べる。
                 警告の行は、最初の「。」までを比べる(反例は比べない)。
                 違えば、拒否の理由が入れ替わっていないかを調べる。
   警告が違う    前も後も受理される組で、警告の種類(⚠ で始まる行の最初の「。」まで)の多重集合を比べる。
-  式を評価しない宣言どうしの組で受理が変わる
-                swap の組のうち、2 つの文がどちらも初期化で式を評価しない宣言(関数束縛、let rec、
-                type、newtype、effect、extern)で、参照をたどっても式を評価する文に届かない組では、
-                受理されるかどうかも比べる。§18.2 は受理を保証しないので、順序に依存する判断の候補である。
-  残すと決めた違いは、検査ごとの表 KNOWN_DIAG、KNOWN_WARN、KNOWN_FUN に載せる。
+  残すと決めた違いは、検査ごとの表 KNOWN_DIAG、KNOWN_WARN に載せる。
   表の「拒否どうし」は、前も後も終了コード 1 で、標準出力も同じ組の数である。
   表の「警告のある組」は、受理どうしの組のうち、前か後に警告のある組の数で、「警告が違う」と「既知の警告」の組を含む。
 
@@ -1017,7 +1014,6 @@ def t_swap(s, rng, names, opts):
         for n in st.binds:
             owner.setdefault(n, set()).add(i)
     instances = {i for i, st in enumerate(everything) if st.kind in ("instance", "module")}
-    reached = {}  # 文の番号から、参照をたどって届く文の番号の集合
 
     def reach(i):
         """i 番目の文から、参照を繰り返したどって現れる綴り。"""
@@ -1029,30 +1025,8 @@ def t_swap(s, rng, names, opts):
                 if j not in seen:
                     seen.add(j)
                     todo.append(j)
-        reached[i] = seen
         return words
 
-    def closure(i):
-        if i not in reached:
-            reach(i)
-        return reached[i]
-
-    def evaluates(st):
-        """文が、初期化で式を評価するか。
-
-        モジュールは、直下の文(入れ子のモジュールでは、その直下の文)のどれかが評価すれば、評価するとみなす。
-        関数の本体の中の let は、初期化では評価しないので数えない。本体を読めないモジュールは、評価するとみなす。
-        """
-        if st.kind in ("val", "with"):
-            return True
-        if st.kind != "module":
-            return False
-        k = next((j for j in range(st.a, st.b) if s.at(j) == "{" and s.toks[j].kind == "op"), None)
-        if k is None or k not in s.partner or s.at(k - 2) != "module":
-            return True
-        return any(evaluates(statement(s, a, b)) for a, b in s.statements(k + 1, s.partner[k], k))
-
-    evaluating = {i for i, st in enumerate(everything) if evaluates(st)}
     for i in range(len(sts) - 1):
         x, y = sts[i], sts[i + 1]
         kinds = {x.kind, y.kind}
@@ -1073,9 +1047,7 @@ def t_swap(s, rng, names, opts):
         if broken - allowed or opts.fault in ("cond1", "cond2", "cond3") and opts.fault not in broken:
             continue
         a, b = s.text(x.a, x.b), s.text(y.a, y.b)
-        # 2 つとも初期化で式を評価しない宣言で、参照をたどっても式を評価する文に届かない組には、印を付ける
-        pure = x.kind == y.kind == "fun" and not evaluating & (closure(i) | closure(i + 1))
-        yield "swap", s.src, s.replace_spans([(x.a, x.b, b), (y.a, y.b, a)]), pure
+        yield "swap", s.src, s.replace_spans([(x.a, x.b, b), (y.a, y.b, a)])
 
 
 def t_rec(s, rng, names, opts):
@@ -1116,17 +1088,17 @@ TRANSFORMS = {
     "rec": (t_rec, ("rec",)),
 }
 KINDS = [k for _, ks in TRANSFORMS.values() for k in ks]
-BOTH_ACCEPTED = {"swap", "rec"}  # 受理を保証しない変換
+REORDER = {"swap", "rec"}
 # 逆向きも同じ節の変換になるので、拒否から受理に変わる組も違反になる変換
-TWO_WAY = {"label", "label1", "base", "alias"}
+TWO_WAY = REORDER | {"label", "label1", "base", "alias"}
 
 # ---- §18 の保証の外の検査 ----
 #
-# 診断と警告のメッセージは、評価の結果に含まれない(§18)。次の 3 つの違いは §18 の違反ではないが、
+# 診断と警告のメッセージは、評価の結果に含まれない(§18)。次の 2 つの違いは §18 の違反ではないが、
 # 型検査が書いた順に依存する箇所の手掛かりになるので、違いと同じく組を残して終了コード 1 で終わる。
 # 残すと決めた違いは、検査ごとの表に (番号を除いたコーパスのパス, 変換の種類): 理由 の形で載せる。
 # コーパスの番号は、試験に小例を足すとずれるので、キーに入れない。
-# swap、label1、alias は 1 つずつ変える種類なので、1 つのキーが、そのファイルのその種類の組の全部を、
+# label1、alias は 1 つずつ変える種類なので、1 つのキーが、そのファイルのその種類の組の全部を、
 # その検査に限って既知にする。載せるときは、理由に、載せた時点の組の数を書く。
 
 # 拒否どうしの組で診断を比べる変換。名前を変えず、変化が打ち消し合うことのある種類である
@@ -1144,18 +1116,11 @@ KNOWN_DIAG = {
     ("kind_annot/unused1.kel", "base"): EFF,
     ("kinds/kinderr2.kel", "base"): EFF,
 }
-# 残すと決めた、式を評価しない宣言どうしの組の受理の違い(swap)
-KNOWN_FUN = {}
 # 残すと決めた、受理どうしの組の警告の違い
 KNOWN_WARN = {}
 # 検査の名前から、(既知の表, 既知の数を数える名前, 報告の文)
 CHECKS = {
     "diag": (KNOWN_DIAG, "known_diag", "診断が違う(§18 の保証の外。拒否の理由が入れ替わっていないかを調べる)"),
-    "fun": (
-        KNOWN_FUN,
-        "known_fun",
-        "式を評価しない宣言どうしの組で受理が変わる(§18.2 は受理を保証しない。違反ではなく、順序に依存する判断の候補である)",
-    ),
     "warn": (KNOWN_WARN, "known_warn", "警告が違う(§18 の保証の外。警告の種類と個数が、変換で変わる)"),
 }
 
@@ -1212,15 +1177,13 @@ def warnings(err):
     return sorted(without_place(line.split("。")[0]) for line in lines if line.startswith("⚠"))
 
 
-def outside(kind, pure, p, q, verdict, both):
-    """§18 の保証の外の検査を行い、違いのあった検査の名前("diag"、"fun"、"warn")を返す。
+def outside(kind, p, q, verdict, both):
+    """§18 の保証の外の検査を行い、違いのあった検査の名前("diag"、"warn")を返す。
 
     違いがなければ、警告のある受理どうしの組では "warned"、ほかでは "" を返す。
     表の「警告のある組」は、"warned" の組に、警告が違う組と既知の警告の組を足した数である。
-    p と q は run の結果、verdict と both は judge の結果、pure は式を評価しない宣言どうしの組の印である。
+    p と q は run の結果、verdict と both は judge の結果である。
     """
-    if pure and verdict == "order":
-        return "fun"
     if verdict != "same" or p[0] is None:
         return ""
     if p[0] == 1 and kind in DIAG and diagnostics(p[2]) != diagnostics(q[2]):
@@ -1248,9 +1211,27 @@ def judge(kind, p, q):
         return "DIFF", both  # 構文エラーや内部エラーは、型検査での拒否ではない。2 つの結果が同じでも違いに数える
     if p == q:
         return "same", both
-    if both or accepted(p) and kind not in BOTH_ACCEPTED or accepted(q) and kind in TWO_WAY:
+    if accepted(p) or accepted(q) and kind in TWO_WAY:
         return "DIFF", both
-    return ("order" if kind in BOTH_ACCEPTED else "newly"), both
+    return "newly", both
+
+
+def schemes(cmd, flags, path, timeout):
+    """束縛名ごとに、型、制約、変数の区別とカインドを比較する。
+
+    --type-details は型ごとに出現順に変数を命名する。位置を含む補足行と警告を除く。
+    同名の再束縛の順は保存する。式文と捨てる束縛には名前がない。
+    """
+    check = cmd[:cmd.index("run")] + ["check"] if "run" in cmd else cmd + ["--type-check"]
+    status, out, err = run(check + ["--type-details"], flags, path, timeout)
+    if status != 0:
+        return None, f"検査に失敗({status}): {out!r} {err!r}"
+    bindings = {}
+    for line in out.decode().splitlines():
+        name, sep, ty = line.partition(" : ")
+        if sep and name != "_" and name and not any(ch.isspace() for ch in name):
+            bindings.setdefault(name, []).append(ty)
+    return bindings, out.decode()
 
 
 def main():
@@ -1297,20 +1278,20 @@ def main():
             if kinds.isdisjoint(ks):
                 continue
             rng = random.Random(f"{opts.seed}:{path}:{ks[0]}")
-            for kind, before, after, *pure in fn(s, rng, names, opts):
+            for kind, before, after in fn(s, rng, names, opts):
                 if kind not in kinds:
                     continue
                 if before == after:
                     count[f"前後が同じ: {kind}"] += 1
                     continue
-                pairs.append((path, kind, flags, before, after, src, pure == [True]))
+                pairs.append((path, kind, flags, before, after, src))
     count.update(opts.skipped)
     print("プログラム:", ", ".join(f"{k} {v}" for k, v in sorted(count.items())))
 
     original = {}  # (コマンド, コーパスのパス) から、変換する前のプログラムの結果
 
     def compare(job):
-        i, (path, kind, flags, before, after, src, pure) = job
+        i, (path, kind, flags, before, after, src) = job
         base = os.path.join(opts.work, f"{path[:-4].replace('/', '__')}.{kind}.{i}")
         files = (base + ".a.kel", base + ".b.kel")
         for f, text in zip(files, (before, after)):
@@ -1341,7 +1322,14 @@ def main():
             elif verdict != "DIFF" and accepted(o) and not accepted(p):
                 verdict = "DECL"  # 足した宣言が拒否された。前も後も拒否になるので、何も比べていない
             # 条件を外した組は、診断も警告も受理も変わって当然なので、保証の外の検査は行わない
-            extra = "" if opts.fault else outside(kind, pure, pe, qe, verdict, both)
+            extra = "" if opts.fault else outside(kind, pe, qe, verdict, both)
+            if both and kind in REORDER and not opts.fault:
+                (ta, sa), (tb, sb) = (schemes(cmd, flags, f, opts.timeout) for f in files)
+                if ta is None or ta != tb:
+                    extra = "types"
+                    with open(base + f".{len(out)}.diag", "w", encoding="utf-8") as h:
+                        for f, s in zip(files, (sa, sb)):
+                            h.write(f"--- {os.path.basename(f)}\n{s}\n")
             if extra in CHECKS and (re.sub(r"/\d+-", "/", path), kind) in CHECKS[extra][0]:
                 extra = CHECKS[extra][1]
             if extra in CHECKS:
@@ -1350,16 +1338,16 @@ def main():
                     for f, r in zip(files, (pe, qe)):
                         h.write(f"--- {os.path.basename(f)}: 終了コード {r[0]}\n{r[2].decode('utf-8', 'replace')}")
             out.append((impl, p, q, verdict, both, extra))
-        keep = any(v in ("DIFF", "DECL") or x in CHECKS for *_, v, _, x in out)
+        keep = any(v in ("DIFF", "DECL") or x in CHECKS or x == "types" for *_, v, _, x in out)
         if not keep:
             for f in files:
                 os.remove(f)
-        return path, kind, files, pure, out
+        return path, kind, files, out
 
     table = {impl: {k: Counter() for k in KINDS} for impl in opts.impl}
     failed = 0
     with concurrent.futures.ThreadPoolExecutor(opts.jobs) as ex:
-        for path, kind, files, pure, out in ex.map(compare, enumerate(pairs)):
+        for path, kind, files, out in ex.map(compare, enumerate(pairs)):
             for n, (impl, p, q, verdict, both, extra) in enumerate(out):
                 c = table[impl][kind]
                 if verdict in ("DIFF", "DECL") and (path, kind) in KNOWN:
@@ -1368,13 +1356,13 @@ def main():
                 c["both"] += both
                 c[verdict] += 1
                 c["rejected"] += verdict == "same" and p[0] == 1
-                c["pure"] += pure
                 c[extra] += 1
                 c["warned_all"] += extra in ("warned", "warn", "known_warn")
-                if extra in CHECKS:
+                if extra in CHECKS or extra == "types":
                     failed += 1
                     diag = f"{os.path.basename(files[0])[:-6]}.{n}.diag"
-                    print(f"{CHECKS[extra][2]}: {files[0]} と {os.path.basename(files[1])}(標準エラーは {diag}) [{impl}]")
+                    reason = "型が違う" if extra == "types" else CHECKS[extra][2]
+                    print(f"{reason}: {files[0]} と {os.path.basename(files[1])}(詳細は {diag}) [{impl}]")
                 if verdict == "DECL":
                     failed += 1
                     print(f"宣言で拒否: {files[0]}: 足した宣言のないプログラムは受理され、足すと {p[0]} で終わる [{impl}]")
@@ -1384,8 +1372,8 @@ def main():
     for impl in opts.impl:
         print(f"\n{impl}")
         print(
-            "種類   組     両方受理  違い  既知  片方だけ受理  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否"
-            "  拒否どうし  診断が違う  既知の診断  警告のある組  警告が違う  既知の警告  宣言どうしの組  受理が変わる  既知の受理"
+            "種類   組     両方受理  違い  既知  型が違う  拒否から受理  両方時間切れ  比べられない  元が異常  宣言で拒否"
+            "  拒否どうし  診断が違う  既知の診断  警告のある組  警告が違う  既知の警告"
         )
         for k in KINDS:
             c = table[impl][k]
@@ -1397,11 +1385,10 @@ def main():
                 return f"{c[name]:{width}}" if on and not opts.fault else " " * (width - 1) + "-"
 
             print(
-                f"{k:6} {c['pairs']:5}  {c['both']:8}  {c['DIFF']:4}  {c['known']:4}  {c['order']:12}  {c['newly']:12}"
+                f"{k:6} {c['pairs']:5}  {c['both']:8}  {c['DIFF']:4}  {c['known']:4}  {cell('types', 8, k in REORDER)}  {c['newly']:12}"
                 f"  {c['timeout']:12}  {c['incomparable']:12}  {c['broken']:8}  {c['DECL']:10}  {c['rejected']:10}"
                 f"  {cell('diag', 10, k in DIAG)}  {cell('known_diag', 10, k in DIAG)}"
                 f"  {cell('warned_all', 12)}  {cell('warn', 10)}  {cell('known_warn', 10)}"
-                f"  {cell('pure', 14, k == 'swap')}  {cell('fun', 12, k == 'swap')}  {cell('known_fun', 10, k == 'swap')}"
             )
     return 1 if failed else 0
 
