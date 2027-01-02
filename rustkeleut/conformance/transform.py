@@ -1381,7 +1381,7 @@ def main():
                 continue
 
             def cell(name, width, on=True):
-                """保証の外の検査の列。その検査を行わない種類と、--fault を付けた実行では - を書く。"""
+                """型、診断、警告のうちその変換で調べない列と、--fault のときは - を書く。"""
                 return f"{c[name]:{width}}" if on and not opts.fault else " " * (width - 1) + "-"
 
             print(

@@ -104,7 +104,9 @@ cmp diktor/lib/prelude.kel rustkeleut/crates/keleut-front/src/types/prelude.kel
 | タプルとラベル | `parser.mly` と `actions.rs` の `max_tuple_index` と `MAX_TUPLE_INDEX` は 10,000。`_` と数字だけのラベルをどの構文で拒否するか、意味動作が報告する最初のエラーも揃える | `tuple_index_limit.t`、`reserved_label.t` |
 | カインド | 型宣言ではパラメータに書いた形で決める。関数やメソッドなどでの推論と区別する。レコード行、ヴァリアント行、エフェクト行、リージョンを混同しない（LangSpec §3.2、§3.3） | `kinds.t`、`kind_annot.t`、`kind_cycle.t`、`constraint_kind.t`、`region.t`、`row_position.t`、`row_arg.t` |
 | 型表示 | `elab.ml` と `types/decl.rs` の `note_decl_names` で名前を集め、`show.ml` と `types/show.rs` で型変数名を選ぶ。プレリュードを含む全ファイルの型、エイリアス、エフェクト、クラスの名前を避け、拒否した REPL 入力の名前を取り消す | `show_names.t`、`gen_writeback.t`、`gen_repl.t` |
+| 推論を終える位置 | `elab.ml` と `types/decl.rs` で、宣言ごとに数値の既定化、制約の解決、名前ごとの型の確定を調べる。関数内で共有するエフェクト行、ヴァリアントの行、空の `match` は、該当する範囲の終わりに調べる | `inference_order.t`、`pending_rows.t`、`empty_match.t`、`gen_reorder.t`、`gen_reorder2.t` |
 | [型推論の詳細表示](CLI.md#型推論の詳細表示) | `show.ml` と `types/show.rs` で表示した変数名とカインドを、束縛時の型とともに記録する。`Unify.Shared_rows` と `types/shared_rows.rs` で共有する行に付いた最初の制約を追い、REPL の問い合わせや失敗した入力での変更を取り消す | `type_details.t`、`builtin_rows.t`、`spec_gaps.t`、Rust の `check_cmd`、`repl_cmd`、`compat_cmd` |
+| 注釈の候補 | `advice.ml` と `types/advice.rs` で、失敗した型検査から候補を探す処理と、注釈を補って通常の規則で検査する処理を分ける。試行中の制約、診断、警告は捨てる。実行せずに検査し、表示した候補をソースに転記して試す | `annotation_advice.t`、Rust の `check_cmd`、`repl_cmd` |
 | 行の診断 | `unify.ml` と `types/unify.rs` で、行のカインド、単一化に失敗した理由、比較した行の組を保つ。エフェクト行の衝突に限って、呼び出しやコンストラクタの引数に補足を付ける。補足の選択に整形済みの文面を使わない | `ctor_field_row.t`、`annot_rows.t`、`region.t` |
 | 組み込みの型 | `decls.ml` の `prim_known_signatures`、`types/decls.rs` の `PRIM_KNOWN_SIGNATURES`、`keleut-lir` の `numeric::sig` を揃える。`kir::builtins::PRIMS` と同梱プレリュードも照合する | `builtin_sig.t`、`annot_rows.t`、`unhandled_op.t`、`cargo test -p keleut-front` |
 | 網羅性と到達可能性 | `exhaust.ml` と `types/exhaust.rs` の、値を持たない型の探索上限、メモ化の上限、作業量の数え方を揃える | `op_total.t`、`exhaust_cost.t`、`exhaust_oracle.t`、`gen_single.t` |
@@ -271,7 +273,10 @@ python3 conformance/transform.py --impl "$KELEUT_DIKTOR" \
 ```
 
 [規則と試験の対応表](../rustkeleut/conformance/langspec.md)で前提と保証の範囲を確認する。
-検査自体を変更したときは `--fault` で条件を一つ外し、違いを検出できるか調べられる。
+文や再帰群の並べ替えに絞るときは `--only swap --only rec` を加える。
+この 2 種類は、両方向の受理と実行結果に加え、`--type-details` に出る名前ごとの型を比べる。
+型に違いがあれば、`--work` の下に残したソースの組と `.diag` の型を照合する。
+検査自体を変更したときは `--fault cond1 --only swap` などで条件を一つ外し、違いを検出できるか調べられる。
 `diktor/test/` の `gen_rename.t`、`gen_reorder.t`、`gen_reorder2.t`、`gen_labels.t`、`gen_alias.t`、`gen_import.t`、`gen_writeback.t`、`exhaust_oracle.t` は固定した乱数の種を使う。
 例を増やすには、ヒアドキュメントの Python を取り出して別の種で実行する。
 `gen_single.t` と `gen_repl.t` は組み合わせを列挙する。

@@ -31,13 +31,16 @@
 | 16 | §5.8、§11.2 | `if` に真偽 2 節の `match` の型、網羅性、末尾位置の規則を適用する | `if.t` |
 | 17 | §3.1、§5.7、§7.1、§7.2、§9、§10.1、§11.1、§13.1 | 括弧、レコードの省略記法、`#Pair(a, b)`、`newtype`、`@ Print` の展開形と比べる。`{extends e}` の右辺にもレコードの制約があり、式全体が末尾なら `e` も末尾 | `type_parens.t`、`delegation.t`、`typecheck_m5.t`、`reserved_label.t`、`trailing_comma.t`、`ast.t`、`dup_field.t`、`kinds.t`、`record_extend.t` |
 | 18 | §12.2、§4.2、§11.2 | インスタンスのメソッドの本体と、仮引数にシグネチャの型を注釈した関数で、数値の型とパターンの検査を比べる | `delegation.t`、`instance_param_types.t`、`literal_default.t`、`numeric.t` |
-| 19 | §6.2、§6.3、§6.6、§12.2、§12.4、§13.1、§13.2、§16 | 名前の参照、再帰群、メソッド、演算子、標準環境の関数、コンストラクタ、分岐、ブロックに、使用時に閉じた行を開く規則を適用する。実引数や再帰群で共有する行は最後に閉じる。一般化した行、共有する行、参照時に開いた行を表示と診断でも区別する | `annot_rows.t`、`builtin_rows.t`、`classes.t`、`typecheck_m6.t`、`type_details.t`、`ctor_field_row.t`、`expected_rows.t`、`pending_rows.t` |
+| 19 | §6.2、§6.3、§6.6、§12.2、§12.4、§13.1、§13.2、§16 | 名前の参照、再帰群、メソッド、演算子、標準環境の関数、コンストラクタ、分岐、ブロックに、使用時に閉じた行を開く規則を適用する。関数や無名関数の本体、局所名、実引数、再帰群、`match` やハンドラの節で共有する行は、その範囲の最後に閉じる。明記した行、推論中の行、参照時に開いた行を区別する | `annot_rows.t`、`builtin_rows.t`、`classes.t`、`typecheck_m6.t`、`type_details.t`、`ctor_field_row.t`、`expected_rows.t`、`pending_rows.t`、`inference_order.t` |
 | 20 | §13.1 | 型パラメータと同名の `EffectRow` エイリアスがモジュールにあるときも、そのパラメータを行の要素に書けない | `visibility.t` の `visrow22`〜`visrow29` |
 | 21 | §15.1 | パターンの `M.C` に、式に書くコンストラクタの修飾の規則を適用する | `ctor_qual.t`、`visibility.t`、`import.t` |
 | 22 | §13.5、§13.6、§15.5 | 末尾の `resume` で節の情報を捨てた後、継続を置くメモリが不足した場合も、再開前のエラーの規則に従って後始末を行う | [oom_cmd.rs](../crates/keleut-cli/tests/oom_cmd.rs) |
 | 23 | §4.4、§16.4 | リテラル、連結、切り出し、バイト配列と標準入力からの変換で、常に正しい UTF-8 の `String` を作る。文字の途中で区切った断片も調べる | `string_bytes.t`、[文字列](../../tests/stdlib/string.kel)、[入力](../../tests/stdlib/io.kel)、[stdlib_cmd.rs](../crates/keleut-cli/tests/stdlib_cmd.rs) |
 | 24 | §6.6、§13.7、§16.4、§18.5 | 空配列の要素の多相性、標準入力の `Console`、行の読み取り結果の型 を宣言時に検査する。関数値を通した読み取りと、対話中の失敗の後の読み取り位置も確かめる | `builtin_sig.t`、`stdin.t`、[KIR 1.3](kir-fixtures/1.3/fixtures.t)、[コレクション](../../tests/stdlib/collections.kel) |
 | 25 | §6.6、§13.6、§13.7、§15.5、§16.4、§18.1〜§18.4 | プログラム引数、標準エラー、明示的な終了の型と `Console` を宣言時に検査する。ソース、KIR、配布物で引数と出力先を区別し、指定した終了コードと `cancel` 節の抑制を照合する | `builtin_sig.t`、`cli.t`、[引数と出力先](../../tests/stdlib/cli.kel)、[stdlib_cmd.rs](../crates/keleut-cli/tests/stdlib_cmd.rs)、[KIR 1.2](kir-fixtures/1.2/fixtures.t) |
+| 26 | §4.2、§6.2、§6.3、§6.6、§12.5、§15.4 | トップレベル、モジュール、import 先、REPL で宣言ごとに数値の型と辞書を決め、パターンが導入する各名前の型を検査する。局所名と捨てる成分も確かめる | `annotation_advice.t`、`type_details.t`、`literal_default.t`、`class_defer.t`、`dictionary_passing.t`、`invariants.t`、`inference_order.t` |
+| 27 | §6.2、§6.3、§13.2 | 値、分解パターン、仮引数、再帰群のシグネチャへの注釈を補って再検査する。表示した候補をソースに挿入して確かめる。曖昧な例や矛盾する行に候補を出さない | `annotation_advice.t`、`type_details.t`、[check_cmd.rs](../crates/keleut-cli/tests/check_cmd.rs)、[repl_cmd.rs](../crates/keleut-cli/tests/repl_cmd.rs) |
+| 28 | §6.2、§11.2、§12.5 | 関数の引数や局所名を介して共有するヴァリアントの行と空の `match` の型を、共有する範囲で決める。部分的に共有するパターン、網羅性の警告と `Eq` の解決も調べる | `inference_order.t`、`empty_match.t`、`gen_single.t` |
 
 - `visibility_alias.t` と `exhaust_visible.t` では、非公開の `newtype` を指す公開名の表示と、構築、パターン、網羅性の反例での可視性を確かめる（§15.1）。
   標準ライブラリの `StringBuilder` についても [stdlib_cmd.rs](../crates/keleut-cli/tests/stdlib_cmd.rs) で確認する。
@@ -50,7 +53,8 @@
 - 17 の `record_extend.t` は `ext0` と `z1`〜`z7` で受理と診断を確かめる。
   `ext0pos`、`ext0blk`、`ext0with` で `e` を直接書く形と KIR のテキストを比較する。
 - 19 の `type_details.t` では、`rec` のない束縛から外側の同名の関数を呼ぶときの参照先を、局所、モジュール、import で確認する（§15.1）。
-  さらに、同じ関数を `@ {}` と `@ Console` から呼ぶ順序を変えて、共有する行に最初の制約が付く位置と後の呼び出しの成否を調べる。
+  さらに、局所名が共有する行に最初の制約が付いた位置を調べる。
+  `pending_rows.t` と `inference_order.t` は、行を共有する位置と空の行を要求する位置の順序も変える。
   `ctor_field_row.t` は、コンストラクタの引数で比べたエフェクト行の向きと、データの行の不一致にエフェクトの補足を付けないことを確認する。
 - 22 の `inj_branch` は一つの操作節に末尾と非末尾の再開を置く。
   `exec:resume` の確保を失敗させても、継続の内側、当該ハンドラ、外側の順に `cancel` が 1 回ずつ走ることを同じ期待値 `INJ_CANCELLED` で調べる。
@@ -64,10 +68,10 @@
 | 節 | 試験 | 比較の条件 |
 | --- | --- | --- |
 | §18.1 | `fresh`、`perm`、`pun` | 束縛と使用を一緒に改名する。省略記法を展開してラベルを保ち、名前の衝突や参照先の変化を避ける。元が受理されれば、受理と評価結果を保つ |
-| §18.2 | `swap`、`rec` | 前後とも受理したときの評価結果を比べる。隣り合う文では間接参照やインスタンスを含む依存、同名の束縛、初期化の影響を確認する。ブロック末尾、`with` 以降、import は除く。再帰群は完全なシグネチャのない束縛への参照を含める。`rec_groups.t` と `pending_rows.t` で型、辞書、評価結果と診断を個別にも調べる。`gen_reorder.t` の `mono` は 4 つの文脈で整数の桁数を比べる |
+| §18.2 | `swap`、`rec` | 受理の可否を比較し、両方とも受理したときは名前ごとの型と評価結果も比べる。隣り合う文では間接参照やインスタンスを含む依存、同名の束縛、初期化の影響を確認する。ブロック末尾、`with` 以降、import は除く。再帰群は完全なシグネチャのない束縛への参照を含める。`inference_order.t`、`rec_groups.t`、`pending_rows.t` で型、辞書、評価結果と診断を個別にも調べる。`gen_reorder.t` と `gen_reorder2.t` ではモジュールや局所名も含めて複数の順列を比べる |
 | §18.3 | `label`、`label1` | 異なるラベルだけを型とレコードパターンで並べ替える。全箇所を同時に変える場合と 1 か所ずつ変える場合を試す。式、名前付き引数、同名のラベルどうしの順序は保つ |
 | §18.4 | `base`、`alias` | 宣言位置での名前の解決とカインドを保って同じ型に展開する。公開宣言に展開する矢印の `@`、操作の型の先頭の矢印、インスタンスの対象に注意する。比較元にも未使用のエイリアス宣言を足し、宣言自体の拒否を別に検出する |
-| §18.5 | `gen_repl.t`、`pending_rows.t` | 受理しなかった入力を挟んだときの、後の入力の受理、表示、評価を比べる。未確定の行に付いた制約が失敗後に残らないことも確かめる。これは対話実行を用いる独立の試験である |
+| §18.5 | `gen_repl.t`、`pending_rows.t`、`type_details.t` | 受理しなかった入力を挟んだときの、後の入力の受理、表示、評価を比べる。失敗した再束縛や局所名の診断用の記録が残らないことも確かめる。これは対話実行を用いる独立の試験である |
 
 §18.1〜§18.4 では、両方のプログラムに同じ引数と標準入力を与える。
 プログラムが標準出力と標準エラーに書くバイト列、終了の種類、明示的な終了では終了コードも比較する。
@@ -106,13 +110,16 @@
 | 16 | 変換 | 変換 | — | — | — |
 | 17 | 変換（`pun`） | 変換 | — | 未 | — |
 | 18 | 変換 | 変換 | 変換 | 未 | — |
-| 19 | 変換 | 変換 | 変換 | — | `annot_rows` |
+| 19 | 変換 | 変換 | 変換 | — | `annot_rows`、`inference_order`、`pending_rows` |
 | 20 | — | 未 | 未 | — | 未 |
 | 21 | 変換 | 変換 | — | — | 未 |
 | 22 | — | — | — | — | — |
 | 23 | — | — | — | — | — |
 | 24 | 未 | 未 | — | — | — |
 | 25 | `stdlib_cmd.rs` | `stdlib_cmd.rs` | `stdlib_cmd.rs` | `stdlib_cmd.rs` | `stdlib_cmd.rs` |
+| 26 | 変換 | 変換 | 変換 | — | `inference_order`、`gen_reorder` |
+| 27 | 変換 | 変換 | 未 | — | `annotation_advice` |
+| 28 | 変換 | 変換 | 変換 | 未 | `inference_order` |
 
 試験を補う候補は次のとおり。
 
