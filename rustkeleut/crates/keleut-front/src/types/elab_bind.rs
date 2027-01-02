@@ -171,6 +171,7 @@ impl Tc {
             }
         };
         self.set_ty(b.meta.id, fn_ty);
+        self.advice.pattern(b, fn_ty);
         match &b.name.kind {
             PatKind::Var(_) | PatKind::Wildcard => {
                 let ws = self.ex_drain(level, &[fn_ty], gen_)?;

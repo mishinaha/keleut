@@ -14,6 +14,7 @@ use crate::pos::{Files, Span};
 enum Site {
     Parameter,
     Value,
+    Pattern,
     Signature,
 }
 
@@ -71,8 +72,8 @@ impl Advice {
             return;
         };
         let keep = match target {
-            Target::Weak(w) => site == Site::Value && span == *w,
-            Target::Rows => site != Site::Signature,
+            Target::Weak(w) => matches!(site, Site::Value | Site::Pattern) && span == *w,
+            Target::Rows => matches!(site, Site::Parameter | Site::Value),
             Target::Recursive => site == Site::Signature,
         };
         if keep {
@@ -110,7 +111,7 @@ impl Advice {
         }) = self.mode.as_deref_mut()
             && which == *site
             && p.meta.span == *span
-            && matches!(&p.kind, PatKind::Var(x) if name == x)
+            && (which == Site::Pattern || matches!(&p.kind, PatKind::Var(x) if name == x))
         {
             *applied = true;
             return Some(annotation.clone());
@@ -140,7 +141,18 @@ impl Advice {
     }
 
     pub fn value_type(&mut self, b: &LetBinding) -> Option<TypeExp> {
-        self.patch(Site::Value, &b.name)
+        let site = if matches!(b.name.kind, PatKind::Var(_)) {
+            Site::Value
+        } else {
+            Site::Pattern
+        };
+        self.patch(site, &b.name)
+    }
+
+    pub fn pattern(&mut self, b: &LetBinding, ty: Ty) {
+        if b.ret.is_none() && !matches!(b.name.kind, PatKind::Var(_) | PatKind::Wildcard) {
+            self.remember(Site::Pattern, "", b.name.meta.span, ty);
+        }
     }
 
     pub fn recursive(&mut self, b: &LetBinding, unit: Ty) {
@@ -187,15 +199,56 @@ fn parse_type(text: &str) -> Option<TypeExp> {
 }
 
 impl Tc {
+    /// レコードのフィールドや高階関数の内側も含め、純粋な関数を渡せるか試す。
+    /// 型のコピーに使うノード数を制限し、元の型変数には書き込まない。
+    fn pure_functions(&mut self, t: Ty) -> Option<String> {
+        fn visit(tc: &mut Tc, t: Ty, budget: &mut usize, arrow: &mut bool) -> Option<Ty> {
+            *budget = budget.checked_sub(1)?;
+            let t = tc.repr(t);
+            Some(match tc.node(t) {
+                TyNode::Arrow(p, r, _) => {
+                    *arrow = true;
+                    let p = visit(tc, p, budget, arrow)?;
+                    let r = visit(tc, r, budget, arrow)?;
+                    tc.arrow(p, r, tc.row_empty)
+                }
+                TyNode::Record(row) => {
+                    let (fields, _) = tc.row_fields(row);
+                    if fields.len() > *budget {
+                        return None;
+                    }
+                    let mut row = tc.row_empty;
+                    for (label, ty) in fields.into_iter().rev() {
+                        let f = visit(tc, ty, budget, arrow)?;
+                        row = tc.extend(label, f, row);
+                    }
+                    tc.record(row)
+                }
+                _ => t,
+            })
+        }
+        let mut arrow = false;
+        let copy = visit(self, t, &mut 64, &mut arrow)?;
+        if arrow {
+            self.annotation_text(copy)
+        } else {
+            None
+        }
+    }
+
     fn candidates(&mut self, target: Target, b: &Binder) -> Vec<String> {
         if b.site == Site::Signature {
             return vec!["{}".to_owned()];
         }
         let t = self.repr(b.ty);
-        if let TyNode::Arrow(args, ret, _) = self.node(t) {
-            let arrow = self.arrow(args, ret, self.row_empty);
-            let pure = self.annotation_text(arrow);
-            let exact = self.annotation_text(t);
+        if matches!(self.node(t), TyNode::Arrow(..) | TyNode::Record(_)) {
+            let pure = self.pure_functions(t);
+            let exact =
+                if matches!(target, Target::Rows) && matches!(self.node(t), TyNode::Record(_)) {
+                    None
+                } else {
+                    self.annotation_text(t)
+                };
             let second = exact.filter(|s| Some(s) != pure.as_ref());
             pure.into_iter().chain(second).collect()
         } else if matches!(target, Target::Weak(_)) {
@@ -211,6 +264,7 @@ impl Tc {
         let pos = |s: Span| self.shared.files.show(s.start);
         let what = match b.site {
             Site::Parameter => format!("の仮引数を {name}: {text} と書けます"),
+            Site::Pattern => format!("の分解パターンの直後に : {text} と書けます"),
             Site::Value => format!("の宣言に {name}: {text} と書けます"),
             Site::Signature => format!(
                 "の {name} の返り値の型の後に @ {text} を追加すると、再帰群の中でも多相に使えます"

@@ -1112,7 +1112,12 @@ impl Tc {
                 continue;
             };
             if !self.advice.finding_type() && self.has_unbound(t, false)? {
-                self.advice.weak = Some(bound);
+                self.advice.weak = Some(b.name.meta.span);
+                let place = if matches!(b.name.kind, PatKind::Var(_)) {
+                    "この宣言に"
+                } else {
+                    "分解パターン全体の後に"
+                };
                 let (detail, free) = self.details(t, false)?;
                 let t = self.repr(t);
                 let why = match self.node(t) {
@@ -1148,7 +1153,7 @@ impl Tc {
                 return Err(Fail::TypeAt(
                     bound,
                     format!(
-                        "{} の{why}が決まりません。この宣言に型注釈が必要です(LangSpec §6.2)\n  推論した型: {ty}",
+                        "{} の{why}が決まりません。{place}型注釈が必要です(LangSpec §6.2)\n  推論した型: {ty}",
                         display(x)
                     ),
                 ));
