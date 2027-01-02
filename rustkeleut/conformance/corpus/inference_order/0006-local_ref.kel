@@ -1,0 +1,8 @@
+let remember(x) = run h {
+  let cell = Ref.new(None)
+  let old = Ref.get(cell)
+  Ref.set(cell, Some(x))
+  (old, Ref.get(cell))
+}
+let (a, b) = remember("Ada")
+echoln(show(a) + "/" + show(b))

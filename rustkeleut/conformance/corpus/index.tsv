@@ -180,6 +180,8 @@ annotation_advice/0007-rec.kel	annotation_advice.t:160
 annotation_advice/0008-local_rec.kel	annotation_advice.t:175	
 annotation_advice/0009-arrow.kel	annotation_advice.t:198	
 annotation_advice/0010-last_param.kel	annotation_advice.t:214	
+annotation_advice/0011-keep.kel	annotation_advice.t:252	
+annotation_advice/0012-tasks.kel	annotation_advice.t:268	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	
@@ -266,33 +268,33 @@ class_defer/0010-open1.kel	class_defer.t:221
 class_defer/0011-open2.kel	class_defer.t:227	
 class_defer/0012-open3.kel	class_defer.t:233	
 class_defer/0013-across.kel	class_defer.t:245	
-class_defer/0014-acrossmod.kel	class_defer.t:255	
-class_defer/0015-acrossstmt.kel	class_defer.t:267	
-class_defer/0016-inner.kel	class_defer.t:282	
-class_defer/0017-rigid.kel	class_defer.t:291	
-class_defer/0018-noeq1.kel	class_defer.t:301	
-class_defer/0019-noeq2.kel	class_defer.t:311	
-class_defer/0020-noeq3.kel	class_defer.t:319	
-class_defer/0021-noeq4.kel	class_defer.t:328	
-class_defer/0022-noeq5.kel	class_defer.t:337	
-class_defer/0023-noeq6.kel	class_defer.t:346	
-class_defer/0024-reclose.kel	class_defer.t:365	
-class_defer/0025-reclose2.kel	class_defer.t:379	
-class_defer/0026-reclose3.kel	class_defer.t:403	
-class_defer/0027-amb.kel	class_defer.t:421	
-class_defer/0028-ambstmt.kel	class_defer.t:437	
-class_defer/0029-later.kel	class_defer.t:455	
-class_defer/0030-never.kel	class_defer.t:467	
-class_defer/0031-loc1.kel	class_defer.t:482	
-class_defer/0032-loc2.kel	class_defer.t:498	
-class_defer/0033-loc3.kel	class_defer.t:512	
-class_defer/0034-loc4.kel	class_defer.t:525	
-class_defer/0035-loc5.kel	class_defer.t:537	
-class_defer/0036-lib.kel	class_defer.t:551	?
-class_defer/0037-use.kel	class_defer.t:554	
-class_defer/0038-pre.kel	class_defer.t:564	?
-class_defer/0039-recparam.kel	class_defer.t:612	
-class_defer/0040-litapp.kel	class_defer.t:622	
+class_defer/0014-acrossmod.kel	class_defer.t:256	
+class_defer/0015-acrossstmt.kel	class_defer.t:269	
+class_defer/0016-inner.kel	class_defer.t:284	
+class_defer/0017-rigid.kel	class_defer.t:293	
+class_defer/0018-noeq1.kel	class_defer.t:303	
+class_defer/0019-noeq2.kel	class_defer.t:313	
+class_defer/0020-noeq3.kel	class_defer.t:321	
+class_defer/0021-noeq4.kel	class_defer.t:330	
+class_defer/0022-noeq5.kel	class_defer.t:339	
+class_defer/0023-noeq6.kel	class_defer.t:348	
+class_defer/0024-reclose.kel	class_defer.t:367	
+class_defer/0025-reclose2.kel	class_defer.t:381	
+class_defer/0026-reclose3.kel	class_defer.t:405	
+class_defer/0027-amb.kel	class_defer.t:423	
+class_defer/0028-ambstmt.kel	class_defer.t:439	
+class_defer/0029-later.kel	class_defer.t:457	
+class_defer/0030-never.kel	class_defer.t:469	
+class_defer/0031-loc1.kel	class_defer.t:484	
+class_defer/0032-loc2.kel	class_defer.t:500	
+class_defer/0033-loc3.kel	class_defer.t:514	
+class_defer/0034-loc4.kel	class_defer.t:527	
+class_defer/0035-loc5.kel	class_defer.t:539	
+class_defer/0036-lib.kel	class_defer.t:553	?
+class_defer/0037-use.kel	class_defer.t:556	
+class_defer/0038-pre.kel	class_defer.t:566	?
+class_defer/0039-recparam.kel	class_defer.t:614	
+class_defer/0040-litapp.kel	class_defer.t:624	
 classes/0001-ml9b.kel	classes.t:12	--no-prelude
 classes/0002-ml9c.kel	classes.t:23	--no-prelude
 classes/0003-ml9d.kel	classes.t:35	--no-prelude
@@ -875,6 +877,7 @@ inference_order/0002-local.kel	inference_order.t:36
 inference_order/0003-number.kel	inference_order.t:79	
 inference_order/0004-sorted.kel	inference_order.t:92	
 inference_order/0005-variants.kel	inference_order.t:112	
+inference_order/0006-local_ref.kel	inference_order.t:169	
 instance_fn_only/0001-ifo1.kel	instance_fn_only.t:7	
 instance_fn_only/0002-ifo2.kel	instance_fn_only.t:22	
 instance_fn_only/0003-ifo3.kel	instance_fn_only.t:34	

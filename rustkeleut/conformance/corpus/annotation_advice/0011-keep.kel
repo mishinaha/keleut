@@ -1,0 +1,2 @@
+let keep[A: Show](x: A): Int32 = 1
+let n = keep(None)
