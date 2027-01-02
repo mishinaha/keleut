@@ -1,23 +1,29 @@
 //! 束縛と再帰群を精緻化する(Diktor の `elab.ml` の §11.28〜§11.30 に対応する)。
 
-use super::elab::{GroupRec, has_sub, irrefutable_pat, is_value, outer_eff_written};
+use super::elab::{GroupRec, irrefutable_pat, is_value, outer_eff_written};
+use super::fx::HashSet;
 use super::unify::Deferral;
 use super::{
-    Cell, DictInfo, Env, Evidence, Fail, GRef, Hole, Oid, R, TVar, Tc, Ty, TyNode, at, guard, terr,
+    Cell, DictInfo, Env, Evidence, Fail, GRef, Hole, Oid, R, Tc, Ty, TyNode, at, guard, terr,
 };
 use crate::ast::{ExpKind, LetBinding, NodeId, Pat, PatKind, TypeExpKind};
-use crate::pos::Span;
 use std::rc::Rc;
 
 /// メソッドの名前から、期待する引数の型を求める関数(Diktor の `expected_params` に対応する)。
 pub(crate) type ExpectedParams<'a> = &'a dyn Fn(&mut Tc, &str) -> R<Option<Vec<Ty>>>;
 
-/// 再帰群の束縛の本体を検査する直前に記録する、その束縛の型の構造(Diktor の `pre_shape` に対応する)。
-#[derive(Clone, Debug)]
-enum PreShape {
-    Open(Cell),
-    Fixed(u8, Vec<PreShape>),
-    Row(Vec<(Oid, PreShape)>, Box<PreShape>),
+/// 再帰群のどの本体よりも先に準備する関数束縛の型。
+struct RecFunction {
+    args: Vec<Ty>,
+    ret: Ty,
+    eff: Ty,
+}
+
+fn rec_advice(name: &str) -> String {
+    let x = super::display(name);
+    format!(
+        "{x} は再帰群の中では単相です。多相に使うには、{x} の引数と返り値の型、エフェクト行(純粋なら @ {{}})を明記してください。"
+    )
 }
 
 /// スコーレム定数の並び。各項目は、型パラメータの名前、型、セルの組である。
@@ -240,169 +246,6 @@ impl Tc {
 
     // ---- 再帰群 ----
 
-    fn mentions(&mut self, r: Cell, t: Ty) -> R<bool> {
-        guard()?;
-        let t = self.repr(t);
-        Ok(match self.node(t) {
-            TyNode::Var(v) => v == r,
-            TyNode::Con(_, args) => {
-                for a in args.iter() {
-                    if self.mentions(r, *a)? {
-                        return Ok(true);
-                    }
-                }
-                false
-            }
-            TyNode::App(f, a) => self.mentions(r, f)? || self.mentions(r, a)?,
-            TyNode::Arrow(a, ret, e) => {
-                self.mentions(r, a)? || self.mentions(r, ret)? || self.mentions(r, e)?
-            }
-            TyNode::Record(row) | TyNode::Variant(row) => self.mentions(r, row)?,
-            TyNode::RowEmpty => false,
-            TyNode::RowExtend(_, f, rest) => self.mentions(r, f)? || self.mentions(r, rest)?,
-        })
-    }
-
-    pub(crate) fn unbound_vars(&mut self, acc: &mut Vec<Cell>, t: Ty) -> R<()> {
-        guard()?;
-        let t = self.repr(t);
-        match self.node(t) {
-            TyNode::Var(r) => {
-                if matches!(self.cell(r), TVar::Unbound(_)) && !acc.contains(&r) {
-                    acc.insert(0, r);
-                }
-            }
-            TyNode::RowEmpty => {}
-            TyNode::Con(_, args) => {
-                for a in args.iter() {
-                    self.unbound_vars(acc, *a)?;
-                }
-            }
-            TyNode::App(f, a) => {
-                self.unbound_vars(acc, f)?;
-                self.unbound_vars(acc, a)?;
-            }
-            TyNode::Arrow(a, ret, _) => {
-                self.unbound_vars(acc, a)?;
-                self.unbound_vars(acc, ret)?;
-            }
-            TyNode::Record(row) | TyNode::Variant(row) => self.unbound_vars(acc, row)?,
-            TyNode::RowExtend(_, f, rest) => {
-                self.unbound_vars(acc, f)?;
-                self.unbound_vars(acc, rest)?;
-            }
-        }
-        Ok(())
-    }
-
-    fn kids(&self, t: Ty) -> (u8, Vec<Ty>) {
-        match self.node_ref(t) {
-            TyNode::Arrow(a, r, _) => (1, vec![*a, *r]),
-            TyNode::Record(r) => (2, vec![*r]),
-            TyNode::Variant(r) => (3, vec![*r]),
-            TyNode::RowExtend(_, f, rest) => (4, vec![*f, *rest]),
-            TyNode::Con(_, args) => (5, args.to_vec()),
-            TyNode::App(f, a) => (6, vec![*f, *a]),
-            TyNode::Var(_) | TyNode::RowEmpty => (0, Vec::new()),
-        }
-    }
-
-    fn shape(&mut self, t: Ty) -> R<PreShape> {
-        guard()?;
-        let t = self.repr(t);
-        match self.node(t) {
-            TyNode::Var(r) if matches!(self.cell(r), TVar::Unbound(_)) => Ok(PreShape::Open(r)),
-            TyNode::RowExtend(..) => {
-                let (fs, tl) = self.row_fields(t);
-                let mut v = Vec::new();
-                for (l, f) in fs {
-                    v.push((l, self.shape(f)?));
-                }
-                Ok(PreShape::Row(v, Box::new(self.shape(tl)?)))
-            }
-            _ => {
-                let (k, ts) = self.kids(t);
-                let mut v = Vec::new();
-                for x in ts {
-                    v.push(self.shape(x)?);
-                }
-                Ok(PreShape::Fixed(k, v))
-            }
-        }
-    }
-
-    fn rigids_in(&mut self, own: &[Cell], t: Ty) -> R<Vec<Cell>> {
-        guard()?;
-        let t = self.repr(t);
-        if let Some(r) = self.var_cell(t)
-            && own.contains(&r)
-        {
-            return Ok(vec![r]);
-        }
-        let (_, ts) = self.kids(t);
-        let mut out = Vec::new();
-        for x in ts {
-            out.extend(self.rigids_in(own, x)?);
-        }
-        Ok(out)
-    }
-
-    fn fixed_rigids(&mut self, own: &[Cell], joint: &[Cell], sh: &PreShape, f: Ty) -> R<Vec<Cell>> {
-        guard()?;
-        let f = self.repr(f);
-        if let PreShape::Open(r) = sh {
-            return if joint.contains(r) {
-                self.rigids_in(own, f)
-            } else {
-                Ok(Vec::new())
-            };
-        }
-        if let Some(r) = self.var_cell(f)
-            && own.contains(&r)
-        {
-            return Ok(vec![r]);
-        }
-        match sh {
-            PreShape::Row(sfs, stl) if matches!(self.node_ref(f), TyNode::RowExtend(..)) => {
-                let (bfs, btl) = self.row_fields(f);
-                let mut left: Vec<(Oid, PreShape)> = sfs.clone();
-                let mut found = Vec::new();
-                let mut extra = false;
-                for (l, bf) in bfs {
-                    match left.iter().position(|(l2, _)| *l2 == l) {
-                        Some(i) => {
-                            let (_, sh2) = left.remove(i);
-                            found.extend(self.fixed_rigids(own, joint, &sh2, bf)?);
-                        }
-                        None => {
-                            found.extend(self.rigids_in(own, bf)?);
-                            extra = true;
-                        }
-                    }
-                }
-                if left.is_empty() && !extra {
-                    found.extend(self.fixed_rigids(own, joint, stl, btl)?);
-                } else {
-                    found.extend(self.rigids_in(own, btl)?);
-                }
-                Ok(found)
-            }
-            PreShape::Fixed(k, shs) => {
-                let (k2, ts) = self.kids(f);
-                if *k == k2 && shs.len() == ts.len() {
-                    let mut out = Vec::new();
-                    for (s, t) in shs.iter().zip(ts) {
-                        out.extend(self.fixed_rigids(own, joint, s, t)?);
-                    }
-                    Ok(out)
-                } else {
-                    self.rigids_in(own, f)
-                }
-            }
-            _ => self.rigids_in(own, f),
-        }
-    }
-
     /// `let rec` の再帰群を精緻化し、束縛した名前を追加した環境を返す(Diktor の `elab_rec_bindings` に対応する)。
     pub(crate) fn elab_rec_bindings(
         &mut self,
@@ -436,7 +279,7 @@ impl Tc {
         }
         // 束縛の名前と、本体を検査する前に決める型。
         let mut names: Vec<(String, Ty)> = Vec::new();
-        let mut sigs: Vec<(Option<Ty>, Option<Ty>)> = Vec::new();
+        let mut sigs: Vec<Option<RecFunction>> = Vec::new();
         for (b, rigids) in bs.iter().zip(tps.iter()) {
             match (&b.params, &b.body.kind) {
                 (None, ExpKind::Lambda(_)) | (Some(_), _) => {}
@@ -444,43 +287,57 @@ impl Tc {
             }
             match &b.name.kind {
                 PatKind::Var(x) => {
-                    type Sig = ((String, Ty), (Option<Ty>, Option<Ty>));
-                    let r = (|| -> R<Sig> {
+                    let r = (|| -> R<(Ty, Option<RecFunction>)> {
                         let env_ty = env.with_types(rigids);
-                        let arrow = |tc: &mut Tc, n: usize, e: Ty| {
-                            let ret = tc.new_var(lvl);
-                            let ps: Vec<Ty> = (0..n).map(|_| tc.new_var(lvl)).collect();
-                            let row = tc.closed_item_row(&ps);
-                            let p = tc.record(row);
-                            tc.arrow(p, ret, e)
-                        };
-                        match (&b.params, &b.eff, &b.ret) {
-                            (Some(params), Some(e), _) => {
-                                let e = self.elab_eff(&env_ty, lvl, e)?;
-                                Ok(((x.clone(), arrow(self, params.len(), e)), (Some(e), None)))
-                            }
-                            (Some(params), None, _) if b.is_pub => {
-                                let e = self.new_pub_pure_row();
-                                Ok(((x.clone(), arrow(self, params.len(), e)), (Some(e), None)))
-                            }
-                            (None, _, Some(t)) => {
-                                let ty = self.elab_value_type_outer(&env_ty, lvl, "型注釈", t)?;
-                                let rt = self.repr(ty);
-                                let ty = match (&t.kind, self.node(rt)) {
-                                    (TypeExpKind::Arrow(_, _, None), TyNode::Arrow(a, r, _))
-                                        if b.is_pub =>
-                                    {
-                                        let e = self.row_empty;
-                                        self.arrow(a, r, e)
+                        if b.is_pub {
+                            self.check_pub_annots(
+                                Tc::pub_tparams(env, &b.tparams),
+                                b.params.as_deref(),
+                                b.ret.as_ref(),
+                                b.eff.as_ref(),
+                            )?;
+                        }
+                        if let Some(ps) = &b.params {
+                            let eff = match &b.eff {
+                                Some(e) => self.elab_eff(&env_ty, lvl, e)?,
+                                None if b.is_pub => self.new_pub_pure_row(),
+                                None => self.new_eff_var(lvl),
+                            };
+                            let ret = match &b.ret {
+                                Some(t) => {
+                                    self.elab_value_type(&env_ty, lvl, "返り値の型注釈", t)?
+                                }
+                                None => self.new_var(lvl),
+                            };
+                            let expected = expected_params(self, x)?;
+                            let args = self.method_param_tys(lvl, expected, ps);
+                            let row = self.closed_item_row(&args);
+                            let p = self.record(row);
+                            Ok((
+                                self.arrow(p, ret, eff),
+                                Some(RecFunction { args, ret, eff }),
+                            ))
+                        } else {
+                            let ty = match &b.ret {
+                                Some(t) => {
+                                    let ty =
+                                        self.elab_value_type_outer(&env_ty, lvl, "型注釈", t)?;
+                                    let rt = self.repr(ty);
+                                    match (&t.kind, self.node(rt)) {
+                                        (
+                                            TypeExpKind::Arrow(_, _, None),
+                                            TyNode::Arrow(a, r, _),
+                                        ) if b.is_pub => self.arrow(a, r, self.row_empty),
+                                        _ => ty,
                                     }
-                                    _ => ty,
-                                };
-                                Ok(((x.clone(), ty), (None, Some(ty))))
-                            }
-                            _ => Ok(((x.clone(), self.new_var(lvl)), (None, None))),
+                                }
+                                None => self.new_var(lvl),
+                            };
+                            Ok((ty, None))
                         }
                     })();
-                    let (n, s) = at(b.meta.span, r)?;
+                    let (ty, s) = at(b.meta.span, r)?;
+                    let n = (x.clone(), ty);
                     names.push(n);
                     sigs.push(s);
                 }
@@ -500,191 +357,73 @@ impl Tc {
         };
         // 完全なシグネチャを持つ束縛は、群の中からも、群の外からと同じ一般化した型で参照する。
         // 完全なシグネチャを持たない束縛は、単相の pre で参照する。
-        let mut rec_names: Vec<(String, Ty)> = Vec::with_capacity(names.len());
-        for (b, (x, pre)) in bs.iter().zip(names.iter()) {
-            let t = self.signature_of_binding(env, b)?.unwrap_or(*pre);
-            rec_names.push((x.clone(), t));
+        let mut signatures = Vec::with_capacity(names.len());
+        let mut rec_names = Vec::with_capacity(names.len());
+        for (b, (x, pre)) in bs.iter().zip(&names) {
+            let sig = self.signature_of_binding(env, b)?;
+            rec_names.push((x.clone(), sig.unwrap_or(*pre)));
+            signatures.push(sig);
         }
         let env_rec = bind_names(self, env, &rec_names);
-        let mut group_rigids: Rigids = Vec::new();
-        let mut rec_arg_queue: Vec<(&[Pat], Vec<Ty>)> = Vec::new();
+        // どの本体から参照しても、引数の個数と注釈の型が見えるようにする。
+        let mut envs = Vec::with_capacity(bs.len());
+        for ((b, rigids), sig) in bs.iter().zip(&tps).zip(&sigs) {
+            let mut scope = env_rec.with_types(rigids);
+            if let (Some(params), Some(fun)) = (&b.params, sig) {
+                let mut seen = Vec::new();
+                for (p, &t) in params.iter().zip(&fun.args) {
+                    scope = self.elab_pat(&scope, lvl, &mut seen, t, p)?;
+                }
+            }
+            envs.push(scope);
+        }
+        // 仮引数と返り値から分かるカインドの矛盾は、本体で使う前にその宣言で報告する。
+        for (b, rigids) in bs.iter().zip(&tps) {
+            let r = self.check_tparam_kinds(rigids);
+            at(b.meta.span, r)?;
+        }
         self.group_stack.push(GroupRec {
             g_pres: names
                 .iter()
                 .zip(bs.iter())
-                .map(|((_, pre), b)| (*pre, b.meta.id))
+                .map(|((_, pre), b)| (*pre, b.meta.id, !b.is_pub && !outer_eff_written(b)))
                 .collect(),
             g_cur: None,
             g_refs: Vec::new(),
         });
         let gidx = self.group_stack.len() - 1;
         let mut member_marks: Vec<(NodeId, i64)> = Vec::new();
-        let mut pre_vars: Vec<(Ty, Vec<Cell>)> = Vec::new();
-        for (_, pre) in &names {
-            let mut acc = Vec::new();
-            self.unbound_vars(&mut acc, *pre)?;
-            pre_vars.push((*pre, acc));
-        }
-        let mut settled_before: Vec<(NodeId, Vec<Cell>)> = Vec::new();
-        self.last_rigid_clash = None;
         let loop_result = (|| -> R<()> {
             for (i, b) in bs.iter().enumerate() {
                 let pre = names[i].1;
-                let (sig_eff, sig_vty) = sigs[i];
-                let rigids = &tps[i];
+                let scope = &envs[i];
                 let amark = self.deferred_mark();
                 let previous = self.shared.enter_binding(b);
+                self.group_stack[gidx].g_cur = Some(b.meta.id);
+                member_marks.push((b.meta.id, self.hole_mark()));
+                self.last_rigid_clash = None;
                 let r = (|| -> R<()> {
-                    self.group_stack[gidx].g_cur = Some(b.meta.id);
-                    let pv = pre_vars
-                        .iter()
-                        .find(|(p, _)| *p == pre)
-                        .map(|(_, v)| v.clone())
-                        .unwrap_or_default();
-                    let mut settled = false;
-                    for r in pv {
-                        let t = self.tvar(r);
-                        let t = self.repr(t);
-                        let unb = self
-                            .var_cell(t)
-                            .is_some_and(|c| matches!(self.cell(c), TVar::Unbound(_)));
-                        if !unb {
-                            settled = true;
-                            break;
-                        }
-                    }
-                    let snap = if settled {
-                        Some(self.shape(pre)?)
+                    if let Some(fun) = &sigs[i] {
+                        let body = self.elab_exp(scope, lvl, fun.eff, &b.body)?;
+                        let sub = self.subsume_closed(lvl, body, fun.ret)?;
+                        self.unify(fun.ret, sub)?;
                     } else {
-                        None
-                    };
-                    let hm = self.hole_mark();
-                    member_marks.push((b.meta.id, hm));
-                    if b.is_pub {
-                        let tps2 = Tc::pub_tparams(&env_rec, &b.tparams);
-                        self.check_pub_annots(
-                            tps2,
-                            b.params.as_deref(),
-                            b.ret.as_ref(),
-                            b.eff.as_ref(),
-                        )?;
-                    }
-                    let env_ty = env_rec.with_types(rigids);
-                    let fn_ty = match &b.params {
-                        Some(params) => {
-                            let mut seen = Vec::new();
-                            let exp = match &b.name.kind {
-                                PatKind::Var(x) => expected_params(self, x)?,
-                                _ => None,
-                            };
-                            let param_tys = self.method_param_tys(lvl, exp, params);
-                            let mut env2 = env_ty.clone();
-                            for (p, t) in params.iter().zip(param_tys.iter()) {
-                                env2 = self.elab_pat(&env2, lvl, &mut seen, *t, p)?;
-                            }
-                            let fn_eff = match sig_eff {
-                                Some(e) => e,
-                                None => self.new_eff_var(lvl),
-                            };
-                            let ret_ty = match &b.ret {
-                                Some(t) => {
-                                    self.elab_value_type(&env_ty, lvl, "返り値の型注釈", t)?
-                                }
-                                None => self.new_var(lvl),
-                            };
-                            let body_ty = self.elab_exp(&env2, lvl, fn_eff, &b.body)?;
-                            let sub = self.subsume_closed(lvl, body_ty, ret_ty)?;
-                            self.unify(ret_ty, sub)?;
-                            rec_arg_queue.push((params, param_tys.clone()));
-                            let row = self.closed_item_row(&param_tys);
-                            let p = self.record(row);
-                            self.arrow(p, ret_ty, fn_eff)
-                        }
-                        None => {
-                            let vty = match sig_vty {
-                                Some(t) => t,
-                                None => self.new_var(lvl),
-                            };
-                            let t0 = self.elab_exp(&env_ty, lvl, eff, &b.body)?;
-                            let body_ty = self.subsume_closed(lvl, t0, vty)?;
-                            if b.is_pub && !outer_eff_written(b) {
-                                self.unify_pub_value_annot(vty, body_ty, &Fail::Type)?;
-                            } else {
-                                self.unify(vty, body_ty)?;
-                            }
-                            vty
-                        }
-                    };
-                    if let Some(sh) = &snap {
-                        let own: Vec<Cell> = rigids.iter().map(|(_, _, r)| *r).collect();
-                        let mut opens = Vec::new();
-                        collect_opens(&mut opens, sh);
-                        let joint: Vec<Cell> = opens
-                            .iter()
-                            .copied()
-                            .filter(|r| opens.iter().filter(|r2| *r2 == r).count() >= 2)
-                            .collect();
-                        let fr = self.fixed_rigids(&own, &joint, sh, fn_ty)?;
-                        settled_before.insert(0, (b.meta.id, fr));
-                    }
-                    match self.unify(pre, fn_ty) {
-                        Err(Fail::Type(msg)) if clash(&msg) => {
-                            let note = self.group_note(
-                                true,
-                                b.meta.id,
-                                bs,
-                                &names,
-                                &tps,
-                                gidx,
-                                &settled_before,
-                            )?;
-                            return match note {
-                                Some(n) => terr(format!("{msg}{n}")),
-                                None => terr(msg),
-                            };
-                        }
-                        r => r?,
-                    }
-                    self.set_ty(b.meta.id, fn_ty);
-                    let mut shared = Vec::new();
-                    let mut own = Vec::new();
-                    for rg in rigids.iter() {
-                        let mut m = false;
-                        for (_, other) in &names {
-                            if *other != pre && self.mentions(rg.2, *other)? {
-                                m = true;
-                                break;
-                            }
-                        }
-                        if m {
-                            shared.push(rg.clone());
+                        let body = self.elab_exp(scope, lvl, eff, &b.body)?;
+                        let sub = self.subsume_closed(lvl, body, pre)?;
+                        if b.is_pub && !outer_eff_written(b) {
+                            self.unify_pub_value_annot(pre, sub, &Fail::Type)?;
                         } else {
-                            own.push(rg.clone());
+                            self.unify(pre, sub)?;
                         }
                     }
-                    self.release_rigids(&own)?;
-                    self.check_tparam_kinds(&own)?;
-                    shared.append(&mut group_rigids);
-                    group_rigids = shared;
+                    self.set_ty(b.meta.id, pre);
                     Ok(())
                 })();
                 self.shared.leave_binding(previous);
-                let r = self.at_from(amark, b.meta.span, r);
-                match r {
-                    Err(Fail::TypeAt(loc, msg)) if clash(&msg) => {
-                        let note = self.group_note(
-                            false,
-                            b.meta.id,
-                            bs,
-                            &names,
-                            &tps,
-                            gidx,
-                            &settled_before,
-                        )?;
-                        return Err(match note {
-                            Some(n) => Fail::TypeAt(loc, format!("{msg}{n}")),
-                            None => Fail::TypeAt(loc, msg),
-                        });
+                match self.at_from(amark, b.meta.span, r) {
+                    Err(Fail::TypeAt(loc, msg)) => {
+                        let msg = self.rec_error(msg, b.meta.id, bs, &names, &tps, gidx);
+                        return Err(Fail::TypeAt(loc, msg));
                     }
                     r => r?,
                 }
@@ -693,13 +432,18 @@ impl Tc {
         })();
         let g = self.group_stack.remove(gidx);
         loop_result?;
-        self.release_rigids(&group_rigids)?;
+        // 宣言した型パラメータも、最後の本体の検査を終えるまでは具体化しない。
+        for rigids in &tps {
+            self.release_rigids(rigids)?;
+        }
         for (b, rigids) in bs.iter().zip(&tps) {
             let r = self.check_tparam_kinds(rigids);
             at(b.meta.span, r)?;
         }
-        for (params, param_tys) in &rec_arg_queue {
-            self.queue_params(params, param_tys);
+        for (b, sig) in bs.iter().zip(&sigs) {
+            if let (Some(params), Some(fun)) = (&b.params, sig) {
+                self.queue_params(params, &fun.args);
+            }
         }
         let tys: Vec<Ty> = names.iter().map(|(_, t)| *t).collect();
         let ws = self.ex_drain(level, &tys, true)?;
@@ -715,12 +459,32 @@ impl Tc {
         }
         // シグネチャの辞書パラメータの並びが、本体から決まった並びと一致することを確かめる。
         // トップレベルの群、ブロックの群、インスタンスのメソッドの群のどれも、ここで検査する。
-        for (b, (_, t)) in bs.iter().zip(names.iter()) {
-            if let Some(sg) = self.signature_of_binding(env, b)? {
+        for ((b, (_, t)), sig) in bs.iter().zip(&names).zip(signatures) {
+            if let Some(sg) = sig {
                 self.check_signature_dicts(b.meta.span, *t, sg)?;
             }
         }
         self.finish_group_dicts(bs, &names, &tps, &g, &member_marks)?;
+        if self.type_details {
+            let mut seen = HashSet::default();
+            let name = |id| {
+                super::display(&names[bs.iter().position(|b| b.meta.id == id).expect("群の束縛")].0)
+            };
+            for (_, span, caller, target) in &g.g_refs {
+                if let Some(from) = caller
+                    && from != target
+                    && seen.insert((*from, *target))
+                {
+                    self.later.notes.push(format!(
+                        "  {} で {} から {} を参照します。{}",
+                        self.shared.files.show(span.start),
+                        name(*from),
+                        name(*target),
+                        rec_advice(name(*target))
+                    ));
+                }
+            }
+        }
         let mut result = bind_names(self, env, &names);
         for b in bs {
             result = self.watch_binding(result, b);
@@ -728,88 +492,43 @@ impl Tc {
         Ok(result)
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn group_note(
+    /// 衝突した型パラメータを持つ関数を単相で参照していた場合に、シグネチャの補い方を示す。
+    fn rec_error(
         &mut self,
-        at_pre: bool,
+        msg: String,
         cur: NodeId,
         bs: &[LetBinding],
         names: &[(String, Ty)],
         tps: &[Rigids],
         gidx: usize,
-        settled_before: &[(NodeId, Vec<Cell>)],
-    ) -> R<Option<String>> {
-        let clashed: Vec<Cell> = match self.last_rigid_clash {
-            Some((t1, t2)) => {
-                let mut v = Vec::new();
-                for t in [t1, t2] {
-                    let t = self.repr(t);
-                    if let Some(r) = self.var_cell(t) {
-                        v.push(r);
-                    }
-                }
-                v
-            }
-            None => Vec::new(),
-        };
-        let ci = bs.iter().position(|b| b.meta.id == cur).expect("群の束縛");
-        let (x, pre) = names[ci].clone();
-        let own = &tps[ci];
-        let mut flowed = Vec::new();
-        for (j, (y, pre_y)) in names.iter().enumerate() {
-            for (tp, _, r) in &tps[j] {
-                if *pre_y != pre && clashed.contains(r) && self.mentions(*r, pre)? {
-                    flowed.push(format!(
-                        "{y} の型パラメータ {tp} が {x} の型に現れるようになっています"
-                    ));
-                }
-            }
-        }
-        let mut callers: Vec<String> = Vec::new();
-        for (_, _, from, tgt, _) in &self.group_stack[gidx].g_refs {
-            if let Some(f) = from
-                && *tgt == cur
-                && *f != cur
-            {
-                let fi = bs.iter().position(|b| b.meta.id == *f).expect("群の束縛");
-                callers.push(names[fi].0.clone());
-            }
-        }
-        callers.sort();
-        callers.dedup();
-        let facts: Vec<String> = if !own.iter().any(|(_, _, r)| clashed.contains(r)) {
-            Vec::new()
-        } else if !flowed.is_empty() {
-            flowed.clone()
-        } else if at_pre
-            && settled_before
-                .iter()
-                .find(|(n, _)| *n == cur)
-                .map(|(_, rs)| rs.clone())
-                .unwrap_or_default()
-                .iter()
-                .any(|r| clashed.contains(r))
+    ) -> String {
+        if !msg.contains("スコープ付きの型が一致しません")
+            || msg.contains("は再帰群の中では単相です")
         {
-            callers
-                .iter()
-                .map(|y| format!("{y} の本体が、型パラメータを持つ {x} を参照しています"))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let sections = if !flowed.is_empty() {
-            "LangSpec §6.3"
-        } else {
-            "LangSpec §6.3、§18.2"
-        };
-        if facts.is_empty() {
-            Ok(None)
-        } else {
-            Ok(Some(format!(
-                "(再帰群の中で、前にある束縛から後ろにある束縛への参照は単相です。{}。前にある束縛の本体が後ろの束縛の型パラメータを何かの型に決める形は、型検査に通りません。{sections})",
-                facts.join("。")
-            )))
+            return msg;
         }
+        let Some((x, y)) = self.last_rigid_clash else {
+            return msg;
+        };
+        let clashed = [x, y].map(|t| {
+            let t = self.repr(t);
+            self.var_cell(t)
+        });
+        for (_, _, from, target) in self.group_stack[gidx].g_refs.iter().rev() {
+            if *from == Some(cur) && *target != cur {
+                let index = bs
+                    .iter()
+                    .position(|b| b.meta.id == *target)
+                    .expect("群の束縛");
+                if tps[index]
+                    .iter()
+                    .any(|(_, _, c)| clashed.contains(&Some(*c)))
+                {
+                    return format!("{msg}({}LangSpec §6.3)", rec_advice(&names[index].0));
+                }
+            }
+        }
+        msg
     }
 
     fn finish_group_dicts(
@@ -855,7 +574,7 @@ impl Tc {
                 r => r?,
             }
         }
-        for (node, span, from, tgt, keyed) in g.g_refs.iter().rev() {
+        for (node, span, from, tgt) in g.g_refs.iter().rev() {
             let need = dps_for(*tgt);
             if need.is_empty() {
                 continue;
@@ -866,26 +585,21 @@ impl Tc {
             };
             let mut hs = Vec::new();
             for k in &need {
-                match keyed.iter().find(|(k2, _)| k2 == k) {
-                    Some((_, h)) => hs.push(*h),
-                    None => {
-                        if !have.contains(k) {
-                            return Err(Fail::TypeAt(
-                                *span,
-                                "曖昧な制約: 再帰群の中のこの参照が必要とする辞書を、呼び出し元の束縛の型から決められません(注釈で型を決めてください)".into(),
-                            ));
-                        }
-                        let h_id = self.new_oid();
-                        let u = self.t_unit;
-                        hs.push(self.add_hole(Hole {
-                            h_id,
-                            h_cls: k.1,
-                            h_ty: u,
-                            h_loc: Some(*span),
-                            h_sol: Some(Evidence::Param(*k)),
-                        }));
-                    }
+                if !have.contains(k) {
+                    return Err(Fail::TypeAt(
+                        *span,
+                        "曖昧な制約: 再帰群の中のこの参照が必要とする辞書を、呼び出し元の束縛の型から決められません(注釈で型を決めてください)".into(),
+                    ));
                 }
+                let h_id = self.new_oid();
+                let u = self.t_unit;
+                hs.push(self.add_hole(Hole {
+                    h_id,
+                    h_cls: k.1,
+                    h_ty: u,
+                    h_loc: Some(*span),
+                    h_sol: Some(Evidence::Param(*k)),
+                }));
             }
             self.set_dict(*node, DictInfo::Use(hs));
         }
@@ -930,28 +644,3 @@ impl Tc {
         }
     }
 }
-
-fn clash(msg: &str) -> bool {
-    has_sub("スコープ付きの型が一致しません", msg) && !has_sub("再帰群の中で、前にある束縛", msg)
-}
-
-fn collect_opens(acc: &mut Vec<Cell>, sh: &PreShape) {
-    match sh {
-        PreShape::Open(r) => acc.insert(0, *r),
-        PreShape::Fixed(_, shs) => {
-            for s in shs {
-                collect_opens(acc, s);
-            }
-        }
-        PreShape::Row(fs, tl) => {
-            for (_, s) in fs {
-                collect_opens(acc, s);
-            }
-            collect_opens(acc, tl);
-        }
-    }
-}
-
-/// `Span` の import に未使用の警告が出ないようにするための関数。どこからも呼ばない。
-#[allow(dead_code)]
-fn _span(_: Span) {}

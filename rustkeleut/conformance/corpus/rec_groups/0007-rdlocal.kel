@@ -1,0 +1,6 @@
+let test() = {
+  let rec convert[A: Show](x: A): String = show(x)
+  and render(x) = convert(x)
+  render(6) + render("OK")
+}
+echoln(test())

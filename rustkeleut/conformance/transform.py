@@ -72,7 +72,6 @@ alias が作るエイリアスには、置き換える式を書いた位置か�
   label         同じラベルどうしも入れ替える
   cond1〜cond3  §18.2 の条件 1〜3 のどれかに反する 2 つの文だけを入れ替える
                 cond1 では、インスタンス宣言と隣の文も入れ替える
-  group         完全なシグネチャを持たない束縛を、群のほかの束縛が参照する再帰群だけを並べ替える
   kind          alias が作るエイリアスに、カインドの注釈を書かない(「宣言で拒否」が出る)
 
 比べて違いか「宣言で拒否」か §18 の保証の外の検査の違いがあれば、その組を DIR に残して終了コード 1 で終わる。
@@ -1058,25 +1057,6 @@ def t_swap(s, rng, names, opts):
         yield "swap", s.src, s.replace_spans([(x.a, x.b, b), (y.a, y.b, a)]), pure
 
 
-def full_signature(s, a, b):
-    """関数束縛が完全なシグネチャ(§6.3)を持つか。判別できなければ False を返す。"""
-    level, k = s.parent[a], a + 1
-    if s.at(k) == "[":
-        k = s.partner[k] + 1
-    if s.at(k) != "(":
-        return False
-    end = s.partner[k]
-    if not all(any(s.at(j) == ":" and s.parent[j] == k for j in range(x, y)) for x, y in s.split(k + 1, end)):
-        return False
-    head = []
-    for j in range(end + 1, b):
-        if s.parent[j] == level and s.at(j) == "=":
-            break
-        if s.parent[j] == level:
-            head.append(s.at(j))
-    return bool(head) and head[0] == ":" and "@" in head and "=>" not in head
-
-
 def t_rec(s, rng, names, opts):
     for k, t in enumerate(s.toks):
         if t.text != "let" or s.at(k + 1) != "rec":
@@ -1093,10 +1073,7 @@ def t_rec(s, rng, names, opts):
         members = rec_members(s, k, end)
         if len(members) < 2:
             continue
-        loose = {s.at(a) for a, b in members if not full_signature(s, a, b)}
-        excluded = any(loose & {x.text for x in s.toks[a + 1 : b]} - {s.at(a)} for a, b in members)
-        if excluded != (opts.fault == "group"):
-            continue  # 完全なシグネチャのない束縛を、群のほかの束縛が参照する
+        # 完全なシグネチャを持たない束縛も、群全体の終わりまで単相のまま共有する。
         texts = [s.text(a, b) for a, b in members]
         orders = [texts[::-1]]
         if len(set(texts)) > 2:
@@ -1267,7 +1244,7 @@ def main():
     ap.add_argument("--timeout", type=float, default=20)
     ap.add_argument("--alias-per-file", type=int, default=5)
     ap.add_argument(
-        "--fault", choices=["rename", "label", "cond1", "cond2", "cond3", "group", "kind"], help="条件を 1 つ外して変換する"
+        "--fault", choices=["rename", "label", "cond1", "cond2", "cond3", "kind"], help="条件を 1 つ外して変換する"
     )
     opts = ap.parse_args()
     opts.skipped = Counter()

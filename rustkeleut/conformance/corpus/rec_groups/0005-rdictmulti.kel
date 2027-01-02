@@ -1,0 +1,4 @@
+let rec pair(x, y) = convert(y, x)
+and convert[A: Show, B: Eq](y: A, x: B): String = show(x == x) + show(y)
+echoln(pair("x", 12))
+echoln(pair(1, "a"))

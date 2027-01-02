@@ -29,21 +29,16 @@ pub enum NoResume {
 /// 検査中の再帰群 1 つの記録(Diktor の `group_rec` に対応する)。
 #[derive(Clone)]
 pub struct GroupRec {
-    pub(crate) g_pres: Vec<(Ty, NodeId)>,
+    /// 各束縛の仮の型、ノード、最も外側の行を推論するかどうか。
+    pub(crate) g_pres: Vec<(Ty, NodeId, bool)>,
     pub(crate) g_cur: Option<NodeId>,
     /// 再帰群の中の参照を、追加した順に並べたもの。
     pub(crate) g_refs: Vec<GroupRef>,
 }
 
 /// 再帰群の中の参照 1 つ。
-/// 参照している式、その位置、参照した側の束縛、参照された束縛、辞書のキーと穴の組の並びを持つ。
-pub(crate) type GroupRef = (
-    NodeId,
-    Span,
-    Option<NodeId>,
-    NodeId,
-    Vec<((Oid, Oid), super::HoleId)>,
-);
+/// 参照している式、その位置、参照した側の束縛、参照された束縛を持つ。
+pub(crate) type GroupRef = (NodeId, Span, Option<NodeId>, NodeId);
 
 /// pub な宣言の注釈を検査するときの文脈(Diktor の `pub_scope` に対応する)。
 /// module、単位、型パラメータの名前と、展開中の型エイリアスの名前を持つ。
@@ -128,10 +123,6 @@ pub(crate) const PRELUDE_STRING_OPS: &[(&str, &str)] = &[("Console", "write"), (
 const ABSENT_NUMERIC: &[&str] = &[
     "Int8", "Int16", "UInt8", "UInt16", "UInt32", "UInt64", "Float32",
 ];
-
-pub(crate) fn has_sub(sub: &str, s: &str) -> bool {
-    s.contains(sub)
-}
 
 fn op_row_note(what: &str) -> String {
     format!(
@@ -432,7 +423,8 @@ impl Tc {
     pub(crate) fn open_closed_arrow(&mut self, level: i32, ty: Ty) -> R<Ty> {
         let r = self.repr(ty);
         match self.node(r) {
-            TyNode::Arrow(a, ret, e) => {
+            // 群の中で推論中の行は、先に調べた呼び出しで閉じても開き直さない。
+            TyNode::Arrow(a, ret, e) if !matches!(self.group_member(ty), Some((_, _, true))) => {
                 let (_, tail) = self.row_fields(e);
                 if self.repr_is_empty(tail) {
                     let v = self.new_eff_var(level);
@@ -2287,22 +2279,17 @@ impl Tc {
 
     // ---- 辞書の穴 ----
 
-    fn record_group_ref(&mut self, id: NodeId, span: Span, sch: Ty, hs: &[super::HoleId]) -> R<()> {
-        let need = self
-            .group_stack
+    fn group_member(&self, sch: Ty) -> Option<(usize, NodeId, bool)> {
+        self.group_stack
             .iter()
-            .any(|g| g.g_pres.iter().any(|(p, _)| *p == sch));
-        if !need {
-            return Ok(());
-        }
-        let keys = self.dkeys_of(sch)?;
-        for g in self.group_stack.iter_mut() {
-            if let Some((_, target)) = g.g_pres.iter().find(|(p, _)| *p == sch) {
-                let pairs: Vec<_> = keys.iter().copied().zip(hs.iter().copied()).collect();
-                g.g_refs.push((id, span, g.g_cur, *target, pairs));
-            }
-        }
-        Ok(())
+            .enumerate()
+            .rev()
+            .find_map(|(i, g)| {
+                g.g_pres
+                    .iter()
+                    .find(|(p, _, _)| *p == sch)
+                    .map(|(_, target, inferred)| (i, *target, *inferred))
+            })
     }
 
     /// 辞書の穴を解く(Diktor の `solve_holes_at` に対応する)。
@@ -2353,7 +2340,7 @@ impl Tc {
     /// 束縛の型パラメータの制約のカインドを検査する(Diktor の `check_tparam_kinds` に対応する)。
     ///
     /// `release_rigids` の直後に呼ぶ。
-    /// カインドは本体の中の注釈で決まることがあるので、本体の推論より前には検査できない。
+    /// 再帰群では引数の後にも呼ぶが、本体の中の注釈で決まったカインドは本体の後に検査する。
     pub(crate) fn check_tparam_kinds(&mut self, rigids: &[(String, Ty, Cell)]) -> R<()> {
         for (name, _, r) in rigids {
             let i = self.var_info_of(*r)?;
@@ -2458,11 +2445,17 @@ impl Tc {
     }
 
     fn use_scheme(&mut self, node: &Exp, level: i32, sch: Ty) -> R<Ty> {
+        // 群全体の推論中、単相の型を複製せずに使う。辞書の対応は群の最後に決める。
+        if let Some((i, target, _)) = self.group_member(sch) {
+            let g = &mut self.group_stack[i];
+            g.g_refs
+                .push((node.meta.id, node.meta.span, g.g_cur, target));
+            return Ok(sch);
+        }
         let (t, hs) = self.instantiate_ev(node.meta.span, level, sch)?;
         if !hs.is_empty() {
             self.set_dict(node.meta.id, DictInfo::Use(hs.clone()));
         }
-        self.record_group_ref(node.meta.id, node.meta.span, sch, &hs)?;
         Ok(t)
     }
 
@@ -2564,6 +2557,10 @@ impl Tc {
                         Some(_) if tc.is_pub_pure_row(eff) => format!(
                             "pub な宣言はエフェクトを起こせません(@ を明示するか pub を外してください。元の報告: {msg})"
                         ),
+                        Some((actual, expected)) if matches!(tc.group_member(tf), Some((_, _, true))) => {
+                            let (actual, expected) = tc.show_pair(actual, expected)?;
+                            format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。再帰群で推論中の行はすべての呼び出しで共有します。呼び出し先の行を明記してください。LangSpec §6.3)")
+                        }
                         Some((actual, expected)) if history.is_some() || tc.type_details => {
                             let (actual, expected) = tc.show_pair(actual, expected)?;
                             format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。LangSpec §13.2)")
