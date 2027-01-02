@@ -2244,6 +2244,7 @@ impl Tc {
                 let name = self.ident_name(env, li);
                 match env.values.get(name.as_str()).copied() {
                     Some(sch) => {
+                        self.advice.use_at(&name, sch, node.meta.span);
                         if let Some(g) = env.tops.get(name.as_str()) {
                             if let GRef::Decl(decl, _) = g {
                                 let o = self.intern(&name);
@@ -2278,7 +2279,9 @@ impl Tc {
                 let mut seen = Vec::new();
                 let mut env2 = env.clone();
                 for (p, t) in l.params.iter().zip(param_tys.iter()) {
-                    env2 = self.elab_pat(&env2, level, &mut seen, *t, p)?;
+                    let patch = self.advice.parameter(*t, p);
+                    env2 =
+                        self.elab_pat(&env2, level, &mut seen, *t, patch.as_ref().unwrap_or(p))?;
                 }
                 let body_eff = self.new_eff_var(level);
                 let tr = self.with_rows(RowScope::Body, level, |tc, level| {
@@ -2309,9 +2312,10 @@ impl Tc {
                                 let (actual, expected) = tc.show_pair(actual, expected)?;
                                 format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。LangSpec §13.2)")
                             }
-                            Some(_) if tc.repr_is_empty(eff) => format!(
-                                "{msg}(この位置の行は空 = 純粋です。型注釈の矢印で省略した @ も @ {{}} と読みます。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
-                            ),
+                            Some(_) if tc.repr_is_empty(eff) => {
+                                let call = match &f.kind { ExpKind::Ident(li) => show_long_id(li), _ => "この関数".to_owned() };
+                                format!("{msg}(@ {{}} が必要な位置で {call} を呼んでいます。呼び出し側でエフェクトを許可するか、ここで処理してください。LangSpec §13.2)")
+                            },
                             _ => msg,
                         };
                         Ok(match history {
@@ -2778,7 +2782,14 @@ impl Tc {
                             let mut seen = Vec::new();
                             let mut env2 = env.clone();
                             for (p, (_, t)) in l.params.iter().zip(fields.iter()) {
-                                env2 = self.elab_pat(&env2, level, &mut seen, *t, p)?;
+                                let patch = self.advice.parameter(*t, p);
+                                env2 = self.elab_pat(
+                                    &env2,
+                                    level,
+                                    &mut seen,
+                                    *t,
+                                    patch.as_ref().unwrap_or(p),
+                                )?;
                             }
                             self.set_ty(node.meta.id, expected);
                             self.with_rows(RowScope::Body, level, |tc, level| {

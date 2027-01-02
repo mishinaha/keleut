@@ -256,6 +256,15 @@ impl Tc {
         }
     }
 
+    /// 詳細表示ではラベル順に型変数へ番号を振る。同じラベルどうしの順は保つ。
+    fn display_fields(&mut self, st: &St<'_>, row: Ty) -> (Vec<(Oid, Ty)>, Ty) {
+        let (mut fields, tail) = self.row_fields(row);
+        if st.variables.is_some() {
+            self.sort_row_fields(&mut fields);
+        }
+        (fields, tail)
+    }
+
     fn show_go(&mut self, st: &mut St<'_>, t: Ty) -> R<String> {
         guard()?;
         let t = self.repr(t);
@@ -299,7 +308,7 @@ impl Tc {
                 format!("{ps} => {rs}{es}")
             }
             TyNode::Record(row) => {
-                let (fields, tail) = self.row_fields(row);
+                let (fields, tail) = self.display_fields(st, row);
                 if self.is_tuple_row(&fields, tail) && !fields.is_empty() {
                     let mut parts = Vec::new();
                     for (_, t) in &fields {
@@ -326,7 +335,7 @@ impl Tc {
                 }
             }
             TyNode::Variant(row) => {
-                let (fields, tail) = self.row_fields(row);
+                let (fields, tail) = self.display_fields(st, row);
                 let mut parts = Vec::new();
                 for (l, t) in &fields {
                     if self.show_is_unit(*t) {
@@ -378,7 +387,7 @@ impl Tc {
         let p = self.repr(p);
         match self.node(p) {
             TyNode::Record(row) => {
-                let (fields, tail) = self.row_fields(row);
+                let (fields, tail) = self.display_fields(st, row);
                 if self.is_tuple_row(&fields, tail) {
                     let mut parts = Vec::new();
                     for (_, t) in &fields {
@@ -395,7 +404,7 @@ impl Tc {
     }
 
     fn show_eff_row(&mut self, st: &mut St<'_>, row: Ty) -> R<String> {
-        let (fields, tail) = self.row_fields(row);
+        let (fields, tail) = self.display_fields(st, row);
         let mut parts = Vec::new();
         for (l, t) in &fields {
             // 引数を省略できない `Heap` だけは、ユニットの引数も `Heap[{}]` と書く。
@@ -552,6 +561,19 @@ impl Tc {
             return Ok((self.show(t)?, Vec::new()));
         }
         self.details(t, binding)
+    }
+
+    /// 表示用の変数名や制約を含まない、型注釈の候補を返す。
+    pub(super) fn annotation_text(&mut self, t: Ty) -> Option<String> {
+        let mut vars = Vec::new();
+        let (mut texts, ctx) = self.show_all(&[t], Some(&mut vars)).ok()?;
+        let mut text = texts.pop()?;
+        if let Some(before) = text.strip_suffix("=> {} @ {}")
+            && self.std_type_name("Unit")
+        {
+            text = format!("{before}=> Unit @ {{}}");
+        }
+        (vars.is_empty() && ctx.is_empty() && text.len() <= 256).then_some(text)
     }
 
     pub(super) fn details(&mut self, t: Ty, binding: bool) -> R<(String, FreeVars)> {

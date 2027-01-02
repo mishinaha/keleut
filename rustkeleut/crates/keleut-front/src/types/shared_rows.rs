@@ -137,6 +137,7 @@ impl Tc {
             let Some(&t) = env.values.get(x) else {
                 continue;
             };
+            self.advice.value(b, t);
             if self.type_details && self.has_unbound(t, false)? {
                 // 詳細表示では局所名の型の中にあるデータの行も追う。
                 for (var, k, id) in self.details(t, true)?.1 {

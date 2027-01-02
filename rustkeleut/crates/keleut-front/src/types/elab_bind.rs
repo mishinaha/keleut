@@ -129,7 +129,8 @@ impl Tc {
                 let param_tys = self.method_param_tys(lvl, expected_params.clone(), params);
                 let mut env2 = env_ty.clone();
                 for (p, t) in params.iter().zip(param_tys.iter()) {
-                    env2 = self.elab_pat(&env2, lvl, &mut seen, *t, p)?;
+                    let patch = self.advice.parameter(*t, p);
+                    env2 = self.elab_pat(&env2, lvl, &mut seen, *t, patch.as_ref().unwrap_or(p))?;
                 }
                 let fn_eff = match &b.eff {
                     Some(e) => self.elab_eff(&env_ty, lvl, e)?,
@@ -154,7 +155,8 @@ impl Tc {
                 self.arrow(p, ret_ty, fn_eff)
             }
             None => {
-                let vty = match &b.ret {
+                let patch = self.advice.value_type(b);
+                let vty = match b.ret.as_ref().or(patch.as_ref()) {
                     None => self.new_var(lvl),
                     Some(t) => self.elab_value_type(&env_ty, lvl, "型注釈", t)?,
                 };
@@ -267,7 +269,9 @@ impl Tc {
                         let env_ty = env.with_types(rigids);
                         Self::check_pub_binding(b)?;
                         if let Some(ps) = &b.params {
-                            let eff = match &b.eff {
+                            self.advice.recursive(b, self.t_unit);
+                            let patch = self.advice.signature(b);
+                            let eff = match b.eff.as_ref().or(patch.as_ref()) {
                                 Some(e) => self.elab_eff(&env_ty, lvl, e)?,
                                 None => self.new_eff_var(lvl),
                             };
@@ -339,7 +343,9 @@ impl Tc {
             if let (Some(params), Some(fun)) = (&b.params, sig) {
                 let mut seen = Vec::new();
                 for (p, &t) in params.iter().zip(&fun.args) {
-                    scope = self.elab_pat(&scope, lvl, &mut seen, t, p)?;
+                    let patch = self.advice.parameter(t, p);
+                    scope =
+                        self.elab_pat(&scope, lvl, &mut seen, t, patch.as_ref().unwrap_or(p))?;
                 }
             }
             envs.push(scope);

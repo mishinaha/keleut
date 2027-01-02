@@ -567,6 +567,7 @@ impl Tc {
     fn conflict_message(&mut self, rows: Option<Rows>, why: RowCause) -> R<String> {
         // 共有する行の衝突には、検査中だけ使う末尾の表示を避けて注釈を案内する。
         let msg = self.row_message(why)?;
+        self.advice.effect_conflict = matches!(rows, Some((KView::EffRow, _, _)));
         if let Some((KView::EffRow, a, b)) = rows
             && let Some(scope) = self.conflicting_scope(a, b)
         {
@@ -1115,7 +1116,7 @@ impl Tc {
                     let mut names: Vec<String> =
                         i.vcls.iter().map(|c| self.shown_name(*c, true)).collect();
                     names.sort();
-                    let msg = format!(
+                    let mut msg = format!(
                         "曖昧な制約: {} を満たす型が決まりません(結果の型に現れない型変数です。注釈で型を決めてください)",
                         names.join(" + ")
                     );
@@ -1131,6 +1132,33 @@ impl Tc {
                             self.collect_vars(hd.h_ty, &mut vs)?;
                             if vs.contains(&i.vid) {
                                 loc = hd.h_loc;
+                                // Show の結果に注釈を付けても引数は決まらない。要素の型は例として示す。
+                                let (ty, cls) = self
+                                    .premise_origins
+                                    .get(&(i.vid, hd.h_cls))
+                                    .copied()
+                                    .unwrap_or((hd.h_ty, hd.h_cls));
+                                let ty = self.repr(ty);
+                                if loc.is_some()
+                                    && self.std_class(cls)
+                                    && self.display_of(cls) == "Show"
+                                    && let TyNode::Con(c, args) = self.node(ty)
+                                    && self.prelude_owned("data", c)
+                                    && args.len() == 1
+                                    && let arg = self.repr(args[0])
+                                    && let TyNode::Var(v) = self.node(arg)
+                                    && matches!(self.cell(v), TVar::Unbound(_))
+                                {
+                                    let name = self.display_of(c);
+                                    let value = match name.as_str() {
+                                        "Option" => Some("None"),
+                                        "List" => Some("Nil"),
+                                        _ => None,
+                                    };
+                                    if let Some(value) = value {
+                                        msg.push_str(&format!("\n  show に渡す前に、引数の要素型を決めてください。\n  例（要素が Int32 の場合）: let value: {name}[Int32] = {value} を宣言し、show(value) を使います。"));
+                                    }
+                                }
                                 break;
                             }
                         }

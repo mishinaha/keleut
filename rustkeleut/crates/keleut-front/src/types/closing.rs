@@ -64,6 +64,7 @@ impl Tc {
             let r = self.unify(self.row_empty, tail);
             self.shared.position = old;
             if let Err(Fail::Type(msg)) = r {
+                self.advice.effect_conflict = true;
                 return Err(scope.failure(loc, msg));
             }
             r?;

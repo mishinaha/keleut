@@ -22,6 +22,7 @@
 //! `--native-stack` を指定したときはそのサイズのスタックを使い、深さの上限を、そのスタックで型検査を終えられる深さまで下げる。
 //! スタックの残りを調べない再帰(木の解放など)も、このスタックの中で実行する。
 
+mod advice;
 pub mod check;
 mod closing;
 mod decl;
@@ -421,6 +422,7 @@ pub struct Tc {
     // ---- 精緻化(elab.ml) ----
     /// 型を出力するときに行変数を省略せず、変数の区別とカインドを示す。
     pub(crate) type_details: bool,
+    advice: advice::Advice,
     shared: shared_rows::SharedRows,
     /// 同名の再束縛を区別して公開表と REPL の表示から引く、宣言ごとの型。
     top_types: HashMap<GRef, Ty>,
@@ -525,6 +527,7 @@ impl Tc {
             hole_seq: 0,
             last_rigid_clash: None,
             type_details: false,
+            advice: advice::Advice::default(),
             shared: shared_rows::SharedRows::default(),
             top_types: HashMap::default(),
             later: unbound::LaterDecls::default(),

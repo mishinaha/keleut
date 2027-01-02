@@ -1,6 +1,7 @@
 //! 宣言の精緻化と、宣言の並びの処理である
 //! (Diktor の elab.ml の §11.31〜§11.41 と §11.43。§11.42 に当たる処理は flatten.rs にある)。
 
+use super::advice::{Target, eligible};
 use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo};
 use super::elab::{
     INSTANCE_PARAM_KIND_NOTE, check_dup_tparams, class_param_kind_note, pat_var_names, show_long_id,
@@ -720,7 +721,10 @@ impl Tc {
             None => true,
             Some(ps) => ps.iter().all(|p| matches!(p.kind, PatKind::Annot(..))),
         };
-        let full = params_annotated && b.ret.is_some() && super::elab::fixed_outer_row(b);
+        let patch = self.advice.signature(b);
+        let full = params_annotated
+            && b.ret.is_some()
+            && (patch.is_some() || super::elab::fixed_outer_row(b));
         if !full {
             return Ok(None);
         }
@@ -739,7 +743,7 @@ impl Tc {
                             _ => return bug("assert false"),
                         }
                     }
-                    let fn_eff = match &b.eff {
+                    let fn_eff = match b.eff.as_ref().or(patch.as_ref()) {
                         Some(e) => self.elab_eff(&env_ty, lvl, e)?,
                         None => return bug("完全なシグネチャに行がありません"),
                     };
@@ -1091,23 +1095,70 @@ impl Tc {
         Ok(())
     }
 
+    /// 後続の宣言から候補を調べる間だけ、判断を最後まで待つ。
+    fn decide(&mut self, tys: &[Ty]) -> R<()> {
+        if !self.advice.finding_type() {
+            self.check_ambiguity(true, 0, tys)?;
+            self.default_numerics()?;
+        }
+        Ok(())
+    }
+
     fn show_binding_line(&mut self, env: &Env, b: &LetBinding, emit: Emit) -> R<()> {
         // 捨てる成分以外は詳細表示の有無や import によらず、既定化後に検査する。
-        for (x, bound) in super::elab::pat_bindings(&b.name) {
+        let names = super::elab::pat_bindings(&b.name);
+        for &(x, bound) in &names {
             let Some(&t) = env.values.get(x) else {
                 continue;
             };
-            if self.has_unbound(t, false)? {
-                let ty = self.details(t, false)?.0;
+            if !self.advice.finding_type() && self.has_unbound(t, false)? {
+                self.advice.weak = Some(bound);
+                let (detail, free) = self.details(t, false)?;
+                let t = self.repr(t);
+                let why = match self.node(t) {
+                    TyNode::Con(c, args)
+                        if self.prelude_owned("data", c)
+                            && matches!(
+                                self.display_of(c).as_str(),
+                                "Option" | "List" | "Array"
+                            )
+                            && args.len() == 1
+                            && self.has_unbound(args[0], false)?
+                            && {
+                                let a = self.repr(args[0]);
+                                self.var_cell(a).is_some()
+                            } =>
+                    {
+                        "要素型".to_owned()
+                    }
+                    _ if !free.is_empty()
+                        && free
+                            .iter()
+                            .all(|(_, k, _)| matches!(self.kview(*k), KView::EffRow)) =>
+                    {
+                        "エフェクト行".to_owned()
+                    }
+                    _ => "型".to_owned(),
+                };
+                let ty = if self.type_details {
+                    detail
+                } else {
+                    self.show(t)?
+                };
                 return Err(Fail::TypeAt(
                     bound,
                     format!(
-                        "{} に型注釈が必要です(この宣言の中で型を決めてください。LangSpec §6.2)\n  推論した型: {ty}",
+                        "{} の{why}が決まりません。この宣言に型注釈が必要です(LangSpec §6.2)\n  推論した型: {ty}",
                         display(x)
                     ),
                 ));
             }
-            if self.type_details || emit != Emit::None && matches!(b.name.kind, PatKind::Var(_)) {
+        }
+        if emit != Emit::None && (self.type_details || matches!(b.name.kind, PatKind::Var(_))) {
+            for (x, _) in names {
+                let Some(&t) = env.values.get(x) else {
+                    continue;
+                };
                 let s = self.show_type(t, true)?;
                 if emit == Emit::All {
                     self.current_out
@@ -1288,8 +1339,31 @@ impl Tc {
         self.unify_reset();
         self.collect_later_decls(decls);
         env = self.with_deferral(Deferral::Always, |tc| -> R<Env> {
-            for node in decls {
-                env = tc.step(&env, eff0, node, emit)?;
+            let mut base = env.clone();
+            let mut start = 0;
+            for (i, node) in decls.iter().enumerate() {
+                tc.advice.weak = None;
+                tc.advice.effect_conflict = false;
+                match tc.step(&env, eff0, node, emit) {
+                    Ok(next) => env = next,
+                    Err(error) if eligible(node) => {
+                        let (target, initial, from) = if let Some(span) = tc.advice.weak {
+                            (Target::Weak(span), &env, i)
+                        } else if tc.advice.effect_conflict {
+                            (Target::Rows, &base, start)
+                        } else if matches!(node.kind, DeclKind::LetRec(_)) {
+                            (Target::Recursive, &env, i)
+                        } else {
+                            return Err(error);
+                        };
+                        return Err(tc.with_advice(error, target, initial, eff0, &decls[from..]));
+                    }
+                    Err(error) => return Err(error),
+                }
+                if !eligible(node) {
+                    base = env.clone();
+                    start = i + 1;
+                }
             }
             Ok(env)
         })?;
@@ -1297,14 +1371,17 @@ impl Tc {
     }
 
     /// 宣言を 1 つ処理する(Diktor の `process_decls` の `step`)。
-    fn step(&mut self, env: &Env, eff0: Ty, node: &Decl, emit: Emit) -> R<Env> {
+    pub(super) fn step(&mut self, env: &Env, eff0: Ty, node: &Decl, emit: Emit) -> R<Env> {
         let wbefore = self.warnings.len();
         let mark = self.deferred_mark();
         self.enter_decl(node);
         let r = self.with_decl_scope(node.meta.id, |tc| -> R<Env> {
             let env2 = tc.step_inner(env, eff0, node, emit)?;
-            tc.settle_deferred(Deferral::Never, 0)?;
-            tc.default_numerics()?;
+            if !eligible(node) {
+                tc.settle_deferred(Deferral::Never, 0)?;
+                tc.default_numerics()?;
+            }
+            if !tc.advice.finding_type() {
             tc.check_number_ranges()?;
             tc.solve_holes_at(0, &[])?;
             if let Some(h) = tc.unsolved_holes_oldest_first().first().copied() {
@@ -1312,6 +1389,7 @@ impl Tc {
                 return Err(Fail::TypeAt(hd.h_loc.unwrap_or_default(), format!(
                     "曖昧な制約: {} を満たす型が決まりません(この宣言か式文の中で型注釈を追加してください。LangSpec §6.2)",
                     tc.display_of(hd.h_cls))));
+            }
             }
             tc.opened_rows.clear();
             Ok(env2)
@@ -1395,8 +1473,7 @@ impl Tc {
                 let bt = self.get_ty(b.meta.id)?;
                 // 判定が型変数に新しい制約を付けることがあるので、曖昧性検査、既定化、型の表示より前に行う。
                 self.settle_deferred(Deferral::Never, 0)?;
-                self.check_ambiguity(true, 0, &[bt])?;
-                self.default_numerics()?;
+                self.decide(&[bt])?;
                 self.show_binding_line(&env3, b, emit)?;
                 Ok(env3)
             }
@@ -1407,8 +1484,7 @@ impl Tc {
                     tys.push(self.get_ty(b.meta.id)?);
                 }
                 self.settle_deferred(Deferral::Never, 0)?;
-                self.check_ambiguity(true, 0, &tys)?;
-                self.default_numerics()?;
+                self.decide(&tys)?;
                 for b in bs {
                     self.show_binding_line(&env2, b, emit)?;
                 }
@@ -1432,12 +1508,14 @@ impl Tc {
                         self.set_dict(node.meta.id, DictInfo::Abs(dps.clone()));
                     }
                     self.solve_holes_at(hmark, &dps)?;
+                    if !self.advice.finding_type() {
+                        self.default_numerics()?;
+                    }
                 } else {
                     if value {
                         self.lower_levels(mark, 0, t)?;
                     }
-                    self.check_ambiguity(true, 0, &[t])?;
-                    self.default_numerics()?;
+                    self.decide(&[t])?;
                 }
                 if emit != Emit::None {
                     let s = self.show_type(t, false)?;
