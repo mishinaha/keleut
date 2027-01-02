@@ -557,6 +557,13 @@ impl Tc {
                 self.file_hint(super::decls::SpellingKind::Class, &i.class)
             ));
         };
+        // 公開エイリアスでインスタンスを利用できるが、宣言の対象には型構成子自身の名前が必要である。
+        if self.d.aliases.contains_key(&con) {
+            return terr(format!(
+                "型エイリアス {} にはインスタンスを宣言できません。対象には型構成子を書いてください(LangSpec §12.2)",
+                self.shown_name(con, false)
+            ));
+        }
         if !self.d.con_kinds.contains_key(&con) {
             return terr(format!("未知の型構成子: {}", self.display_of(con)));
         }

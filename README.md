@@ -157,6 +157,7 @@ diktor/_build/install/default/bin/diktor skip.kel
 | 知りたいこと | 読む場所 |
 | --- | --- |
 | 文字列、配列、リスト、検査済みの添字と TSV 行、標準入出力、コマンドの引数と終了コード | [標準ライブラリ](doc/StandardLibrary.md) |
+| 同名の型を別々のファイルから使う例、型クラスとエフェクトの使い分け | [注文番号と請求番号の表示](examples/id_report/README.md) |
 | 現在の構文、型規則、評価、標準環境 | [言語仕様](doc/LangSpec.md) |
 | 言語設計の原典と未実装の構想 | [注釈付きプログラム](doc/sample.kel) |
 | 両処理系が交換する KIR と実行時の約束 | [KIR 仕様](doc/IRSpec.md)、[記述例](doc/ir/examples/) |

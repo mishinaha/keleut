@@ -1378,6 +1378,8 @@ let parse_or[A: Parse](s: String, d: A): A = parse(s) handle { case throw(_) => 
 インスタンスを宣言できる対象は、型構成子である。
 レコード、タプル、構造的ヴァリアントに、ユーザが直接インスタンスを宣言することはできない。
 型エイリアスに対して新しいインスタンスを与えることもできない。
+たとえば `pub type Id = Raw` で非公開の `newtype Raw` を公開するとき、定義元では `type instance Render[Raw]` と書く。
+利用側の `Id` は `Raw` と同じ型なので、このインスタンスをそのまま使える（[実行例](../examples/id_report/README.md)）。
 
 前提付きインスタンスでは、`instance` の直後に型パラメータのリストを書く。
 リストの型パラメータは、対象の型に書いた `_` に左から順に対応する。

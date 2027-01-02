@@ -1,0 +1,9 @@
+// 型ごとの表記を選ぶ。出力先は決めない。
+pub type class Render[A] {
+  val render: (A) => String @ {}
+}
+
+pub effect Log = { write: (String) => Unit }
+
+pub let report[A: Render](x: A): Unit @ Log =
+  perform Log.write(Render.render(x))

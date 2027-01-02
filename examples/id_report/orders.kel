@@ -1,0 +1,12 @@
+import "./report" as Report
+
+// 外からは from_int で検査した番号だけを扱う。
+newtype Raw = Code(Int32)
+pub type Id = Raw
+
+pub let from_int(n: Int32): Option[Id] @ {} =
+  if n > 0 then Some(Code(n)) else None
+
+type instance Report.Render[Raw] {
+  let render(id) = id match { case Code(n) => "order #" + show(n) }
+}

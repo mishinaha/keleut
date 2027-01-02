@@ -1,0 +1,20 @@
+import "./orders" as Orders
+import "./billing" as Billing
+import "./report" as Report
+
+// 注文番号と請求番号を取り違えると型が合わない。
+let announce(order: Orders.Id, invoice: Billing.Id): Unit @ Report.Log = {
+  Report.report(order)
+  Report.report(invoice)
+}
+
+let run_report(out: (String) => Unit @ Console): Unit @ Console =
+  (Orders.from_int(7), Billing.from_int(7)) match {
+    case (Some(order), Some(invoice)) =>
+      announce(order, invoice) handle {
+        case Report.Log.write(line) => { out(line); resume(()) }
+      }
+    case _ => out("invalid id")
+  }
+
+run_report(fn(line) => echoln("> " + line))

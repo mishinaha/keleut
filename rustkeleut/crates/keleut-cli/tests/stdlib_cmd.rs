@@ -124,6 +124,53 @@ fn check_sources(file: &Path) -> Vec<Output> {
 }
 
 #[test]
+fn 二つの番号を公開名で区別し型クラスで表記とハンドラで出力を決める() {
+    for mut cmd in commands("examples/id_report/main.kel") {
+        let out = cmd.output().unwrap();
+        check(&cmd, out, 0, "> order #7\n> invoice #7\n", "");
+    }
+    let dir = Scratch::new("ids");
+    for name in ["orders.kel", "billing.kel", "report.kel"] {
+        std::fs::copy(
+            root().join("examples/id_report").join(name),
+            dir.0.join(name),
+        )
+        .unwrap();
+    }
+    let file = dir.0.join("use.kel");
+    let imports = r#"import "./orders" as O
+import "./billing" as B"#;
+    for (source, expected) in [
+        ("let wrong(p: O.Id): B.Id = p", "B.Id と O.Id"),
+        ("let fake = O.Code(0)", "未知のコンストラクタ: O.Code"),
+        (
+            r#"type class Tag[T] { val tag: (T) => String @ {} }
+type instance Tag[O.Id] { let tag(x) = "id" }"#,
+            "型エイリアス O.Id にはインスタンスを宣言できません",
+        ),
+    ] {
+        std::fs::write(&file, format!("{imports}\n{source}\n")).unwrap();
+        for out in check_sources(&file) {
+            assert_eq!(out.status.code(), Some(1), "{source} {out:?}");
+            let msg = String::from_utf8(out.stdout).unwrap();
+            assert!(msg.contains(expected) && !msg.contains("Raw"), "{msg}");
+        }
+    }
+
+    // 型名を取り込まずに関数だけを使う場合にも、公開名と定義元を示す。
+    std::fs::write(&file, r#"from "./orders" import from_int"#).unwrap();
+    let out = Command::new(KELEUT)
+        .current_dir(&dir.0)
+        .args(["check", "--interface", "--json", "use.kel"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let api: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(api["instances"][0]["class"], "Render");
+    assert_eq!(api["instances"][0]["target"], "Id(orders.kel)");
+}
+
+#[test]
 fn 検査済みの配列と添字は長さを取り違えず表現も外から作れない() {
     let dir = Scratch::new("length");
     let file = dir.0.join("use.kel");

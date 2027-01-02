@@ -565,6 +565,7 @@ impl Capture {
                     }
                     let target = names
                         .get(tc, con, false)
+                        .or_else(|| tc.d.public_origins.get(&con).cloned())
                         .unwrap_or_else(|| "<非公開>".into());
                     let target = if holes > 0 {
                         format!("{target}[{}]", vec!["_"; holes].join(", "))
