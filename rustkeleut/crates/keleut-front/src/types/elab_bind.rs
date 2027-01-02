@@ -925,6 +925,7 @@ impl Tc {
             no_resume: None,
             local_sites: super::pmap::PMap::new(),
             nonrec_name: None,
+            ambiguous_methods: super::pmap::PMap::new(),
             tops,
         }
     }

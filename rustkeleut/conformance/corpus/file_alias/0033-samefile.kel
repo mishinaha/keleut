@@ -1,0 +1,3 @@
+type class First[A] { val render: (A) => String }
+type class Second[A] { val render: (A) => String }
+let f[A: First](x: A) = render(x)

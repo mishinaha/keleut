@@ -86,7 +86,7 @@ JSON の `version` は 1 で、次の配列がある。
 
 | キー | 内容 |
 | --- | --- |
-| `imports` | 起点に書いた import のパス、取り込む名前、解決先、位置。実装内部でしか使わない import も含む |
+| `imports` | 起点に書いた import のパス、取り込む名前 `names`、ファイル別名 `alias`、解決先、位置。`from` 形式の `alias` は `null`、別名付きの `names` は空の配列。内部だけで使う import も含む |
 | `exports` | 起点の公開名 `name`、種類 `kind`、定義位置 `location`、型パラメータ `parameters`、その表記 `binders`、型や定義 `signature`、転記できない理由 `note` |
 | `instances` | 読み込んだソースが定義するインスタンスのクラス、対象、前提、宣言位置、依存関係。標準環境のものは除く |
 | `initialization` | 初期化順のファイル、依存関係、値の初期化式や式文の有無 `has_initializer`、型検査に必要な行のラベル `effects` |

@@ -1,0 +1,1 @@
+pub newtype Side = East | West(Int32)

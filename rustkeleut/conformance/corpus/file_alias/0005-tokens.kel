@@ -1,0 +1,4 @@
+from "./orders"
+import Ops
+import "./orders" as Orders
+let as = Orders.id(1)

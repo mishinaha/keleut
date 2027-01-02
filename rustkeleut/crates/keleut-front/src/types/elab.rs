@@ -3,6 +3,7 @@
 //! 型の式、パターン、式の精緻化と、`handle` の検査を持つ。
 //! 束縛と再帰群は `elab_bind` に、宣言は `decl` に置く。
 
+use super::decls::SpellingKind;
 use super::fx::HashSet;
 use super::unify::type_msg;
 use super::{
@@ -284,6 +285,28 @@ impl Tc {
         e.shared = e.shared.remove(x);
         e.tops = e.tops.add(Rc::from(x), g);
         e
+    }
+
+    /// クラス名で修飾した名前を束縛し、非修飾名の候補を集める。同名の値が優先する。
+    pub(crate) fn add_method(&mut self, env: &Env, cls: &str, m: &str, t: Ty) -> Env {
+        let q = format!("{cls}.{m}");
+        let mut env = self.add_top(env, &q, t, GRef::Method(q.clone()));
+        if let Some(GRef::Method(other)) = env.tops.get(m) {
+            if *other != q {
+                let mut qs = env
+                    .ambiguous_methods
+                    .get(m)
+                    .cloned()
+                    .unwrap_or_else(|| vec![other.clone()]);
+                if !qs.contains(&q) {
+                    qs.push(q);
+                    env.ambiguous_methods = env.ambiguous_methods.add(Rc::from(m), qs);
+                }
+            }
+        } else if !env.values.contains(m) {
+            return self.add_top(&env, m, t, GRef::Method(q));
+        }
+        env
     }
 
     /// 警告を追加する(Diktor の `warn` に対応する)。
@@ -954,7 +977,7 @@ impl Tc {
         } else if ABSENT_NUMERIC.contains(&n) {
             format!("未知の型: {n}(数値型は Int32、Int64、Float64 だけです)")
         } else {
-            format!("未知の型: {n}")
+            format!("未知の型: {n}{}", self.file_hint(SpellingKind::Type, n))
         }
     }
 
@@ -1684,7 +1707,10 @@ impl Tc {
             })
             .collect();
         if cands.is_empty() {
-            format!("未知のエフェクト: {n}")
+            format!(
+                "未知のエフェクト: {n}{}",
+                self.file_hint(SpellingKind::Effect, n)
+            )
         } else {
             let names: Vec<String> = cands.iter().map(|q| self.display_of(*q)).collect();
             format!(
@@ -1895,8 +1921,16 @@ impl Tc {
                     terr(m)
                 }
             }
-            TypeExpKind::Ident(LongId(c)) if c.len() == 1 => {
-                let n = &c[0];
+            TypeExpKind::Ident(li) => {
+                let n = &show_long_id(li);
+                if li.0.len() > 1 {
+                    let o = self.intern(n);
+                    if !self.d.effects.contains_key(&self.resolve_unit(o))
+                        && self.find_row_alias(n).is_none()
+                    {
+                        return self.row_as_type(env, level, expanding, t);
+                    }
+                }
                 match self.find_alias(n)? {
                     Some(info) => match info.al_kind.as_deref() {
                         Some("EffectRow") => {
@@ -1921,12 +1955,11 @@ impl Tc {
                     }
                 }
             }
-            TypeExpKind::Apply(head, args) if matches!(&head.kind, TypeExpKind::Ident(LongId(c)) if c.len() == 1) =>
-            {
-                let TypeExpKind::Ident(LongId(c)) = &head.kind else {
+            TypeExpKind::Apply(head, args) if matches!(&head.kind, TypeExpKind::Ident(_)) => {
+                let TypeExpKind::Ident(li) = &head.kind else {
                     unreachable!()
                 };
-                let n = &c[0];
+                let n = &show_long_id(li);
                 let is_param = env.types.contains(n.as_str());
                 if !is_param && self.find_row_alias(n).is_some() {
                     let (oid, info) = self.find_row_alias(n).expect("行の別名");
@@ -1941,8 +1974,7 @@ impl Tc {
                     let em = self.row_empty;
                     return Ok((self.extend(ru, field, em), ke));
                 }
-                if !is_param {
-                    let o = self.intern(n);
+                if !is_param && li.0.len() == 1 {
                     let oid = self.resolve_con(o);
                     if !(self.d.aliases.contains_key(&oid) || self.d.con_kinds.contains_key(&oid)) {
                         let m = self.unknown_effect(n);
@@ -2176,13 +2208,18 @@ impl Tc {
                 show_long_id(li)
             ));
         }
-        let co = self.intern(&cname);
-        let ctor = self.resolve_ctor(co);
+        let (ctor, qualified) = self.resolve_ctor_path(&li.0, &cname)?;
         let Some(&dname) = self.d.ctor_owner.get(&ctor) else {
-            return terr(format!("未知のコンストラクタ: {}", show_long_id(li)));
+            return terr(format!(
+                "未知のコンストラクタ: {}{}",
+                show_long_id(li),
+                self.file_hint(SpellingKind::Ctor, &show_long_id(li))
+            ));
         };
         self.check_ctor_visible(ctor, dname)?;
-        self.check_ctor_qualifier(&li.0, dname)?;
+        if !qualified {
+            self.check_ctor_qualifier(&li.0, dname)?;
+        }
         let dd = self.d.datas[&dname].clone();
         if dd.dd_opaque {
             return terr(format!(
@@ -2471,6 +2508,17 @@ impl Tc {
                             if let GRef::Decl(decl, _) = g {
                                 let o = self.intern(&name);
                                 self.check_value_visible(o, *decl)?;
+                            }
+                            if let GRef::Method(_) = g
+                                && let Some(qs) = env.ambiguous_methods.get(name.as_str())
+                            {
+                                let mut choices: Vec<_> =
+                                    qs.iter().map(|q| super::display(q)).collect();
+                                choices.sort_unstable();
+                                return terr(format!(
+                                    "メソッド {name} が曖昧です(修飾してください: {})",
+                                    choices.join(", ")
+                                ));
                             }
                             self.set_resolved(node.meta.id, Resolved::Var(g.clone()));
                         }
@@ -2782,13 +2830,18 @@ impl Tc {
         args: &[(Option<String>, &Exp)],
     ) -> R<Ty> {
         let cname = li.0.last().map(String::as_str).unwrap_or_default();
-        let co = self.intern(cname);
-        let ctor = self.resolve_ctor(co);
+        let (ctor, qualified) = self.resolve_ctor_path(&li.0, cname)?;
         let Some(&dname) = self.d.ctor_owner.get(&ctor) else {
-            return terr(format!("未知のコンストラクタ: {}", show_long_id(li)));
+            return terr(format!(
+                "未知のコンストラクタ: {}{}",
+                show_long_id(li),
+                self.file_hint(SpellingKind::Ctor, &show_long_id(li))
+            ));
         };
         self.check_ctor_visible(ctor, dname)?;
-        self.check_ctor_qualifier(&li.0, dname)?;
+        if !qualified {
+            self.check_ctor_qualifier(&li.0, dname)?;
+        }
         let dd = self.d.datas[&dname].clone();
         if dd.dd_opaque {
             return terr(format!(
@@ -2978,11 +3031,17 @@ impl Tc {
     /// 2 つ以上見えるときは、エフェクト行によらず、修飾を求める型エラーにする。
     fn resolve_perform(&mut self, li: &LongId) -> R<(Oid, Oid, Ty)> {
         match li.0.as_slice() {
+            [file, ename, op] => {
+                self.resolve_perform(&LongId(vec![format!("{file}.{ename}"), op.clone()]))
+            }
             [ename, op] => {
                 let eo = self.intern(ename);
                 let e = self.resolve_unit(eo);
                 match self.find_effect(e) {
-                    None => terr(format!("未知のエフェクト: {ename}")),
+                    None => terr(format!(
+                        "未知のエフェクト: {ename}{}",
+                        self.file_hint(SpellingKind::Effect, ename)
+                    )),
                     Some(info) => {
                         let opo = self.intern(op);
                         match info.ef_ops.iter().find(|(o, _)| *o == opo) {
@@ -3005,7 +3064,10 @@ impl Tc {
                     }
                 };
                 match many.as_slice() {
-                    [] => terr(format!("未知の操作: {op}")),
+                    [] => terr(format!(
+                        "未知の操作: {op}{}",
+                        self.file_hint(SpellingKind::Op, op)
+                    )),
                     [e] => Ok((*e, opo, scheme_of(self, *e)?)),
                     _ => {
                         // 候補は宣言の順に並べる。
@@ -3514,7 +3576,10 @@ impl Tc {
             let o = self.intern(&s);
             let c = self.resolve_class(o);
             if self.find_class(c).is_none() {
-                return terr(format!("未知のクラス: {s}"));
+                return terr(format!(
+                    "未知のクラス: {s}{}",
+                    self.file_hint(SpellingKind::Class, &s)
+                ));
             }
             if self.reserved_predicate(c) {
                 return terr(format!(

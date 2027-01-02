@@ -1,0 +1,2 @@
+import "./sides" as S
+let f(x: S.Side) = x match { case S.East => 1 }

@@ -1,0 +1,3 @@
+import "./orders" as O
+import "./billing" as B
+let x = O.Ops.Id(0)

@@ -66,7 +66,7 @@ impl<'a> St<'a> {
             self.hidden = true;
             return String::new();
         }
-        tc.show_con_name(&self.seen, n)
+        tc.show_con_name(&self.seen, n, false)
     }
 }
 
@@ -101,8 +101,8 @@ fn fresh(
 
 impl Tc {
     /// 名前 `n` を、表示名ごとに宣言を数える表 `seen` に入れる。
-    fn show_note(&self, seen: &mut HashMap<String, Vec<Oid>>, n: Oid) {
-        let d = self.display_of(n);
+    fn show_note(&self, seen: &mut HashMap<String, Vec<Oid>>, n: Oid, class: bool) {
+        let d = self.shown_name(n, class);
         let prev = seen.entry(d).or_default();
         if !prev.contains(&n) {
             prev.insert(0, n);
@@ -136,7 +136,7 @@ impl Tc {
         let t = self.repr(t);
         match self.node(t) {
             TyNode::Con(n, args) => {
-                self.show_note(&mut st.seen, n);
+                self.show_note(&mut st.seen, n, false);
                 if (n == self.ty_ref || n == self.ty_mutable_array) && !args.is_empty() {
                     self.show_region(st, args[0]);
                 }
@@ -157,7 +157,7 @@ impl Tc {
             }
             TyNode::Record(row) | TyNode::Variant(row) => self.show_collect(st, true, row)?,
             TyNode::RowExtend(l, f, rest) => {
-                self.show_note(&mut st.seen, l);
+                self.show_note(&mut st.seen, l, false);
                 if l == self.eff_heap && !structural {
                     self.show_region(st, f);
                 }
@@ -172,8 +172,8 @@ impl Tc {
 
     /// 名前 `n` を文字列にする。
     /// 表 `seen` に、同じ表示名で別の宣言が 2 つ以上あれば、宣言した単位のパスを括弧で添える。
-    fn show_con_name(&self, seen: &HashMap<String, Vec<Oid>>, n: Oid) -> String {
-        let d = self.display_of(n);
+    fn show_con_name(&self, seen: &HashMap<String, Vec<Oid>>, n: Oid, class: bool) -> String {
+        let d = self.shown_name(n, class);
         match seen.get(&d) {
             Some(v) if v.len() >= 2 => {
                 let u = self.entity_unit(n);
@@ -460,7 +460,7 @@ impl Tc {
         let mut cls_seen: HashMap<String, Vec<Oid>> = HashMap::default();
         for (_, cls) in &st.constrained {
             for c in cls {
-                self.show_note(&mut cls_seen, *c);
+                self.show_note(&mut cls_seen, *c, true);
             }
         }
         let ctx = if st.constrained.is_empty() {
@@ -473,7 +473,7 @@ impl Tc {
                     // パスを添えた後の文字列を、バイト順に並べる。
                     let mut names: Vec<String> = cls
                         .iter()
-                        .map(|c| self.show_con_name(&cls_seen, *c))
+                        .map(|c| self.show_con_name(&cls_seen, *c, true))
                         .collect();
                     names.sort();
                     format!("{n}: {}", names.join(" + "))

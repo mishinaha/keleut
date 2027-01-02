@@ -219,7 +219,7 @@ impl Tc {
             })
             .collect();
         if later.is_empty() {
-            return fail("");
+            return fail(&self.file_hint(super::decls::SpellingKind::Value, name));
         }
         let qs = qualified(&later);
         fail(&format!(

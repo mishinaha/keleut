@@ -1175,10 +1175,13 @@ impl Tc {
                 format!("#{}", self.display_of(*l))
             }
             IPat::Variant(l, sub) => format!("#{}({})", self.display_of(*l), self.show_ipat(sub)),
-            IPat::Ctor(c, subs) if subs.is_empty() => self.display_of(*c),
+            IPat::Ctor(c, subs) if subs.is_empty() => self
+                .ctor_spelling(*c)
+                .unwrap_or_else(|| self.display_of(*c)),
             IPat::Ctor(c, subs) => format!(
                 "{}({})",
-                self.display_of(*c),
+                self.ctor_spelling(*c)
+                    .unwrap_or_else(|| self.display_of(*c)),
                 subs.iter()
                     .map(|s| self.show_ipat(s))
                     .collect::<Vec<_>>()

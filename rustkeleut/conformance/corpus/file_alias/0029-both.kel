@@ -1,0 +1,7 @@
+from "./Right" import {Right, RightView}
+from "./Left" import {Left, LeftView}
+from "./Left" import {Left, LeftView}
+let Left.Key(x) = Left.make(3)
+let Right.Key(y) = Right.Key(1)
+let view(n) = show(n)
+echoln(LeftView.view(x) + RightView.view(y) + view(x + y))

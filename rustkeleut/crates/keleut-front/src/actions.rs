@@ -1027,11 +1027,11 @@ fn lbrace_body<T>(a: &mut Args, wrap: fn(T) -> Sv, get: fn(Sv) -> T) -> Res {
     Ok(wrap(get(a.t(2))))
 }
 
-fn import_decl(a: &mut Args, names: Vec<ImportName>) -> Res {
+fn import_decl(a: &mut Args, bindings: ImportBindings) -> Res {
     let source = a.t(2).text();
     Ok(Sv::Import(Box::new(ImportDecl {
         source,
-        names,
+        bindings,
         span: Span {
             start: a.sloc.0,
             finish: a.sloc.1,
@@ -1119,13 +1119,25 @@ fn lookup(key: &str) -> Option<ActFn> {
             let rest = a.t(6).decls();
             items_with(c, a, Some(rest))
         }),
+        "import_nl:" | "import_nl: NL" => f!(|c, a| Ok(Sv::None)),
+        "import_decl: IMPORT TEXT import_nl lower_id import_nl upper_id" => f!(|c, a| {
+            if a.t(4).s() != "as" {
+                return syntax_error(
+                    a.loc(4).0,
+                    "ファイルの別名は import \"パス\" as 名前 と書いてください",
+                );
+            }
+            let name = a.t(6).s();
+            let (start, finish) = a.loc(6);
+            import_decl(a, ImportBindings::FileAlias(name, Span { start, finish }))
+        }),
         "import_decl: FROM TEXT IMPORT import_name" => f!(|c, a| {
             let n = a.t(4).iname();
-            import_decl(a, vec![n])
+            import_decl(a, ImportBindings::Names(vec![n]))
         }),
         "import_decl: FROM TEXT IMPORT LBRACE_RECORD import_name_list RBRACE" => f!(|c, a| {
             let ns = fwd(a.t(5).inames());
-            import_decl(a, ns)
+            import_decl(a, ImportBindings::Names(ns))
         }),
         "import_name_list: import_name" | "import_name_list: import_name COMMA" => {
             f!(|c, a| Ok(Sv::ImportNames(vec![a.t(1).iname()])))
@@ -1202,11 +1214,12 @@ fn lookup(key: &str) -> Option<ActFn> {
                 vals,
             }))))
         }),
-        "decl_body: TYPE INSTANCE typarams_opt upper_id LBRACKET ty_args RBRACKET instance_body" => {
+        "decl_body: TYPE INSTANCE typarams_opt upper_path LBRACKET ty_args RBRACKET instance_body" =>
+        {
             f!(|c, a| {
                 let body = check_instance_body(a.start(), fwd(a.t(8).decls()))?;
                 let args = fwd(a.t(6).tys());
-                let class = a.t(4).s();
+                let class = a.t(4).strs().join(".");
                 let tparams = fwd(a.t(3).tparams());
                 Ok(Sv::DeclKind(Box::new(DeclKind::Instance(InstanceDecl {
                     tparams,
@@ -1446,10 +1459,10 @@ fn lookup(key: &str) -> Option<ActFn> {
         }
         "cls_opt:" => f!(|c, a| Ok(Sv::Classes(vec![]))),
         "cls_opt: COLON cls_list" => f!(|c, a| Ok(Sv::Classes(a.t(2).classes()))),
-        "cls_list: upper_id" => f!(|c, a| Ok(Sv::Classes(vec![LongId(vec![a.t(1).s()])]))),
-        "cls_list: upper_id PLUS cls_list" => f!(|c, a| {
+        "cls_list: upper_path" => f!(|c, a| Ok(Sv::Classes(vec![LongId(a.t(1).strs())]))),
+        "cls_list: upper_path PLUS cls_list" => f!(|c, a| {
             let mut l = a.t(3).classes();
-            l.push(LongId(vec![a.t(1).s()]));
+            l.push(LongId(a.t(1).strs()));
             Ok(Sv::Classes(l))
         }),
         "kind_annot_opt:" => f!(|c, a| Ok(Sv::OptStr(None))),

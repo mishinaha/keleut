@@ -1,0 +1,14 @@
+from "./orders"
+import {Ops}
+import "./orders" as A
+import "./orders" as A
+import "./billing" as B
+newtype X(Int32)
+type instance A.View[X] { let render(x) = x match { case X(n) => show(n) } }
+pub type Public[A] = A.Ops.Key[A]
+pub let test[A: A.View + B.View](x: A): String @ {} = A.View.render(x) + B.View.render(x)
+pub let g(): A.Id @ A.Trace = A.Id(perform A.Trace.ask())
+pub let k(): Public[Int32] @ {} = Ops.make(11)
+echoln(A.name(X(9)))
+let A.Ops.Key(n) = k()
+echoln(show(n))

@@ -1,0 +1,2 @@
+type class MyShow[A] { val show: (A) => String }
+let s = show(1)

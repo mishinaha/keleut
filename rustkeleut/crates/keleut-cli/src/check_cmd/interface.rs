@@ -29,7 +29,7 @@ fn as_json(api: &Interface) -> Value {
         .iter()
         .map(|i| {
             json!({
-                "source":i.source, "names":i.names, "file":i.file, "location":i.location
+                "source":i.source, "names":i.names, "alias":i.alias, "file":i.file, "location":i.location
             })
         })
         .collect();
@@ -66,6 +66,10 @@ pub(super) fn render(api: &Interface, json: bool) -> String {
     }
     let mut text = String::new();
     for i in &api.imports {
+        if let Some(x) = &i.alias {
+            writeln!(text, "import {:?} as {x}  // {}", i.source, i.file).unwrap();
+            continue;
+        }
         writeln!(
             text,
             "from {:?} import {{ {} }}  // {}",

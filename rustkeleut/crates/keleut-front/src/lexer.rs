@@ -806,7 +806,11 @@ impl Lexer {
                     Some(Region::Suppress | Region::Clause(_)) => continue,
                     _ => {
                         let keep = match self.prev {
-                            Some(p) => p == Prev::End && can_begin_statement(&self.peek_sig(0)?),
+                            Some(Prev::End) => match self.peek_sig(0)? {
+                                IMPORT => matches!(self.peek_sig(1)?, TEXT(_)),
+                                tok => can_begin_statement(&tok),
+                            },
+                            Some(_) => false,
                             None => false,
                         };
                         if keep {

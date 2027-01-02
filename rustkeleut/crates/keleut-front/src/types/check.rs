@@ -508,6 +508,13 @@ fn check_units(
     for su in &inputs {
         tc.note_decl_names("", &su.decls);
     }
+    for u in loaded.deps.iter().chain(&loaded.roots) {
+        for im in &u.imports {
+            if let crate::ast::ImportBindings::FileAlias(x, _) = &im.bindings {
+                tc.d.shown_taken.insert(x.clone());
+            }
+        }
+    }
     let env_std = tc.check_prelude(prelude)?;
     for su in inputs {
         let unit = su.id;
@@ -523,7 +530,7 @@ fn check_units(
             let tbl = tables
                 .get(target)
                 .ok_or_else(|| Fail::Bug("[BUG] import 先の公開表がありません".into()))?;
-            binds.extend(Tc::resolve_import_names(tbl, src(*k, *r))?);
+            binds.extend(Tc::resolve_import_names(*target, tbl, src(*k, *r))?);
         }
         let seen = import_claims(tc, &binds)?;
         let imported_types: Vec<String> = binds

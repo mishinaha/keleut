@@ -466,6 +466,7 @@ pub struct Env {
     pub(crate) no_resume: Option<elab::NoResume>,
     pub(crate) local_sites: PMap<Rc<str>, Span>,
     pub(crate) nonrec_name: Option<Rc<str>>,
+    pub(crate) ambiguous_methods: PMap<Rc<str>, Vec<String>>,
     pub(crate) tops: PMap<Rc<str>, GRef>,
 }
 

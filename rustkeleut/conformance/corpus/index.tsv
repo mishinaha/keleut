@@ -392,30 +392,30 @@ ctor_noargs/0008-varu.kel	ctor_noargs.t:86
 ctor_noargs/0009-op.kel	ctor_noargs.t:99	
 ctor_noargs/0010-opq.kel	ctor_noargs.t:106	
 ctor_noargs/0011-exp.kel	ctor_noargs.t:116	
-ctor_qual/0001-cq1.kel	ctor_qual.t:7	
-ctor_qual/0002-cq_k.kel	ctor_qual.t:28	?
-ctor_qual/0003-cq_main.kel	ctor_qual.t:37	?
-ctor_qual/0004-cq2.kel	ctor_qual.t:51	
-ctor_qual/0005-cq3.kel	ctor_qual.t:61	
-ctor_qual/0006-cq4.kel	ctor_qual.t:71	
-ctor_qual/0007-cq5.kel	ctor_qual.t:81	
-ctor_qual/0008-cq6.kel	ctor_qual.t:91	
-ctor_qual/0009-cq7.kel	ctor_qual.t:97	
-ctor_qual/0010-cq8.kel	ctor_qual.t:103	
-ctor_qual/0011-cq9.kel	ctor_qual.t:109	
-ctor_qual/0012-cq10.kel	ctor_qual.t:118	
-ctor_qual/0013-cq11.kel	ctor_qual.t:126	
-ctor_qual/0014-cq12.kel	ctor_qual.t:137	
-ctor_qual/0015-cq13.kel	ctor_qual.t:147	
-ctor_qual/0016-cq14.kel	ctor_qual.t:154	
-ctor_qual/0017-cq15.kel	ctor_qual.t:161	
-ctor_qual/0018-cq16.kel	ctor_qual.t:168	
-ctor_qual/0019-cq17.kel	ctor_qual.t:174	
-ctor_qual/0020-cq17b.kel	ctor_qual.t:184	
-ctor_qual/0021-cq17c.kel	ctor_qual.t:191	
-ctor_qual/0022-cq18.kel	ctor_qual.t:216	
-ctor_qual/0023-cq19.kel	ctor_qual.t:226	
-ctor_qual/0024-cq20.kel	ctor_qual.t:233	
+ctor_qual/0001-cq1.kel	ctor_qual.t:8	
+ctor_qual/0002-cq_k.kel	ctor_qual.t:29	?
+ctor_qual/0003-cq_main.kel	ctor_qual.t:38	?
+ctor_qual/0004-cq2.kel	ctor_qual.t:52	
+ctor_qual/0005-cq3.kel	ctor_qual.t:62	
+ctor_qual/0006-cq4.kel	ctor_qual.t:72	
+ctor_qual/0007-cq5.kel	ctor_qual.t:82	
+ctor_qual/0008-cq6.kel	ctor_qual.t:92	
+ctor_qual/0009-cq7.kel	ctor_qual.t:98	
+ctor_qual/0010-cq8.kel	ctor_qual.t:104	
+ctor_qual/0011-cq9.kel	ctor_qual.t:110	
+ctor_qual/0012-cq10.kel	ctor_qual.t:119	
+ctor_qual/0013-cq11.kel	ctor_qual.t:127	
+ctor_qual/0014-cq12.kel	ctor_qual.t:138	
+ctor_qual/0015-cq13.kel	ctor_qual.t:148	
+ctor_qual/0016-cq14.kel	ctor_qual.t:155	
+ctor_qual/0017-cq15.kel	ctor_qual.t:162	
+ctor_qual/0018-cq16.kel	ctor_qual.t:169	
+ctor_qual/0019-cq17.kel	ctor_qual.t:175	
+ctor_qual/0020-cq17b.kel	ctor_qual.t:185	
+ctor_qual/0021-cq17c.kel	ctor_qual.t:192	
+ctor_qual/0022-cq18.kel	ctor_qual.t:217	
+ctor_qual/0023-cq19.kel	ctor_qual.t:227	
+ctor_qual/0024-cq20.kel	ctor_qual.t:234	
 decl_order/0001-fn.kel	decl_order.t:9	
 decl_order/0002-fn_ok.kel	decl_order.t:17	
 decl_order/0003-val.kel	decl_order.t:28	
@@ -711,6 +711,42 @@ extern_param/0007-x07unknownctor.kel	extern_param.t:57
 extern_param/0008-x08mismatch.kel	extern_param.t:63	
 extern_param/0009-x10ok.kel	extern_param.t:72	
 extern_param/0010-x11dup.kel	extern_param.t:81	
+file_alias/0001-orders.kel	file_alias.t:7	?
+file_alias/0002-billing.kel	file_alias.t:25	?
+file_alias/0003-consumer.kel	file_alias.t:43	
+file_alias/0004-advanced.kel	file_alias.t:70	
+file_alias/0005-tokens.kel	file_alias.t:98	
+file_alias/0006-value.kel	file_alias.t:132	
+file_alias/0007-ctor.kel	file_alias.t:140	
+file_alias/0008-pattern.kel	file_alias.t:148	
+file_alias/0009-member.kel	file_alias.t:156	
+file_alias/0010-meth.kel	file_alias.t:164	
+file_alias/0011-oper.kel	file_alias.t:172	
+file_alias/0012-typ.kel	file_alias.t:180	
+file_alias/0013-hidden.kel	file_alias.t:188	
+file_alias/0014-secret.kel	file_alias.t:196	
+file_alias/0015-unknown.kel	file_alias.t:204	
+file_alias/0016-mismatch.kel	file_alias.t:212	
+file_alias/0017-indirect.kel	file_alias.t:220	
+file_alias/0018-alias.kel	file_alias.t:230	
+file_alias/0019-mod.kel	file_alias.t:237	
+file_alias/0020-same.kel	file_alias.t:244	
+file_alias/0021-cls.kel	file_alias.t:251	
+file_alias/0022-std.kel	file_alias.t:258	
+file_alias/0023-types.kel	file_alias.t:265	
+file_alias/0024-bad.kel	file_alias.t:273	
+file_alias/0025-a.kel	file_alias.t:279	
+file_alias/0026-b.kel	file_alias.t:282	?
+file_alias/0027-Left.kel	file_alias.t:291	?
+file_alias/0028-Right.kel	file_alias.t:301	?
+file_alias/0029-both.kel	file_alias.t:311	
+file_alias/0030-amb.kel	file_alias.t:322	
+file_alias/0031-pat.kel	file_alias.t:331	
+file_alias/0032-method.kel	file_alias.t:340	
+file_alias/0033-samefile.kel	file_alias.t:349	
+file_alias/0034-built.kel	file_alias.t:357	
+file_alias/0035-sides.kel	file_alias.t:367	?
+file_alias/0036-incomplete.kel	file_alias.t:370	
 finally/0001-fin1.kel	finally.t:8	
 finally/0002-fin2.kel	finally.t:20	
 finally/0003-fin3.kel	finally.t:36	
@@ -808,8 +844,8 @@ import/0026-kind_main.kel	import.t:526	?
 import/0027-blk_lib_m.kel	import.t:568	?
 import/0028-blk_lib_s.kel	import.t:596	?
 import/0029-blk_lib_q.kel	import.t:624	?
-import/0030-std_lib.kel	import.t:1015	?
-import/0031-std_qual.kel	import.t:1024	?
+import/0030-std_lib.kel	import.t:1011	?
+import/0031-std_qual.kel	import.t:1020	?
 instance_fn_only/0001-ifo1.kel	instance_fn_only.t:7	
 instance_fn_only/0002-ifo2.kel	instance_fn_only.t:22	
 instance_fn_only/0003-ifo3.kel	instance_fn_only.t:34	

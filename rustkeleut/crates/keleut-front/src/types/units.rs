@@ -14,12 +14,12 @@
 //! 公開表の作成と衝突の検査には平坦化の前の宣言が必要だが、平坦化は宣言の所有権を受け取って消費する。
 //! そこで、平坦化の前に、宣言の位置、ノードの番号、`pub` の有無、宣言した名前(コンストラクタとメソッドの名前を含む)だけをコピーした骨組み([`Skel`])を作っておく。
 
-use super::decls::mark_spelling;
+use super::decls::{SpellingKind, mark_spelling};
 use super::elab::pat_var_names;
 use super::flatten::qualified_clash;
 use super::fx::{HashMap, HashSet};
 use super::{Env, Fail, GRef, Oid, R, Tc, Ty, UnitId, at, terr};
-use crate::ast::{Decl, DeclKind, ImportDecl, NodeId};
+use crate::ast::{Decl, DeclKind, ImportBindings, ImportDecl, NodeId};
 use crate::pos::Span;
 
 /// `let` の束縛 1 つの骨組みである。
@@ -93,6 +93,8 @@ pub(crate) fn skeleton(decls: &[Decl]) -> Vec<Skel> {
 /// 公開表の項目(Diktor の `pub_entry`)である。
 #[derive(Clone, Debug)]
 pub(crate) enum PubEntry {
+    /// ファイル別名として束縛する名前。公開表には含めない。
+    File(UnitId, Vec<(String, PubEntry)>),
     /// 値の型と、参照先の宣言。
     Value(Ty, GRef),
     /// 型の内部名と、コンストラクタごとの(名前, 内部名)の並び。
@@ -136,7 +138,7 @@ pub(crate) enum ImportKind {
 
 /// import した名前の表である。
 /// キーは(種類, 名前)で、値は(参照先の宣言を識別する文字列, import 元のパス, 持ち主)である。
-/// 持ち主は、コンストラクタなら型の名前、クラスのメソッドの非修飾名なら `"method"`、修飾名なら `"class"` か `"module"`、それ以外は空文字列である。
+/// 持ち主は、コンストラクタなら型の名前、修飾名なら `"class"` か `"module"`、ファイル別名なら `"file"`、それ以外は空文字列である。
 pub(crate) type Claims = HashMap<(ImportKind, String), (String, String, String)>;
 
 /// 同じ名前の `pub` の値が 2 回以上宣言されていれば、最後の宣言だけを残す(Diktor の `last_values`)。
@@ -188,7 +190,7 @@ impl Claimer<'_> {
 
     fn claim(&mut self, kind: ImportKind, name: &str, key: String, owner: &str) -> R<()> {
         match self.seen.get(&(kind, name.to_string())) {
-            Some((k, _, _)) if *k == key => Ok(()),
+            Some((k, _, _)) if *k == key || kind == ImportKind::Ctor => Ok(()),
             Some((_, src0, _)) => Err(Fail::Import(
                 self.loc,
                 format!("{name} は {src0} からも import しています(別の宣言です)"),
@@ -225,6 +227,31 @@ pub(crate) fn import_claims(tc: &Tc, binds: &[Bind]) -> R<Claims> {
             src,
         };
         match e {
+            PubEntry::File(target, _) => {
+                if tc.std_type_name(x)
+                    || tc
+                        .intern_map
+                        .get(x.as_str())
+                        .is_some_and(|o| tc.std_class(*o))
+                    || tc
+                        .d
+                        .unit_modules
+                        .contains_key(&(super::decls::STD_UNIT, x.clone()))
+                    || tc
+                        .d
+                        .builtin_ops
+                        .iter()
+                        .any(|(q, _)| q.strip_prefix(x).is_some_and(|rest| rest.starts_with('.')))
+                {
+                    return Err(Fail::Import(
+                        *loc,
+                        format!("ファイル別名 {x} は標準環境の名前と同じです"),
+                    ));
+                }
+                for kind in [ImportKind::Type, ImportKind::Module, ImportKind::Class] {
+                    c.claim(kind, x, format!("file:{target}"), "file")?;
+                }
+            }
             PubEntry::Value(_, g) => c.claim(ImportKind::Value, x, gref_key(g), "")?,
             PubEntry::Type(o, cs) => {
                 c.claim_type(tc, x, *o)?;
@@ -234,10 +261,6 @@ pub(crate) fn import_claims(tc: &Tc, binds: &[Bind]) -> R<Claims> {
             PubEntry::Class(o, methods) => {
                 let q = tc.name_of(*o).to_string();
                 c.claim(ImportKind::Class, x, q.clone(), "")?;
-                // メソッドの非修飾名も、値の名前として登録する。
-                for (m, _) in methods {
-                    c.claim(ImportKind::Value, m, format!("m:{q}.{m}"), "method")?;
-                }
                 for (m, _) in methods {
                     let key = format!("m:{q}.{m}");
                     c.claim(ImportKind::Qual, &format!("{x}.{m}"), key, "class")?;
@@ -389,10 +412,25 @@ impl Tc {
     /// import 文の名前を import 先の公開表から探し、束縛する名前の並びを返す(Diktor の `resolve_import_names`)。
     ///
     /// 名前が公開されていないときと、その名前の宣言がないときは、それぞれのメッセージで import エラーにする。
-    pub(crate) fn resolve_import_names(tbl: &UnitTable, im: &ImportDecl) -> R<Vec<Bind>> {
+    pub(crate) fn resolve_import_names(
+        target: UnitId,
+        tbl: &UnitTable,
+        im: &ImportDecl,
+    ) -> R<Vec<Bind>> {
         let src = &im.source;
         let mut out = Vec::new();
-        for n in &im.names {
+        let names = match &im.bindings {
+            ImportBindings::FileAlias(x, loc) => {
+                return Ok(vec![(
+                    x.clone(),
+                    PubEntry::File(target, tbl.pubs.clone()),
+                    *loc,
+                    src.clone(),
+                )]);
+            }
+            ImportBindings::Names(ns) => ns,
+        };
+        for n in names {
             let fail = |msg: String| Err(Fail::Import(n.span, msg));
             let pick = |name: &str,
                         pubs: &[(String, PubEntry)],
@@ -463,7 +501,6 @@ impl Tc {
     pub(crate) fn check_own_clashes(seen: &Claims, raw: &[Skel]) -> R<()> {
         let clash = |kind: ImportKind, name: &str| -> R<()> {
             match seen.get(&(kind, name.to_string())) {
-                Some((_, _, o)) if o == "method" => Ok(()),
                 Some(_) => terr(format!("{name} は import した名前と同じです")),
                 None => Ok(()),
             }
@@ -539,28 +576,28 @@ impl Tc {
         let mut env = env.clone();
         for (x, e, _, _) in binds {
             match e {
+                PubEntry::File(_, entries) => {
+                    env = self.apply_qualified(unit, env, &format!("{x}."), entries);
+                }
                 PubEntry::Value(t, g) => env = self.add_top(&env, x, *t, g.clone()),
                 PubEntry::Type(o, cs) => {
+                    self.note_spelling(unit, *o, false, x);
                     let k = self.intern(x);
                     self.d.unit_synonyms.insert((unit, k), *o);
-                    self.apply_ctors(unit, cs);
+                    self.apply_ctors(unit, "", cs);
                 }
                 PubEntry::Effect(o) => {
+                    self.note_spelling(unit, *o, false, x);
                     let k = self.intern(x);
                     self.d.unit_synonyms.insert((unit, k), *o);
                 }
                 PubEntry::Class(o, methods) => {
                     let q = self.name_of(*o).to_string();
+                    self.note_spelling(unit, *o, true, x);
                     let k = self.intern(x);
                     self.d.unit_classes.insert((unit, k), *o);
-                    // メソッドは修飾名と非修飾名の両方で参照できる。
-                    // 非修飾名がすでに環境にあれば、先にある束縛を残す。
                     for (m, t) in methods {
-                        let g = GRef::Method(format!("{q}.{m}"));
-                        env = self.add_top(&env, &format!("{q}.{m}"), *t, g.clone());
-                        if !env.values.contains(m.as_str()) {
-                            env = self.add_top(&env, m, *t, g);
-                        }
+                        env = self.add_method(&env, &q, m, *t);
                     }
                 }
                 PubEntry::Module(sm, members, _) => {
@@ -573,13 +610,16 @@ impl Tc {
                             PubEntry::Type(o, cs) => {
                                 // module と同名の型(コンパニオン型)は、module 名だけで型として参照できる。
                                 if y == x {
+                                    self.note_spelling(unit, *o, false, x);
                                     let k = self.intern(x);
                                     self.d.unit_synonyms.insert((unit, k), *o);
                                 }
                                 // 修飾名 `M.T` で参照できるのは、公開表に入った型だけである。
+                                self.note_spelling(unit, *o, false, &format!("{x}.{y}"));
                                 let k = self.intern(&format!("{x}.{y}"));
                                 self.d.unit_synonyms.insert((unit, k), *o);
-                                self.apply_ctors(unit, cs);
+                                self.apply_ctors(unit, &format!("{x}."), cs);
+                                self.apply_ctors(unit, "", cs);
                             }
                             _ => {}
                         }
@@ -590,10 +630,114 @@ impl Tc {
         env
     }
 
-    fn apply_ctors(&mut self, unit: UnitId, cs: &[(String, Oid)]) {
+    /// 別名で修飾した名前だけを登録する。値の参照先、型の内部名、辞書は
+    /// ファイルに対して一つで、別名を付けるたびには作らない。
+    fn apply_qualified(
+        &mut self,
+        unit: UnitId,
+        mut env: Env,
+        prefix: &str,
+        entries: &[(String, PubEntry)],
+    ) -> Env {
+        for (x, e) in entries {
+            let q = format!("{prefix}{x}");
+            match e {
+                PubEntry::Value(t, g) => {
+                    self.note_file_name(unit, SpellingKind::Value, &q);
+                    env = self.add_top(&env, &q, *t, g.clone());
+                }
+                PubEntry::Type(o, _) | PubEntry::Effect(o) => {
+                    self.note_spelling(unit, *o, false, &q);
+                    let k = self.intern(&q);
+                    self.d.unit_synonyms.insert((unit, k), *o);
+                    if let PubEntry::Type(_, cs) = e {
+                        let is_row = self
+                            .d
+                            .aliases
+                            .get(o)
+                            .is_some_and(|a| a.al_kind.as_deref() == Some("EffectRow"));
+                        self.note_file_name(
+                            unit,
+                            if is_row {
+                                SpellingKind::Effect
+                            } else {
+                                SpellingKind::Type
+                            },
+                            &q,
+                        );
+                        for (c, _) in cs {
+                            self.note_file_name(unit, SpellingKind::Ctor, &format!("{prefix}{c}"));
+                        }
+                        self.apply_ctors(unit, prefix, cs);
+                    } else {
+                        self.note_file_name(unit, SpellingKind::Effect, &q);
+                        for (op, _) in self.d.effects[o].ef_ops.clone() {
+                            self.note_file_name(
+                                unit,
+                                SpellingKind::Op,
+                                &format!("{q}.{}", self.name_of(op)),
+                            );
+                        }
+                    }
+                }
+                PubEntry::Class(o, methods) => {
+                    self.note_file_name(unit, SpellingKind::Class, &q);
+                    self.note_spelling(unit, *o, true, &q);
+                    let k = self.intern(&q);
+                    self.d.unit_classes.insert((unit, k), *o);
+                    for (m, t) in methods {
+                        self.note_file_name(unit, SpellingKind::Value, &format!("{q}.{m}"));
+                        let g = GRef::Method(format!("{}.{m}", self.name_of(*o)));
+                        env = self.add_top(&env, &format!("{q}.{m}"), *t, g);
+                    }
+                }
+                PubEntry::Module(_, members, _) => {
+                    for (y, e) in members {
+                        if y == x
+                            && let PubEntry::Type(o, _) = e
+                        {
+                            self.note_spelling(unit, *o, false, &q);
+                            let k = self.intern(&q);
+                            self.d.unit_synonyms.insert((unit, k), *o);
+                        }
+                    }
+                    env = self.apply_qualified(unit, env, &format!("{q}."), members);
+                }
+                PubEntry::File(..) => unreachable!("ファイル別名は公開表に入らない"),
+            }
+        }
+        env
+    }
+
+    fn apply_ctors(&mut self, unit: UnitId, prefix: &str, cs: &[(String, Oid)]) {
         for (c, o) in cs {
-            let k = self.intern(c);
-            self.d.unit_ctors.insert((unit, k), *o);
+            let q = format!("{prefix}{c}");
+            let key = (unit, self.intern(&q));
+            if let Some(&other) = self.d.unit_ctors.get(&key)
+                && other != *o
+            {
+                let mut cs = self
+                    .d
+                    .ambiguous_ctors
+                    .get(&key)
+                    .cloned()
+                    .unwrap_or_else(|| vec![other]);
+                if !cs.contains(o) {
+                    cs.push(*o);
+                    self.d.ambiguous_ctors.insert(key, cs);
+                }
+            } else {
+                self.d.unit_ctors.insert(key, *o);
+                if !prefix.is_empty()
+                    && self
+                        .d
+                        .qualified_ctors
+                        .get(&(unit, *o))
+                        .is_none_or(|old| (q.len(), &q) < (old.len(), old))
+                {
+                    self.d.qualified_ctors.insert((unit, *o), q);
+                }
+            }
         }
     }
 }

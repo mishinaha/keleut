@@ -1,7 +1,7 @@
 //! 宣言の精緻化と、宣言の並びの処理である
 //! (Diktor の elab.ml の §11.31〜§11.41 と §11.43。§11.42 に当たる処理は flatten.rs にある)。
 
-use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo, UnitTable};
+use super::decls::{ClassInfo, CtorInfo, DataInfo, EffectInfo, FieldInfo};
 use super::elab::{
     INSTANCE_PARAM_KIND_NOTE, check_dup_tparams, class_param_kind_note, pat_var_names, show_long_id,
 };
@@ -454,21 +454,6 @@ impl Tc {
                 ));
             }
         }
-        for (m, _) in &methods {
-            let order = self.d.class_order.clone();
-            for o in order {
-                let other = self.d.classes[&o].clone();
-                if self.display_of(other.ci_name) != self.display_of(cls)
-                    && self.visible_in_unit(UnitTable::Classes, other.ci_name)
-                    && other.ci_methods.iter().any(|(n, _)| n == m)
-                {
-                    return terr(format!(
-                        "メソッド名 {m} は型クラス {} が既に宣言しています(非修飾名が衝突するため、v0 では同名メソッドを複数のクラスに宣言できません)",
-                        self.display_of(other.ci_name)
-                    ));
-                }
-            }
-        }
         self.add_class_decl(ClassInfo {
             ci_name: cls,
             ci_param: pinfo,
@@ -570,7 +555,11 @@ impl Tc {
             ));
         }
         let Some(ci) = self.find_class(cls) else {
-            return terr(format!("未知のクラス: {}", i.class));
+            return terr(format!(
+                "未知のクラス: {}{}",
+                i.class,
+                self.file_hint(super::decls::SpellingKind::Class, &i.class)
+            ));
         };
         if !self.d.con_kinds.contains_key(&con) {
             return terr(format!("未知の型構成子: {}", self.display_of(con)));
@@ -1285,11 +1274,7 @@ impl Tc {
                     let (methods, checks) = tc.register_class(&env, c)?;
                     let mut e2 = env.clone();
                     for (mn, ty) in &methods {
-                        let q = format!("{}.{mn}", c.name);
-                        e2 = tc.add_top(&e2, &q, *ty, GRef::Method(q.clone()));
-                        if !e2.values.contains(mn.as_str()) {
-                            e2 = tc.add_top(&e2, mn, *ty, GRef::Method(q.clone()));
-                        }
+                        e2 = tc.add_method(&e2, &c.name, mn, *ty);
                     }
                     Ok(Some((e2, checks)))
                 }

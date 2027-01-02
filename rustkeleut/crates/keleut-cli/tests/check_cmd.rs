@@ -452,3 +452,34 @@ fn 公開名を持たない型や失敗した検査の結果を注釈として�
     }
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn 別名で修飾した型と制約と行を別ファイルに転記できる() {
+    let dir = scratch("file-alias");
+    let api = dir.join("api.kel");
+    let client = dir.join("client.kel");
+    for p in ["left", "right"] {
+        std::fs::write(dir.join(format!("{p}.kel")),
+            "pub newtype Id(Int32)\npub type class View[T] { val render: (T) => String @ {} }\npub effect Trace = { ask: () => Int32 }\n"
+        ).unwrap();
+    }
+    let imports = "import \"./left\" as A\nimport \"./right\" as B\n";
+    std::fs::write(&api, format!("{imports}pub let convert[T: A.View + B.View](x: T, id: B.Id): A.Id @ B.Trace = A.Id(perform B.Trace.ask())\n")).unwrap();
+    let r = keleut(&["check", "--interface", "--json", api.to_str().unwrap()]);
+    assert!(r.status.success(), "{r:?}");
+    let json: serde_json::Value = serde_json::from_slice(&r.stdout).unwrap();
+    assert_eq!(json["imports"][0]["alias"], "A");
+    assert_eq!(json["imports"][1]["alias"], "B");
+    let convert = &json["exports"][0];
+    assert_eq!(convert["binders"], "[C: A.View + B.View]");
+    assert_eq!(convert["signature"], "(C, B.Id) => A.Id @ {B.Trace}");
+    let copy = format!(
+        "{imports}import \"./api\" as Api\nlet copy{}(): ({}) @ {{}} = Api.convert\n",
+        convert["binders"].as_str().unwrap(),
+        convert["signature"].as_str().unwrap()
+    );
+    std::fs::write(&client, copy).unwrap();
+    let r = keleut(&["check", client.to_str().unwrap()]);
+    assert!(r.status.success(), "{r:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}

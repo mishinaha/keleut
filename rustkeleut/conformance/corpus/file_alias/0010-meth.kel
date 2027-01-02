@@ -1,0 +1,3 @@
+import "./orders" as O
+import "./billing" as B
+let x = render(O.id(1))

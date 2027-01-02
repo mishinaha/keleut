@@ -1,0 +1,16 @@
+pub newtype Id(Int32)
+pub type class View[A] { val render: (A) => String @ {} }
+type instance View[Id] {
+  let render(x) = x match { case Id(n) => "o" + show(n) }
+}
+pub module Ops {
+  pub newtype Key[A] = Key(value: A)
+  pub let make[A](a: A): Key[A] @ {} = Key(a)
+}
+pub effect Trace = { ask: () => Int32 }
+pub type Row: EffectRow = {Trace}
+pub let id(x: Int32): Id @ {} = Id(x)
+pub let name[A: View](a: A): String @ {} = View.render(a)
+echoln("orders")
+let hidden = 99
+newtype Secret(Int32)

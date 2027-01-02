@@ -351,7 +351,7 @@ impl Tc {
         guard()?;
         let ci = match self.find_class(c) {
             Some(ci) => ci,
-            None => return terr(format!("未知のクラス: {}", self.display_of(c))),
+            None => return terr(format!("未知のクラス: {}", self.shown_name(c, true))),
         };
         let kt = self.kind_of(t)?;
         if !self.kind_fits(ci.ci_param_kind, kt)? {
@@ -359,7 +359,7 @@ impl Tc {
             let ts = self.show_kinded(t)?;
             return terr(format!(
                 "クラス {} は {} のクラスですが、{} に要求されました",
-                self.display_of(c),
+                self.shown_name(c, true),
                 ks,
                 ts
             ));
@@ -387,7 +387,7 @@ impl Tc {
                             );
                         }
                         let tv = self.tvar(v);
-                        let dc = self.display_of(c);
+                        let dc = self.shown_name(c, true);
                         return self.class_fail(
                             via,
                             Some(tv),
@@ -398,7 +398,7 @@ impl Tc {
                     Ok(())
                 }
                 TVar::Link(_) => {
-                    let dc = self.display_of(c);
+                    let dc = self.shown_name(c, true);
                     self.class_fail(via, Some(t), None, |s| {
                         format!("{s} に {dc} 制約を付けられません")
                     })
@@ -418,8 +418,8 @@ impl Tc {
                     Ok(())
                 }
                 None => {
-                    let dn = self.display_of(n);
-                    let dc = self.display_of(c);
+                    let dn = self.shown_name(n, false);
+                    let dc = self.shown_name(c, true);
                     self.class_fail(via, None, None, |_| {
                         format!("{dn} は {dc} のインスタンスではありません")
                     })
@@ -436,7 +436,7 @@ impl Tc {
                     self.defer_class(via, t, c);
                     Ok(())
                 } else {
-                    let dc = self.display_of(c);
+                    let dc = self.shown_name(c, true);
                     self.class_fail(via, Some(t), None, |s| {
                         format!(
                             "行変数を含む型 {s} に {dc} の構造的導出は適用できません(行が閉じていません)"
@@ -450,7 +450,7 @@ impl Tc {
                 Ok(())
             }
             TyNode::App(..) => {
-                let dc = self.display_of(c);
+                let dc = self.shown_name(c, true);
                 self.class_fail(via, Some(t), None, |s| {
                     format!(
                         "制約 {dc} を {s} に付けられません(先頭が型変数の適用には制約を貼れません)"
@@ -458,7 +458,7 @@ impl Tc {
                 })
             }
             _ => {
-                let dc = self.display_of(c);
+                let dc = self.shown_name(c, true);
                 self.class_fail(via, Some(rt), None, |s| {
                     format!("{s} は {dc} のインスタンスではありません")
                 })
@@ -1107,7 +1107,7 @@ impl Tc {
                     && !reach.contains(&i.vid)
                 {
                     let mut names: Vec<String> =
-                        i.vcls.iter().map(|c| self.display_of(*c)).collect();
+                        i.vcls.iter().map(|c| self.shown_name(*c, true)).collect();
                     names.sort();
                     let msg = format!(
                         "曖昧な制約: {} を満たす型が決まりません(結果の型に現れない型変数です。注釈で型を決めてください)",
@@ -1413,8 +1413,8 @@ impl Tc {
                 }
                 None => bug(format!(
                     "証拠: インスタンスがありません: {}[{}]",
-                    self.display_of(c),
-                    self.display_of(n)
+                    self.shown_name(c, true),
+                    self.shown_name(n, false)
                 )),
             },
             TyNode::Record(_) | TyNode::Variant(_) | TyNode::App(..)
@@ -1429,7 +1429,7 @@ impl Tc {
                 if !structural {
                     return bug(format!(
                         "証拠: 構造的導出のないクラスの構造的な型です: {}",
-                        self.display_of(c)
+                        self.shown_name(c, true)
                     ));
                 }
                 let (mut fields, tail) = self.row_fields(row);

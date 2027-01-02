@@ -379,14 +379,15 @@ fn decl(d: &Decl) -> Sexp {
 pub fn import_lines(imports: &[ImportDecl]) -> Vec<u8> {
     let mut out = Vec::new();
     for im in imports {
-        let names: Vec<String> = im
-            .names
-            .iter()
-            .map(|n| format!("({})", n.path.join(" ")))
-            .collect();
-        out.extend_from_slice(
-            format!("(import \"{}\" {})\n", im.source, names.join(" ")).as_bytes(),
-        );
+        let names = match &im.bindings {
+            ImportBindings::FileAlias(x, _) => format!("(as {x})"),
+            ImportBindings::Names(ns) => ns
+                .iter()
+                .map(|n| format!("({})", n.path.join(" ")))
+                .collect::<Vec<_>>()
+                .join(" "),
+        };
+        out.extend_from_slice(format!("(import \"{}\" {})\n", im.source, names).as_bytes());
     }
     out
 }

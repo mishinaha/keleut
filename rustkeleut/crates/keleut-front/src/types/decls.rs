@@ -80,6 +80,17 @@ pub const ROOT_UNIT: UnitId = 0;
 /// 標準環境の単位の番号(Diktor の `std_unit` に対応する)。
 pub const STD_UNIT: UnitId = -1;
 
+/// ファイル別名で修飾した名前を診断で案内するときの種類。
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum SpellingKind {
+    Value,
+    Type,
+    Class,
+    Ctor,
+    Effect,
+    Op,
+}
+
 /// 宣言表の本体。型、エフェクト、型クラス、インスタンスなどの宣言を、種類ごとの表に持つ。
 #[derive(Clone, Default)]
 pub struct Decls {
@@ -103,7 +114,12 @@ pub struct Decls {
     pub decl_unit: JMap<NodeId, UnitId>,
     pub unit_synonyms: JMap<(UnitId, Oid), Oid>,
     pub unit_ctors: JMap<(UnitId, Oid), Oid>,
+    pub ambiguous_ctors: JMap<(UnitId, Oid), Vec<Oid>>,
+    pub qualified_ctors: JMap<(UnitId, Oid), String>,
     pub unit_classes: JMap<(UnitId, Oid), Oid>,
+    /// 型と型クラスの名前空間を区別し、各単位で実際に書ける名前を使う。
+    pub shown_names: JMap<(UnitId, Oid, bool), String>,
+    file_names: JMap<(UnitId, SpellingKind, String), Vec<String>>,
     /// (単位, module の名前)から module の内部名を引く表。
     /// 型クラスは module と同じ名前を持てるので、この表には入れず、`unit_classes` から引く。
     pub unit_modules: JMap<(UnitId, String), String>,
@@ -158,7 +174,11 @@ macro_rules! each_table {
         $self.value_sites.$op();
         $self.unit_synonyms.$op();
         $self.unit_ctors.$op();
+        $self.ambiguous_ctors.$op();
+        $self.qualified_ctors.$op();
         $self.unit_classes.$op();
+        $self.shown_names.$op();
+        $self.file_names.$op();
         $self.unit_modules.$op();
         $self.con_synonyms.$op();
         $self.module_con_synonyms.$op();
@@ -375,6 +395,86 @@ impl Tc {
         self.resolve_in(&self.d.unit_ctors, c)
     }
 
+    /// パス全体で登録した公開名なら修飾子も検査済みである。非修飾名が曖昧なときは候補を示す。
+    pub(super) fn resolve_ctor_path(&mut self, comps: &[String], name: &str) -> R<(Oid, bool)> {
+        let key = (self.d.current_unit, self.intern(&comps.join(".")));
+        if comps.len() > 1 {
+            if let Some(&ctor) = self.d.unit_ctors.get(&key) {
+                return Ok((ctor, true));
+            }
+        } else if let Some(cs) = self.d.ambiguous_ctors.get(&key) {
+            let mut choices: Vec<_> = cs
+                .iter()
+                .map(|&c| {
+                    self.d
+                        .qualified_ctors
+                        .get(&(self.d.current_unit, c))
+                        .cloned()
+                        .unwrap_or_else(|| {
+                            format!("{} の {name}", self.unit_path(self.entity_unit(c)))
+                        })
+                })
+                .collect();
+            choices.sort_unstable();
+            return terr(format!(
+                "コンストラクタ {name} が曖昧です(module 名かファイル別名で修飾してください: {})",
+                choices.join(", ")
+            ));
+        }
+        let k = self.intern(name);
+        Ok((self.resolve_ctor(k), false))
+    }
+
+    /// 公開名だけを案内する。非修飾の候補には加えない。
+    pub(super) fn note_file_name(&mut self, unit: UnitId, kind: SpellingKind, q: &str) {
+        let key = (unit, kind, q.rsplit('.').next().unwrap_or(q).to_string());
+        let mut qs = self.d.file_names.get(&key).cloned().unwrap_or_default();
+        if !qs.iter().any(|x| x == q) {
+            qs.push(q.to_string());
+            self.d.file_names.insert(key, qs);
+        }
+    }
+
+    pub(super) fn file_hint(&self, kind: SpellingKind, name: &str) -> String {
+        let key = (
+            self.d.current_unit,
+            kind,
+            name.rsplit('.').next().unwrap_or(name).to_string(),
+        );
+        let suffix = format!(".{name}");
+        let mut choices: Vec<_> = self
+            .d
+            .file_names
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .filter(|q| q.ends_with(&suffix))
+            .map(String::as_str)
+            .collect();
+        choices.sort_unstable();
+        if choices.is_empty() {
+            String::new()
+        } else {
+            format!("({} と修飾してください)", choices.join(" か "))
+        }
+    }
+
+    /// 型または型クラスの最初の綴りを覚える。名前の解決には使わない。
+    pub(super) fn note_spelling(&mut self, unit: UnitId, o: Oid, class: bool, x: &str) {
+        let key = (unit, o, class);
+        if !self.d.shown_names.contains_key(&key) {
+            self.d.shown_names.insert(key, x.to_string());
+        }
+    }
+
+    pub(super) fn shown_name(&self, o: Oid, class: bool) -> String {
+        self.d
+            .shown_names
+            .get(&(self.d.current_unit, o, class))
+            .cloned()
+            .unwrap_or_else(|| self.display_of(o))
+    }
+
     /// 型クラスの名前 `c` を、現在の単位の別名の表で内部名に解決する(Diktor の `resolve_class` に対応する)。
     pub(crate) fn resolve_class(&self, c: Oid) -> Oid {
         self.resolve_in(&self.d.unit_classes, c)
@@ -420,17 +520,14 @@ impl Tc {
 
     /// 名前 `oid` が現在の単位から見えるなら真を返す(Diktor の `visible_in_unit` に対応する)。
     /// 接頭辞のない名前は、どの単位からも見える。
-    /// 接頭辞のある名前は、現在の単位の別名の表(`which` で選ぶ)がその名前を指しているときだけ見える。
-    pub(crate) fn visible_in_unit(&mut self, which: UnitTable, oid: Oid) -> bool {
+    /// 接頭辞のある名前は、現在の単位の型の別名の表がその名前を指しているときだけ見える。
+    pub(crate) fn visible_in_unit(&mut self, oid: Oid) -> bool {
         let name = self.name_of(oid);
         match unit_of_spelling(&name) {
             None => true,
             Some(_) => {
                 let d = self.intern(display(&name));
-                let tbl = match which {
-                    UnitTable::Synonyms => &self.d.unit_synonyms,
-                    UnitTable::Classes => &self.d.unit_classes,
-                };
+                let tbl = &self.d.unit_synonyms;
                 tbl.get(&(self.d.current_unit, d)) == Some(&oid)
             }
         }
@@ -612,20 +709,27 @@ impl Tc {
         }
     }
 
-    /// コンストラクタ `ctor` を、現在の module と単位のパターンに名前で書ければ真を返す(Diktor の `ctor_writable` に対応する)。
-    ///
-    /// 書けるのは、次の 2 つがどちらも成り立つときである。
-    /// 表示名を現在の単位で解決すると `ctor` 自身になる。
-    /// 所有する型を現在の module から参照できる。
-    /// 可視性の登録がない型(トップレベルの型と標準環境の型)は、どこからでも参照できる。
-    /// 表示名がどの名前の綴りでもなければ、解決しても `ctor` にはならないので、偽を返す。
-    /// 網羅性の検査が、反例に置くコンストラクタを選ぶときに使う。
-    pub(crate) fn ctor_writable(&self, ctor: Oid) -> bool {
+    /// 反例には、曖昧さがなく利用可能なら非修飾名を、そうでなければ修飾名を使う。
+    pub(crate) fn ctor_spelling(&self, ctor: Oid) -> Option<String> {
         let shown = self.display_of(ctor);
-        let Some(&spelled) = self.intern_map.get(shown.as_str()) else {
-            return false;
-        };
-        self.resolve_ctor(spelled) == ctor
+        if let Some(&spelled) = self.intern_map.get(shown.as_str())
+            && self.resolve_ctor(spelled) == ctor
+            && !self
+                .d
+                .ambiguous_ctors
+                .contains_key(&(self.d.current_unit, spelled))
+        {
+            return Some(shown);
+        }
+        self.d
+            .qualified_ctors
+            .get(&(self.d.current_unit, ctor))
+            .cloned()
+    }
+
+    /// コンストラクタを現在のスコープで書ければ真を返す。
+    pub(crate) fn ctor_writable(&self, ctor: Oid) -> bool {
+        self.ctor_spelling(ctor).is_some()
             && match self.d.ctor_owner.get(&ctor) {
                 Some(&owner) => self.con_visible_here(owner).unwrap_or(true),
                 None => false,
@@ -638,7 +742,7 @@ impl Tc {
     /// 所有する型 `owner` が module の宣言であることと、その module の内部名は、可視性の表から分かる。
     /// トップレベルの型と標準環境の型は可視性の表に項目を持たないので、それらのコンストラクタは修飾できない。
     /// 修飾子は、現在の単位の module の表で内部名に置き換えてから比較する。
-    /// 成分が 3 つ以上の名前は、module を入れ子にできないので、つねに拒否する。
+    /// ファイル別名に続く成分は `resolve_ctor_path` が公開表で検査済みなので、ここには来ない。
     /// 可視性の検査の後に呼ぶ。
     pub(crate) fn check_ctor_qualifier(&self, comps: &[String], owner: Oid) -> R<()> {
         let Some((cname, quals)) = comps.split_last() else {
@@ -810,7 +914,7 @@ impl Tc {
         let cands = self.d.op_index.get(&op).cloned().unwrap_or_default();
         cands
             .into_iter()
-            .filter(|e| self.visible_in_unit(UnitTable::Synonyms, *e))
+            .filter(|e| self.visible_in_unit(*e))
             .collect()
     }
 
@@ -856,7 +960,7 @@ impl Tc {
         known(n) || known(&format!("{n}.{n}"))
     }
 
-    fn std_class(&self, c: Oid) -> bool {
+    pub(super) fn std_class(&self, c: Oid) -> bool {
         match self.d.classes.get(&c) {
             Some(ci) => ci.ci_builtin || self.prelude_owned("class", c),
             None => false,
@@ -1293,14 +1397,6 @@ impl Tc {
         let t = self.repr(t);
         matches!(self.node_ref(t), TyNode::Con(c2, args) if *c2 == c && args.is_empty())
     }
-}
-
-/// [`Tc::visible_in_unit`] が調べる単位の別名の表を選ぶ。
-/// `Synonyms` は型の名前空間の表、`Classes` は型クラスの表である。
-#[derive(Clone, Copy)]
-pub enum UnitTable {
-    Synonyms,
-    Classes,
 }
 
 /// プリミティブの既知名のシグネチャである。

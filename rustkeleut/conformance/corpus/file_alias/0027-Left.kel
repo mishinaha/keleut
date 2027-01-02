@@ -1,0 +1,8 @@
+pub module Left {
+  pub newtype Key(Int32)
+  pub let make(x: Int32): Key @ {} = Key(x)
+}
+pub type class LeftView[A] {
+  val view: (A) => String @ {}
+}
+type instance LeftView[Int32] { let view(x) = "Left" }

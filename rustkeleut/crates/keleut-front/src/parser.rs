@@ -357,13 +357,21 @@ impl Driver<'_> {
     fn run(&mut self) -> Result<Program, ParseError> {
         let mut m = Machine::new();
         let mut last_brace = false;
+        let mut last_import = false;
         loop {
             let e = self.lexer.read().map_err(ParseError::Lex)?;
             let after_brace = std::mem::replace(&mut last_brace, e.tok == Tok::LBRACE_BLOCK);
+            let after_import = std::mem::replace(&mut last_import, e.tok == Tok::IMPORT);
             self.count += 1;
             match m.offer(self.cx, &e, false) {
                 Ok(Step::NeedInput) => {}
                 Ok(Step::Accepted(v)) => return Ok(v.into_program()),
+                Ok(Step::Error) if after_import => {
+                    return Err(ParseError::Syntax(format!(
+                        "{}: 構文エラー: import は from \"パス\" import 名前 または import \"パス\" as 名前 と書いてください",
+                        self.files.show(e.sp)
+                    )));
+                }
                 Ok(Step::Error) => {
                     return Err(match self.misused_reserved_word(after_brace, &e)? {
                         Some((w, sp)) => ParseError::Syntax(format!(

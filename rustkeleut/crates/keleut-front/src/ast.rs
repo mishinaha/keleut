@@ -50,13 +50,19 @@ pub struct ImportName {
     pub span: Span,
 }
 
+/// 名前を選ぶ import と、ファイル全体に別名を付ける import。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ImportBindings {
+    Names(Vec<ImportName>),
+    FileAlias(String, Span),
+}
+
 /// import 文である。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportDecl {
-    /// `from` の後ろに書いた文字列。
+    /// import 元のパス。
     pub source: String,
-    /// 取り込む名前の並び。
-    pub names: Vec<ImportName>,
+    pub bindings: ImportBindings,
     /// ソース上の範囲。
     pub span: Span,
 }

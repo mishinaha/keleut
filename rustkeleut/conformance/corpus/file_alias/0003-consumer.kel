@@ -1,0 +1,16 @@
+import "./orders" as Orders
+import "./billing" as Billing
+import "./orders"
+as
+Alias
+let as = Orders.id(3)
+let o: Orders.Id = Alias.Id(9)
+let b: Billing.Id = Billing.Id(8)
+let name[A: Orders.View](v: A): String @ {} = Orders.View.render(v)
+let key: Orders.Ops.Key[Billing.Id] = Orders.Ops.Key(value = b)
+let n(): Int32 @ Orders.Trace = perform Orders.Trace.ask()
+let m(): Int32 @ {Billing.Row} = perform Billing.Trace.ask()
+let s = key match { case Alias.Ops.Key(Billing.Id(x)) => x }
+echoln(name(o) + Billing.name(b) + Orders.name(as) + show(s))
+echoln(show(n() handle { case Alias.Trace.ask() => resume(1) }))
+echoln(show(m() handle { case Billing.Trace.ask() => resume(2) }))

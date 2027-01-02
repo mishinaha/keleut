@@ -1,0 +1,2 @@
+import "./orders" as O
+module O { let x = 1 }

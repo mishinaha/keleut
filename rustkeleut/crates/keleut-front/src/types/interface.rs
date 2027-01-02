@@ -11,7 +11,7 @@ use super::fx::{HashMap, HashSet};
 use super::load::SourceFs;
 use super::units::{Bind, PubEntry, UnitTable};
 use super::{Emit, Env, Fail, GRef, Oid, R, TVar, Tc, Ty, TyNode, UnitId, VarInfo};
-use crate::ast::{Decl, DeclKind, ImportDecl, NodeId};
+use crate::ast::{Decl, DeclKind, ImportBindings, ImportDecl, NodeId};
 use crate::pos::{Files, Span};
 
 /// 一般化した変数。カインドと制約を別々に保持する。
@@ -72,6 +72,7 @@ pub struct Initialization {
 pub struct Import {
     pub source: String,
     pub names: Vec<String>,
+    pub alias: Option<String>,
     pub file: String,
     pub location: String,
 }
@@ -185,9 +186,11 @@ impl Names {
                     .entry((*o, true))
                     .or_insert_with(|| name.to_string());
             }
-            PubEntry::Module(_, members, _) => {
+            PubEntry::File(_, members) | PubEntry::Module(_, members, _) => {
                 for (y, m) in members {
-                    let q = if name == y {
+                    let q = if matches!(e, PubEntry::Module(..))
+                        && name.rsplit('.').next() == Some(y)
+                    {
                         name.to_string()
                     } else {
                         format!("{name}.{y}")
@@ -354,7 +357,14 @@ impl Sites {
 fn import(im: &ImportDecl, file: String, files: &Files) -> Import {
     Import {
         source: im.source.clone(),
-        names: im.names.iter().map(|n| n.path.join(".")).collect(),
+        names: match &im.bindings {
+            ImportBindings::Names(ns) => ns.iter().map(|n| n.path.join(".")).collect(),
+            ImportBindings::FileAlias(..) => Vec::new(),
+        },
+        alias: match &im.bindings {
+            ImportBindings::FileAlias(x, _) => Some(x.clone()),
+            ImportBindings::Names(_) => None,
+        },
         file,
         location: files.show(im.span.start),
     }
@@ -419,6 +429,7 @@ impl Capture {
 
         for (x, e) in flatten(table) {
             match e {
+                PubEntry::File(..) => unreachable!("ファイル別名は公開表に入らない"),
                 PubEntry::Value(t, GRef::Decl(id, internal)) => {
                     let loc = files.show(sites.values[&(*id, internal.clone())].start);
                     let kind = if sites.externs.contains(id) {
