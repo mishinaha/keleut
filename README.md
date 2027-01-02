@@ -119,23 +119,31 @@ total 7
 
 ## 推論した型を調べる
 
-`check` や `repl` に `--type-details` を付けると、通常表示で省かれた行変数も表示します。
-出力の最後の 2 行を比べてください。
-`fresh` の行変数は一般化され、使うたびに新しくなります。
-一方、`f` は呼び出しの結果なので、後の使用箇所で一つの行変数を共有します。
+**型注釈に迷ったら、その宣言だけで名前の型が決まるか**を確認してください。
+トップレベル、モジュール、REPL では、後の宣言から前の名前の型を決めることはできません。
+たとえば `let xs = Nil` は使うたびに要素型を選べますが、`List.empty()` のような呼び出しの結果は一般化しません。
+文字列のリストに使うなら、`let xs: List[String] = List.empty()` と書きます。
+関数の中の局所名なら、同じ関数の後の文から型を決めることもできます。
+
+`check` や `repl` に `--type-details` を付けると、省略したエフェクト行や型変数の意味を確認できます。
+次の例では、入力中の `Cons("Ada", xs)` を手掛かりに、処理系が注釈を試してから候補を示します。
 
 ```sh
-printf 'let relay[A](x: A): A = x\nlet fresh = fn() => ()\nlet f = relay(fn() => ())\n' |
+printf '%s\n' 'let relay[A](x: A): A = x' 'let xs = relay(Nil); let names = Cons("Ada", xs)' |
   rustkeleut/target/release/keleut repl --type-details
 ```
 
 ```text
 relay : (A) => A @ R1  [一般化 A (Type), R1 (EffectRow)] = <fn>
-fresh : () => {} @ R1  [一般化 R1 (EffectRow)] = <fn>
-f : () => {} @ _R1  [共有 _R1 (EffectRow)] = <fn>
+! <stdin>:2:5: 型エラー: xs の要素型が決まりません。この宣言に型注釈が必要です(LangSpec §6.2)
+  推論した型: List[_A]  [未確定 _A (Type)]
+  修正候補（再検査済み）: <stdin>:2:5 の宣言に xs: List[String] と書けます。
+  xs の使用箇所: <stdin>:2:46
 ```
 
-[型推論の詳細表示](doc/CLI.md#型推論の詳細表示)では、後から `f` を呼び出し、行に最初の制約が付いた箇所をたどります。
+`_A` は、まだ決まっていない型を表す表示用の名前です。
+2 行目を `let xs: List[String] = relay(Nil); let names = Cons("Ada", xs)` と書き直すと通ります。
+[型推論の詳細表示](doc/CLI.md#型推論の詳細表示)では、関数を引数に渡す例で、エラーの位置から注釈を書く位置をたどります。
 
 ## Diktor と比べる
 
