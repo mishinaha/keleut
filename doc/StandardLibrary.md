@@ -168,6 +168,9 @@ echoln(show(List.fold_left(values, 0, fn(z, x) => z + x))) // 24
 `get_or_else(option, default)` と `or_else(option, alternative)` は `None` の場合だけ引数の関数を呼ぶ。
 `fold(option, if_empty, f)` は `None` なら `if_empty()`、`Some(x)` なら `f(x)` を返す。
 
+`StringBuilder.empty()` で空のビルダーを作る。
+`StringBuilder` は非公開の `newtype` に付けた公開名である。
+断片と個数を持つコンストラクタ `Builder` は外から呼び出したりパターンに書いたりできない。
 `StringBuilder.append(builder, s)` は新しいビルダーを返す。
 以前のビルダーも引き続き使える。
 連結するたびに全体をコピーせず、同じ個数の断片から作った部分をまとめる。

@@ -10,7 +10,7 @@ use super::elab_bind::TOP_EFFECTS;
 use super::fx::{HashMap, HashSet};
 use super::load::SourceFs;
 use super::units::{Bind, PubEntry, UnitTable};
-use super::{Emit, Env, Fail, GRef, Oid, R, TVar, Tc, Ty, TyNode, UnitId, VarInfo};
+use super::{Emit, Env, Fail, GRef, Oid, R, TVar, Tc, Ty, UnitId, VarInfo};
 use crate::ast::{Decl, DeclKind, ImportBindings, ImportDecl, NodeId};
 use crate::pos::{Files, Span};
 
@@ -248,10 +248,7 @@ impl Tc {
             tc.release_rigids(&vars)?;
             let params: Vec<_> = vars.iter().map(|(_, t, _)| tc.repr(*t)).collect();
             let body = tc.repr(body);
-            let nominal = match tc.node(body) {
-                TyNode::Con(o, args) if args.as_ref() == params => Some(o),
-                _ => None,
-            };
+            let nominal = tc.alias_target(body, &params);
             Ok(Alias {
                 params,
                 body,

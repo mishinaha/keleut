@@ -1,0 +1,4 @@
+import "./wrapped" as W
+let t = W.create(2, "x")
+let flipped: W.Reverse[String, Int32] = t
+let n: W.Numbers[String] = W.create("x", 2)

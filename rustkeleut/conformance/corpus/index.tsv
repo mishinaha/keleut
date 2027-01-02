@@ -2391,3 +2391,5 @@ visibility/0035-viscls1.kel	visibility.t:764
 visibility_alias/0001-va1.kel	visibility_alias.t:9	
 visibility_alias/0002-va2.kel	visibility_alias.t:24	
 visibility_alias/0003-va3.kel	visibility_alias.t:38	
+visibility_alias/0004-wrapped.kel	visibility_alias.t:53	?
+visibility_alias/0005-read.kel	visibility_alias.t:60	

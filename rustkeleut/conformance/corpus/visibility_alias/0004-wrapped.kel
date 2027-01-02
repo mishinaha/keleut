@@ -1,0 +1,5 @@
+newtype Storage[K, V] = Store(K, V)
+pub type Reverse[K, V] = Storage[V, K]
+pub type Numbers[K] = Storage[K, Int32]
+pub type Table[K, V] = Storage[K, V]
+pub let create[K, V](k: K, v: V): Table[K, V] @ {} = Store(k, v)

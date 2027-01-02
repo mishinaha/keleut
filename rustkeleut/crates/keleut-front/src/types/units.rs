@@ -297,7 +297,7 @@ impl Tc {
     /// 単位の公開表を作る(Diktor の `public_table`)。
     pub(crate) fn public_table(&mut self, unit: UnitId, env: &Env, raw: &[Skel]) -> UnitTable {
         let entries = self.scan_public(unit, env, "", raw);
-        UnitTable {
+        let table = UnitTable {
             all: entries.iter().map(|(_, x, _)| x.clone()).collect(),
             modules: entries
                 .iter()
@@ -313,6 +313,26 @@ impl Tc {
                     })
                     .collect(),
             ),
+        };
+        self.note_public_types(unit, &table.pubs);
+        table
+    }
+
+    /// 公開表に含まれる型だけを対象にし、非公開のモジュールの中の名前は示さない。
+    fn note_public_types(&mut self, unit: UnitId, entries: &[(String, PubEntry)]) {
+        for (_, entry) in entries {
+            match entry {
+                PubEntry::Module(_, members, _) => self.note_public_types(unit, members),
+                PubEntry::Type(o, _) => {
+                    if let Some(&con) = self.d.abstract_types.get(o)
+                        && !self.d.public_origins.contains_key(&con)
+                    {
+                        let name = format!("{}({})", self.display_of(*o), self.unit_path(unit));
+                        self.d.public_origins.insert(con, name);
+                    }
+                }
+                _ => {}
+            }
         }
     }
 

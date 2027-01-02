@@ -40,6 +40,8 @@ pub struct DataInfo {
     pub dd_name: Oid,
     pub dd_params: Vec<VarInfo>,
     pub dd_ctors: Vec<CtorInfo>,
+    /// 公開エイリアスで表示する非公開の表現と、公開型を区別する。
+    pub dd_public: bool,
     pub dd_opaque: bool,
 }
 
@@ -119,6 +121,10 @@ pub struct Decls {
     pub unit_classes: JMap<(UnitId, Oid), Oid>,
     /// 型と型クラスの名前空間を区別し、各単位で実際に書ける名前を使う。
     pub shown_names: JMap<(UnitId, Oid, bool), String>,
+    /// 非公開の newtype と同じ引数を取る公開型の内部名から、表現の型の内部名を引く。
+    pub abstract_types: JMap<Oid, Oid>,
+    /// 値だけを取り込んだ場合にも、公開された型の名前と定義元を示す。
+    pub public_origins: JMap<Oid, String>,
     file_names: JMap<(UnitId, SpellingKind, String), Vec<String>>,
     /// (単位, module の名前)から module の内部名を引く表。
     /// 型クラスは module と同じ名前を持てるので、この表には入れず、`unit_classes` から引く。
@@ -178,6 +184,8 @@ macro_rules! each_table {
         $self.qualified_ctors.$op();
         $self.unit_classes.$op();
         $self.shown_names.$op();
+        $self.abstract_types.$op();
+        $self.public_origins.$op();
         $self.file_names.$op();
         $self.unit_modules.$op();
         $self.con_synonyms.$op();
@@ -461,9 +469,16 @@ impl Tc {
 
     /// 型または型クラスの最初の綴りを覚える。名前の解決には使わない。
     pub(super) fn note_spelling(&mut self, unit: UnitId, o: Oid, class: bool, x: &str) {
-        let key = (unit, o, class);
-        if !self.d.shown_names.contains_key(&key) {
-            self.d.shown_names.insert(key, x.to_string());
+        let target = if class {
+            None
+        } else {
+            self.d.abstract_types.get(&o).copied()
+        };
+        for oid in [Some(o), target].into_iter().flatten() {
+            let key = (unit, oid, class);
+            if !self.d.shown_names.contains_key(&key) {
+                self.d.shown_names.insert(key, x.to_string());
+            }
         }
     }
 
@@ -471,8 +486,34 @@ impl Tc {
         self.d
             .shown_names
             .get(&(self.d.current_unit, o, class))
+            .or_else(|| {
+                if class {
+                    None
+                } else {
+                    self.d.public_origins.get(&o)
+                }
+            })
             .cloned()
             .unwrap_or_else(|| self.display_of(o))
+    }
+
+    /// 非公開の表現を別名で示すには、型引数を固定も並べ替えもせずに渡す必要がある。
+    pub(super) fn alias_target(&mut self, ty: Ty, params: &[Ty]) -> Option<Oid> {
+        let ty = self.repr(ty);
+        let TyNode::Con(o, args) = self.node(ty) else {
+            return None;
+        };
+        if args.len() != params.len() {
+            return None;
+        }
+        for (&arg, &param) in args.iter().zip(params) {
+            let x = self.repr(arg);
+            let y = self.repr(param);
+            if self.var_cell(x).is_none() || self.var_cell(x) != self.var_cell(y) {
+                return None;
+            }
+        }
+        Some(o)
     }
 
     /// 型クラスの名前 `c` を、現在の単位の別名の表で内部名に解決する(Diktor の `resolve_class` に対応する)。
@@ -1107,6 +1148,7 @@ impl Tc {
             dd_name: ref_oid,
             dd_params: p,
             dd_ctors: Vec::new(),
+            dd_public: true,
             dd_opaque: true,
         });
         let p = vec![ginfo(self)];
@@ -1114,6 +1156,7 @@ impl Tc {
             dd_name: arr_oid,
             dd_params: p,
             dd_ctors: Vec::new(),
+            dd_public: true,
             dd_opaque: true,
         });
         let p = vec![rinfo(self), ginfo(self)];
@@ -1121,6 +1164,7 @@ impl Tc {
             dd_name: marr_oid,
             dd_params: p,
             dd_ctors: Vec::new(),
+            dd_public: true,
             dd_opaque: true,
         });
         let heap = self.eff_heap;
@@ -1361,6 +1405,7 @@ impl Tc {
             dd_name: never,
             dd_params: Vec::new(),
             dd_ctors: Vec::new(),
+            dd_public: true,
             dd_opaque: false,
         });
         self.d.builtin_ops.clear();

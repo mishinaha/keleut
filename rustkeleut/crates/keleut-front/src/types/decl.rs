@@ -170,6 +170,7 @@ impl Tc {
             dd_name,
             dd_params: params,
             dd_ctors: ctors,
+            dd_public: n.is_pub || self.d.in_prelude,
             dd_opaque: false,
         })
     }
@@ -1397,6 +1398,15 @@ impl Tc {
                             self.check_alias_body_kind(display(&t.name), k, ty)
                         })();
                         at(body.meta.span, r)?;
+                        if t.is_pub {
+                            let params: Vec<_> = rigids.iter().map(|(_, t, _)| *t).collect();
+                            if let Some(con) = self.alias_target(ty, &params)
+                                && self.d.datas.get(&con).is_some_and(|d| !d.dd_public)
+                            {
+                                self.d.abstract_types.insert(o, con);
+                                self.note_spelling(self.d.current_unit, o, false, display(&t.name));
+                            }
+                        }
                     }
                 }
                 self.release_rigids(&rigids)?;

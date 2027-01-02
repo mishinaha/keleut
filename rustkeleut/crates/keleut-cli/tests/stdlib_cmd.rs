@@ -103,6 +103,55 @@ fn 公開した関数を空の入力と長い入力で試す() {
 }
 
 #[test]
+fn ビルダーの公開型から内部の断片を作ったり取り出したりできない() {
+    let dir = Scratch::new("builder");
+    let file = dir.0.join("builder.kel");
+    let run = |source: &str| {
+        std::fs::write(
+            &file,
+            format!("from \"std/string_builder\" import StringBuilder\n{source}\n"),
+        )
+        .unwrap();
+        Command::new(KELEUT)
+            .current_dir(root())
+            .arg("check")
+            .args(FRONT)
+            .arg(&file)
+            .output()
+            .unwrap()
+    };
+    let good = run(
+        "newtype Tree = Builder(String)\nlet v: StringBuilder = StringBuilder.empty()\nlet n = Builder(\"abc\")",
+    );
+    assert!(good.status.success(), "{good:?}");
+    assert_eq!(
+        String::from_utf8(good.stdout).unwrap(),
+        "v : StringBuilder\nn : Tree\n"
+    );
+    for source in [
+        "let bogus: StringBuilder = Builder(Cons((-2, \"x\"), Nil))",
+        "let StringBuilder.Builder(parts) = StringBuilder.empty()",
+    ] {
+        let bad = run(source);
+        assert_eq!(bad.status.code(), Some(1), "{bad:?}");
+        assert!(
+            String::from_utf8(bad.stdout)
+                .unwrap()
+                .contains("未知のコンストラクタ")
+        );
+    }
+    let r = Command::new(KELEUT)
+        .current_dir(root())
+        .args(["check", "--interface", "lib/std/string_builder.kel"])
+        .output()
+        .unwrap();
+    assert!(r.status.success());
+    let api = String::from_utf8(r.stdout).unwrap();
+    assert!(api.contains("let StringBuilder.empty : () => StringBuilder @ {}"));
+    assert!(!api.contains("Parts") && !api.contains("constructor"));
+}
+
+#[test]
 fn 部分関数は不正な引数で実行時エラーになる() {
     let dir = Scratch::new("errors");
     let file = dir.0.join("error.kel");

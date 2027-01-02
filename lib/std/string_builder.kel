@@ -1,7 +1,9 @@
 // 文字列を追加した結果は新しいビルダーに返す。前の値はそのまま再利用できる。
 // 先頭から順に、まとめた断片の個数が 1, 2, 4, … と大きくなるように保持する。
 pub module StringBuilder {
-  pub newtype StringBuilder = Builder(List[(Int32, String)])
+  // 断片の個数を外から指定できないよう、型の名前だけを公開する。
+  newtype Parts = Builder(List[(Int32, String)])
+  pub type StringBuilder = Parts
 
   pub let empty(): StringBuilder @ {} = Builder(Nil)
 
