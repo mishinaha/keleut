@@ -648,8 +648,9 @@ fn eq_cancel_source(n: u32) -> String {
          newtype T = Leaf | Node({{k: T}})\n\
          type instance Eq[T] {{ let eq(a, b) = a match {{ case Leaf => b match {{ case Leaf => true case Node(_) => false }} case Node(r) => b match {{ case Leaf => false case Node(s) => r == s }} }} }}\n\
          let rec mk(n: Int32, acc: T): T = if n == 0 then acc else mk(n - 1, Node({{k = acc}}))\n\
-         let main(): Boolean = run h {{ mk({n}, Leaf) == mk({n}, Leaf) }} handle {{ case use() => resume(()) case cancel => echoln(\"cancel\") }}\n\
-         echoln(\"before\")\n\
+         let main(): Boolean = run h {{\n\
+         let a = mk({n}, Leaf); let b = mk({n}, Leaf); echoln(\"before\"); a == b\n\
+         }} handle {{ case use() => resume(()) case cancel => echoln(\"cancel\") }}\n\
          echoln(show(main()))\n"
     )
 }
@@ -734,14 +735,12 @@ fn 仮想メモリの上限の下でも_jit_only_の深い再帰と構造的な_
 /// 構造的な `Eq` の比較が実行を切り替える先のスレッドを作れなくなると、`cancel` 節が実行され、
 /// メモリ不足の実行時エラー(終了コード 3)で終了することを確かめる。
 ///
-/// `--native-stack 200m` と深さ 20 万で実行し、仮想メモリの上限は 650,000 KiB にする。
-/// スレッドを作れないことを、内部エラー(終了コード 70)にはしない。
-/// リリースビルドでは、`--backend interp` は 725,000 KiB まで終了コード 3 で、750,000 KiB では 0 になる。
-/// `--tier jit-only` は 750,000 KiB まで 3 で、900,000 KiB では 0 になる。
-/// 0 になるのは、切り替える先のスレッドを作れて、最後まで比較できるからである。
+/// `--native-stack 200m` と深さ 30 万で実行し、仮想メモリの上限は 650,000 KiB にする。
+/// 深さ 20 万では LLVM なしのリリースビルドで比較が最後まで進むことがある。
+/// 比較する二つの値を作ってから `before` を出力し、値を作る途中の失敗を区別する。
 fn expect_eq_hop_out_of_memory(tag: &str, backend: &[&str]) {
     let d = scratch(tag);
-    std::fs::write(d.join("eqc.kel"), eq_cancel_source(200_000)).unwrap();
+    std::fs::write(d.join("eqc.kel"), eq_cancel_source(300_000)).unwrap();
     let mut args = vec!["run", "--native-stack", "200m"];
     args.extend_from_slice(backend);
     args.push("eqc.kel");

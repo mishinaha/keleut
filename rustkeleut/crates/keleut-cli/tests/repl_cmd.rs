@@ -487,15 +487,16 @@ fn 標準入力と受けて捨てる旗() {
 /// スレッドを作れないような資源の不足は、入力のエラーではない。
 /// そこで、診断を標準エラーに書き、セッションを終了コード 70 で終了する。
 ///
-/// `keleut repl` はフロントエンドのスレッドを仮想メモリの上限に合わせて縮めないので、
-/// `ulimit -v 524288` ではそのスレッドを作れない。
-/// 診断メッセージには OS のエラーの文言が続くので、先頭の `keleut: ` だけを比較する。
+/// 既定のスタックでは、木の深さから見積もったサイズで再試行して起動できることがある。
+/// 仮想メモリの上限 512 MiB を超える 1 GiB を明示し、フロントエンドのスレッド作成を失敗させる。
+/// 診断は OS ごとに異なる部分の手前まで照合する。
 #[test]
 fn 資源の不足でセッションを_70_で終える() {
     let k = env!("CARGO_BIN_EXE_keleut");
     let mut ch = Command::new("sh")
         .arg("-c")
-        .arg(format!("ulimit -v 524288; exec '{k}' repl --no-prelude"))
+        .arg(r#"ulimit -v 524288 && exec "$0" repl --no-prelude --native-stack 1g"#)
+        .arg(k)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -507,7 +508,10 @@ fn 資源の不足でセッションを_70_で終える() {
     assert_eq!(r.status.code(), Some(70));
     assert_eq!(String::from_utf8_lossy(&r.stdout), "");
     let err = String::from_utf8_lossy(&r.stderr);
-    assert!(err.starts_with("keleut: "), "{err}");
+    assert!(
+        err.starts_with("keleut: フロントエンドのスレッドを作れません: "),
+        "{err}"
+    );
     assert_eq!(err.lines().count(), 1, "{err}");
 }
 
