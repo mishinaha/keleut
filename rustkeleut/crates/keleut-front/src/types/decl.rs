@@ -137,12 +137,7 @@ impl Tc {
             let mut fields = Vec::new();
             for f in &c.fields {
                 if n.is_pub {
-                    let sc = self.pub_scope(n.params.iter().map(|tp| tp.name.clone()).collect());
-                    let x = self.unwritten_effect(&mut HashSet::default(), &sc, false, &f.ty)?;
-                    at(
-                        f.ty.meta.span,
-                        Tc::pub_effect_error("pub な newtype のフィールド", x),
-                    )?;
+                    Self::check_pub_type("pub な newtype のフィールド", &f.ty)?;
                 }
                 let ty = self.elab_type(&env2, 1, &f.ty)?;
                 let what = format!("コンストラクタ {} のフィールドの型", display(&c.name));
@@ -260,7 +255,7 @@ impl Tc {
         let mut ops = Vec::new();
         for (op, te) in &e.ops {
             match te.kind {
-                TypeExpKind::Arrow(_, _, ref eff) => {
+                TypeExpKind::Arrow(ref args, ref ret, ref eff) => {
                     // 先頭の矢印に書いた `@` を、型の式を読む前に拒否する。
                     // 診断は `@` の右に書いた行を指す。
                     if let Some(row) = eff {
@@ -270,6 +265,11 @@ impl Tc {
                                 "操作 {op} の型の先頭の矢印に @ は書けません(perform の行は、操作を処理する handle が決めます。LangSpec §13.2)"
                             ),
                         ));
+                    }
+                    if e.is_pub {
+                        for t in args.iter().chain(std::iter::once(ret.as_ref())) {
+                            Self::check_pub_type("pub なエフェクトの操作の型", t)?;
+                        }
                     }
                     let ty = self.elab_type(env, 1, te)?;
                     self.generalize(0, ty)?;
@@ -408,15 +408,10 @@ impl Tc {
             let mut fixed = vec![(pvar, Rc::from(class_param_kind_note(param).as_str()))];
             fixed.extend(env.kind_fixed.iter().cloned());
             env2.kind_fixed = Rc::from(fixed);
-            let ty = self.elab_type_outer(&env2, 1, &v.ty)?;
-            let rt = self.repr(ty);
-            let ty = match (&v.ty.kind, self.node(rt)) {
-                (TypeExpKind::Arrow(_, _, None), TyNode::Arrow(a, r, _)) => {
-                    let e = self.row_empty;
-                    self.arrow(a, r, e)
-                }
-                _ => ty,
-            };
+            if c.is_pub {
+                Self::check_pub_type("pub な型クラスのメソッド", &v.ty)?;
+            }
+            let ty = self.elab_type(&env2, 1, &v.ty)?;
             self.generalize(0, ty)?;
             for (_, t) in &mt_params {
                 let rt = self.repr(*t);
@@ -718,19 +713,7 @@ impl Tc {
             None => true,
             Some(ps) => ps.iter().all(|p| matches!(p.kind, PatKind::Annot(..))),
         };
-        let head_effected = |t: &crate::ast::TypeExp| match &t.kind {
-            TypeExpKind::Arrow(_, _, eff) => eff.is_some(),
-            _ => true,
-        };
-        let full = params_annotated
-            && b.ret.is_some()
-            && match &b.params {
-                Some(_) => b.eff.is_some() || b.is_pub,
-                None => match &b.ret {
-                    Some(t) => head_effected(t) || b.is_pub,
-                    None => false,
-                },
-            };
+        let full = params_annotated && b.ret.is_some() && super::elab::fixed_outer_row(b);
         if !full {
             return Ok(None);
         }
@@ -751,7 +734,7 @@ impl Tc {
                     }
                     let fn_eff = match &b.eff {
                         Some(e) => self.elab_eff(&env_ty, lvl, e)?,
-                        None => self.row_empty,
+                        None => return bug("完全なシグネチャに行がありません"),
                     };
                     let ret_ty = match &b.ret {
                         Some(t) => self.elab_value_type(&env_ty, lvl, "返り値の型注釈", t)?,
@@ -762,19 +745,7 @@ impl Tc {
                     self.arrow(p, ret_ty, fn_eff)
                 }
                 None => match &b.ret {
-                    Some(t) => {
-                        let ty = self.elab_value_type_outer(&env_ty, lvl, "型注釈", t)?;
-                        let rt = self.repr(ty);
-                        match (&t.kind, self.node(rt)) {
-                            (TypeExpKind::Arrow(_, _, None), TyNode::Arrow(a, r, _))
-                                if b.is_pub =>
-                            {
-                                let e = self.row_empty;
-                                self.arrow(a, r, e)
-                            }
-                            _ => ty,
-                        }
-                    }
+                    Some(t) => self.elab_value_type(&env_ty, lvl, "型注釈", t)?,
                     None => return bug("assert false"),
                 },
             };
@@ -909,7 +880,7 @@ impl Tc {
                         let st = self.repr(stail);
                         matches!(self.node_ref(st), TyNode::Var(_) | TyNode::RowEmpty)
                     };
-                    let culprit = if super::elab::outer_eff_written(b) {
+                    let culprit = if super::elab::fixed_outer_row(b) {
                         " の注釈に @ {} 以外の行を書いています。元の報告: "
                     } else {
                         " の本体がエフェクトを起こしています。元の報告: "
@@ -1379,6 +1350,9 @@ impl Tc {
     fn step_inner(&mut self, env: &Env, eff0: Ty, node: &Decl, emit: Emit) -> R<Env> {
         match &node.kind {
             DeclKind::Type(t) => {
+                if t.is_pub {
+                    Self::check_pub_type("pub な型エイリアス", &t.body)?;
+                }
                 let o = self.intern(&t.name);
                 let info = self.d.aliases[&o].clone();
                 let lvl = 1;
@@ -1484,8 +1458,8 @@ impl Tc {
                     ));
                 }
                 if ex.is_pub {
-                    self.check_pub_annots(
-                        ex.tparams.iter().map(|tp| tp.name.clone()).collect(),
+                    Self::check_pub_annots(
+                        Some(&ex.abi),
                         Some(&ex.params),
                         ex.ret.as_ref(),
                         ex.eff.as_ref(),
@@ -1681,7 +1655,6 @@ impl Tc {
         self.ranged_numbers.clear();
         self.group_stack.clear();
         self.opened_rows.clear();
-        self.pub_pure_cells.clear();
     }
 
     /// プレリュードを検査する(Diktor の `check_prelude`)。

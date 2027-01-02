@@ -4,7 +4,7 @@ module A {
 module B {
   newtype T = MkB | NoB
   pub type U = T
-  pub let inB(p: (T, A.T)): Int32 = p match { case (_, A.MkA) => 1 }
+  pub let inB(p: (T, A.T)): Int32 @ {} = p match { case (_, A.MkA) => 1 }
 }
 let f(p: (A.T, B.U)): Int32 = p match { case (A.MkA, _) => 1 }
 let g(p: (B.U, A.T)): Int32 = p match { case (_, MkA) => 1 }

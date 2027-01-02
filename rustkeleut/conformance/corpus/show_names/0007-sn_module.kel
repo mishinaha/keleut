@@ -1,13 +1,13 @@
 module A {
   pub newtype A = MkA
-  pub let id[T](x: T): T = x
+  pub let id[T](x: T): T @ {} = x
 }
 module C {
   pub newtype D = MkD
   pub type H[X] = List[X]
-  pub let id[T](x: T): T = x
-  pub let only(x: D): D = x
-  pub let back: (D) => D = id
+  pub let id[T](x: T): T @ {} = x
+  pub let only(x: D): D @ {} = x
+  pub let back: (D) => D @ {} = id
 }
 module F {
   pub let v: Int32 = 1

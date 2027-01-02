@@ -1,5 +1,5 @@
 pub type class Describe[A] {
-  val describe: (A) => String
+  val describe: (A) => String @ {}
 }
 pub newtype Box(Int32)
 type instance Describe[Box] {

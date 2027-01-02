@@ -295,7 +295,7 @@ when = "any"
 
 [[diff]]
 file = "diktor/test/verify_fixes.t"
-line = 636
+line = 634
 pairs = ["kf", "ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
@@ -309,7 +309,7 @@ when = "prefix"
 
 [[diff]]
 file = "diktor/test/verify_fixes.t"
-line = 632
+line = 630
 pairs = ["ki", "kj", "kt", "ka", "km", "kw", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
@@ -536,7 +536,7 @@ when = "prefix"
 
 [[diff]]
 file = "diktor/test/verify_fixes.t"
-line = 339
+line = 337
 pairs = ["kf", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"
@@ -544,7 +544,7 @@ when = "prefix"
 
 [[diff]]
 file = "diktor/test/verify_fixes.t"
-line = 668
+line = 666
 pairs = ["kf", "x-ir", "kr-ki", "kr-kj", "kr-kt", "kr-ka", "kr-km", "kr-kw"]
 reason = "診断の接頭辞が keleut: である(Diktor は diktor:)"
 ledger = "V217"

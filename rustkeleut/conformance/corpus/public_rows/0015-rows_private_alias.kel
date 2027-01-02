@@ -1,0 +1,7 @@
+type Callback[A] = (A) => Unit
+pub type Handler = Callback[Int32]
+pub type class Sink[A] { val accept: Callback[A] }
+pub let install(f: Callback[Int32]): Unit @ {} = f(0)
+let log() = echoln("ok")
+install(fn(x) => ())
+log()

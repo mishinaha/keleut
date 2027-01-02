@@ -5,7 +5,7 @@ let blk(): String @ {} = {
   f(1)
 }
 module M {
-  pub let rec f(n: Int32): String = g(n) + g("s")
+  pub let rec f(n: Int32): String @ {} = g(n) + g("s")
   and g[T: Show](x: T): String @ {} = show(x)
 }
 type class Two[A] { val one: (A) => String; val two: (A) => String }

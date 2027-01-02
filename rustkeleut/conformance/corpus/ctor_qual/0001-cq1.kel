@@ -1,7 +1,7 @@
 module M {
   pub newtype T = A(Int32) | B
-  pub let f(t: T): Int32 = t match { case M.A(n) => n case M.B => 0 }
-  pub let g(): T = M.B
+  pub let f(t: T): Int32 @ {} = t match { case M.A(n) => n case M.B => 0 }
+  pub let g(): T @ {} = M.B
 }
 module Counter { pub newtype Counter = Counter(Int32) }
 let c = Counter.Counter(3)

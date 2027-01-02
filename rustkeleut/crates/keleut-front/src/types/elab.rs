@@ -7,8 +7,8 @@ use super::decls::SpellingKind;
 use super::fx::HashSet;
 use super::unify::type_msg;
 use super::{
-    Cell, DictInfo, Env, Fail, GRef, KView, Kind, Oid, R, Resolved, TVar, Tc, Ty, TyNode, UnitId,
-    at, bug, guard, noimpl, terr,
+    Cell, DictInfo, Env, Fail, GRef, KView, Kind, Oid, R, Resolved, TVar, Tc, Ty, TyNode, at, bug,
+    guard, noimpl, terr,
 };
 use crate::ast::{
     BinOp, BraceElem, Clause, CtorArgPat, Exp, ExpKind, LetBinding, LongId, NodeId, NumSuffix,
@@ -42,16 +42,6 @@ pub struct GroupRec {
 /// 再帰群の中の参照 1 つ。
 /// 参照している式、その位置、参照した側の束縛、参照された束縛を持つ。
 pub(crate) type GroupRef = (NodeId, Span, Option<NodeId>, NodeId);
-
-/// pub な宣言の注釈を検査するときの文脈(Diktor の `pub_scope` に対応する)。
-/// module、単位、型パラメータの名前と、展開中の型エイリアスの名前を持つ。
-#[derive(Clone)]
-pub(crate) struct PubScope {
-    ps_module: Option<String>,
-    ps_unit: UnitId,
-    ps_tparams: Vec<String>,
-    ps_alias: Option<String>,
-}
 
 /// データの行の位置の式を読んだ結果である。
 /// `Ok` は行、`Err` は、行にならなかった型とそのカインドである。
@@ -230,18 +220,12 @@ fn args_arity(e: &Exp) -> Option<usize> {
     }
 }
 
-/// 束縛の最も外側の矢印に `@` を書いていれば真を返す(Diktor の `outer_eff_written` に対応する)。
-/// 仮引数のない束縛では、型注釈が矢印でなければ真を、型注釈がなければ偽を返す。
-pub(crate) fn outer_eff_written(b: &LetBinding) -> bool {
-    match &b.params {
-        Some(_) => b.eff.is_some(),
-        None => match &b.ret {
-            Some(t) => match &t.kind {
-                TypeExpKind::Arrow(_, _, eff) => eff.is_some(),
-                _ => true,
-            },
-            None => false,
-        },
+/// 関数束縛で行を、値束縛で型を注釈したなら、最も外側の行が本体を検査する前に決まる。
+pub(crate) fn fixed_outer_row(b: &LetBinding) -> bool {
+    if b.params.is_some() {
+        b.eff.is_some()
+    } else {
+        b.ret.is_some()
     }
 }
 
@@ -386,30 +370,6 @@ impl Tc {
         Ok(())
     }
 
-    // ---- pub の純粋な行 ----
-
-    pub(crate) fn new_pub_pure_row(&mut self) -> Ty {
-        let e = self.row_empty;
-        let r = self.new_cell(TVar::Link(e));
-        self.pub_pure_cells.insert(r);
-        self.tvar(r)
-    }
-
-    fn is_pub_pure_row(&self, eff: Ty) -> bool {
-        let mut cur = eff;
-        loop {
-            match self.node_ref(cur) {
-                TyNode::Var(r) if self.pub_pure_cells.contains(r) => return true,
-                TyNode::Var(r) => match self.cell(*r) {
-                    TVar::Link(t) => cur = *t,
-                    _ => return false,
-                },
-                TyNode::RowExtend(_, _, rest) => cur = *rest,
-                _ => return false,
-            }
-        }
-    }
-
     fn check_call_arity(&mut self, what: &str, arg: &Exp, params: Ty) -> R<()> {
         if let (Some(n), Some(m)) = (args_arity(arg), self.item_arity(params))
             && n != m
@@ -487,291 +447,82 @@ impl Tc {
         }
     }
 
-    /// pub な値の束縛で、注釈の型と本体の型を単一化する(Diktor の `unify_pub_value_annot` に対応する)。
-    /// エフェクト行が一致しなければ、pub な宣言はエフェクトを起こせないという型エラーにする。
-    pub(crate) fn unify_pub_value_annot(
-        &mut self,
-        vty: Ty,
-        body: Ty,
-        other: &dyn Fn(String) -> Fail,
-    ) -> R<()> {
-        let ta = self.repr(vty);
-        let tb = self.repr(body);
-        match (self.node(ta), self.node(tb)) {
-            (TyNode::Arrow(p1, r1, e1), TyNode::Arrow(p2, r2, e2)) => {
-                let r = (|| {
-                    self.check_arity(ta, tb, p1, p2)?;
-                    self.unify(p1, p2)?;
-                    self.unify(r1, r2)
-                })();
-                match r {
-                    Err(Fail::Type(msg)) => return Err(other(msg)),
-                    r => r?,
-                }
-                match self.unify(e1, e2) {
-                    Err(Fail::Type(msg)) => terr(format!(
-                        "pub な宣言はエフェクトを起こせません(@ を明示するか pub を外してください。元の報告: {msg})"
-                    )),
-                    r => r,
-                }
-            }
-            _ => match self.unify(vty, body) {
-                Err(Fail::Type(msg)) => Err(other(msg)),
-                r => r,
-            },
-        }
-    }
-
-    // ---- pub の注釈 ----
-
-    /// 注釈に書いた名前 `li` を、`sc` の位置の規則で引く。
-    /// 本体を調べる型エイリアスがあればそれと、パラメータのカインドの並びを返す。
-    ///
-    /// `eff` は、`li` を書いた位置がエフェクト行の位置かどうかである。
-    /// エフェクト行の位置では、型の精緻化と同じく [`Tc::find_row_alias`] で引く。
-    /// それ以外の位置では、[`Tc::resolve_con`] だけで引く。
-    /// 使う位置から見えない型エイリアスと、位置に合わない型エイリアス
-    /// (エフェクト行の位置の `EffectRow` でないものと、ほかの位置の `EffectRow` のもの)の本体は調べない。
-    fn pub_lookup(
-        &mut self,
-        sc: &PubScope,
-        eff: bool,
-        li: &LongId,
-    ) -> (Option<(Oid, Rc<super::AliasInfo>)>, Vec<Kind>) {
-        if li.0.len() == 1 && sc.ps_tparams.contains(&li.0[0]) {
-            return (None, Vec::new());
-        }
-        let saved = self.d.current_module.clone();
-        let saved_unit = self.d.current_unit;
-        self.d.current_module = sc.ps_module.clone();
-        self.d.current_unit = sc.ps_unit;
-        let name = show_long_id(li);
-        let o = self.intern(&name);
-        let oid = self.resolve_con(o);
-        let row = if eff {
-            self.find_row_alias(&name)
-        } else {
-            None
-        };
-        let found = row.or_else(|| self.d.aliases.get(&oid).map(|info| (oid, info.clone())));
-        let r = match found {
-            Some((oid, info)) => {
-                let kinds = info.al_kinds.clone();
-                let fits = (info.al_kind.as_deref() == Some("EffectRow")) == eff;
-                let visible = self.con_visible_here(oid) != Some(false);
-                ((fits && visible).then_some((oid, info)), kinds)
-            }
-            None => {
-                let mut kinds = Vec::new();
-                let mut k = self.d.con_kinds.get(&oid).copied();
-                while let Some(KView::Arrow(a, r)) = k.map(|k| self.kview(k)) {
-                    kinds.push(a);
-                    k = Some(r);
-                }
-                (None, kinds)
-            }
-        };
-        self.d.current_module = saved;
-        self.d.current_unit = saved_unit;
-        r
-    }
-
-    /// 名前 `li` を `args` に適用した式から、`@` のない矢印を探す。
-    /// 型引数を先に、型エイリアスの本体を後に調べる。
-    /// 型引数の位置がエフェクト行の位置かどうかは、渡す先のパラメータのカインドで決まる。
-    fn unwritten_applied(
-        &mut self,
-        visited: &mut HashSet<Oid>,
-        sc: &PubScope,
-        eff: bool,
-        li: &LongId,
-        args: &[TypeExp],
-    ) -> R<Option<Option<String>>> {
-        let (alias, kinds) = self.pub_lookup(sc, eff, li);
-        for (i, a) in args.iter().enumerate() {
-            let eff_arg = kinds
-                .get(i)
-                .is_some_and(|&k| self.kview(k) == KView::EffRow);
-            let r = self.unwritten_effect(visited, sc, eff_arg, a)?;
-            if r.is_some() {
-                return Ok(r);
-            }
-        }
-        let Some((oid, info)) = alias else {
-            return Ok(None);
-        };
-        if args.len() != info.al_params.len() || !visited.insert(oid) {
-            return Ok(None);
-        }
-        let sc2 = PubScope {
-            ps_module: info.al_module.clone(),
-            ps_unit: info.al_unit,
-            ps_tparams: info.al_params.iter().map(|tp| tp.name.clone()).collect(),
-            ps_alias: Some(self.display_of(oid)),
-        };
-        self.unwritten_effect(visited, &sc2, eff, &info.al_body)
-    }
-
-    /// エフェクト行の位置でないところに書いた型注釈の並び `ts` を先頭から順に調べ、`@` のない矢印を探す。
-    fn unwritten_first(
-        &mut self,
-        visited: &mut HashSet<Oid>,
-        sc: &PubScope,
-        ts: &[TypeExp],
-    ) -> R<Option<Option<String>>> {
-        for t in ts {
-            let r = self.unwritten_effect(visited, sc, false, t)?;
-            if r.is_some() {
-                return Ok(r);
-            }
-        }
-        Ok(None)
-    }
-
-    /// 型注釈の中から `@` のない矢印を探す(Diktor の `unwritten_effect` に対応する)。
-    /// 見つからなければ `Ok(None)` を返す。
-    /// 型エイリアスの本体で見つけたときは、その型エイリアスの名前を添えて返す。
-    ///
-    /// `eff` は、`te` を書いた位置がエフェクト行の位置かどうかである。
-    /// 矢印の `@` の右、エフェクト行の要素と `extends` の右、`EffectRow` のエイリアスの本体、
-    /// `EffectRow` のパラメータへの型引数が、エフェクト行の位置である。
-    /// エフェクト行の中の矢印も対象にする(LangSpec §15.2)。
-    ///
-    /// `visited` は、本体を調べ始めた型エイリアスの集合で、呼び出し元は空の集合を渡す。
-    /// 1 つの型エイリアスの本体は 1 度だけ調べる。
-    /// 調べた結果は使う位置によらず、`@` のない矢印が見つかればそこで検査が終わるので、2 度調べる必要はない。
-    /// 再帰する型エイリアスでも、調べている途中の本体に戻らないので、検査は止まる。
-    ///
-    /// 型エイリアスの連鎖の長さだけ再帰が深くなるので、スタックの残りが足りなければ [`Fail::Limit`] で失敗する。
-    pub(crate) fn unwritten_effect(
-        &mut self,
-        visited: &mut HashSet<Oid>,
-        sc: &PubScope,
-        eff: bool,
-        te: &TypeExp,
-    ) -> R<Option<Option<String>>> {
+    /// 公開宣言に直接書いた矢印を検査する。型引数の中も調べ、別名の定義には戻らない。
+    pub(super) fn check_pub_type(what: &str, t: &TypeExp) -> R<()> {
         guard()?;
-        match &te.kind {
-            TypeExpKind::Arrow(_, _, None) => Ok(Some(sc.ps_alias.clone())),
-            TypeExpKind::Arrow(params, ret, Some(e)) => {
-                let r = self.unwritten_first(visited, sc, params)?;
-                if r.is_some() {
-                    return Ok(r);
-                }
-                let r = self.unwritten_effect(visited, sc, false, ret)?;
-                if r.is_some() {
-                    return Ok(r);
-                }
-                self.unwritten_effect(visited, sc, true, e)
+        let check = |ty: &TypeExp| Self::check_pub_type(what, ty);
+        match &t.kind {
+            TypeExpKind::Arrow(_, _, None) => Err(Fail::TypeAt(
+                t.meta.span,
+                format!(
+                    "{what}の矢印に @ がありません(純粋なら @ {{}} を書いてください。LangSpec §15.2)"
+                ),
+            )),
+            TypeExpKind::Arrow(args, ret, Some(eff)) => {
+                args.iter().try_for_each(check)?;
+                check(ret)?;
+                check(eff)
             }
-            TypeExpKind::Ident(li) => self.unwritten_applied(visited, sc, eff, li, &[]),
-            TypeExpKind::Apply(f, args) => match &f.kind {
-                TypeExpKind::Ident(li) => self.unwritten_applied(visited, sc, eff, li, args),
-                _ => {
-                    let r = self.unwritten_effect(visited, sc, false, f)?;
-                    if r.is_some() {
-                        return Ok(r);
-                    }
-                    self.unwritten_first(visited, sc, args)
-                }
-            },
-            TypeExpKind::BraceRow(elems, ext) => {
-                for e in elems {
-                    let r = match e {
-                        BraceElem::Field(_, t) => self.unwritten_effect(visited, sc, false, t),
-                        BraceElem::Label(li, ts) if eff => {
-                            self.unwritten_applied(visited, sc, true, li, ts)
-                        }
-                        BraceElem::Label(_, ts) => self.unwritten_first(visited, sc, ts),
-                    }?;
-                    if r.is_some() {
-                        return Ok(r);
+            TypeExpKind::Apply(f, args) => {
+                check(f)?;
+                args.iter().try_for_each(check)
+            }
+            TypeExpKind::BraceRow(fields, tail) => {
+                for field in fields {
+                    match field {
+                        BraceElem::Field(_, ty) => check(ty)?,
+                        BraceElem::Label(_, args) => args.iter().try_for_each(check)?,
                     }
                 }
-                match ext {
-                    Some(t) => self.unwritten_effect(visited, sc, eff, t),
-                    None => Ok(None),
-                }
+                tail.as_deref().map_or(Ok(()), check)
             }
-            TypeExpKind::VariantCase(_, Some(t)) => self.unwritten_effect(visited, sc, false, t),
-            TypeExpKind::Union(ts) => self.unwritten_first(visited, sc, ts),
-            TypeExpKind::VariantCase(_, None) | TypeExpKind::Hole => Ok(None),
+            TypeExpKind::VariantCase(_, payload) => payload.as_deref().map_or(Ok(()), check),
+            TypeExpKind::Union(ts) => ts.iter().try_for_each(check),
+            TypeExpKind::Ident(_) | TypeExpKind::Hole => Ok(()),
         }
     }
 
-    pub(crate) fn pub_scope(&self, tparams: Vec<String>) -> PubScope {
-        PubScope {
-            ps_module: self.d.current_module.clone(),
-            ps_unit: self.d.current_unit,
-            ps_tparams: tparams,
-            ps_alias: None,
-        }
-    }
-
-    pub(crate) fn pub_tparams(env: &Env, tps: &[TypeParam]) -> Vec<String> {
-        let mut v: Vec<String> = tps.iter().map(|tp| tp.name.clone()).collect();
-        v.extend(env.types.keys().iter().map(|k| k.to_string()));
-        v
-    }
-
-    pub(crate) fn pub_effect_error(what: &str, r: Option<Option<String>>) -> R<()> {
-        match r {
-            None => Ok(()),
-            Some(None) => terr(format!(
-                "{what}には完全な型注釈が必要です(注釈の中の矢印に @ がありません)"
-            )),
-            Some(Some(a)) => terr(format!(
-                "{what}には完全な型注釈が必要です(型エイリアス {a} の本体の矢印に @ がありません)"
-            )),
-        }
-    }
-
-    /// pub な宣言に完全な型注釈があることを調べる(Diktor の `check_pub_annots` に対応する)。
-    ///
-    /// `eff` は、宣言自身の `@` の右のエフェクト行である。
-    /// 宣言自身の `@` と、値の束縛の注釈の先頭の矢印の `@` は省略できるが、書いた行の中の矢印は調べる。
-    pub(crate) fn check_pub_annots(
-        &mut self,
-        tparams: Vec<String>,
+    /// 公開する関数と値の型注釈を検査する。C の外部関数には従来の既定の行を案内する。
+    pub(super) fn check_pub_annots(
+        abi: Option<&str>,
         params: Option<&[Pat]>,
         ret: Option<&TypeExp>,
         eff: Option<&TypeExp>,
     ) -> R<()> {
-        let sc = self.pub_scope(tparams);
-        let check = |tc: &mut Tc, eff: bool, t: &TypeExp| {
-            let r = tc.unwritten_effect(&mut HashSet::default(), &sc, eff, t)?;
-            Self::pub_effect_error("pub な宣言", r)
-        };
+        let check = |t: &TypeExp| Self::check_pub_type("pub な宣言の型注釈", t);
         if let Some(ps) = params {
             for p in ps {
-                match &p.kind {
-                    PatKind::Annot(_, te) => check(self, false, te)?,
-                    _ => {
-                        return terr(
-                            "pub な宣言には完全な型注釈が必要です(引数に型注釈がありません)",
-                        );
-                    }
-                }
+                let PatKind::Annot(_, te) = &p.kind else {
+                    return terr("pub な宣言には完全な型注釈が必要です(引数に型注釈がありません)");
+                };
+                check(te)?;
             }
         }
         let Some(te) = ret else {
             return terr("pub な宣言には完全な型注釈が必要です(返り値の型注釈がありません)");
         };
-        match (params, &te.kind) {
-            (None, TypeExpKind::Arrow(ps, r, e)) => {
-                for t in ps.iter().chain(std::iter::once(&**r)) {
-                    check(self, false, t)?;
-                }
-                if let Some(e) = e {
-                    check(self, true, e)?;
-                }
+        check(te)?;
+        match (params, eff) {
+            (_, Some(e)) => check(e),
+            (None, None) => Ok(()),
+            (Some(_), None) => {
+                let hint = match abi {
+                    Some("C") => "従来の既定は @ Blocking です",
+                    Some(_) => "外部関数のエフェクト行を明記してください",
+                    None => "純粋なら @ {} を書いてください",
+                };
+                terr(format!(
+                    "pub な関数の最も外側の @ がありません({hint}。LangSpec §15.2)"
+                ))
             }
-            _ => check(self, false, te)?,
         }
-        match eff {
-            Some(e) => check(self, true, e),
-            None => Ok(()),
+    }
+
+    pub(super) fn check_pub_binding(b: &LetBinding) -> R<()> {
+        if b.is_pub {
+            Self::check_pub_annots(None, b.params.as_deref(), b.ret.as_ref(), b.eff.as_ref())?;
         }
+        Ok(())
     }
 
     // ---- カインドのエラー ----
@@ -981,16 +732,9 @@ impl Tc {
 
     // ---- 型の式 ----
 
-    fn ty_elab(
-        &mut self,
-        env: &Env,
-        level: i32,
-        expanding: &[Oid],
-        outer: bool,
-        t: &TypeExp,
-    ) -> R<Ty> {
+    fn ty_elab(&mut self, env: &Env, level: i32, expanding: &[Oid], t: &TypeExp) -> R<Ty> {
         guard()?;
-        let r = self.ty_elab_inner(env, level, expanding, outer, t);
+        let r = self.ty_elab_inner(env, level, expanding, t);
         at(t.meta.span, r)
     }
 
@@ -1022,14 +766,7 @@ impl Tc {
         }
     }
 
-    fn ty_elab_inner(
-        &mut self,
-        env: &Env,
-        level: i32,
-        expanding: &[Oid],
-        outer: bool,
-        t: &TypeExp,
-    ) -> R<Ty> {
+    fn ty_elab_inner(&mut self, env: &Env, level: i32, expanding: &[Oid], t: &TypeExp) -> R<Ty> {
         match &t.kind {
             TypeExpKind::Ident(li) if li.0.len() == 1 => {
                 let n = &li.0[0];
@@ -1084,7 +821,7 @@ impl Tc {
                             }
                             let mut acc = t0;
                             for a in args {
-                                let at_ = self.ty_elab(env, level, expanding, false, a)?;
+                                let at_ = self.ty_elab(env, level, expanding, a)?;
                                 let acc2 = self.tapp(acc, at_);
                                 self.kind_of(acc2)?;
                                 let ka = self.kind_of(acc)?;
@@ -1135,13 +872,7 @@ impl Tc {
                 }
                 let eff = match eff_opt {
                     Some(e) => self.eff_elab(env, level, expanding, e)?,
-                    None => {
-                        if outer {
-                            self.new_eff_var(level)
-                        } else {
-                            self.row_empty
-                        }
-                    }
+                    None => self.row_empty,
                 };
                 let rt = self.value_type(env, level, expanding, "矢印の返り値の型", ret)?;
                 let row = self.closed_item_row(&param_tys);
@@ -1299,7 +1030,7 @@ impl Tc {
         what: &str,
         t: &TypeExp,
     ) -> R<Ty> {
-        let ty = self.ty_elab(env, level, expanding, false, t)?;
+        let ty = self.ty_elab(env, level, expanding, t)?;
         let r = (|| {
             let k = self.kind_of_exp(env, t, ty)?;
             self.check_value_kind(k, what, ty)
@@ -1403,7 +1134,7 @@ impl Tc {
         eff_alias: &dyn Fn(&mut Tc) -> String,
         t: &TypeExp,
     ) -> R<DataRow> {
-        let tt = self.ty_elab(env, level, expanding, false, t)?;
+        let tt = self.ty_elab(env, level, expanding, t)?;
         if self.is_row_alias(env, t) {
             let m = eff_alias(self);
             return terr(m);
@@ -1520,7 +1251,7 @@ impl Tc {
             KView::EffRow => self.row_elab(env, level, expanding, a),
             KView::RecordRow | KView::VariantRow => self.data_arg(env, level, expanding, pk, a),
             _ => {
-                let t = self.ty_elab(env, level, expanding, false, a)?;
+                let t = self.ty_elab(env, level, expanding, a)?;
                 let k = self.kind_of_exp(env, a, t)?;
                 Ok((t, k))
             }
@@ -1801,7 +1532,7 @@ impl Tc {
         self.d.current_unit = info.al_unit;
         let r = match info.al_kind.as_deref() {
             Some("EffectRow") => self.eff_elab(&env2, level, &exp2, &info.al_body),
-            _ => self.ty_elab(&env2, level, &exp2, false, &info.al_body),
+            _ => self.ty_elab(&env2, level, &exp2, &info.al_body),
         };
         self.d.current_module = saved;
         self.d.current_unit = saved_unit;
@@ -1845,7 +1576,7 @@ impl Tc {
     ) -> R<Ty> {
         match args {
             [a] if e == self.eff_heap => {
-                let ty = self.ty_elab(env, level, expanding, false, a)?;
+                let ty = self.ty_elab(env, level, expanding, a)?;
                 let r = (|| {
                     let k = self.kind_of_exp(env, a, ty)?;
                     let kr = self.k_region;
@@ -1891,7 +1622,7 @@ impl Tc {
         expanding: &[Oid],
         t: &TypeExp,
     ) -> R<(Ty, Kind)> {
-        let ty = self.ty_elab(env, level, expanding, false, t)?;
+        let ty = self.ty_elab(env, level, expanding, t)?;
         let k = self.kind_of_exp(env, t, ty)?;
         Ok((ty, k))
     }
@@ -2043,17 +1774,10 @@ impl Tc {
         }
     }
 
-    /// 型注釈を精緻化する(Diktor の `elab_type_outer` に対応する)。
-    /// 最も外側の矢印が `@` を省略していれば、そのエフェクト行を新しい行変数にする。
-    pub(crate) fn elab_type_outer(&mut self, env: &Env, level: i32, t: &TypeExp) -> R<Ty> {
-        let r = self.ty_elab(env, level, &[], true, t);
-        at(t.meta.span, r)
-    }
-
     /// 型の式を精緻化する(Diktor の `elab_type` に対応する)。
     /// `@` を省略した矢印のエフェクト行は、空の行にする。
     pub(crate) fn elab_type(&mut self, env: &Env, level: i32, t: &TypeExp) -> R<Ty> {
-        let r = self.ty_elab(env, level, &[], false, t);
+        let r = self.ty_elab(env, level, &[], t);
         at(t.meta.span, r)
     }
 
@@ -2068,23 +1792,6 @@ impl Tc {
     ) -> R<Ty> {
         let r = self.value_type(env, level, &[], what, t);
         at(t.meta.span, r)
-    }
-
-    /// `elab_type_outer` と同じ規則で型注釈を精緻化し、カインドが `Type` であることを調べる(Diktor の `elab_value_type_outer` に対応する)。
-    pub(crate) fn elab_value_type_outer(
-        &mut self,
-        env: &Env,
-        level: i32,
-        what: &str,
-        t: &TypeExp,
-    ) -> R<Ty> {
-        let ty = self.elab_type_outer(env, level, t)?;
-        let r = (|| {
-            let k = self.kind_of_exp(env, t, ty)?;
-            self.check_value_kind(k, what, ty)
-        })();
-        at(t.meta.span, r)?;
-        Ok(ty)
     }
 
     /// エフェクト行を書く位置の型の式を精緻化する(Diktor の `elab_eff` に対応する)。
@@ -2591,9 +2298,6 @@ impl Tc {
                 self.unify_with(None, tf, want, |tc, rows, msg| {
                     let history = rows.and_then(|_| tc.shared_note(env, f));
                     let msg = match rows {
-                        Some(_) if tc.is_pub_pure_row(eff) => format!(
-                            "pub な宣言はエフェクトを起こせません(@ を明示するか pub を外してください。元の報告: {msg})"
-                        ),
                         Some((actual, expected)) if matches!(tc.group_member(tf), Some((_, _, true))) => {
                             let (actual, expected) = tc.show_pair(actual, expected)?;
                             format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。再帰群で推論中の行はすべての呼び出しで共有します。呼び出し先の行を明記してください。LangSpec §6.3)")
@@ -2603,7 +2307,7 @@ impl Tc {
                             format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。LangSpec §13.2)")
                         }
                         Some(_) if tc.repr_is_empty(eff) => format!(
-                            "{msg}(この位置の行は空 = 純粋です — 注釈の @ {{}} か、高階の引数の行が @ {{}} だからです(入れ子の矢印の @ 省略も @ {{}} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
+                            "{msg}(この位置の行は空 = 純粋です。型注釈の矢印で省略した @ も @ {{}} と読みます。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
                         ),
                         _ => msg,
                     };
@@ -2790,13 +2494,9 @@ impl Tc {
                 if let Some(msg) = type_msg(&r) {
                     let msg = msg.to_string();
                     let de = self.display_of(eff_name);
-                    if self.is_pub_pure_row(eff) {
-                        return terr(
-                            "pub な宣言はエフェクトを起こせません(@ を明示するか pub を外してください)",
-                        );
-                    } else if self.repr_is_empty(eff) {
+                    if self.repr_is_empty(eff) {
                         return terr(format!(
-                            "エフェクト {de} をここでは実行できません({msg})(この位置の行は空 = 純粋です — 注釈の @ {{}} か、高階の引数の行が @ {{}} だからです(入れ子の矢印の @ 省略も @ {{}} と読みます)。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
+                            "エフェクト {de} をここでは実行できません({msg})(この位置の行は空 = 純粋です。型注釈の矢印で省略した @ も @ {{}} と読みます。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
                         ));
                     } else {
                         return terr(format!("エフェクト {de} をここでは実行できません({msg})"));

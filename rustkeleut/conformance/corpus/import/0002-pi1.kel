@@ -2,6 +2,6 @@ type class Describe[A] {
   val describe: (A) => String
 }
 type instance Describe[Int32] {
-  pub let describe(n: Int32): String = "int"
+  pub let describe(n: Int32): String @ {} = "int"
 }
 echoln(describe(1i32))

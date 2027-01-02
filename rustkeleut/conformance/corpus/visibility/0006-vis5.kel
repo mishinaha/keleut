@@ -1,5 +1,5 @@
 module M {
   newtype Priv = P(Int32)
-  pub let mk(n: Int32): Priv = P(n)
+  pub let mk(n: Int32): Priv @ {} = P(n)
 }
 let x = P(1)

@@ -456,7 +456,7 @@ fn トップレベルの_print_はプレリュードの_with_stdout_に依らな
 #[test]
 fn 前の入力の_module_の値と同じ名前のトップレベルの値を宣言できる() {
     check(
-        "module B { pub let v: Int32 = 1; pub let g(): Int32 = v }\nmodule A { pub let v: Int32 = 2 }\nlet v = 3\nB.g()\nv\n",
+        "module B { pub let v: Int32 = 1; pub let g(): Int32 @ {} = v }\nmodule A { pub let v: Int32 = 2 }\nlet v = 3\nB.g()\nv\n",
         "B.v : Int32 = 1\nB.g : () => Int32 @ {} = <fn>\nA.v : Int32 = 2\nv : Int32 = 3\n_ : Int32 = 1\n_ : Int32 = 3\n",
     );
 }

@@ -1,6 +1,6 @@
 module M {
-  pub let twice(n: Int32): Int32 = n + n
-  pub let twiceE(n: Int32): Int32 @ {} = n + n
+  pub let twice(n: Int32): Int32 @ {} = n + n
+  pub let twiceE: (Int32) => Int32 @ {} = fn(n) => n + n
 }
 type class Twice[A] {
   val tw: (A) => A

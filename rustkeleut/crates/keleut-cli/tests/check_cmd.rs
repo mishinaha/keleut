@@ -315,6 +315,9 @@ pub module M {
 pub type class Visit[F[_]] { val visit[A]: (F[A]) => Unit @ {} }
 pub newtype Ticket[A] = Pass(value: A) | Reject
 pub effect Trace = { report: (String) => Unit }
+type PrivateThunk = () => Unit
+pub type Thunk = PrivateThunk
+pub let install(k: Thunk): Unit @ {} = k()
 "#,
     )
     .unwrap();
@@ -328,10 +331,12 @@ pub effect Trace = { report: (String) => Unit }
     assert!(text.contains("method Visit.visit[F[_]: Visit, A] : (F[A]) => {} @ {}"));
     assert!(text.contains("constructor Pass[A] : (value: A) => Ticket[A]"));
     assert!(text.contains("operation Trace.report : (String) => {}  //"));
+    assert!(text.contains("type Thunk = () => {} @ {}"));
+    assert!(text.contains("let install : (() => {} @ {}) => {} @ {}"));
     let json = keleut(&["check", "--interface", "--json", file]);
     let api: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
     assert_eq!(api["version"], 1);
-    for secret in ["Hide", "Secret", "internal"] {
+    for secret in ["Hide", "Secret", "internal", "PrivateThunk"] {
         assert!(!text.contains(secret) && !api.to_string().contains(secret));
     }
     let call = api["exports"]
@@ -350,7 +355,7 @@ pub effect Trace = { report: (String) => Unit }
     );
     let client = dir.join("use.kel");
     let copy = format!(
-        "from \"./api\" import M\nlet copy{}(): ({}) @ {{}} = M.call\n",
+        "from \"./api\" import M\npub let copy{}(): ({}) @ {{}} = M.call\n",
         call["binders"].as_str().unwrap(),
         call["signature"].as_str().unwrap()
     );
@@ -474,7 +479,7 @@ fn 別名で修飾した型と制約と行を別ファイルに転記できる()
     assert_eq!(convert["binders"], "[C: A.View + B.View]");
     assert_eq!(convert["signature"], "(C, B.Id) => A.Id @ {B.Trace}");
     let copy = format!(
-        "{imports}import \"./api\" as Api\nlet copy{}(): ({}) @ {{}} = Api.convert\n",
+        "{imports}import \"./api\" as Api\npub let copy{}(): ({}) @ {{}} = Api.convert\n",
         convert["binders"].as_str().unwrap(),
         convert["signature"].as_str().unwrap()
     );

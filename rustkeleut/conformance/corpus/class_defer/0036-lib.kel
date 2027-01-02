@@ -1,1 +1,1 @@
-pub let is_red(c: #Red | #Blue): Boolean = #Red == c
+pub let is_red(c: #Red | #Blue): Boolean @ {} = #Red == c

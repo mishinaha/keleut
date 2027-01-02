@@ -205,12 +205,21 @@ class Source:
             pos = self.toks[b - 1].end
         return "".join(out) + self.src[pos:]
 
+    def alias_keyword(self, k):
+        """ファイル別名の as を、変数名としての as と区別する。"""
+        return self.at(k) == "as" and self.at(k - 2) == "import" and self.toks[k - 1].kind == "str"
+
     def separates(self, k):
         """k-1 番目と k 番目のトークンの間が、文の区切りになるか(付録 A.3)。どちらも括弧の外にあるとする。"""
         a, b = self.toks[k - 1], self.toks[k]
         ends = a.kind in ("id", "num", "str", "hash") and (a.text not in KEYWORDS or a.text in ("true", "false"))
         ends = ends or a.text in (")", "]", "}", "???")
         begins = b.kind in ("id", "num", "str", "hash") and b.text not in KEYWORDS or b.text in STARTERS
+        if b.text == "import":
+            # from "…" の続きの import と、別のファイルに別名を付ける import を分ける。
+            begins = k + 1 < len(self.toks) and self.toks[k + 1].kind == "str"
+        if self.alias_keyword(k) or self.alias_keyword(k - 1):
+            return False
         return ends and begins and self.newline_between(k - 1, k)
 
     def statements(self, a=0, end=None, level=-1):
@@ -282,6 +291,8 @@ def classify(s, k):
         return "other" if k >= 2 and is_upper(s.toks[k - 2]) else "label"
     if p == "\\":
         return "label"
+    if s.alias_keyword(k):
+        return "other"  # import "…" as M の as は文脈キーワード
     if p in ("val", "perform", "import") or n == ".":
         return "other" if n != "." or p in ("val", "perform", "import") else "var"
     if b == "{" and s.at(e - 1) == "import":
@@ -353,7 +364,7 @@ def rename_targets(s, names):
                 tparams.add(t.text)
             if p in ("type", "newtype", "effect", "class", "module", "instance", "|", ".", "case", "import", "+") or n in (".", "("):
                 declared.add(t.text)
-            if p == ":" and b == "[":
+            if (p == ":" and b == "[") or s.alias_keyword(k - 1):
                 declared.add(t.text)
         if t.kind == "str" and n == "let":
             bad.add(s.at(k + 2))  # extern の名前
@@ -618,14 +629,24 @@ def parse_type(s, k, sigs=None, want="Type"):
 
 
 def type_sites(s, sigs=None):
-    """型を書く位置を、(先頭の番号, 部分式の列, 宣言の種類, pub か, 値束縛の注釈の先頭か, 名前のカインド) の列で返す。
+    """型を書く位置を、(先頭の番号, 部分式の列, 宣言の種類, pub か, 名前のカインド) の列で返す。
 
     宣言の種類の ctor は、コンストラクタの名前のないフィールドの型である。
     """
     out, stmt, pub, done = [], "", False, -1
+    groups = {}
     for k, t in enumerate(s.toks):
-        if t.kind == "id" and t.text in ("let", "newtype", "type", "effect", "extern", "val", "with"):
-            stmt, pub = t.text, s.at(k - 1) == "pub"
+        if t.kind == "id" and t.text in ("let", "newtype", "type", "effect", "extern", "val", "with", "and"):
+            stmt = t.text
+            if stmt == "and":
+                # 同じブロックの let rec の公開指定を引き継ぐ。
+                stmt, pub = "let", groups.get(s.parent[k], False)
+            elif stmt == "let":
+                offset = 3 if s.at(k - 2) == "extern" else 1
+                pub = groups[s.parent[k]] = s.at(k - offset) == "pub"
+            elif stmt != "val":
+                # クラスの val は type class に付いた公開指定を引き継ぐ。
+                pub = s.at(k - 1) == "pub"
         if k < done or t.kind != "op":
             continue
         e = s.parent[k]
@@ -638,7 +659,7 @@ def type_sites(s, sigs=None):
                     _, parts, kinds = parse_type(s, a, sigs, "Type")
                 except (NotAType, IndexError, TypeError):
                     continue
-                out.append((a, parts, "ctor", pub, False, kinds))
+                out.append((a, parts, "ctor", pub, kinds))
             continue
         start = None
         if t.text == ":" and not (e >= 0 and s.at(e) == "[") and stmt != "type":
@@ -654,8 +675,7 @@ def type_sites(s, sigs=None):
             done, parts, kinds = parse_type(s, start, sigs, want)
         except (NotAType, IndexError, TypeError):
             continue
-        head = stmt == "let" and s.at(k - 2) in ("let", "rec", "and")
-        out.append((start, parts, stmt, pub, head, kinds))
+        out.append((start, parts, stmt, pub, kinds))
     return out
 
 
@@ -803,11 +823,12 @@ def t_label(s, rng, names, opts):
 
 
 def add_decl(s, decl):
-    """import より後ろの、最初の文の前に宣言を足す。import があるときは None を返す。"""
-    if s.at(0) == "from":
-        return None
-    i = s.toks[0].start
-    return s.src[:i] + decl + s.src[i:]
+    """先頭の import を元の順序で残し、その後の最初の文の前に宣言を足す。"""
+    for k, _ in s.statements():
+        if s.at(k) not in ("from", "import"):
+            i = s.toks[k].start
+            return s.src[:i] + decl + s.src[i:]
+    return None
 
 
 def binder(s, k):
@@ -825,7 +846,7 @@ def t_base(s, rng, names, opts):
         if t.text not in BASE_TYPES or t.kind != "id":
             continue
         b = s.at(s.parent[k]) if s.parent[k] >= 0 else ""
-        if s.at(k - 1) in ("type", "newtype", "effect", "class", "module") or b == "[" and binder(s, s.parent[k]):
+        if s.at(k - 1) in ("type", "newtype", "effect", "class", "module") or s.alias_keyword(k - 1) or b == "[" and binder(s, s.parent[k]):
             opts.skipped["見送った: base(基本型の綴りの宣言)"] += 1
             return
     taken = taken_spellings(s, names)
@@ -879,13 +900,13 @@ def t_alias(s, rng, names, opts):
                 tparams.add(s.at(a))
     shadowed = tparams & (declared | modules | set(prelude_upper))
     sites = []
-    for start, parts, stmt, pub, head, kinds in type_sites(s, sigs):
+    for start, parts, stmt, pub, kinds in type_sites(s, sigs):
         if stmt in ("type", "effect", "ctor"):
             continue  # 操作の型と、エイリアスの宣言の右辺と、コンストラクタの名前のないフィールドの型
         for a, b, kind, want in parts:
             inner = [q for q in parts if a <= q[0] and q[1] <= b]
-            if kind == "name" or any(q[2] == "bare_arrow" for q in inner) and (pub or a == start and head):
-                continue  # 名前だけの式と、@ を省略した矢印を含む pub の注釈と値束縛の先頭
+            if kind == "name" or pub and any(q[2] == "bare_arrow" for q in inner):
+                continue  # 公開宣言で @ が欠けた矢印を非公開の別名に移すと、その誤りが消える
             if want not in ("Type", "EffectRow"):
                 continue  # リージョンの位置にはエイリアスを書けない。カインドを字句から決められない位置も除く
             if kind == "union" and a > start and s.at(a - 1) == "|" or kind == "case" and "|" in (s.at(a - 1), s.at(b)):
@@ -967,7 +988,7 @@ def statement(s, a, b):
         return Stmt(a, b, "fun", {s.at(k + 3)}, words)
     if head in ("module", "with"):
         return Stmt(a, b, head, words, words)
-    return Stmt(a, b, "import" if head == "from" else "val", set(), words)
+    return Stmt(a, b, "import" if head in ("from", "import") else "val", set(), words)
 
 
 def rec_members(s, k, b):

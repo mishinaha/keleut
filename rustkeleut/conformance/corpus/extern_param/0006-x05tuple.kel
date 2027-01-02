@@ -1,2 +1,2 @@
-pub extern "prim" let foo((x, y): (Int32, Int32)): Int32
+pub extern "prim" let foo((x, y): (Int32, Int32)): Int32 @ {}
 echoln("ok")

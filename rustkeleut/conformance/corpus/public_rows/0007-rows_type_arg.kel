@@ -1,0 +1,2 @@
+type Ignore[A] = Int32
+pub type Dead = Ignore[() => Unit]

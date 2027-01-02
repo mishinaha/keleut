@@ -1,0 +1,2 @@
+pub let rec f(n: Int32): Int32 @ {} = g(n)
+and g(n: Int32): Int32 = n

@@ -294,10 +294,10 @@ fn 名前で書けないコンストラクタは反例に示さない() {
         "  newtype Rep = Zero | One\n",
         "  pub type T = Rep\n",
         "  pub let zero: T = Zero\n",
-        "  pub let inside(p: (T, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+        "  pub let inside(p: (T, Boolean)): Int32 @ {} = p match { case (_, true) => 1 }\n",
         "}\n",
         "module Other {\n",
-        "  pub let o(p: (Meter.T, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+        "  pub let o(p: (Meter.T, Boolean)): Int32 @ {} = p match { case (_, true) => 1 }\n",
         "}\n",
         "let f(x: Meter.T): Int32 = x match { }\n",
         "let g(p: (Option[Meter.T], Boolean)): Int32 = p match { case (None, _) => 1 case (_, true) => 2 }\n",
@@ -321,7 +321,7 @@ fn 名前で書けないコンストラクタは反例に示さない() {
         "pub let zero: T = Zero\n",
         "pub newtype PRep = PZero | POne\n",
         "pub let pzero: PRep = PZero\n",
-        "pub let inlib(p: (T, Boolean)): Int32 = p match { case (_, true) => 1 }\n",
+        "pub let inlib(p: (T, Boolean)): Int32 @ {} = p match { case (_, true) => 1 }\n",
     );
     let m = concat!(
         "from \"./lib\" import { T, zero, pzero }\n",
@@ -610,7 +610,7 @@ fn エフェクト行とデータの行とリージョンは別のカインド�
     );
     // モジュールの中の Type エイリアスは、データの行の位置で、同じ名前のトップレベルの EffectRow エイリアスを隠す。
     expect(
-        "type V[E: EffectRow]: EffectRow = E\nnewtype Rec[R: RecordRow] = MkRec({a: Int32 extends R})\nmodule M {\n  type V[R: RecordRow] = {extends R}\n  pub let f[R](x: Rec[V[R]]): Int32 = 1\n}\n",
+        "type V[E: EffectRow]: EffectRow = E\nnewtype Rec[R: RecordRow] = MkRec({a: Int32 extends R})\nmodule M {\n  type V[R: RecordRow] = {extends R}\n  pub let f[R](x: Rec[V[R]]): Int32 @ {} = 1\n}\n",
         "M.f : (Rec[R1]) => Int32 @ {}\n",
         0,
     );
@@ -702,7 +702,7 @@ fn 行の型引数はパラメータのカインドの書式で表示する() {
 
 #[test]
 fn import_した名前を型検査する() {
-    let lib = "pub let x: Int32 = 1\nlet hidden: Int32 = 2\npub let f(o: Option[Int32]): Int32 = o match { case Some(n) => n }\n";
+    let lib = "pub let x: Int32 = 1\nlet hidden: Int32 = 2\npub let f(o: Option[Int32]): Int32 @ {} = o match { case Some(n) => n }\n";
     let (out, code) = check(
         &[
             ("m.kel", "from \"./lib\" import { x }\nlet y = x\n"),

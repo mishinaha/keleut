@@ -1,0 +1,1 @@
+let k: () => Unit = fn() => echoln("no")

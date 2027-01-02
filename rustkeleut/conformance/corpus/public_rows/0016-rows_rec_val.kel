@@ -1,0 +1,3 @@
+let rec g: (Int32) => Int32 = fn(x) => x
+and loud(): Unit @ Console = echoln(show(g(1)))
+loud()

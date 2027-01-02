@@ -43,7 +43,7 @@ mod units;
 
 use crate::ast::NodeId;
 use crate::pos::Span;
-use fx::{HashMap, HashSet};
+use fx::HashMap;
 use pmap::PMap;
 use std::rc::Rc;
 
@@ -429,7 +429,6 @@ pub struct Tc {
     pub(crate) warnings: Vec<String>,
     pub(crate) current_out: Vec<OutLine>,
     pub(crate) ranged_numbers: Vec<(bool, Span, Ty, crate::ast::Number)>,
-    pub(crate) pub_pure_cells: HashSet<Cell>,
     pub(crate) opened_rows: Vec<Cell>,
     pub(crate) group_stack: Vec<elab::GroupRec>,
 
@@ -543,7 +542,6 @@ impl Tc {
             warnings: Vec::new(),
             current_out: Vec::new(),
             ranged_numbers: Vec::new(),
-            pub_pure_cells: HashSet::default(),
             opened_rows: Vec::new(),
             group_stack: Vec::new(),
             ex: Box::default(),

@@ -1,0 +1,1 @@
+pub let id[T](x: T): T = x

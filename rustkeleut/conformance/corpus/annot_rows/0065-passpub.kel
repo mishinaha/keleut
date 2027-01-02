@@ -1,4 +1,4 @@
-pub let inc(x: Int32): Int32 = x + 1
+pub let inc(x: Int32): Int32 @ {} = x + 1
 let t(xs: Array[Int32]): Unit @ Console = run h {
   Array.each(xs, fn(x) => echoln(show(inc(x))))
 }

@@ -1,12 +1,10 @@
 //! 束縛と再帰群を精緻化する(Diktor の `elab.ml` の §11.28〜§11.30 に対応する)。
 
-use super::elab::{GroupRec, irrefutable_pat, is_value, outer_eff_written};
+use super::elab::{GroupRec, fixed_outer_row, irrefutable_pat, is_value};
 use super::fx::HashSet;
 use super::unify::Deferral;
-use super::{
-    Cell, DictInfo, Env, Evidence, Fail, GRef, Hole, Oid, R, Tc, Ty, TyNode, at, guard, terr,
-};
-use crate::ast::{ExpKind, LetBinding, NodeId, Pat, PatKind, TypeExpKind};
+use super::{Cell, DictInfo, Env, Evidence, Fail, GRef, Hole, Oid, R, Tc, Ty, at, guard, terr};
+use crate::ast::{ExpKind, LetBinding, NodeId, Pat, PatKind};
 use std::rc::Rc;
 
 /// メソッドの名前から、期待する引数の型を求める関数(Diktor の `expected_params` に対応する)。
@@ -104,10 +102,7 @@ impl Tc {
         eff: Ty,
         b: &LetBinding,
     ) -> R<Env> {
-        if b.is_pub {
-            let tps = Tc::pub_tparams(env, &b.tparams);
-            self.check_pub_annots(tps, b.params.as_deref(), b.ret.as_ref(), b.eff.as_ref())?;
-        }
+        Self::check_pub_binding(b)?;
         let is_fun = b.params.is_some();
         let gen_ = is_fun || is_value(&b.body);
         if !gen_ && !b.tparams.is_empty() {
@@ -137,7 +132,6 @@ impl Tc {
                 }
                 let fn_eff = match &b.eff {
                     Some(e) => self.elab_eff(&env_ty, lvl, e)?,
-                    None if b.is_pub => self.new_pub_pure_row(),
                     None => self.new_eff_var(lvl),
                 };
                 let ret_ty = match &b.ret {
@@ -159,33 +153,14 @@ impl Tc {
             None => {
                 let vty = match &b.ret {
                     None => self.new_var(lvl),
-                    Some(t) => {
-                        let ty = self.elab_value_type_outer(&env_ty, lvl, "型注釈", t)?;
-                        let rt = self.repr(ty);
-                        match (&t.kind, self.node(rt)) {
-                            (TypeExpKind::Arrow(_, _, Some(_)), TyNode::Arrow(..)) => ty,
-                            (TypeExpKind::Arrow(_, _, None), TyNode::Arrow(a, r, _))
-                                if b.is_pub =>
-                            {
-                                let e = self.row_empty;
-                                self.arrow(a, r, e)
-                            }
-                            _ => ty,
-                        }
-                    }
+                    Some(t) => self.elab_value_type(&env_ty, lvl, "型注釈", t)?,
                 };
                 let body_ty = self.elab_body(&env_ty, lvl, eff, &b.body, vty)?;
-                if b.is_pub && !outer_eff_written(b) {
-                    self.unify_pub_value_annot(vty, body_ty, &|msg| {
-                        Fail::Type(format!("注釈された型を満たしません({msg})"))
-                    })?;
-                } else {
-                    match self.unify(vty, body_ty) {
-                        Err(Fail::Type(msg)) if b.ret.is_some() => {
-                            return terr(format!("注釈された型を満たしません({msg})"));
-                        }
-                        r => r?,
+                match self.unify(vty, body_ty) {
+                    Err(Fail::Type(msg)) if b.ret.is_some() => {
+                        return terr(format!("注釈された型を満たしません({msg})"));
                     }
+                    r => r?,
                 }
                 vty
             }
@@ -287,18 +262,10 @@ impl Tc {
                 PatKind::Var(x) => {
                     let r = (|| -> R<(Ty, Option<RecFunction>)> {
                         let env_ty = env.with_types(rigids);
-                        if b.is_pub {
-                            self.check_pub_annots(
-                                Tc::pub_tparams(env, &b.tparams),
-                                b.params.as_deref(),
-                                b.ret.as_ref(),
-                                b.eff.as_ref(),
-                            )?;
-                        }
+                        Self::check_pub_binding(b)?;
                         if let Some(ps) = &b.params {
                             let eff = match &b.eff {
                                 Some(e) => self.elab_eff(&env_ty, lvl, e)?,
-                                None if b.is_pub => self.new_pub_pure_row(),
                                 None => self.new_eff_var(lvl),
                             };
                             let ret = match &b.ret {
@@ -317,18 +284,7 @@ impl Tc {
                             ))
                         } else {
                             let ty = match &b.ret {
-                                Some(t) => {
-                                    let ty =
-                                        self.elab_value_type_outer(&env_ty, lvl, "型注釈", t)?;
-                                    let rt = self.repr(ty);
-                                    match (&t.kind, self.node(rt)) {
-                                        (
-                                            TypeExpKind::Arrow(_, _, None),
-                                            TyNode::Arrow(a, r, _),
-                                        ) if b.is_pub => self.arrow(a, r, self.row_empty),
-                                        _ => ty,
-                                    }
-                                }
+                                Some(t) => self.elab_value_type(&env_ty, lvl, "型注釈", t)?,
                                 None => self.new_var(lvl),
                             };
                             Ok((ty, None))
@@ -384,7 +340,7 @@ impl Tc {
             g_pres: names
                 .iter()
                 .zip(bs.iter())
-                .map(|((_, pre), b)| (*pre, b.meta.id, !b.is_pub && !outer_eff_written(b)))
+                .map(|((_, pre), b)| (*pre, b.meta.id, !fixed_outer_row(b)))
                 .collect(),
             g_cur: None,
             g_refs: Vec::new(),
@@ -406,11 +362,7 @@ impl Tc {
                         self.unify(fun.ret, sub)?;
                     } else {
                         let sub = self.elab_body(scope, lvl, eff, &b.body, pre)?;
-                        if b.is_pub && !outer_eff_written(b) {
-                            self.unify_pub_value_annot(pre, sub, &Fail::Type)?;
-                        } else {
-                            self.unify(pre, sub)?;
-                        }
+                        self.unify(pre, sub)?;
                     }
                     self.set_ty(b.meta.id, pre);
                     Ok(())

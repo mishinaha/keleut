@@ -3,7 +3,7 @@ type U[E: EffectRow]: EffectRow = E
 module M {
   type V[R: RecordRow] = {a: Int32 extends R}
   type U[Q: VariantRow] = #B | Q
-  pub let f[R](x: {b: Int32 extends V[R]}): Int32 = x.a
-  pub let g[Q](x: #A | U[Q]): Int32 = 2
+  pub let f[R](x: {b: Int32 extends V[R]}): Int32 @ {} = x.a
+  pub let g[Q](x: #A | U[Q]): Int32 @ {} = 2
 }
 echoln(show(M.f({a = 1, b = 0}) + M.g(#B)))
