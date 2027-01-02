@@ -1,0 +1,6 @@
+let main() = {
+  let rec id[T](x: T): T = { echoln("log"); x }
+  and f() = { id(1); id(true) }
+  f()
+}
+echoln(show(main()))

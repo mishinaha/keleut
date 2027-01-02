@@ -177,6 +177,9 @@ annotation_advice/0004-conflict.kel	annotation_advice.t:81
 annotation_advice/0005-use.kel	annotation_advice.t:108	?
 annotation_advice/0006-twice.kel	annotation_advice.t:142	
 annotation_advice/0007-rec.kel	annotation_advice.t:160	
+annotation_advice/0008-local_rec.kel	annotation_advice.t:175	
+annotation_advice/0009-arrow.kel	annotation_advice.t:198	
+annotation_advice/0010-last_param.kel	annotation_advice.t:214	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	

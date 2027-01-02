@@ -1,0 +1,3 @@
+let rec wrap[T](x: T): () => T = fn() => x
+and f() = { wrap(1); wrap(true)() }
+echoln(show(f()))

@@ -1,0 +1,4 @@
+let use(f: () => Int32 @ {}, g: () => Int32 @ Console) = f() + g()
+let rec twice[A](x: A, p): Int32 @ Console = use(p, p)
+and caller() = twice(true, fn() => 21)
+echoln(show(caller()))

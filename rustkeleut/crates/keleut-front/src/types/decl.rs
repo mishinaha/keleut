@@ -719,7 +719,9 @@ impl Tc {
     pub(super) fn signature_of_binding(&mut self, env: &Env, b: &LetBinding) -> R<Option<Ty>> {
         let params_annotated = match &b.params {
             None => true,
-            Some(ps) => ps.iter().all(|p| matches!(p.kind, PatKind::Annot(..))),
+            Some(ps) => ps.iter().all(|p| {
+                matches!(p.kind, PatKind::Annot(..)) || self.advice.parameter_type(p).is_some()
+            }),
         };
         let patch = self.advice.signature(b);
         let full = params_annotated
@@ -736,12 +738,13 @@ impl Tc {
                 Some(ps) => {
                     let mut param_tys = Vec::new();
                     for p in ps {
-                        match &p.kind {
-                            PatKind::Annot(_, te) => {
-                                param_tys.push(self.elab_value_type(&env_ty, lvl, "型注釈", te)?)
-                            }
-                            _ => return bug("assert false"),
-                        }
+                        let patch = self.advice.parameter_type(p);
+                        let te = match (&p.kind, patch.as_ref()) {
+                            (PatKind::Annot(_, te), _) => te,
+                            (_, Some(t)) => t,
+                            _ => return bug("完全なシグネチャに仮引数の型がありません"),
+                        };
+                        param_tys.push(self.elab_value_type(&env_ty, lvl, "型注釈", te)?);
                     }
                     let fn_eff = match b.eff.as_ref().or(patch.as_ref()) {
                         Some(e) => self.elab_eff(&env_ty, lvl, e)?,
@@ -1349,6 +1352,7 @@ impl Tc {
             for (i, node) in decls.iter().enumerate() {
                 tc.advice.weak = None;
                 tc.advice.effect_conflict = false;
+                tc.advice.partial_signature = false;
                 match tc.step(&env, eff0, node, emit) {
                     Ok(next) => env = next,
                     Err(error) if eligible(node) => {
@@ -1356,7 +1360,7 @@ impl Tc {
                             (Target::Weak(span), &env, i)
                         } else if tc.advice.effect_conflict {
                             (Target::Rows, &base, start)
-                        } else if matches!(node.kind, DeclKind::LetRec(_)) {
+                        } else if tc.advice.partial_signature {
                             (Target::Recursive, &env, i)
                         } else {
                             return Err(error);

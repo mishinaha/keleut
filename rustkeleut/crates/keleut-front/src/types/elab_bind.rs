@@ -272,7 +272,6 @@ impl Tc {
                         let env_ty = env.with_types(rigids);
                         Self::check_pub_binding(b)?;
                         if let Some(ps) = &b.params {
-                            self.advice.recursive(b, self.t_unit);
                             let patch = self.advice.signature(b);
                             let eff = match b.eff.as_ref().or(patch.as_ref()) {
                                 Some(e) => self.elab_eff(&env_ty, lvl, e)?,
@@ -288,10 +287,9 @@ impl Tc {
                             let args = self.method_param_tys(lvl, expected, ps);
                             let row = self.closed_item_row(&args);
                             let p = self.record(row);
-                            Ok((
-                                self.arrow(p, ret, eff),
-                                Some(RecFunction { args, ret, eff }),
-                            ))
+                            let pre = self.arrow(p, ret, eff);
+                            self.advice.recursive(b, ps, &args, pre);
+                            Ok((pre, Some(RecFunction { args, ret, eff })))
                         } else {
                             // `let rec f = fn(...) => ...` も、引数の型は群の入口で用意する。
                             let ty = match (&b.ret, &b.body.kind) {

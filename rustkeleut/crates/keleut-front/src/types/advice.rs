@@ -7,7 +7,7 @@
 use super::fx::HashMap;
 use super::{Emit, Env, Fail, Tc, Ty, TyNode, display};
 use crate::actions::Ctx;
-use crate::ast::{Decl, DeclKind, LetBinding, Pat, PatKind, TypeExp};
+use crate::ast::{Decl, DeclKind, LetBinding, Pat, PatKind, TypeExp, TypeExpKind};
 use crate::pos::{Files, Span};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -15,7 +15,16 @@ enum Site {
     Parameter,
     Value,
     Pattern,
-    Signature,
+    Signature { arrow: bool },
+}
+
+fn signature_site(b: &LetBinding) -> Site {
+    Site::Signature {
+        arrow: b
+            .ret
+            .as_ref()
+            .is_some_and(|t| matches!(t.kind, TypeExpKind::Arrow(..))),
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -56,6 +65,7 @@ enum Mode {
 pub(super) struct Advice {
     pub weak: Option<Span>,
     pub effect_conflict: bool,
+    pub partial_signature: bool,
     mode: Option<Box<Mode>>,
 }
 
@@ -68,13 +78,17 @@ impl Advice {
     }
 
     fn remember(&mut self, site: Site, name: &str, span: Span, ty: Ty) {
+        self.record(site, name, span, ty, false);
+    }
+
+    fn record(&mut self, site: Site, name: &str, span: Span, ty: Ty, rec_param: bool) {
         let Some(Mode::Observe(target, trace)) = self.mode.as_deref_mut() else {
             return;
         };
         let keep = match target {
             Target::Weak(w) => matches!(site, Site::Value | Site::Pattern) && span == *w,
-            Target::Rows => matches!(site, Site::Parameter | Site::Value),
-            Target::Recursive => site == Site::Signature,
+            Target::Rows => !rec_param && matches!(site, Site::Parameter | Site::Value),
+            Target::Recursive => matches!(site, Site::Signature { .. }) || rec_param,
         };
         if keep {
             trace
@@ -119,10 +133,15 @@ impl Advice {
         None
     }
 
+    /// 再帰群内の参照のために完全なシグネチャを組み立てるときも、同じ仮引数の型を使う。
+    pub fn parameter_type(&mut self, p: &Pat) -> Option<TypeExp> {
+        self.patch(Site::Parameter, p)
+    }
+
     pub fn parameter(&mut self, ty: Ty, p: &Pat) -> Option<Pat> {
         if let PatKind::Var(x) = &p.kind {
             self.remember(Site::Parameter, x, p.meta.span, ty);
-            let t = self.patch(Site::Parameter, p)?;
+            let t = self.parameter_type(p)?;
             return Some(Pat {
                 meta: p.meta,
                 kind: PatKind::Annot(Box::new(p.clone()), t),
@@ -155,22 +174,33 @@ impl Advice {
         }
     }
 
-    pub fn recursive(&mut self, b: &LetBinding, unit: Ty) {
-        if !b.is_pub
-            && !b.tparams.is_empty()
-            && b.ret.is_some()
-            && b.eff.is_none()
-            && b.params
-                .as_ref()
-                .is_some_and(|ps| ps.iter().all(|p| matches!(p.kind, PatKind::Annot(..))))
-            && let PatKind::Var(x) = &b.name.kind
+    /// 行か仮引数の型を 1 つ書けば完全なシグネチャになる束縛を記録する。
+    pub fn recursive(&mut self, b: &LetBinding, ps: &[Pat], args: &[Ty], pre: Ty) {
+        if b.is_pub || b.tparams.is_empty() || b.ret.is_none() {
+            return;
+        }
+        let mut missing = ps
+            .iter()
+            .zip(args)
+            .filter(|(p, _)| !matches!(p.kind, PatKind::Annot(..)));
+        let first = missing.next();
+        if missing.next().is_some() {
+            return;
+        }
+        if let (PatKind::Var(x), None, None) = (&b.name.kind, &b.eff, first) {
+            self.partial_signature = true;
+            self.remember(signature_site(b), x, b.name.meta.span, pre);
+        } else if let Some((p, &ty)) = first
+            && b.eff.is_some()
+            && let PatKind::Var(x) = &p.kind
         {
-            self.remember(Site::Signature, x, b.name.meta.span, unit);
+            self.partial_signature = true;
+            self.record(Site::Parameter, x, p.meta.span, ty, true);
         }
     }
 
     pub fn signature(&mut self, b: &LetBinding) -> Option<TypeExp> {
-        self.patch(Site::Signature, &b.name)
+        self.patch(signature_site(b), &b.name)
     }
 }
 
@@ -237,10 +267,22 @@ impl Tc {
     }
 
     fn candidates(&mut self, target: Target, b: &Binder) -> Vec<String> {
-        if b.site == Site::Signature {
-            return vec!["{}".to_owned()];
-        }
         let t = self.repr(b.ty);
+        if matches!(b.site, Site::Signature { .. })
+            && let TyNode::Arrow(_, _, eff) = self.node(t)
+        {
+            // ほかの本体から制約が付くこともある。純粋な行、判明したラベルの順で試す。
+            let mut texts = vec!["{}".to_owned()];
+            let (fields, _) = self.row_fields(eff);
+            if !fields.is_empty() && fields.len() <= 64 {
+                let mut row = self.row_empty;
+                for (label, f) in fields.into_iter().rev() {
+                    row = self.extend(label, f, row);
+                }
+                texts.extend(self.annotation_text(row));
+            }
+            return texts;
+        }
         if matches!(self.node(t), TyNode::Arrow(..) | TyNode::Record(_)) {
             let pure = self.pure_functions(t);
             let exact =
@@ -251,7 +293,7 @@ impl Tc {
                 };
             let second = exact.filter(|s| Some(s) != pure.as_ref());
             pure.into_iter().chain(second).collect()
-        } else if matches!(target, Target::Weak(_)) {
+        } else if matches!(target, Target::Weak(_) | Target::Recursive) {
             self.annotation_text(t).into_iter().collect()
         } else {
             Vec::new()
@@ -266,9 +308,14 @@ impl Tc {
             Site::Parameter => format!("の仮引数を {name}: {text} と書けます"),
             Site::Pattern => format!("の分解パターンの直後に : {text} と書けます"),
             Site::Value => format!("の宣言に {name}: {text} と書けます"),
-            Site::Signature => format!(
-                "の {name} の返り値の型の後に @ {text} を追加すると、再帰群の中でも多相に使えます"
-            ),
+            Site::Signature { arrow } => {
+                let where_ = if arrow {
+                    "の返り値の型を括弧で囲み、その後に"
+                } else {
+                    "の返り値の型の後に"
+                };
+                format!("の {name} {where_} @ {text} を追加すると、再帰群の中でも多相に使えます")
+            }
         };
         let mut msg = format!("\n  修正候補（再検査済み）: {} {what}。", pos(b.span));
         if self.type_details && !b.uses.is_empty() {
@@ -376,10 +423,15 @@ impl Tc {
                         Some(Mode::Verify { applied: true, .. })
                     )
             }) {
-                if b.site == Site::Signature {
+                if matches!(b.site, Site::Signature { .. }) {
                     // 接尾辞を付けても群の中では単相なので、検証できた修正に絞って案内する。
                     msg = format!(
                         "{} を再帰群の中で多相に使うには、エフェクト行まで書いてください(LangSpec §6.3)",
+                        display(&b.name)
+                    );
+                } else if b.site == Site::Parameter && matches!(target, Target::Recursive) {
+                    msg = format!(
+                        "再帰群の中で多相に使うには、仮引数 {} にも型が必要です(LangSpec §6.3)",
                         display(&b.name)
                     );
                 }
