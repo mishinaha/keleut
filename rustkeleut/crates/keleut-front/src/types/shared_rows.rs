@@ -8,7 +8,7 @@
 use super::elab::pat_bindings;
 use super::{Env, KView, Oid, R, TVar, Tc, Ty, TyNode, display, pmap::PMap, show::FreeVars};
 use crate::ast::{Exp, ExpKind, LetBinding, PatKind};
-use crate::pos::{Files, Pos};
+use crate::pos::{Files, Pos, Span};
 use std::rc::Rc;
 
 #[derive(Clone)]
@@ -62,23 +62,23 @@ pub(super) struct SharedRows {
     /// 束縛時の変数から最初の制約を直接引く。
     decided: PMap<Oid, First>,
     events: Vec<(Origin, First)>,
-    pub position: Option<Pos>,
+    pub position: Option<Span>,
     owner: Option<Rc<str>>,
 }
 
 impl SharedRows {
-    pub fn enter_binding(&mut self, b: &LetBinding) -> (Option<Pos>, Option<Rc<str>>) {
+    pub fn enter_binding(&mut self, b: &LetBinding) -> (Option<Span>, Option<Rc<str>>) {
         let name = match &b.name.kind {
             PatKind::Var(x) => Some(Rc::from(x.as_str())),
             _ => None,
         };
         (
-            self.position.replace(b.body.meta.span.start),
+            self.position.replace(b.body.meta.span),
             std::mem::replace(&mut self.owner, name),
         )
     }
 
-    pub fn leave_binding(&mut self, old: (Option<Pos>, Option<Rc<str>>)) {
+    pub fn leave_binding(&mut self, old: (Option<Span>, Option<Rc<str>>)) {
         (self.position, self.owner) = old;
     }
 
@@ -222,7 +222,7 @@ impl Tc {
                 _ => Fact::Annotated,
             };
             let first = First {
-                here,
+                here: here.start,
                 owner: self.shared.owner.clone(),
                 fact,
             };

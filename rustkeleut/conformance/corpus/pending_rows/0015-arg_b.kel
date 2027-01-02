@@ -1,0 +1,2 @@
+let use(g: () => Int32 @ Console, f: () => Int32 @ {}) = f() + g()
+let test(p) = use(p, p)

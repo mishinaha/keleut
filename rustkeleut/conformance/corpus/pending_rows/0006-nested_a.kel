@@ -1,0 +1,7 @@
+let pure(f: () => Int32 @ {}): Int32 @ {} = f()
+let console(f: () => Int32 @ Console): Int32 @ Console = f()
+let pair(p) = {
+  let rec a() = { let rec also() = pure(p.go); also() }
+  and b() = console(p.go)
+  a()
+}

@@ -1,0 +1,9 @@
+let pure(f: () => Int32 @ {}): Int32 @ {} = f()
+let console(f: () => Int32 @ Console): Int32 @ Console = f()
+newtype Box[E: EffectRow] = Box(() => Int32 @ E)
+let check(p: Box[{}]) = ()
+let use(p) = {
+  let rec a() = check(p)
+  and b() = p match { case Box(g) => console(g) }
+  a()
+}

@@ -525,6 +525,7 @@ impl Tc {
                     self.add_class(via, t, *c)?;
                 }
                 self.link_shared(i.vid, t);
+                let t = self.postpone_closing(&i, t)?;
                 self.set_tv(v, TVar::Link(t));
                 Ok(())
             }
@@ -563,11 +564,22 @@ impl Tc {
         })
     }
 
+    fn conflict_message(&mut self, rows: Option<Rows>, why: RowCause) -> R<String> {
+        // 共有する行の衝突には、検査中だけ使う末尾の表示を避けて注釈を案内する。
+        let msg = self.row_message(why)?;
+        if let Some((KView::EffRow, a, b)) = rows
+            && let Some(scope) = self.conflicting_scope(a, b)
+        {
+            return Err(scope.failure(self.shared.position, msg));
+        }
+        Ok(msg)
+    }
+
     fn finish_unification<T>(&mut self, result: Unification<T>) -> R<T> {
         match result {
             Ok(t) => Ok(t),
             Err(UnifyError::Other(e)) => Err(e),
-            Err(UnifyError::Row(_, why)) => terr(self.row_message(why)?),
+            Err(UnifyError::Row(rows, why)) => terr(self.conflict_message(rows, why)?),
         }
     }
 
@@ -672,7 +684,7 @@ impl Tc {
                     Some((KView::EffRow, x, y)) => Some((x, y)),
                     _ => None,
                 };
-                (effects, self.row_message(why)?)
+                (effects, self.conflict_message(rows, why)?)
             }
         };
         terr(error(self, effects, msg)?)

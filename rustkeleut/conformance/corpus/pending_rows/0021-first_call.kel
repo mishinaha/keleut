@@ -1,0 +1,4 @@
+let pure(f: () => Int32 @ {}) = f()
+let noisy(f: () => Int32 @ Console) = f()
+let test(p) = { pure(p); noisy(p) }
+echoln(show(test(fn() => 7)))

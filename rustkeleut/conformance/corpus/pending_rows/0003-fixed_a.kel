@@ -1,0 +1,8 @@
+let pure(f: () => Int32 @ {}): Int32 @ {} = f()
+let console(f: () => Int32 @ Console): Int32 @ Console = f()
+let pair(p: {go: () => Int32 @ {}}) = {
+  let rec a() = pure(p.go)
+  and b() = console(p.go)
+  a() + b()
+}
+echoln(show(pair({go = fn() => 21})))

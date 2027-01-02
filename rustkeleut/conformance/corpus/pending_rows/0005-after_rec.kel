@@ -1,0 +1,7 @@
+let pure(f: () => Int32 @ {}): Int32 @ {} = f()
+let console(f: () => Int32 @ Console): Int32 @ Console = f()
+let twice(p) = {
+  let rec read() = pure(p.go)
+  read() + console(p.go)
+}
+echoln(show(twice({go = fn() => 10})))

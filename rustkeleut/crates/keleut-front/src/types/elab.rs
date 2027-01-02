@@ -3,6 +3,7 @@
 //! 型の式、パターン、式の精緻化と、`handle` の検査を持つ。
 //! 束縛と再帰群は `elab_bind` に、宣言は `decl` に置く。
 
+use super::closing::RowScope;
 use super::decls::SpellingKind;
 use super::fx::HashSet;
 use super::unify::type_msg;
@@ -32,8 +33,8 @@ pub enum NoResume {
 /// 検査中の再帰群 1 つの記録(Diktor の `group_rec` に対応する)。
 #[derive(Clone)]
 pub struct GroupRec {
-    /// 各束縛の仮の型、ノード、最も外側の行を推論するかどうか。
-    pub(crate) g_pres: Vec<(Ty, NodeId, bool)>,
+    /// 各束縛の仮の型とノード。
+    pub(crate) g_pres: Vec<(Ty, NodeId)>,
     pub(crate) g_cur: Option<NodeId>,
     /// 再帰群の中の参照を、追加した順に並べたもの。
     pub(crate) g_refs: Vec<GroupRef>,
@@ -386,8 +387,7 @@ impl Tc {
     pub(crate) fn open_closed_arrow(&mut self, level: i32, ty: Ty) -> R<Ty> {
         let r = self.repr(ty);
         match self.node(r) {
-            // 群の中で推論中の行は、先に調べた呼び出しで閉じても開き直さない。
-            TyNode::Arrow(a, ret, e) if !matches!(self.group_member(ty), Some((_, _, true))) => {
+            TyNode::Arrow(a, ret, e) => {
                 let (_, tail) = self.row_fields(e);
                 if self.repr_is_empty(tail) {
                     let v = self.new_eff_var(level);
@@ -1992,7 +1992,7 @@ impl Tc {
 
     // ---- 辞書の穴 ----
 
-    fn group_member(&self, sch: Ty) -> Option<(usize, NodeId, bool)> {
+    fn group_member(&self, sch: Ty) -> Option<(usize, NodeId)> {
         self.group_stack
             .iter()
             .enumerate()
@@ -2000,8 +2000,8 @@ impl Tc {
             .find_map(|(i, g)| {
                 g.g_pres
                     .iter()
-                    .find(|(p, _, _)| *p == sch)
-                    .map(|(_, target, inferred)| (i, *target, *inferred))
+                    .find(|(p, _)| *p == sch)
+                    .map(|(_, target)| (i, *target))
             })
     }
 
@@ -2135,7 +2135,7 @@ impl Tc {
     ) -> R<Ty> {
         guard()?;
         let mark = self.deferred_mark();
-        let previous = self.shared.position.replace(node.meta.span.start);
+        let previous = self.shared.position.replace(node.meta.span);
         let r = self.elab_exp_inner(target, env, level, eff, node);
         self.shared.position = previous;
         let t = self.at_from(mark, node.meta.span, r)?;
@@ -2170,7 +2170,7 @@ impl Tc {
 
     fn use_scheme(&mut self, node: &Exp, level: i32, sch: Ty) -> R<Ty> {
         // 群全体の推論中、単相の型を複製せずに使う。辞書の対応は群の最後に決める。
-        if let Some((i, target, _)) = self.group_member(sch) {
+        if let Some((i, target)) = self.group_member(sch) {
             let g = &mut self.group_stack[i];
             g.g_refs
                 .push((node.meta.id, node.meta.span, g.g_cur, target));
@@ -2289,36 +2289,35 @@ impl Tc {
                 Ok(self.arrow(pr, tr, body_eff))
             }
             ExpKind::Apply(f, arg) => {
-                let tf = self.elab_exp(env, level, eff, f)?;
-                self.note_outer_call(env, f);
-                let tf = self.open_closed_arrow(level, tf)?;
-                let tr = self.new_var(level);
-                let pvar = self.new_var(level);
-                let want = self.arrow(pvar, tr, eff);
-                self.unify_with(None, tf, want, |tc, rows, msg| {
-                    let history = rows.and_then(|_| tc.shared_note(env, f));
-                    let msg = match rows {
-                        Some((actual, expected)) if matches!(tc.group_member(tf), Some((_, _, true))) => {
-                            let (actual, expected) = tc.show_pair(actual, expected)?;
-                            format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。再帰群で推論中の行はすべての呼び出しで共有します。呼び出し先の行を明記してください。LangSpec §6.3)")
-                        }
-                        Some((actual, expected)) if history.is_some() || tc.type_details => {
-                            let (actual, expected) = tc.show_pair(actual, expected)?;
-                            format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。LangSpec §13.2)")
-                        }
-                        Some(_) if tc.repr_is_empty(eff) => format!(
-                            "{msg}(この位置の行は空 = 純粋です。型注釈の矢印で省略した @ も @ {{}} と読みます。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
-                        ),
-                        _ => msg,
-                    };
-                    Ok(match history {
-                        Some(note) => format!("{msg}\n{note}"),
-                        None => msg,
-                    })
-                })?;
-                self.check_call_arity("呼び出す関数は", arg, pvar)?;
-                self.elab_check(None, env, level, eff, arg, pvar)?;
-                Ok(tr)
+                // この呼び出しで具体化する変数と、外から来た関数の未確定の行を区別する。
+                self.with_rows(RowScope::Arguments, level, |ctx, level| {
+                    let tf = ctx.elab_exp(env, level, eff, f)?;
+                    ctx.note_outer_call(env, f);
+                    let tf = ctx.open_closed_arrow(level, tf)?;
+                    let tr = ctx.new_var(level);
+                    let pvar = ctx.new_var(level);
+                    let want = ctx.arrow(pvar, tr, eff);
+                    ctx.unify_with(None, tf, want, |tc, rows, msg| {
+                        let history = rows.and_then(|_| tc.shared_note(env, f));
+                        let msg = match rows {
+                            Some((actual, expected)) if history.is_some() || tc.type_details => {
+                                let (actual, expected) = tc.show_pair(actual, expected)?;
+                                format!("{msg}(呼び出す関数の行は @ {actual}、この位置の行は @ {expected} です。LangSpec §13.2)")
+                            }
+                            Some(_) if tc.repr_is_empty(eff) => format!(
+                                "{msg}(この位置の行は空 = 純粋です。型注釈の矢印で省略した @ も @ {{}} と読みます。行を伝えるなら行変数を型パラメータに取ってください。LangSpec §13.2)"
+                            ),
+                            _ => msg,
+                        };
+                        Ok(match history {
+                            Some(note) => format!("{msg}\n{note}"),
+                            None => msg,
+                        })
+                    })?;
+                    ctx.check_call_arity("呼び出す関数は", arg, pvar)?;
+                    ctx.elab_check(None, env, level, eff, arg, pvar)?;
+                    Ok(tr)
+                })
             }
             ExpKind::BinOp(l, op, r) => {
                 let tl = self.elab_exp(env, level, eff, l)?;
@@ -2486,7 +2485,9 @@ impl Tc {
                 let dop = self.display_of(op);
                 self.check_call_arity(&format!("操作 {dop} は"), arg, args_row)?;
                 let note = op_row_note(&format!("操作 {dop} の引数の型"));
-                self.elab_check(Some(&note), env, level, eff, arg, args_row)?;
+                self.with_rows(RowScope::Arguments, level, |ctx, level| {
+                    ctx.elab_check(Some(&note), env, level, eff, arg, args_row)
+                })?;
                 let u = self.t_unit;
                 let rv = self.new_eff_var(level);
                 let want = self.extend(eff_name, u, rv);
@@ -2626,31 +2627,36 @@ impl Tc {
             node.meta.id,
             Resolved::Ctor(dname, ctor, arg_to_field.clone()),
         );
-        let mut subst = Vec::new();
-        for i in &dd.dd_params {
-            let v = self.new_class_var(i.vkind, i.vcls.clone(), level);
-            subst.push((i.vid, v));
-        }
-        for (ai, (_, e)) in args.iter().enumerate() {
-            let f = &ct.ct_fields[arg_to_field[ai]];
-            let fty = self.subst_params(level, &subst, f.fi_ty)?;
-            let ety = match eff {
-                Some(eff) => self.elab_towards(None, env, level, eff, e, fty)?,
-                None => return bug("elab_construct: 引数つきなのに eff がない"),
-            };
-            self.unify_with(None, ety, fty, |tc, rows, msg| {
-                let Some((actual, expected)) = rows else { return Ok(msg) };
-                let (actual, expected) = tc.show_pair(actual, expected)?;
-                let field = match f.fi_label {
-                    Some(l) => format!("(フィールド {})", tc.display_of(l)),
-                    None => String::new(),
+        self.with_rows(RowScope::Arguments, level, |ctx, level| {
+            let mut subst = Vec::new();
+            for i in &dd.dd_params {
+                let v = ctx.new_class_var(i.vkind, i.vcls.clone(), level);
+                subst.push((i.vid, v));
+            }
+            for (ai, (_, e)) in args.iter().enumerate() {
+                let f = &ct.ct_fields[arg_to_field[ai]];
+                let fty = ctx.subst_params(level, &subst, f.fi_ty)?;
+                let ety = match eff {
+                    Some(eff) => ctx.elab_towards(None, env, level, eff, e, fty)?,
+                    None => return bug("elab_construct: 引数つきなのに eff がない"),
                 };
-                Ok(format!(
-                    "{msg}(コンストラクタ {cname} の第 {} 引数{field}で、必要なエフェクト行は @ {expected}、実引数の行は @ {actual} です。LangSpec §13.2)", ai + 1
-                ))
-            })?;
-        }
-        Ok(self.con(dname, subst.iter().map(|(_, t)| *t).collect()))
+                let previous = ctx.shared.position.replace(e.meta.span);
+                let result = ctx.unify_with(None, ety, fty, |tc, rows, msg| {
+                    let Some((actual, expected)) = rows else { return Ok(msg) };
+                    let (actual, expected) = tc.show_pair(actual, expected)?;
+                    let field = match f.fi_label {
+                        Some(l) => format!("(フィールド {})", tc.display_of(l)),
+                        None => String::new(),
+                    };
+                    Ok(format!(
+                        "{msg}(コンストラクタ {cname} の第 {} 引数{field}で、必要なエフェクト行は @ {expected}、実引数の行は @ {actual} です。LangSpec §13.2)", ai + 1
+                    ))
+                });
+                ctx.shared.position = previous;
+                result?;
+            }
+            Ok(ctx.con(dname, subst.iter().map(|(_, t)| *t).collect()))
+        })
     }
 
     /// 式を期待型 `expected` で検査する(Diktor の `elab_check` に対応する)。
@@ -2665,7 +2671,7 @@ impl Tc {
     ) -> R<()> {
         guard()?;
         let mark = self.deferred_mark();
-        let previous = self.shared.position.replace(node.meta.span.start);
+        let previous = self.shared.position.replace(node.meta.span);
         let r = self.elab_check_inner(row_note, env, level, eff, node, expected);
         self.shared.position = previous;
         self.at_from(mark, node.meta.span, r)
@@ -2693,10 +2699,9 @@ impl Tc {
             self.check_arity(ty, expected, p1, p2)?;
             self.unify(p1, p2)?;
             self.unify(r1, r2)?;
-            return match self.unify(e1, e2) {
-                Err(Fail::Type(msg)) => terr(format!("{msg}{note}")),
-                r => r,
-            };
+            return self.unify_with(Some(KView::EffRow), e1, e2, |_, _, msg| {
+                Ok(format!("{msg}{note}"))
+            });
         }
         self.unify(ty, expected)
     }

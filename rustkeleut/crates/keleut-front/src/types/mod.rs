@@ -23,6 +23,7 @@
 //! スタックの残りを調べない再帰(木の解放など)も、このスタックの中で実行する。
 
 pub mod check;
+mod closing;
 mod decl;
 mod decls;
 mod elab;
@@ -431,6 +432,8 @@ pub struct Tc {
     pub(crate) ranged_numbers: Vec<(bool, Span, Ty, crate::ast::Number)>,
     pub(crate) opened_rows: Vec<Cell>,
     pub(crate) group_stack: Vec<elab::GroupRec>,
+    /// 再帰群や実引数の検査を終えてから閉じるエフェクト行。
+    closing: Vec<closing::Closing>,
 
     // ---- 網羅性(exhaust.ml) ----
     /// 検査キューと、検査中の項目の結果の表。
@@ -544,6 +547,7 @@ impl Tc {
             ranged_numbers: Vec::new(),
             opened_rows: Vec::new(),
             group_stack: Vec::new(),
+            closing: Vec::new(),
             ex: Box::default(),
         };
         tc.row_empty = tc.mk(TyNode::RowEmpty);

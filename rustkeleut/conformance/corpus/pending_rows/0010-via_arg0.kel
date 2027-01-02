@@ -1,0 +1,4 @@
+let pure(f: () => Int32 @ {}): Int32 @ {} = f()
+let console(f: () => Int32 @ Console): Int32 @ Console = f()
+let rec a(x) = { pure(x.go); b(x) }
+and b(y) = console(y.go)

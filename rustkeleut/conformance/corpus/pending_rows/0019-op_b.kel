@@ -1,0 +1,2 @@
+effect Pair = { both: (() => Int32 @ Console, () => Int32 @ {}) => Int32 }
+let test(p) = perform both(p, p)

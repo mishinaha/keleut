@@ -1,6 +1,7 @@
 //! 束縛と再帰群を精緻化する(Diktor の `elab.ml` の §11.28〜§11.30 に対応する)。
 
-use super::elab::{GroupRec, fixed_outer_row, irrefutable_pat, is_value};
+use super::closing::RowScope;
+use super::elab::{GroupRec, irrefutable_pat, is_value};
 use super::fx::HashSet;
 use super::unify::Deferral;
 use super::{Cell, DictInfo, Env, Evidence, Fail, GRef, Hole, Oid, R, Tc, Ty, at, guard, terr};
@@ -283,9 +284,19 @@ impl Tc {
                                 Some(RecFunction { args, ret, eff }),
                             ))
                         } else {
-                            let ty = match &b.ret {
-                                Some(t) => self.elab_value_type(&env_ty, lvl, "型注釈", t)?,
-                                None => self.new_var(lvl),
+                            // `let rec f = fn(...) => ...` も、引数の型は群の入口で用意する。
+                            let ty = match (&b.ret, &b.body.kind) {
+                                (Some(t), _) => self.elab_value_type(&env_ty, lvl, "型注釈", t)?,
+                                (None, ExpKind::Lambda(l)) => {
+                                    let args: Vec<_> =
+                                        l.params.iter().map(|_| self.new_var(lvl)).collect();
+                                    let row = self.closed_item_row(&args);
+                                    let p = self.record(row);
+                                    let ret = self.new_var(lvl);
+                                    let eff = self.new_eff_var(lvl);
+                                    self.arrow(p, ret, eff)
+                                }
+                                _ => return super::bug("let rec の右辺が関数ではない"),
                             };
                             Ok((ty, None))
                         }
@@ -340,44 +351,44 @@ impl Tc {
             g_pres: names
                 .iter()
                 .zip(bs.iter())
-                .map(|((_, pre), b)| (*pre, b.meta.id, !fixed_outer_row(b)))
+                .map(|((_, pre), b)| (*pre, b.meta.id))
                 .collect(),
             g_cur: None,
             g_refs: Vec::new(),
         });
         let gidx = self.group_stack.len() - 1;
         let mut member_marks: Vec<(NodeId, i64)> = Vec::new();
-        let loop_result = (|| -> R<()> {
+        let loop_result = self.with_rows(RowScope::RecGroup, lvl, |ctx, body_level| {
             for (i, b) in bs.iter().enumerate() {
                 let pre = names[i].1;
                 let scope = &envs[i];
-                let amark = self.deferred_mark();
-                let previous = self.shared.enter_binding(b);
-                self.group_stack[gidx].g_cur = Some(b.meta.id);
-                member_marks.push((b.meta.id, self.hole_mark()));
-                self.last_rigid_clash = None;
+                let amark = ctx.deferred_mark();
+                let previous = ctx.shared.enter_binding(b);
+                ctx.group_stack[gidx].g_cur = Some(b.meta.id);
+                member_marks.push((b.meta.id, ctx.hole_mark()));
+                ctx.last_rigid_clash = None;
                 let r = (|| -> R<()> {
                     if let Some(fun) = &sigs[i] {
-                        let sub = self.elab_body(scope, lvl, fun.eff, &b.body, fun.ret)?;
-                        self.unify(fun.ret, sub)?;
+                        let sub = ctx.elab_body(scope, body_level, fun.eff, &b.body, fun.ret)?;
+                        ctx.unify(fun.ret, sub)?;
                     } else {
-                        let sub = self.elab_body(scope, lvl, eff, &b.body, pre)?;
-                        self.unify(pre, sub)?;
+                        let sub = ctx.elab_body(scope, body_level, eff, &b.body, pre)?;
+                        ctx.unify(pre, sub)?;
                     }
-                    self.set_ty(b.meta.id, pre);
+                    ctx.set_ty(b.meta.id, pre);
                     Ok(())
                 })();
-                self.shared.leave_binding(previous);
-                match self.at_from(amark, b.meta.span, r) {
+                ctx.shared.leave_binding(previous);
+                match ctx.at_from(amark, b.meta.span, r) {
                     Err(Fail::TypeAt(loc, msg)) => {
-                        let msg = self.rec_error(msg, b.meta.id, bs, &names, &tps, gidx);
+                        let msg = ctx.rec_error(msg, b.meta.id, bs, &names, &tps, gidx);
                         return Err(Fail::TypeAt(loc, msg));
                     }
                     r => r?,
                 }
             }
             Ok(())
-        })();
+        });
         let g = self.group_stack.remove(gidx);
         loop_result?;
         // 宣言した型パラメータも、最後の本体の検査を終えるまでは具体化しない。

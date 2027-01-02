@@ -1,0 +1,8 @@
+let use(f: () => Int32 @ {}, g: () => Int32 @ Console) = f() + g()
+newtype Pair = Pair(f: () => Int32 @ {}, g: () => Int32 @ Console)
+effect Ask = { both: (() => Int32 @ {}, () => Int32 @ Console) => Int32 }
+let test(p: () => Int32 @ {}) = {
+  let pair = Pair(g = p, f = p)
+  use(p, p) + (perform both(p, p) handle { case both(f, g) => resume(f() + g()) })
+}
+echoln(show(test(fn() => 3)))

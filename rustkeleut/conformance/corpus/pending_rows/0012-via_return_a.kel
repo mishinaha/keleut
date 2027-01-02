@@ -1,0 +1,7 @@
+let outer(r) = {
+  let rec call_fixed(k: () => String @ {}): String @ {} = r(k)()
+  and call(k) = { let u = r(k); k() }
+  echoln(call_fixed(fn() => "one"))
+  echoln(call(fn() => "two"))
+}
+outer(fn(k) => k)

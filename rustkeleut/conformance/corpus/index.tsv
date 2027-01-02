@@ -1688,6 +1688,27 @@ op_total/0028-full_bp.kel	op_total.t:360
 op_total/0029-gfirst.kel	op_total.t:373	
 op_total/0030-ret_pb.kel	op_total.t:417	
 op_total/0031-ret_bp.kel	op_total.t:428	
+pending_rows/0001-captured_a.kel	pending_rows.t:7	
+pending_rows/0002-captured_b.kel	pending_rows.t:21	
+pending_rows/0003-fixed_a.kel	pending_rows.t:38	
+pending_rows/0004-fixed_b.kel	pending_rows.t:55	
+pending_rows/0005-after_rec.kel	pending_rows.t:72	
+pending_rows/0006-nested_a.kel	pending_rows.t:92	
+pending_rows/0007-nested_b.kel	pending_rows.t:106	
+pending_rows/0008-captured_record.kel	pending_rows.t:120	
+pending_rows/0009-captured_box.kel	pending_rows.t:136	
+pending_rows/0010-via_arg0.kel	pending_rows.t:156	
+pending_rows/0011-via_arg1.kel	pending_rows.t:167	
+pending_rows/0012-via_return_a.kel	pending_rows.t:181	
+pending_rows/0013-via_return_b.kel	pending_rows.t:196	
+pending_rows/0014-arg_a.kel	pending_rows.t:214	
+pending_rows/0015-arg_b.kel	pending_rows.t:222	
+pending_rows/0016-ctor_a.kel	pending_rows.t:230	
+pending_rows/0017-ctor_b.kel	pending_rows.t:237	
+pending_rows/0018-op_a.kel	pending_rows.t:244	
+pending_rows/0019-op_b.kel	pending_rows.t:251	
+pending_rows/0020-same_arg.kel	pending_rows.t:261	
+pending_rows/0021-first_call.kel	pending_rows.t:277	
 premise/0001-pr.kel	premise.t:7	--no-prelude
 premise/0002-pr2.kel	premise.t:25	--no-prelude
 premise/0003-pr3.kel	premise.t:43	--no-prelude
