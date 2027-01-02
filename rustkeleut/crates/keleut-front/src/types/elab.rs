@@ -2716,15 +2716,29 @@ impl Tc {
         }
         let re = self.repr(expected);
         let rt = self.repr(ty);
-        if let (Some(note), TyNode::Arrow(p1, r1, e1), TyNode::Arrow(p2, r2, e2)) =
-            (row_note, self.node(rt), self.node(re))
+        // 通常の単一化と同じ順に調べ、渡した関数自身の行で失敗したときだけ名前を示す。
+        if let (TyNode::Arrow(p1, r1, e1), TyNode::Arrow(p2, r2, e2)) =
+            (self.node(rt), self.node(re))
+            && (row_note.is_some() || matches!(node.kind, ExpKind::Ident(_)))
             && self.repr_is_empty(e2)
         {
             self.check_arity(ty, expected, p1, p2)?;
             self.unify(p1, p2)?;
             self.unify(r1, r2)?;
-            return self.unify_with(Some(KView::EffRow), e1, e2, |_, _, msg| {
-                Ok(format!("{msg}{note}"))
+            return self.unify_with(Some(KView::EffRow), e1, e2, |tc, rows, msg| {
+                if let Some(note) = row_note {
+                    return Ok(format!("{msg}{note}"));
+                }
+                let actual = tc.repr(e1);
+                if let (ExpKind::Ident(li), Some(_)) = (&node.kind, rows)
+                    && let TyNode::RowExtend(label, _, _) = tc.node(actual)
+                {
+                    return Ok(format!(
+                        "この位置には純粋な関数(@ {{}})が必要です。{} の型にはエフェクト {} が含まれます(LangSpec §13.2)",
+                        show_long_id(li), tc.display_of(label)
+                    ));
+                }
+                Ok(msg)
             });
         }
         self.unify(ty, expected)

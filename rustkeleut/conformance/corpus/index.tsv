@@ -180,8 +180,8 @@ annotation_advice/0007-rec.kel	annotation_advice.t:160
 annotation_advice/0008-local_rec.kel	annotation_advice.t:175	
 annotation_advice/0009-arrow.kel	annotation_advice.t:198	
 annotation_advice/0010-last_param.kel	annotation_advice.t:214	
-annotation_advice/0011-keep.kel	annotation_advice.t:252	
-annotation_advice/0012-tasks.kel	annotation_advice.t:268	
+annotation_advice/0011-keep.kel	annotation_advice.t:270	
+annotation_advice/0012-tasks.kel	annotation_advice.t:286	
 arity/0001-call0.kel	arity.t:11	
 arity/0002-call2.kel	arity.t:19	
 arity/0003-perf0.kel	arity.t:30	
@@ -501,13 +501,13 @@ delegation/0001-dcase.kel	delegation.t:11
 delegation/0002-dfail.kel	delegation.t:75	
 delegation/0003-dfailc.kel	delegation.t:141	
 delegation/0004-dexp.kel	delegation.t:159	
-delegation/0005-douter.kel	delegation.t:206	
-delegation/0006-dimport_dsame.kel	delegation.t:247	?
-delegation/0007-dimport_drec.kel	delegation.t:316	?
-delegation/0008-dpair.kel	delegation.t:363	
-delegation/0009-dargs.kel	delegation.t:398	
-delegation/0010-dmeth.kel	delegation.t:438	
-delegation/0011-dfn.kel	delegation.t:466	
+delegation/0005-douter.kel	delegation.t:207	
+delegation/0006-dimport_dsame.kel	delegation.t:248	?
+delegation/0007-dimport_drec.kel	delegation.t:317	?
+delegation/0008-dpair.kel	delegation.t:364	
+delegation/0009-dargs.kel	delegation.t:399	
+delegation/0010-dmeth.kel	delegation.t:439	
+delegation/0011-dfn.kel	delegation.t:467	
 dictionary_passing/0001-pure.kel	dictionary_passing.t:11	
 dictionary_passing/0002-lift2.kel	dictionary_passing.t:44	
 dictionary_passing/0003-pureamb.kel	dictionary_passing.t:67	

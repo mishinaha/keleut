@@ -39,7 +39,7 @@
 | 24 | §6.6、§13.7、§16.4、§18.5 | 空配列の要素の多相性、標準入力の `Console`、行の読み取り結果の型 を宣言時に検査する。関数値を通した読み取りと、対話中の失敗の後の読み取り位置も確かめる | `builtin_sig.t`、`stdin.t`、[KIR 1.3](kir-fixtures/1.3/fixtures.t)、[コレクション](../../tests/stdlib/collections.kel) |
 | 25 | §6.6、§13.6、§13.7、§15.5、§16.4、§18.1〜§18.4 | プログラム引数、標準エラー、明示的な終了の型と `Console` を宣言時に検査する。ソース、KIR、配布物で引数と出力先を区別し、指定した終了コードと `cancel` 節の抑制を照合する | `builtin_sig.t`、`cli.t`、[引数と出力先](../../tests/stdlib/cli.kel)、[stdlib_cmd.rs](../crates/keleut-cli/tests/stdlib_cmd.rs)、[KIR 1.2](kir-fixtures/1.2/fixtures.t) |
 | 26 | §4.2、§6.2、§6.3、§6.6、§12.5、§15.4 | トップレベル、モジュール、import 先、REPL で宣言ごとに数値の型と辞書を決め、パターンが導入する各名前の型を検査する。局所名と捨てる成分も確かめる | `annotation_advice.t`、`type_details.t`、`literal_default.t`、`class_defer.t`、`dictionary_passing.t`、`invariants.t`、`inference_order.t` |
-| 27 | §6.2、§6.3、§13.2 | 値、分解パターン、仮引数、再帰群のシグネチャへの注釈を補って再検査する。表示した候補をソースに挿入して確かめる。曖昧な例や矛盾する行に候補を出さない | `annotation_advice.t`、`type_details.t`、[check_cmd.rs](../crates/keleut-cli/tests/check_cmd.rs)、[repl_cmd.rs](../crates/keleut-cli/tests/repl_cmd.rs) |
+| 27 | §6.2、§6.3、§13.2 | 値、分解パターン、仮引数、再帰群のシグネチャへの注釈を補って再検査する。表示した候補をソースに挿入して確かめる。曖昧な例や矛盾する行に候補を出さない。空の行を要求する位置で名前を渡したときは、関数の行と返り値の型の不一致を区別する | `annotation_advice.t`、`type_details.t`、[check_cmd.rs](../crates/keleut-cli/tests/check_cmd.rs)、[repl_cmd.rs](../crates/keleut-cli/tests/repl_cmd.rs) |
 | 28 | §6.2、§11.2、§12.5 | 関数の引数や局所名を介して共有するヴァリアントの行と空の `match` の型を、共有する範囲で決める。部分的に共有するパターン、網羅性の警告と `Eq` の解決も調べる | `inference_order.t`、`empty_match.t`、`gen_single.t` |
 
 - `visibility_alias.t` と `exhaust_visible.t` では、非公開の `newtype` を指す公開名の表示と、構築、パターン、網羅性の反例での可視性を確かめる（§15.1）。

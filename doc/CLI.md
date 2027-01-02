@@ -256,6 +256,18 @@ sed 's/let use(p, q)/let use(p: () => Unit @ {}, q)/' "$out/effects.kel" > "$out
 一方、`let greet(): Unit @ {} = echoln("Hello")` と書けば、宣言した空の行と本体が要求する `Console` が矛盾する。
 この場合は、出力を許すなら関数自身に `@ Console` と書き、純粋な関数にしたいなら出力を呼び出し側に移す。
 
+関数を名前で渡した場合も、要求された行とその関数の型を見比べられる。
+
+```keleut
+let pure(f: () => Unit @ {}) = f()
+let log() = echoln("hi")
+pure(log)
+```
+
+この例では「この位置には純粋な関数(@ {})が必要です。log の型にはエフェクト Console が含まれます」と出る。
+`log` に `@ {}` と書き足しても、本体が `echoln` を呼ぶので解決しない。
+出力を許すなら、たとえば `let call[E](f: () => Unit @ E): Unit @ E = f()` を定義し、`call(log)` と書く。
+
 ### 局所名の行を調べる
 
 ```sh
